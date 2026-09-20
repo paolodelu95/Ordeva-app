@@ -11,6 +11,7 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatDialog, MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatSortModule, Sort } from '@angular/material/sort';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { DataService } from '../../services/data.service';
 import { ConfirmService } from '../shared/confirm-dialog';
@@ -164,7 +165,7 @@ export class ContattoDialogComponent {
   standalone: true,
   imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, MatFormFieldModule,
     MatInputModule, MatSelectModule, MatButtonToggleModule, MatSnackBarModule, MatSortModule,
-    MatTooltipModule, EmptyStateComponent, TPipe],
+    MatTooltipModule, MatMenuModule, EmptyStateComponent, TPipe],
   template: `
     <div class="page">
       <div class="page-header">
@@ -241,11 +242,9 @@ export class ContattoDialogComponent {
                     } @else { <span class="rb-muted">—</span> }
                   </td>
                   <td class="rb-azioni">
-                    <button mat-icon-button (click)="modifica(c)" [matTooltip]="'comune.modifica' | t">
-                      <mat-icon>edit</mat-icon>
-                    </button>
-                    <button mat-icon-button (click)="elimina(c)" [matTooltip]="'comune.elimina' | t">
-                      <mat-icon class="rb-del">delete</mat-icon>
+                    <button mat-icon-button type="button" [matMenuTriggerFor]="menuContatto" [matMenuTriggerData]="{ c: c }"
+                            [attr.aria-label]="'comune.azioniPer' | t:{ nome: c.nome }" [title]="'comune.azioni' | t">
+                      <mat-icon>more_vert</mat-icon>
                     </button>
                   </td>
                 </tr>
@@ -255,17 +254,19 @@ export class ContattoDialogComponent {
         }
       </div>
     </div>
+    <mat-menu #menuContatto="matMenu">
+      <ng-template matMenuContent let-c="c">
+        <button mat-menu-item type="button" (click)="modifica(c)"><mat-icon>edit</mat-icon> {{ 'comune.modifica' | t }}</button>
+        <button mat-menu-item type="button" (click)="elimina(c)"><mat-icon>delete</mat-icon> {{ 'comune.elimina' | t }}</button>
+      </ng-template>
+    </mat-menu>
+
   `,
   styles: [`
     .rb-conteggio { margin-left: auto; font-size: 12.5px; color: var(--text-tertiary); }
 
     .rb-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    .rb-table th {
-      text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase;
-      letter-spacing: .04em; color: var(--text-tertiary);
-      padding: 10px 12px; border-bottom: 1px solid var(--border);
-    }
-    .rb-table td { padding: 10px 12px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; }
+    .rb-table td { vertical-align: top; }
     .rb-table tbody tr { cursor: pointer; }
     .rb-table tbody tr:hover { background: color-mix(in srgb, var(--primary) 8%, var(--bg-surface)); }
     .rb-muted { color: var(--text-tertiary); font-size: 12px; }

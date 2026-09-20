@@ -2470,15 +2470,14 @@ body.dark-mode { --field-fill: #232c41; --field-fill-disabled: #1c2336; }
   .righe-table { min-width: 900px; }
 }
 
-// Tabelle native (non mat-table) dentro card: scroll orizzontale invece di overflow.
-// Le mat-table sono ESCLUSE di proposito: con display:block una <table> vuota
-// (matNoDataRow) non si stira a tutta larghezza e thead/tbody si stringono al
-// contenuto, lasciando vuota la metà destra della card sui laptop. Restando
-// display:table riempiono sempre la card; se le colonne non entrano è la
-// .card (overflow-x:auto) a scrollare.
+// Tabelle native (non mat-table) dentro card: come le mat-table, restano
+// display:table e riempiono la card. Con display:block (come erano) le colonne
+// si stringevano sul contenuto e lasciavano vuota la destra della card —
+// succedeva in Agenti, Storico e Marketplace (UI-COERENZA C11). Se le colonne
+// non entrano scorre la .card, che ha già overflow-x:auto.
 .card > table:not(.mat-mdc-table) {
-  display: block;
-  overflow-x: auto;
+  display: table;
+  width: 100%;
   max-width: 100%;
 }
 
@@ -3034,4 +3033,52 @@ html.density-compact {
   // Etichetta di un filtro con più controlli ("Dal 01/01 Al 31/12").
   > .filter-group { display: flex; align-items: center; gap: 6px; }
   .filter-label { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+}
+
+// Colonne corte che non devono andare a capo per mancanza di spazio: il nome
+// del cliente si prendeva tutto e "Bonifico 30 gg" o "Fatt. 2026/0200"
+// finivano su due righe, gonfiando la riga a 57 px (UI-COERENZA C12).
+td.mat-mdc-cell.col-stretta, th.mat-mdc-header-cell.col-stretta { white-space: nowrap; }
+
+// ════════════════════════════════════════════════════════════════════════════
+// TABELLE SEMPLICI DENTRO UNA CARD  (UI-COERENZA P4)
+// ────────────────────────────────────────────────────────────────────────────
+// Otto schermate usano <table> normali invece di mat-table (Agenti, Listini,
+// Storico, Compliance, Marketplace, Autofatture, Vendita al banco, Magazzino
+// storico). Convertirle a mat-table è una riscrittura: qui prendono lo stesso
+// ASPETTO della tabella Material — stessi font, altezze, bordi e larghezza
+// piena — così le liste si somigliano tutte. La conversione vera si fa quando
+// a quella tabella servono ordinamento o paginazione.
+// ════════════════════════════════════════════════════════════════════════════
+.card table:not(.mat-mdc-table) {
+  width: 100%;
+  border-collapse: collapse;
+  background: transparent;
+
+  th {
+    height: 48px;
+    box-sizing: border-box;
+    padding: 6px 10px;
+    text-align: left;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.44px;
+    color: var(--text-tertiary);
+    background: transparent;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+  td {
+    height: 46px;
+    box-sizing: border-box;
+    padding: 6px 10px;
+    font-size: 13px;
+    line-height: 20px;
+    color: var(--text-primary);
+    border-bottom: 1px solid var(--border);
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  // Importi a destra con cifre tabulari, come nelle tabelle Material.
+  th.num, td.num, th.r, td.r, th.euro, td.euro, th.euro-neg, td.euro-neg,
+  th.mkt-num, td.mkt-num { text-align: right; }
 }

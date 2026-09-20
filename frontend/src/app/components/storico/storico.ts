@@ -81,7 +81,7 @@ interface AuditEntry {
   `,
   styles: [`
     .audit-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    .audit-table th { background: var(--bg-surface-2); padding: 10px 12px; text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-tertiary); border-bottom: 1px solid var(--border-subtle); }
+    .audit-table th { background: var(--bg-surface-2); }
     .audit-table td { padding: 10px 12px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; }
     .when { white-space: nowrap; color: var(--text-secondary); font-size: 12px; }
     .payload { color: var(--text-secondary); font-size: 12px; max-width: 480px; word-break: break-word; }

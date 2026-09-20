@@ -96,8 +96,13 @@ Lo schema di Fatture elettroniche e Rubrica, esteso a tutte le liste:
   filtri si scrive una volta in un `ng-template` e si richiama in entrambe.
 
 ### P4 — Tabelle
-- Sempre `mat-table` a **tutta larghezza** della card (oggi 8 tabelle su 25 sono HTML
-  semplice, alcune si fermano a metà).
+- **Stesso aspetto per tutte**, a tutta larghezza della card: lo dà `styles.scss`
+  (`.card table:not(.mat-mdc-table)` replica font, altezze e bordi di `mat-table`).
+- `mat-table` resta lo standard per le liste vere; le 8 tabelle HTML semplici
+  (Agenti, Listini, Storico, Compliance, Marketplace, Autofatture, Vendita al banco,
+  Magazzino) **si convertono quando servono ordinamento o paginazione**, non per il solo
+  aspetto: la riscrittura rischierebbe di rompere comportamenti che oggi funzionano.
+- Le colonne corte che non devono andare a capo prendono `.col-stretta`.
 - Intestazioni colonna 11 px / 600 / maiuscolo. Altezza riga unica (standard 46 px).
 - **Importi allineati a destra** con cifre tabulari. Date nel formato `dd/MM/yyyy`.
 - Una colonna non va a capo per mancanza di spazio se accanto ce n'è una con spazio in
@@ -172,13 +177,13 @@ sempre in basso a destra.
 | C3 ✅ | P11 | Testo rosso scuro su fondo scuro poco leggibile: banner "fatture da sistemare", motivi di scarto SDI, date scadute | Fatture elettroniche, SDI ricevute, Scadenzario | alta |
 | C4 ✅ | P6 | Importi in **uscita verdi** come le entrate | Scadenzario | alta |
 | C5 ✅ | P3 | Filtri in 4 schemi diversi (tendine fuori dalla card, campi riquadrati dentro, bottoni a interruttore nell'intestazione, tab) | Fatture elettroniche, SDI ricevute, Rubrica, Pagamenti, Scadenzario, Magazzino… | media |
-| C6 | P5 | Azioni di riga: matita e cestino invece di ⋮; un bottone pieno "Registra" ripetuto su ogni riga | Agenti, Rubrica, SDI ricevute | media |
+| C6 ✅ | P5 | Azioni di riga: matita e cestino invece di ⋮; un bottone pieno "Registra" ripetuto su ogni riga | Agenti, Rubrica, SDI ricevute | media |
 | C7 | P7 | Tre stili di riquadri KPI; in Pagamenti gli importi cambiano allineamento nella stessa fila | Dashboard, Scadenzario, Pagamenti, Report, Compliance, Prima nota | media |
 | C8 | P8 | Due schemi di dialog: hero (12) e titolo Material semplice (6) | Pagamenti, Magazzino, Arrivi merce, Listini, Agenda, Rubrica | media |
 | C9 | P8 | **Due** bottoni pieni nello stesso dialog | Arrivi merce ("Salva in attesa", "Conferma ricezione") | media |
 | C10 | P1 | Layout a colonna stretta centrata con molto spazio vuoto | Scadenze fiscali, Marketplace | media |
-| C11 | P4 | Tabelle che non riempiono la card | Agenti, Storico, Marketplace | media |
-| C12 | P4 | Colonne che vanno a capo per mancanza di spazio ("Bonifico 30 / gg", "Fatt. / 2026/0200"); 105 importi non allineati a destra | Pagamenti | media |
+| C11 ✅ | P4 | Tabelle che non riempiono la card | Agenti, Storico, Marketplace | media |
+| C12 ✅ | P4 | Colonne che vanno a capo per mancanza di spazio ("Bonifico 30 / gg", "Fatt. / 2026/0200"); 105 importi non allineati a destra | Pagamenti | media |
 | C13 ✅ | P1 | Titolo a distanze diverse dal bordo (16, 21, 24, 26, 29 px): la pagina "salta" | 19 schermate su 38 | bassa |
 | C14 ✅ | P2 | Ordine delle azioni nell'intestazione invertito (azione piena ultima invece che prima) | Listini, Prima nota, SDI ricevute, Magazzino, Autofatture | bassa |
 | C15 ✅ | P2 | Maiuscole nei titoli ("Note di Credito", "Arrivi Merce", "Fatturazione Ricorrente") | 3 schermate | bassa |
@@ -192,6 +197,7 @@ sempre in basso a destra.
 | C23 ✅ | — | Pagine del vecchio sito SaaS (FAQ con prezzi e "14 giorni di prova", Termini, Privacy e Cookie con segnaposto `[DA COMPILARE]`) raggiungibili per indirizzo | /faq, /termini, /privacy, /cookie | decisione: rimuovere dall'edizione desktop |
 | C24 | P9 | Con le letture che falliscono, Storico e Portachiavi mostrano quasi nulla (smoke test "letture KO", già presente prima dell'onda 1) | Storico, Portachiavi | media |
 | C25 | P2 | Descrizione di Listini lunga tre righe: va accorciata a una, il resto in un aiuto contestuale | Listini | bassa |
+| C26 | P4 | Altezza riga diversa per contenuto su due righe (Ricorrenti 53 px) o padding proprio (Dashboard e Magazzino 44 px) | 3 schermate | bassa |
 
 ---
 
@@ -222,7 +228,7 @@ Per ogni pattern del catalogo, in quest'ordine:
 | 1 ✅ | **P11 + P6**: C1, C2, C3, C4, C20 (+ C23) | difetti che si vedono subito e fanno sembrare l'app rotta; pochi file. **Fatta il 18/09/2026:** contrasto scuro a zero su tutte le schermate toccate |
 | 2 ✅ | **P1 + P2**: C13, C14, C15, C16, C17 | l'intestazione è la prima cosa che si vede in ogni schermata: uniformarla dà subito l'impressione di un'app sola. **Fatta il 19/09/2026:** intestazione standard 38/38 (era 33), titolo nella stessa posizione 38/38 (era 19), raggio card 35/35 |
 | 3 ✅ | **P3**: C5 | il pattern più visibile dopo l'intestazione. **Fatta il 20/09/2026** su 17 liste: filtri e ricerca dentro la card, 40 px, niente sbordamenti a 1280 px |
-| 4 | **P4 + P5**: C6, C11, C12 | tabelle e azioni di riga: dove si passa il tempo |
+| 4 ✅ | **P4 + P5**: C6, C11, C12 | tabelle e azioni di riga: dove si passa il tempo. **Fatta il 20/09/2026:** intestazioni colonna 25/25, font celle 24/24, altezza riga 21/24 (le tre restanti dipendono dal contenuto), importi di Pagamenti a destra |
 | 5 | **P7**: C7, C18 | serve un componente KPI unico |
 | 6 | **P8**: C8, C9 | sei dialog da portare allo schema hero |
 | 7 | **P1 layout, P9, P10**: C10, C19, C21 | rifiniture |

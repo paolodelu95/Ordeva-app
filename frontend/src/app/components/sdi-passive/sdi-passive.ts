@@ -134,7 +134,7 @@ interface Ricevuta {
                   </span>
                 </div>
                 <div class="ric-actions">
-                  <button mat-flat-button type="button" (click)="registra(r)"
+                  <button mat-stroked-button type="button" (click)="registra(r)"
                           [disabled]="r.pagato && r.caricatoMagazzino"
                           [matTooltip]="'sdiPassive.registraTooltip' | t">
                     <mat-icon>task_alt</mat-icon> {{ 'sdiPassive.registra' | t }}
@@ -184,7 +184,7 @@ interface Ricevuta {
     @media (max-width: 760px) {
       .ric-row { grid-template-columns: 1fr; gap: 8px; }
       .ric-actions { justify-self: stretch; }
-      .ric-actions button[mat-flat-button] { flex: 1; }
+      .ric-actions button[mat-stroked-button] { flex: 1; }
     }
   `]
 })

@@ -9,7 +9,7 @@
     @if (filtro === 'DA_SALDARE' && selection.selected.length > 0) {
       <div class="bulk-bar">
         <span class="bulk-count">{{ selection.selected.length | tn:'pagamenti.selected' }}</span>
-        <span style="color:#64748b;font-size:13px">— {{ totaleSelezionato | currency:'EUR':'symbol':'1.2-2':'it' }}</span>
+        <span style="color:var(--text-secondary);font-size:13px">— {{ totaleSelezionato | currency:'EUR':'symbol':'1.2-2':'it' }}</span>
         <button mat-flat-button (click)="saldaSelezionati()">
           <mat-icon>done_all</mat-icon> {{ 'pagamenti.saldaSelezionati' | t }}
         </button>
@@ -94,7 +94,7 @@
           <td mat-cell *matCellDef="let e">
             <span class="stato-chip"
                   [style.background]="entryDirezione(e) === 'ENTRATA' ? 'var(--success-soft)' : 'var(--danger-soft)'"
-                  [style.color]="entryDirezione(e) === 'ENTRATA' ? '#16a34a' : '#dc2626'">
+                  [style.color]="entryDirezione(e) === 'ENTRATA' ? 'var(--success-on)' : 'var(--danger-on)'">
               {{ (entryDirezione(e) === 'ENTRATA' ? 'pagamenti.tipoEntry.entrata' : 'pagamenti.tipoEntry.uscita') | t }}
             </span>
           </td>
@@ -104,7 +104,7 @@
           <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'pagamenti.col.numero' | t }}</th>
           <td mat-cell *matCellDef="let e">
             @if (e.tipoEntry === 'PAGAMENTO_MANUALE') {
-              <span class="stato-chip" style="background:#e0e7ff;color:#4338ca">{{ 'pagamenti.manuale.badge' | t }}</span>
+              <span class="stato-chip" style="background:var(--info-soft);color:var(--info-on)">{{ 'pagamenti.manuale.badge' | t }}</span>
             } @else {
               <b>{{ e.numero }}</b>
             }
@@ -132,8 +132,8 @@
 
         <ng-container matColumnDef="rimanente">
           <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'pagamenti.col.rimanente' | t }}</th>
-          <td mat-cell *matCellDef="let e">
-            <b [class.euro]="entryDirezione(e) === 'ENTRATA'" [class.euro-neg]="entryDirezione(e) === 'USCITA'">
+          <td mat-cell *matCellDef="let e" [class.euro]="entryDirezione(e) === 'ENTRATA'" [class.euro-neg]="entryDirezione(e) === 'USCITA'">
+            <b>
               {{ e.rimanente | currency:'EUR':'symbol':'1.2-2':'it' }}
             </b>
           </td>
@@ -145,7 +145,7 @@
             <button mat-icon-button type="button" [matMenuTriggerFor]="scadMenu" [title]="'pagamenti.altreAzioni' | t" (click)="$event.stopPropagation()"><mat-icon>more_vert</mat-icon></button>
             <mat-menu #scadMenu="matMenu">
               <button mat-menu-item type="button" (click)="salda(e)">
-                <mat-icon [style.color]="entryDirezione(e) === 'ENTRATA' ? '#16a34a' : '#dc2626'">payments</mat-icon>
+                <mat-icon [style.color]="entryDirezione(e) === 'ENTRATA' ? 'var(--success-on)' : 'var(--danger-on)'">payments</mat-icon>
                 {{ 'pagamenti.azioni.salda' | t }}
               </button>
             </mat-menu>
@@ -203,8 +203,8 @@
              matSortActive="data" matSortDirection="desc" matSortDisableClear class="mat-mdc-table">
 
         <ng-container matColumnDef="data">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header="dataPagamento">{{ 'pagamenti.col.data' | t }}</th>
-          <td mat-cell *matCellDef="let p">{{ p.dataPagamento | date:'dd/MM/yyyy' }}</td>
+          <th mat-header-cell *matHeaderCellDef mat-sort-header="dataPagamento" class="col-stretta">{{ 'pagamenti.col.data' | t }}</th>
+          <td mat-cell *matCellDef="let p"class="col-stretta">{{ p.dataPagamento | date:'dd/MM/yyyy' }}</td>
         </ng-container>
 
         <ng-container matColumnDef="tipo">
@@ -212,7 +212,7 @@
           <td mat-cell *matCellDef="let p">
             <span class="stato-chip" style="font-size:11px"
                   [style.background]="p.tipo === 'ENTRATA' ? 'var(--success-soft)' : 'var(--danger-soft)'"
-                  [style.color]="p.tipo === 'ENTRATA' ? '#16a34a' : '#dc2626'">
+                  [style.color]="p.tipo === 'ENTRATA' ? 'var(--success-on)' : 'var(--danger-on)'">
               {{ (p.tipo === 'ENTRATA' ? 'pagamenti.tipoEntry.entrata' : 'pagamenti.tipoEntry.uscita') | t }}
             </span>
           </td>
@@ -220,25 +220,25 @@
 
         <ng-container matColumnDef="importo">
           <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'pagamenti.col.importo' | t }}</th>
-          <td mat-cell *matCellDef="let p">
-            <b [class.euro]="p.tipo === 'ENTRATA'" [class.euro-neg]="p.tipo === 'USCITA'">
+          <td mat-cell *matCellDef="let p" [class.euro]="p.tipo === 'ENTRATA'" [class.euro-neg]="p.tipo === 'USCITA'">
+            <b>
               {{ p.importo | currency:'EUR':'symbol':'1.2-2':'it' }}
             </b>
           </td>
         </ng-container>
 
         <ng-container matColumnDef="documento">
-          <th mat-header-cell *matHeaderCellDef>{{ 'pagamenti.col.documento' | t }}</th>
-          <td mat-cell *matCellDef="let p">
+          <th mat-header-cell *matHeaderCellDef class="col-stretta">{{ 'pagamenti.col.documento' | t }}</th>
+          <td mat-cell *matCellDef="let p"class="col-stretta">
             @if (p.fatturaNumero) { <span>{{ 'pagamenti.docPrefix.fatt' | t }} {{ p.fatturaNumero }}</span> }
             @else if (p.acquistoNumero) { <span>{{ 'pagamenti.docPrefix.acq' | t }} {{ p.acquistoNumero }}</span> }
             @else if (p.venditaBancoNumero) {
-              <span style="background:#cffafe;color:#6d28d9;padding:2px 7px;border-radius:99px;font-size:11px;font-weight:700">
+              <span style="background:var(--purple-soft);color:var(--purple-on);padding:2px 7px;border-radius:99px;font-size:11px;font-weight:700">
                 VB-{{ p.venditaBancoNumero }}
               </span>
             }
             @else if (p.causale) { <span>{{ p.causale }}</span> }
-            @else { <span style="color:#94a3b8">—</span> }
+            @else { <span style="color:var(--text-tertiary)">—</span> }
           </td>
         </ng-container>
 
@@ -248,14 +248,14 @@
         </ng-container>
 
         <ng-container matColumnDef="tipoPagamentoNome">
-          <th mat-header-cell *matHeaderCellDef>{{ 'pagamenti.col.metodo' | t }}</th>
-          <td mat-cell *matCellDef="let p">{{ p.tipoPagamentoNome || p.metodo || '—' }}</td>
+          <th mat-header-cell *matHeaderCellDef class="col-stretta">{{ 'pagamenti.col.metodo' | t }}</th>
+          <td mat-cell *matCellDef="let p" class="col-stretta">{{ p.tipoPagamentoNome || p.metodo || '—' }}</td>
         </ng-container>
 
         <ng-container matColumnDef="conto">
-          <th mat-header-cell *matHeaderCellDef>{{ 'pagamenti.col.conto' | t }}</th>
-          <td mat-cell *matCellDef="let p">
-            <mat-icon style="font-size:16px;vertical-align:middle;color:#64748b">
+          <th mat-header-cell *matHeaderCellDef class="col-stretta">{{ 'pagamenti.col.conto' | t }}</th>
+          <td mat-cell *matCellDef="let p"class="col-stretta">
+            <mat-icon style="font-size:16px;vertical-align:middle;color:var(--text-secondary)">
               {{ p.conto === 'CASSA' ? 'account_balance_wallet' : 'account_balance' }}
             </mat-icon>
             {{ p.conto }}
@@ -268,7 +268,7 @@
             <button mat-icon-button [matMenuTriggerFor]="pagMenu" [title]="'pagamenti.altreAzioni' | t"><mat-icon>more_vert</mat-icon></button>
             <mat-menu #pagMenu="matMenu">
               <button mat-menu-item type="button" (click)="open(p)"><mat-icon>edit</mat-icon> {{ 'pagamenti.azioni.modifica' | t }}</button>
-              <button mat-menu-item type="button" (click)="delete(p)" style="color:#dc2626"><mat-icon style="color:#dc2626">delete</mat-icon> {{ 'pagamenti.azioni.elimina' | t }}</button>
+              <button mat-menu-item type="button" (click)="delete(p)" style="color:var(--danger-on)"><mat-icon style="color:var(--danger-on)">delete</mat-icon> {{ 'pagamenti.azioni.elimina' | t }}</button>
             </mat-menu>
           </td>
         </ng-container>
@@ -285,7 +285,7 @@
 
     @if (filtro === 'TUTTI') {
       <div style="display:flex;align-items:center;gap:10px;margin:24px 0 10px">
-        <span style="font-size:13px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.5px">{{ 'pagamenti.scadenzeAperte' | t }}</span>
+        <span style="font-size:13px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.5px">{{ 'pagamenti.scadenzeAperte' | t }}</span>
         @if (scadenzario.length) {
           <span style="background:var(--danger-soft);color:var(--danger-on);border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700">{{ scadenzario.length }}</span>
         }
@@ -299,7 +299,7 @@
             <td mat-cell *matCellDef="let e">
               <span class="stato-chip"
                     [style.background]="entryDirezione(e) === 'ENTRATA' ? 'var(--success-soft)' : 'var(--danger-soft)'"
-                    [style.color]="entryDirezione(e) === 'ENTRATA' ? '#16a34a' : '#dc2626'">
+                    [style.color]="entryDirezione(e) === 'ENTRATA' ? 'var(--success-on)' : 'var(--danger-on)'">
                 {{ (entryDirezione(e) === 'ENTRATA' ? 'pagamenti.tipoEntry.entrata' : 'pagamenti.tipoEntry.uscita') | t }}
               </span>
             </td>
@@ -309,7 +309,7 @@
             <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'pagamenti.col.numero' | t }}</th>
             <td mat-cell *matCellDef="let e">
               @if (e.tipoEntry === 'PAGAMENTO_MANUALE') {
-                <span class="stato-chip" style="background:#e0e7ff;color:#4338ca">{{ 'pagamenti.manuale.badge' | t }}</span>
+                <span class="stato-chip" style="background:var(--info-soft);color:var(--info-on)">{{ 'pagamenti.manuale.badge' | t }}</span>
               } @else {
                 <b>{{ e.numero }}</b>
               }
@@ -337,8 +337,8 @@
 
           <ng-container matColumnDef="rimanente">
             <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'pagamenti.col.rimanente' | t }}</th>
-            <td mat-cell *matCellDef="let e">
-              <b [class.euro]="entryDirezione(e) === 'ENTRATA'" [class.euro-neg]="entryDirezione(e) === 'USCITA'">
+            <td mat-cell *matCellDef="let e" [class.euro]="entryDirezione(e) === 'ENTRATA'" [class.euro-neg]="entryDirezione(e) === 'USCITA'">
+              <b>
                 {{ e.rimanente | currency:'EUR':'symbol':'1.2-2':'it' }}
               </b>
             </td>
@@ -348,7 +348,7 @@
             <th mat-header-cell *matHeaderCellDef></th>
             <td mat-cell *matCellDef="let e" class="table-actions">
               <button mat-stroked-button type="button" (click)="salda(e)"
-                      [style.color]="entryDirezione(e) === 'ENTRATA' ? '#16a34a' : '#dc2626'">
+                      [style.color]="entryDirezione(e) === 'ENTRATA' ? 'var(--success-on)' : 'var(--danger-on)'">
                 <mat-icon>payments</mat-icon> {{ 'pagamenti.azioni.salda' | t }}
               </button>
             </td>

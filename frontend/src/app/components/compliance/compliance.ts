@@ -177,7 +177,7 @@ import { isoOggi } from '../../utils/data-locale';
   `,
   styles: [`
     .iva-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
-    .iva-table th { background: var(--bg-surface-2); padding: 8px 10px; text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-tertiary); border-bottom: 1px solid var(--border-subtle); }
+    .iva-table th { background: var(--bg-surface-2); }
     .iva-table td { padding: 8px 10px; border-bottom: 1px solid var(--border-subtle); }
     .iva-table td.euro { text-align: right; font-variant-numeric: tabular-nums; }
     @media (max-width: 600px) {

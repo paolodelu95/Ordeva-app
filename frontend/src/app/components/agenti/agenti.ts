@@ -11,6 +11,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatDialog, MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatSortModule, Sort } from '@angular/material/sort';
 import { DataService } from '../../services/data.service';
 import { ConfirmService } from '../shared/confirm-dialog';
@@ -77,7 +78,7 @@ export class AgenteDialogComponent {
   selector: 'app-agenti',
   standalone: true,
   imports: [CommonModule, FormsModule, MatTabsModule, MatButtonModule, MatIconModule,
-    MatFormFieldModule, MatInputModule, MatSnackBarModule, MatSortModule, TPipe],
+    MatFormFieldModule, MatInputModule, MatSnackBarModule, MatSortModule, MatMenuModule, TPipe],
   template: `
     <div class="page">
       <div class="page-header"><h1 class="page-title">{{ 'agenti.title' | t }}</h1></div>
@@ -99,8 +100,10 @@ export class AgenteDialogComponent {
                       <td>{{ baseLabel(a.baseProvvigione) }}</td>
                       <td class="r">{{ a.provvigioneDefault || 0 }}%</td>
                       <td class="r" style="white-space:nowrap">
-                        <button mat-icon-button (click)="modifica(a)" [title]="'agenti.modifica' | t"><mat-icon>edit</mat-icon></button>
-                        <button mat-icon-button (click)="elimina(a)" [title]="'agenti.elimina' | t"><mat-icon style="color:var(--danger-on)">delete</mat-icon></button>
+                        <button mat-icon-button type="button" [matMenuTriggerFor]="menuAgente" [matMenuTriggerData]="{ a: a }"
+                                [attr.aria-label]="'comune.azioniPer' | t:{ nome: a.nome }" [title]="'comune.azioni' | t">
+                          <mat-icon>more_vert</mat-icon>
+                        </button>
                       </td>
                     </tr>
                   }
@@ -151,12 +154,17 @@ export class AgenteDialogComponent {
         </mat-tab>
       </mat-tab-group>
     </div>
+    <mat-menu #menuAgente="matMenu">
+      <ng-template matMenuContent let-a="a">
+        <button mat-menu-item type="button" (click)="modifica(a)"><mat-icon>edit</mat-icon> {{ 'agenti.modifica' | t }}</button>
+        <button mat-menu-item type="button" (click)="elimina(a)"><mat-icon>delete</mat-icon> {{ 'agenti.elimina' | t }}</button>
+      </ng-template>
+    </mat-menu>
+
   `,
   styles: [`
     .ag-table { width:100%; border-collapse:collapse; font-size:13px; }
-    .ag-table th { text-align:left; font-size:11px; font-weight:700; text-transform:uppercase; color:var(--text-tertiary); padding:8px 10px; border-bottom:1px solid var(--border); }
-    .ag-table td { padding:8px 10px; border-bottom:1px solid var(--border-subtle); }
-    .ag-table .r, th.r { text-align:right; }
+        .ag-table .r, th.r { text-align:right; }
     .ag-muted { color:var(--text-tertiary); font-size:12px; }
     .ag-off td { opacity:.55; }
     .ag-badge { font-size:10.5px; background:var(--danger-soft); color:var(--danger-on); border-radius:99px; padding:1px 7px; margin-left:6px; }

@@ -113,12 +113,7 @@ const VALUTE = ['EUR', 'USD', 'GBP', 'CHF', 'SEK', 'DKK', 'NOK', 'PLN', 'CZK', '
 
     /* ── elenco ── */
     .lista { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-    .lista th {
-      padding: 10px 12px; text-align: left; font-size: 11px; font-weight: 700;
-      text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap;
-      color: var(--text-secondary); border-bottom: 1px solid var(--border);
-    }
-    .lista td { padding: 11px 12px; border-bottom: 1px solid var(--border-subtle); }
+    .lista th { white-space: nowrap; }
     .lista tbody tr { cursor: pointer; transition: background var(--transition-fast); }
     .lista tbody tr:hover { background: var(--bg-subtle); }
     .lista tbody tr:last-child td { border-bottom: 0; }

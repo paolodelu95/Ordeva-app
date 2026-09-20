@@ -111,7 +111,6 @@ export class MagazzinoRettificaDialogComponent {
     .filter-group { display: flex; align-items: center; gap: 6px; }
     mat-table { width: 100%; }
     th.mat-header-cell { font-weight: 700; font-size: 12px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: .5px; background: var(--bg-surface-2); }
-    td.mat-cell { font-size: 13px; color: var(--text-primary); padding: 8px 16px; }
     .chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; }
     .chip.carico  { background: var(--success-soft); color: var(--success-on); }
     .chip.scarico { background: var(--danger-soft); color: var(--danger-on); }
@@ -127,7 +126,7 @@ export class MagazzinoRettificaDialogComponent {
     .summary-item { font-size: 13px; color: var(--text-secondary); }
     .summary-item b { color: var(--text-primary); }
     .riordino-table { width: 100%; border-collapse: collapse; }
-    .riordino-table th { font-weight: 700; font-size: 11px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: .5px; background: var(--bg-surface-2); padding: 10px 16px; text-align: left; border-bottom: 1px solid var(--border-subtle); }
+    .riordino-table th { background: var(--bg-surface-2); }
     .riordino-table td { font-size: 13px; color: var(--text-primary); padding: 8px 16px; border-bottom: 1px solid var(--border-subtle); vertical-align: middle; }
     .riordino-no-forn { opacity: .65; }
     .riordino-qty { width: 90px; border: 1px solid var(--border-strong); border-radius: 6px; padding: 6px 8px; font-size: 13px; text-align: right; background: var(--bg-surface); color: var(--text-primary); }

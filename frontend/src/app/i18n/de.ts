@@ -82,6 +82,8 @@ export const DE: Record<string, string> = {
   'comune.salva': 'Speichern',
   'comune.modifica': 'Bearbeiten',
   'comune.elimina': 'Löschen',
+  'comune.azioni': 'Aktionen',
+  'comune.azioniPer': 'Aktionen für {{nome}}',
   'comune.scarica': 'Herunterladen',
   'allegati.titolo': 'Anhänge',
   'allegati.carica': 'Anhang hochladen',
