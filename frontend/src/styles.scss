@@ -3091,3 +3091,23 @@ td.mat-mdc-cell.col-stretta, th.mat-mdc-header-cell.col-stretta { white-space: n
   th.num, td.num, th.r, td.r, th.euro, td.euro, th.euro-neg, td.euro-neg,
   th.mkt-num, td.mkt-num { text-align: right; }
 }
+
+// ── Titolo dei dialog secondari (UI-COERENZA P8) ─────────────────────────────
+// Lo schema standard è l'intestazione "hero" (icona + titolo + sottotitolo),
+// usata dai dialog principali. I dialog secondari usano ancora il titolo
+// Material: finché non sono convertiti, almeno hanno lo stesso titolo e la
+// stessa riga di separazione dell'hero, invece di un 24px che stona.
+.mat-mdc-dialog-container {
+  --mat-dialog-subhead-size: 14px;
+  --mat-dialog-subhead-weight: 700;
+  --mat-dialog-subhead-line-height: 1.2;
+  --mat-dialog-subhead-tracking: -0.01em;
+  --mat-dialog-subhead-color: var(--text-primary);
+
+  .mat-mdc-dialog-title {
+    padding: 18px 28px 10px;
+    margin-bottom: 2px;
+    border-bottom: 1px solid var(--border-subtle);
+    &::before { display: none; }
+  }
+}

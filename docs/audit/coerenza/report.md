@@ -1,6 +1,6 @@
 # Audit di coerenza delle schermate
 
-Generato da `scripts/coerenza-audit.mjs` il 2026-09-20 23:27 — 38 rotte, desktop 1280/1440/1920, chiaro e scuro, dati pieni e vuoti.
+Generato da `scripts/coerenza-audit.mjs` il 2026-09-20 23:37 — 38 rotte, desktop 1280/1440/1920, chiaro e scuro, dati pieni e vuoti.
 
 ## Standard e deviazioni
 
@@ -21,10 +21,10 @@ Generato da `scripts/coerenza-audit.mjs` il 2026-09-20 23:27 — 38 rotte, deskt
 | Campi: aspetto Material | `"outline"` | 27/27 | — |
 | Font: famiglia unica | `"Inter"` | 36/38 | /sdi-passive `"Inter+monospace"`, /aiuto `"Inter+SF Mono"` |
 | Liste: stato vuoto dedicato | `true` | 20/25 | /agenti `false`, /arrivi-merce `false`, /vendita-banco `false`, /compliance `false`, /marketplace `false` |
-| Dialog: schema intestazione | `"dialog-hero"` | 12/18 | /pagamenti `"mat-dialog-title"`, /magazzino `"mat-dialog-title"`, /arrivi-merce `"mat-dialog-title"`, /listini `"mat-dialog-title"`, /agenda `"mat-dialog-title"`, /rubrica `"mat-dialog-title"` |
-| Dialog: titolo font/peso | `"14px/700"` | 12/18 | /pagamenti `"24px/700"`, /magazzino `"24px/700"`, /arrivi-merce `"24px/700"`, /listini `"24px/700"`, /agenda `"24px/700"`, /rubrica `"24px/700"` |
+| Dialog: schema intestazione | `"dialog-hero"` | 18/18 | — |
+| Dialog: titolo font/peso | `"14px/700"` | 18/18 | — |
 | Dialog: azioni allineate | `"flex-end"` | 18/18 | — |
-| Dialog: bottone principale per ultimo | `true` | 17/18 | /arrivi-merce `false` |
+| Dialog: bottone principale per ultimo | `true` | 18/18 | — |
 | Dialog: raggio | `"16px"` | 18/18 | — |
 
 ## Bottoni: combinazioni per variante
@@ -194,11 +194,11 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 | /preventivi | 1296px | dialog-hero 14px/700 | flex-end, primario ultimo | Annulla · Salva |
 | /acquisti | 1200px | dialog-hero 14px/700 | flex-end, primario ultimo | Annulla · Salva |
 | /ordini-fornitore | 1200px | dialog-hero 14px/700 | flex-end, primario ultimo | Annulla · Salva |
-| /pagamenti | 720px | mat-dialog-title 24px/700 | flex-end, primario ultimo | Annulla · Salva |
-| /magazzino | 440px | mat-dialog-title 24px/700 | flex-end, primario ultimo | Annulla · Salva rettifica |
-| /arrivi-merce | 1100px | mat-dialog-title 24px/700 | flex-end, primario **non ultimo** | Annulla · Salva in attesa · Conferma ricezione |
-| /listini | 480px | mat-dialog-title 24px/700 | flex-end, primario ultimo | Annulla · Crea e apri editor |
+| /pagamenti | 720px | dialog-hero 14px/700 | flex-end, primario ultimo | Annulla · Salva |
+| /magazzino | 440px | dialog-hero 14px/700 | flex-end, primario ultimo | Annulla · Salva rettifica |
+| /arrivi-merce | 1100px | dialog-hero 14px/700 | flex-end, primario ultimo | Annulla · Salva in attesa · Conferma ricezione |
+| /listini | 480px | dialog-hero 14px/700 | flex-end, primario ultimo | Annulla · Crea e apri editor |
 | /prima-nota | 640px | dialog-hero 14px/700 | flex-end, primario ultimo | Annulla · Salva |
 | /fatture-ricorrenti | 960px | dialog-hero 14px/700 | flex-end, primario ultimo | Annulla · Salva |
-| /agenda | 640px | mat-dialog-title 24px/700 | flex-end, primario ultimo | Annulla · Salva |
-| /rubrica | 610px | mat-dialog-title 24px/700 | flex-end, primario ultimo | Annulla · Salva |
+| /agenda | 640px | dialog-hero 14px/700 | flex-end, primario ultimo | Annulla · Salva |
+| /rubrica | 610px | dialog-hero 14px/700 | flex-end, primario ultimo | Annulla · Salva |

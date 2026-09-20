@@ -30,8 +30,13 @@ import { stepPerUnita, arrotondaPerUnita } from '../../utils/unita';
   standalone: true,
   imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatIconModule, TPipe],
   template: `
-    <h2 mat-dialog-title>{{ 'magazzino.rettificaGiacenza' | t }}</h2>
     <mat-dialog-content style="min-width:380px">
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>tune</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ 'magazzino.rettificaGiacenza' | t }}</span>
+        </div>
+      </div>
       <mat-form-field appearance="outline" style="width:100%">
         <mat-label>{{ 'magazzino.rettificaDialog.prodotto' | t }}</mat-label>
         <mat-select [(ngModel)]="prodottoId" (ngModelChange)="onProdotto()">

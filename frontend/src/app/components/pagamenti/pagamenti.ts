@@ -134,8 +134,13 @@ export class SaldaMultiploDialogComponent {
             MatFormFieldModule, MatInputModule, MatButtonModule, MatSelectModule, MatIconModule,
             MatSlideToggleModule, TPipe],
   template: `
-    <h2 mat-dialog-title>{{ (data?.id ? 'pagamenti.dialog.modificaTitle' : 'pagamenti.nuovoPagamento') | t }}</h2>
     <mat-dialog-content>
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>payments</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ (data?.id ? 'pagamenti.dialog.modificaTitle' : 'pagamenti.nuovoPagamento') | t }}</span>
+        </div>
+      </div>
       <form [formGroup]="form" class="dialog-form">
         <div class="form-row">
           <mat-form-field appearance="outline">

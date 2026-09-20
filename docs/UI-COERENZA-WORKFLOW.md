@@ -180,8 +180,8 @@ sempre in basso a destra.
 | C5 ✅ | P3 | Filtri in 4 schemi diversi (tendine fuori dalla card, campi riquadrati dentro, bottoni a interruttore nell'intestazione, tab) | Fatture elettroniche, SDI ricevute, Rubrica, Pagamenti, Scadenzario, Magazzino… | media |
 | C6 ✅ | P5 | Azioni di riga: matita e cestino invece di ⋮; un bottone pieno "Registra" ripetuto su ogni riga | Agenti, Rubrica, SDI ricevute | media |
 | C7 ✅ | P7 | Tre stili di riquadri KPI; in Pagamenti gli importi cambiano allineamento nella stessa fila | Dashboard, Scadenzario, Pagamenti, Report, Compliance, Prima nota | media |
-| C8 | P8 | Due schemi di dialog: hero (12) e titolo Material semplice (6) | Pagamenti, Magazzino, Arrivi merce, Listini, Agenda, Rubrica | media |
-| C9 | P8 | **Due** bottoni pieni nello stesso dialog | Arrivi merce ("Salva in attesa", "Conferma ricezione") | media |
+| C8 ✅ | P8 | Due schemi di dialog: hero (12) e titolo Material semplice (6) | Pagamenti, Magazzino, Arrivi merce, Listini, Agenda, Rubrica | media |
+| C9 ✅ | P8 | **Due** bottoni pieni nello stesso dialog | Arrivi merce ("Salva in attesa", "Conferma ricezione") | media |
 | C10 | P1 | Layout a colonna stretta centrata con molto spazio vuoto | Scadenze fiscali, Marketplace | media |
 | C11 ✅ | P4 | Tabelle che non riempiono la card | Agenti, Storico, Marketplace | media |
 | C12 ✅ | P4 | Colonne che vanno a capo per mancanza di spazio ("Bonifico 30 / gg", "Fatt. / 2026/0200"); 105 importi non allineati a destra | Pagamenti | media |
@@ -200,6 +200,7 @@ sempre in basso a destra.
 | C25 | P2 | Descrizione di Listini lunga tre righe: va accorciata a una, il resto in un aiuto contestuale | Listini | bassa |
 | C26 | P4 | Altezza riga diversa per contenuto su due righe (Ricorrenti 53 px) o padding proprio (Dashboard e Magazzino 44 px) | 3 schermate | bassa |
 | C27 | — | Galleria: in Prima nota mancano i dati finti, i KPI restano vuoti e la lista pure — la schermata non si può giudicare | anteprima | media |
+| C28 | P8 | 42 dialog secondari usano ancora `mat-dialog-title` invece dell'intestazione hero (per ora hanno almeno titolo e separatore uguali) | 27 file | bassa |
 
 ---
 
@@ -232,7 +233,7 @@ Per ogni pattern del catalogo, in quest'ordine:
 | 3 ✅ | **P3**: C5 | il pattern più visibile dopo l'intestazione. **Fatta il 20/09/2026** su 17 liste: filtri e ricerca dentro la card, 40 px, niente sbordamenti a 1280 px |
 | 4 ✅ | **P4 + P5**: C6, C11, C12 | tabelle e azioni di riga: dove si passa il tempo. **Fatta il 20/09/2026:** intestazioni colonna 25/25, font celle 24/24, altezza riga 21/24 (le tre restanti dipendono dal contenuto), importi di Pagamenti a destra |
 | 5 ✅ | **P7**: C7, C18 | serve un componente KPI unico. **Fatta il 20/09/2026:** barretta in tutti i KPI di 6 schermate, via icone e tinte della Dashboard, chip di avviso da 6 colori a 4 semantici |
-| 6 | **P8**: C8, C9 | sei dialog da portare allo schema hero |
+| 6 ✅ | **P8**: C8, C9 | sei dialog da portare allo schema hero. **Fatta il 20/09/2026:** i 18 dialog principali hanno tutti intestazione hero e una sola azione piena, per ultima |
 | 7 | **P1 layout, P9, P10**: C10, C19, C21 | rifiniture |
 
 ### Oltre le misure: la revisione a occhio

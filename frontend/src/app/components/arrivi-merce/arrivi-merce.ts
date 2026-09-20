@@ -214,15 +214,16 @@ export class QuickProdottoDialogComponent {
             MatFormFieldModule, MatInputModule, MatButtonModule, MatSelectModule,
             MatAutocompleteModule, MatIconModule, MatTooltipModule, MatChipsModule, TPipe],
   template: `
-    <h2 mat-dialog-title>
-      {{ (data?.id ? 'arriviMerce.dialog.modificaTitle' : 'arriviMerce.dialog.nuovoTitle') | t }}
-      @if (data?.acquistoId) {
-        <span style="font-size:13px;color:#64748b;margin-left:8px">
-          {{ i18n.t('arriviMerce.dialog.importatoDa', { numero: data?.numeroDocumentoFornitore ?? '' }) }}
-        </span>
-      }
-    </h2>
     <mat-dialog-content>
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>move_to_inbox</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ (data?.id ? 'arriviMerce.dialog.modificaTitle' : 'arriviMerce.dialog.nuovoTitle') | t }}</span>
+          @if (data?.acquistoId) {
+            <span class="dialog-hero-sub">{{ i18n.t('arriviMerce.dialog.importatoDa', { numero: data?.numeroDocumentoFornitore ?? '' }) }}</span>
+          }
+        </div>
+      </div>
       <form [formGroup]="form" class="dialog-form">
         <div class="form-row">
           <mat-form-field>
@@ -355,10 +356,10 @@ export class QuickProdottoDialogComponent {
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button mat-dialog-close>{{ 'fatture.dialog.annulla' | t }}</button>
-      <button mat-flat-button color="primary" (click)="save('ATTESA')" [disabled]="form.invalid">
+      <button mat-stroked-button (click)="save('ATTESA')" [disabled]="form.invalid">
         {{ 'arriviMerce.dialog.salvaAttesa' | t }}
       </button>
-      <button mat-flat-button (click)="save('RICEVUTO')" [disabled]="form.invalid">
+      <button mat-flat-button color="primary" (click)="save('RICEVUTO')" [disabled]="form.invalid">
         <mat-icon>inventory</mat-icon> {{ 'arriviMerce.confermaRicezione' | t }}
       </button>
     </mat-dialog-actions>`,

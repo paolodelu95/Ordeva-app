@@ -45,8 +45,13 @@ export interface RigaListino {
   imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule,
             MatInputModule, MatButtonModule, MatIconModule, TPipe],
   template: `
-    <h2 mat-dialog-title>{{ 'listini.nuovoListino' | t }}</h2>
     <mat-dialog-content style="min-width:420px">
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>sell</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ 'listini.nuovoListino' | t }}</span>
+        </div>
+      </div>
       <div class="dialog-form" style="padding-top:8px">
         <mat-form-field style="width:100%">
           <mat-label>{{ 'listini.nuovoDialog.nome' | t }}</mat-label>

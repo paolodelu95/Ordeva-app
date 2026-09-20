@@ -40,8 +40,13 @@ function etichettaTipo(i18n: I18nService, t?: string): string {
   imports: [CommonModule, FormsModule, MatDialogModule, MatButtonModule, MatIconModule,
     MatFormFieldModule, MatInputModule, MatSelectModule, TPipe],
   template: `
-    <h2 mat-dialog-title>{{ (c.id ? 'rubrica.dialog.modifica' : 'rubrica.dialog.nuovo') | t }}</h2>
     <mat-dialog-content class="rb-dialog">
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>contacts</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ (c.id ? 'rubrica.dialog.modifica' : 'rubrica.dialog.nuovo') | t }}</span>
+        </div>
+      </div>
       <div class="rb-row">
         <mat-form-field class="rb-grow">
           <mat-label>{{ 'rubrica.dialog.nome' | t }}</mat-label>

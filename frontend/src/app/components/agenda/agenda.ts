@@ -70,8 +70,13 @@ interface Todo {
   standalone: true,
   imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatCheckboxModule, MatButtonModule, MatIconModule, MatDatepickerModule, TPipe],
   template: `
-    <h2 mat-dialog-title>{{ (data.app.id ? 'agenda.dialog.modificaTitle' : 'agenda.dialog.nuovoTitle') | t }}</h2>
     <mat-dialog-content style="min-width:520px;max-width:640px">
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>event</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ (data.app.id ? 'agenda.dialog.modificaTitle' : 'agenda.dialog.nuovoTitle') | t }}</span>
+        </div>
+      </div>
       <mat-form-field appearance="outline" style="width:100%"><mat-label>{{ 'agenda.dialog.titolo' | t }}</mat-label>
         <input matInput [(ngModel)]="data.app.titolo" required>
       </mat-form-field>
