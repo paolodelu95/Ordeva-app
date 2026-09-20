@@ -1,6 +1,6 @@
 # Audit di coerenza delle schermate
 
-Generato da `scripts/coerenza-audit.mjs` il 2026-09-19 11:06 — 38 rotte, desktop 1280/1440/1920, chiaro e scuro, dati pieni e vuoti.
+Generato da `scripts/coerenza-audit.mjs` il 2026-09-20 22:47 — 38 rotte, desktop 1280/1440/1920, chiaro e scuro, dati pieni e vuoti.
 
 ## Standard e deviazioni
 
@@ -35,14 +35,14 @@ Una variante coerente ha **una** combinazione (due al massimo: normale e compatt
 - **contorno** — 2 combinazioni: `38px r8px 14px/600` (23 schermate) · `38px r8px 13px/600` (1 schermate)
 - **testo** — 2 combinazioni: `30px r6px 12px/600` (1 schermate) · `32px r9999px 14px/500` (1 schermate)
 - **icona** — 1 combinazioni: `32px r9999px 24px/400` (28 schermate)
-- **toggle** — 1 combinazioni: `40px r0px 14px/500` (2 schermate)
+- **toggle** — 2 combinazioni: `40px r0px 14px/500` (1 schermate) · `38px r0px 14px/500` (1 schermate)
 - **custom** — 10 combinazioni: `20px r0px 11px/600 MAIUSC` (16 schermate) · `14px r0px 11px/700 MAIUSC` (4 schermate) · `40px r0px 11px/600 MAIUSC` (2 schermate) · `32px r0px 13.3px/400` (2 schermate) · `38px r10px 16px/400` (1 schermate) · `80px r8px 12px/700` (1 schermate) · `32px r9px 14px/600` (1 schermate) · `32px r9px 14px/400` (1 schermate)
 
 **Bottoni fuori da Material** (stile fatto a mano): 3 schermate — /fatture-elettroniche (9), /vendita-banco (5), /impostazioni (14)
 
 ## Tipografia e icone
 
-- Dimensioni di testo in uso: 13px×3030, 12px×1303, 14px×830, 24px×500, 11px×411, 16px×366, 18px×222, 20px×52, 11.5px×51, 19px×38, 15px×30, 26px×27, 13.5px×18, 10px×17, 12.5px×15, 10.5px×5, 22px×3, 18.7px×2, 44px×2, 17px×1, 56px×1, 36px×1
+- Dimensioni di testo in uso: 13px×3030, 12px×1303, 14px×831, 24px×500, 11px×411, 16px×365, 18px×222, 20px×52, 11.5px×51, 19px×38, 15px×30, 26px×27, 13.5px×18, 10px×16, 12.5px×15, 10.5px×5, 22px×3, 18.7px×2, 44px×2, 17px×1, 56px×1, 36px×1
 - Dimensioni icone in uso: 24px×498, 14px×299, 18px×214, 16px×50, 20px×41, 12px×25, 26px×5, 22px×3, 44px×2, 11px×1, 56px×1, 36px×1
 
 ## Colori fuori dai token
@@ -54,13 +54,15 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 | chiaro testo rgb(21, 128, 61) | 28 | 5 | `.alert-chip` |
 | scuro testo rgb(21, 128, 61) | 28 | 5 | `.alert-chip` |
 | scuro testo rgb(100, 116, 139) | 19 | 5 | `.righe-empty` |
-| chiaro sfondo rgb(220, 38, 38) | 6 | 4 | `.cashflow-accent` |
-| scuro sfondo rgb(220, 38, 38) | 6 | 4 | `.cashflow-accent` |
 | chiaro sfondo rgb(219, 234, 254) | 34 | 3 | `span` |
 | chiaro sfondo rgb(22, 163, 74) | 5 | 3 | `.cashflow-accent` |
+| chiaro sfondo rgb(220, 38, 38) | 5 | 3 | `.cashflow-accent` |
 | scuro sfondo rgb(219, 234, 254) | 34 | 3 | `span` |
 | scuro sfondo rgb(22, 163, 74) | 5 | 3 | `.cashflow-accent` |
+| scuro sfondo rgb(220, 38, 38) | 5 | 3 | `.cashflow-accent` |
 | chiaro testo rgb(29, 78, 216) | 14 | 2 | `.kpi-value` |
+| chiaro sfondo rgb(239, 68, 68) | 2 | 2 | `span` |
+| scuro sfondo rgb(239, 68, 68) | 2 | 2 | `span` |
 | scuro testo rgb(185, 28, 28) | 10 | 2 | `.ritardo` |
 | scuro sfondo rgb(254, 226, 226) | 8 | 2 | `.chip` |
 | chiaro testo rgb(148, 163, 184) | 8 | 2 | `.nav-group-title` |
@@ -85,12 +87,10 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 | scuro bordo rgba(14, 165, 233, 0.2) | 2 | 1 | `.alert-chip` |
 | scuro testo rgb(30, 64, 175) | 1 | 1 | `span` |
 | scuro sfondo rgba(239, 68, 68, 0.04) | 30 | 1 | `.mat-mdc-row` |
-| chiaro sfondo rgb(239, 68, 68) | 1 | 1 | `span` |
-| scuro sfondo rgb(239, 68, 68) | 1 | 1 | `span` |
-| chiaro sfondo rgb(14, 116, 144) | 1 | 1 | `span` |
-| scuro sfondo rgb(14, 116, 144) | 1 | 1 | `span` |
 | chiaro sfondo rgb(217, 119, 6) | 1 | 1 | `.kpi-accent` |
 | scuro sfondo rgb(217, 119, 6) | 1 | 1 | `.kpi-accent` |
+| chiaro testo rgb(7, 89, 133) | 3 | 1 | `.chip` |
+| chiaro testo rgb(15, 118, 110) | 2 | 1 | `.mat-icon` |
 
 ## Usabilità
 
@@ -102,7 +102,7 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 | /fornitori | 0 / 0 | 4 | 4 | 0 | — | sì | — |
 | /agenti | 0 / 0 | 4 | 6 | 0 | — | **no** | — |
 | /ddt | 0 / 0 | 5 | 7 | 0 | — | sì | — |
-| /fatture | 0 / 0 | 5 | 8 | 0 | — | sì | — |
+| /fatture | 1 / 1 | 5 | 8 | 0 | — | sì | — |
 | /fatture-elettroniche | 2 / 0 | 0 | 26 | 0 | — | **no** | — |
 | /note-credito | 0 / 0 | 5 | 5 | 0 | — | sì | — |
 | /ordini | 0 / 0 | 5 | 5 | 0 | — | sì | — |
@@ -129,7 +129,7 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 | /sdi-passive | 0 / 0 | 0 | 62 | 0 | — | **no** | — |
 | /autofatture | 3 / 0 | 7 | 17 | 0 | — | sì | — |
 | /ocr-fatture | 0 / 1 | 0 | 0 | 0 | — | **no** | — |
-| /agenda | 0 / 8 | 0 | 21 | 0 | — | **no** | — |
+| /agenda | 0 / 7 | 0 | 20 | 0 | — | **no** | — |
 | /portachiavi | 0 / 0 | 0 | 0 | 0 | — | **no** | — |
 | /rubrica | 1 / 0 | 4 | 28 | 1 | — | sì | — |
 | /lavagna | 0 / 0 | 0 | 0 | 0 | — | **no** | — |
@@ -139,9 +139,10 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 
 - /dashboard: chiaro 4.5:1 "12/12", chiaro 4.5:1 "Fattura", chiaro 4.5:1 "Fattura", chiaro 4.5:1 "Fattura", chiaro 4.5:1 "Fattura" … (+10)
 - /prodotti: chiaro 3.8:1 "2", scuro 3.8:1 "2"
+- /fatture: chiaro 3.8:1 "74", scuro 3.8:1 "74"
 - /fatture-elettroniche: chiaro 4.5:1 "schedule", chiaro 4.5:1 "0"
 - /pagamenti: chiaro 4.5:1 "214,37 €", chiaro 4.5:1 "4.542,13 €", chiaro 4.5:1 "299,76 €", chiaro 4.5:1 "1.936,30 €", chiaro 4.5:1 "519,50 €" … (+6)
-- /scadenzario: chiaro 1.2:1 "2026/0167", chiaro 3.2:1 "14/08/2026", chiaro 1.2:1 "Gallo Termoidraulica S.p.A.", chiaro 3.8:1 "1.802,37 €", chiaro 1.2:1 "Scaduta" … (+89)
+- /scadenzario: chiaro 1.2:1 "2026/0167", chiaro 3.2:1 "16/08/2026", chiaro 1.2:1 "Gallo Termoidraulica S.p.A.", chiaro 3.8:1 "1.802,37 €", chiaro 1.2:1 "Scaduta" … (+89)
 - /scadenze-fiscali: scuro 3.2:1 "account_balance", scuro 3.7:1 "scaduta", scuro 3.2:1 "account_balance", scuro 2.7:1 "warning_amber", scuro 2.7:1 "In ritardo di 118 giorni: il v" … (+3)
 - /magazzino: chiaro 1.5:1 "—", chiaro 1.4:1 "—", chiaro 1.5:1 "—", chiaro 1.4:1 "—", chiaro 1.5:1 "—" … (+21)
 - /vendita-banco: scuro 3.5:1 "Nessuna riga — clicca "Aggiung", scuro 3.5:1 "expand_more"
@@ -153,7 +154,7 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 - /marketplace: chiaro 2.6:1 "DATA", chiaro 2.6:1 "CANALE", chiaro 2.6:1 "N. VENDITE", chiaro 2.6:1 "TOTALE", chiaro 4.5:1 "eBay" … (+7)
 - /autofatture: chiaro 4.5:1 "TD18", chiaro 4.5:1 "TD17", chiaro 4.5:1 "TD19"
 - /ocr-fatture: scuro 3.7:1 "PDF, foto o scansioni · max 20"
-- /agenda: scuro 3.4:1 "09:30 Sopralluogo cantiere via", scuro 3:1 "Incasso fattura 2026/0188", scuro 3.4:1 "14:00 Consegna materiale Bianc", scuro 3.4:1 "11:00 Riunione fornitori", scuro 2:1 "Canone noleggio muletto" … (+3)
+- /agenda: scuro 3.4:1 "09:30 Sopralluogo cantiere via", scuro 3:1 "Incasso fattura 2026/0188", scuro 3.4:1 "14:00 Consegna materiale Bianc", scuro 3.4:1 "11:00 Riunione fornitori", scuro 2:1 "Canone noleggio muletto" … (+2)
 - /rubrica: chiaro 4.5:1 "Commerciale"
 
 ### Dettaglio bersagli piccoli e testo tagliato

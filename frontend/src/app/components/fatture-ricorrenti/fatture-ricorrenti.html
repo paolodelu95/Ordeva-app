@@ -6,15 +6,16 @@
     </button>
   </div>
 
-  <div class="filter-bar">
-    <mat-select [(ngModel)]="filtroAttiva" [placeholder]="'fattureRicorrenti.stato' | t">
-      <mat-option value="all">{{ 'fattureRicorrenti.filtro.tutti' | t }}</mat-option>
-      <mat-option value="attiva">{{ 'fattureRicorrenti.filtro.soloAttive' | t }}</mat-option>
-      <mat-option value="non-attiva">{{ 'fattureRicorrenti.filtro.soloNonAttive' | t }}</mat-option>
-    </mat-select>
-  </div>
 
   <div class="card">
+    <div class="filter-bar">
+      <mat-select [(ngModel)]="filtroAttiva" [placeholder]="'fattureRicorrenti.stato' | t">
+        <mat-option value="all">{{ 'fattureRicorrenti.filtro.tutti' | t }}</mat-option>
+        <mat-option value="attiva">{{ 'fattureRicorrenti.filtro.soloAttive' | t }}</mat-option>
+        <mat-option value="non-attiva">{{ 'fattureRicorrenti.filtro.soloNonAttive' | t }}</mat-option>
+      </mat-select>
+    </div>
+
     <table mat-table [dataSource]="filtered" matSort (matSortChange)="ordinamento = $event" class="mat-mdc-table">
 
       <ng-container matColumnDef="cliente">

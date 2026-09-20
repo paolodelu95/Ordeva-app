@@ -32,34 +32,35 @@
   </div>
 
   <!-- Filter bar -->
-  <div class="filter-bar">
-    <mat-select [(ngModel)]="filtroMese" [placeholder]="'primaNota.filtri.mese' | t" (ngModelChange)="load()">
-      @for (m of mesiOptions; track m.v) {
-        <mat-option [value]="m.v">{{ m.l }}</mat-option>
-      }
-    </mat-select>
-
-    <mat-select [(ngModel)]="filtroConto" [placeholder]="'primaNota.filtri.conto' | t" (ngModelChange)="load()">
-      <mat-option value="">{{ 'primaNota.filtri.tuttiConti' | t }}</mat-option>
-      <mat-option value="CASSA">{{ 'primaNota.conto.cassa' | t }}</mat-option>
-      <mat-option value="BANCA">{{ 'primaNota.conto.banca' | t }}</mat-option>
-    </mat-select>
-
-    <mat-select [(ngModel)]="filtroTipo" [placeholder]="'primaNota.filtri.tipo' | t" (ngModelChange)="load()">
-      <mat-option value="">{{ 'primaNota.filtri.tutti' | t }}</mat-option>
-      <mat-option value="ENTRATA">{{ 'primaNota.tipo.entrata' | t }}</mat-option>
-      <mat-option value="USCITA">{{ 'primaNota.tipo.uscita' | t }}</mat-option>
-    </mat-select>
-
-    @if (filtroMese || filtroConto || filtroTipo) {
-      <button mat-icon-button type="button" [title]="'primaNota.filtri.rimuovi' | t" (click)="resetFiltri()">
-        <mat-icon>clear</mat-icon>
-      </button>
-    }
-  </div>
 
   <!-- Table -->
   <div class="card">
+    <div class="filter-bar">
+      <mat-select [(ngModel)]="filtroMese" [placeholder]="'primaNota.filtri.mese' | t" (ngModelChange)="load()">
+        @for (m of mesiOptions; track m.v) {
+          <mat-option [value]="m.v">{{ m.l }}</mat-option>
+        }
+      </mat-select>
+
+      <mat-select [(ngModel)]="filtroConto" [placeholder]="'primaNota.filtri.conto' | t" (ngModelChange)="load()">
+        <mat-option value="">{{ 'primaNota.filtri.tuttiConti' | t }}</mat-option>
+        <mat-option value="CASSA">{{ 'primaNota.conto.cassa' | t }}</mat-option>
+        <mat-option value="BANCA">{{ 'primaNota.conto.banca' | t }}</mat-option>
+      </mat-select>
+
+      <mat-select [(ngModel)]="filtroTipo" [placeholder]="'primaNota.filtri.tipo' | t" (ngModelChange)="load()">
+        <mat-option value="">{{ 'primaNota.filtri.tutti' | t }}</mat-option>
+        <mat-option value="ENTRATA">{{ 'primaNota.tipo.entrata' | t }}</mat-option>
+        <mat-option value="USCITA">{{ 'primaNota.tipo.uscita' | t }}</mat-option>
+      </mat-select>
+
+      @if (filtroMese || filtroConto || filtroTipo) {
+        <button mat-icon-button type="button" [title]="'primaNota.filtri.rimuovi' | t" (click)="resetFiltri()">
+          <mat-icon>clear</mat-icon>
+        </button>
+      }
+    </div>
+
     <table mat-table [dataSource]="dataSource" matSort matSortActive="data" matSortDirection="desc"
            matSortDisableClear class="mat-mdc-table">
 

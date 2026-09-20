@@ -9,26 +9,25 @@
     </button>
   </div>
 
-  <div class="filter-bar">
-    <mat-select [(ngModel)]="filtroAnno" (selectionChange)="applyFilters()" [placeholder]="'arriviMerce.filtri.anno' | t">
-      <mat-option [value]="null">{{ 'arriviMerce.filtri.tuttiAnni' | t }}</mat-option>
-      @for (a of anni; track a) { <mat-option [value]="a">{{ a }}</mat-option> }
-    </mat-select>
-    <mat-select [(ngModel)]="filtroFornitore" (selectionChange)="applyFilters()" [placeholder]="'arriviMerce.filtri.fornitore' | t">
-      <mat-option [value]="null">{{ 'arriviMerce.filtri.tuttiFornitori' | t }}</mat-option>
-      @for (f of fornitoriList; track f.id) { <mat-option [value]="f.id">{{ f.nome }}</mat-option> }
-    </mat-select>
-    @if (filtroAnno || filtroFornitore) {
-      <button mat-icon-button type="button" [title]="'arriviMerce.filtri.rimuovi' | t" (click)="resetFiltri()"><mat-icon>clear</mat-icon></button>
-    }
-  </div>
-
   <div class="card">
-    <mat-form-field class="search-field" appearance="outline">
-      <mat-label>{{ 'arriviMerce.cercaArrivi' | t }}</mat-label>
-      <input matInput (input)="applyFilter($event)" [placeholder]="'arriviMerce.cercaPlaceholder' | t">
-      <mat-icon matSuffix>search</mat-icon>
-    </mat-form-field>
+    <div class="filter-bar">
+      <mat-form-field class="search-field" appearance="outline">
+        <mat-label>{{ 'arriviMerce.cercaArrivi' | t }}</mat-label>
+        <input matInput (input)="applyFilter($event)" [placeholder]="'arriviMerce.cercaPlaceholder' | t">
+        <mat-icon matSuffix>search</mat-icon>
+      </mat-form-field>
+      <mat-select [(ngModel)]="filtroAnno" (selectionChange)="applyFilters()" [placeholder]="'arriviMerce.filtri.anno' | t">
+        <mat-option [value]="null">{{ 'arriviMerce.filtri.tuttiAnni' | t }}</mat-option>
+        @for (a of anni; track a) { <mat-option [value]="a">{{ a }}</mat-option> }
+      </mat-select>
+      <mat-select [(ngModel)]="filtroFornitore" (selectionChange)="applyFilters()" [placeholder]="'arriviMerce.filtri.fornitore' | t">
+        <mat-option [value]="null">{{ 'arriviMerce.filtri.tuttiFornitori' | t }}</mat-option>
+        @for (f of fornitoriList; track f.id) { <mat-option [value]="f.id">{{ f.nome }}</mat-option> }
+      </mat-select>
+      @if (filtroAnno || filtroFornitore) {
+        <button mat-icon-button type="button" [title]="'arriviMerce.filtri.rimuovi' | t" (click)="resetFiltri()"><mat-icon>clear</mat-icon></button>
+      }
+    </div>
 
     <table mat-table [dataSource]="dataSource" matSort matSortActive="numero" matSortDirection="desc" matSortDisableClear class="mat-mdc-table">
 

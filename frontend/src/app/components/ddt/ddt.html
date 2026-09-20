@@ -28,38 +28,37 @@
     </mat-menu>
   </div>
 
-  <div class="filter-bar">
-    <mat-select [(ngModel)]="filtroAnni" (selectionChange)="applyFilters()" [placeholder]="'ddt.filtri.anno' | t" multiple>
-      @for (a of anni; track a) { <mat-option [value]="a">{{ a }}</mat-option> }
-    </mat-select>
-    <mat-select [(ngModel)]="filtroMesi" (selectionChange)="applyFilters()" [placeholder]="'ddt.filtri.mese' | t" multiple>
-      @for (m of mesi; track m.v) { <mat-option [value]="m.v">{{ m.l }}</mat-option> }
-    </mat-select>
-    <mat-select [(ngModel)]="filtroClienti" (selectionChange)="applyFilters()" [placeholder]="'ddt.filtri.cliente' | t" multiple>
-      @for (c of clientiList; track c.id) { <mat-option [value]="c.id">{{ c.nome }}</mat-option> }
-    </mat-select>
-    <button mat-stroked-button type="button"
-            [style.color]="filtroDaFatturare ? '#0e7490' : ''"
-            [style.border-color]="filtroDaFatturare ? '#0e7490' : ''"
-            [style.background]="filtroDaFatturare ? 'var(--primary-soft)' : ''"
-            (click)="filtroDaFatturare=!filtroDaFatturare; applyFilters()">
-      <mat-icon [style.color]="filtroDaFatturare ? '#0e7490' : '#f59e0b'">receipt_long</mat-icon>
-      {{ 'ddt.filtri.daFatturare' | t }}
-      @if (daFatturareCount > 0) {
-        <span style="background:#0e7490;color:#fff;border-radius:99px;padding:1px 7px;font-size:11px;font-weight:700;margin-left:6px">{{ daFatturareCount }}</span>
-      }
-    </button>
-    @if (filtroAnni.length || filtroMesi.length || filtroClienti.length || filtroDaFatturare) {
-      <button mat-icon-button type="button" [title]="'ddt.filtri.rimuovi' | t" (click)="resetFiltri()"><mat-icon>clear</mat-icon></button>
-    }
-  </div>
-
   <div class="card">
-    <mat-form-field class="search-field" appearance="outline">
-      <mat-label>{{ 'ddt.cerca' | t }}</mat-label>
-      <input matInput (input)="applyFilter($event)">
-      <mat-icon matSuffix>search</mat-icon>
-    </mat-form-field>
+    <div class="filter-bar">
+      <mat-form-field class="search-field" appearance="outline">
+        <mat-label>{{ 'ddt.cerca' | t }}</mat-label>
+        <input matInput (input)="applyFilter($event)">
+        <mat-icon matSuffix>search</mat-icon>
+      </mat-form-field>
+      <mat-select [(ngModel)]="filtroAnni" (selectionChange)="applyFilters()" [placeholder]="'ddt.filtri.anno' | t" multiple>
+        @for (a of anni; track a) { <mat-option [value]="a">{{ a }}</mat-option> }
+      </mat-select>
+      <mat-select [(ngModel)]="filtroMesi" (selectionChange)="applyFilters()" [placeholder]="'ddt.filtri.mese' | t" multiple>
+        @for (m of mesi; track m.v) { <mat-option [value]="m.v">{{ m.l }}</mat-option> }
+      </mat-select>
+      <mat-select [(ngModel)]="filtroClienti" (selectionChange)="applyFilters()" [placeholder]="'ddt.filtri.cliente' | t" multiple>
+        @for (c of clientiList; track c.id) { <mat-option [value]="c.id">{{ c.nome }}</mat-option> }
+      </mat-select>
+      <button mat-stroked-button type="button"
+              [style.color]="filtroDaFatturare ? 'var(--primary)' : ''"
+              [style.border-color]="filtroDaFatturare ? 'var(--primary)' : ''"
+              [style.background]="filtroDaFatturare ? 'var(--primary-soft)' : ''"
+              (click)="filtroDaFatturare=!filtroDaFatturare; applyFilters()">
+        <mat-icon [style.color]="filtroDaFatturare ? 'var(--primary)' : 'var(--warning-on)'">receipt_long</mat-icon>
+        {{ 'ddt.filtri.daFatturare' | t }}
+        @if (daFatturareCount > 0) {
+          <span style="background:var(--primary);color:var(--primary-on);border-radius:99px;padding:1px 7px;font-size:11px;font-weight:700;margin-left:6px">{{ daFatturareCount }}</span>
+        }
+      </button>
+      @if (filtroAnni.length || filtroMesi.length || filtroClienti.length || filtroDaFatturare) {
+        <button mat-icon-button type="button" [title]="'ddt.filtri.rimuovi' | t" (click)="resetFiltri()"><mat-icon>clear</mat-icon></button>
+      }
+    </div>
 
     <table mat-table appKbdRows [dataSource]="dataSource" matSort matSortActive="numero" matSortDirection="desc" matSortDisableClear (matSortChange)="saveViewState()" class="mat-mdc-table">
 

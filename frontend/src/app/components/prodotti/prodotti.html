@@ -40,48 +40,47 @@
     </mat-menu>
   </div>
 
-  <div class="filter-bar">
-    <mat-select [(ngModel)]="filtroCategoria" (selectionChange)="applyFilters()" [placeholder]="'prodotti.filter.categoria' | t">
-      <mat-option [value]="null">{{ 'prodotti.filter.tutteCategorie' | t }}</mat-option>
-      @for (c of categorieList; track c) { <mat-option [value]="c">{{ c }}</mat-option> }
-    </mat-select>
-    <button mat-stroked-button type="button"
-            [style.color]="filtroSottoSoglia ? '#dc2626' : ''"
-            [style.border-color]="filtroSottoSoglia ? '#dc2626' : ''"
-            [style.background]="filtroSottoSoglia ? 'var(--danger-soft)' : ''"
-            (click)="filtroSottoSoglia=!filtroSottoSoglia; applyFilters()">
-      <mat-icon [style.color]="filtroSottoSoglia ? '#dc2626' : '#f59e0b'">warning_amber</mat-icon>
-      {{ 'prodotti.filter.sottoSoglia' | t }}
-      @if (sottoSogliaCount > 0) {
-        <span style="background:#ef4444;color:#fff;border-radius:99px;padding:1px 7px;font-size:11px;font-weight:700;margin-left:6px">{{ sottoSogliaCount }}</span>
-      }
-    </button>
-    <button mat-stroked-button type="button"
-            [style.color]="filtroMargineBasso ? '#f97316' : ''"
-            [style.border-color]="filtroMargineBasso ? '#f97316' : ''"
-            [style.background]="filtroMargineBasso ? 'var(--warning-soft)' : ''"
-            (click)="filtroMargineBasso=!filtroMargineBasso; applyFilters()">
-      <mat-icon [style.color]="filtroMargineBasso ? '#f97316' : '#94a3b8'">trending_down</mat-icon>
-      {{ 'prodotti.filter.margineBasso' | t }}
-    </button>
-    @if (filtroCategoria || filtroSottoSoglia || filtroMargineBasso) {
-      <button mat-icon-button type="button" [title]="'prodotti.filter.rimuoviFiltri' | t" (click)="resetFiltri()"><mat-icon>clear</mat-icon></button>
-    }
-    <div style="display:flex;align-items:center;gap:8px;margin-left:auto">
-      <span style="font-size:12px;color:var(--text-tertiary,#94a3b8)">{{ 'prodotti.prezziLabel' | t }}</span>
-      <mat-button-toggle-group [value]="prezzoVista" (change)="setPrezzoVista($event.value)" [hideSingleSelectionIndicator]="true">
-        <mat-button-toggle value="netto">{{ 'prodotti.netto' | t }}</mat-button-toggle>
-        <mat-button-toggle value="ivato">{{ 'prodotti.ivato' | t }}</mat-button-toggle>
-      </mat-button-toggle-group>
-    </div>
-  </div>
-
   <div class="card">
-    <mat-form-field class="search-field" appearance="outline">
-      <mat-label>{{ 'prodotti.search.placeholder' | t }}</mat-label>
-      <input matInput (input)="applyFilter($event)">
-      <mat-icon matSuffix>search</mat-icon>
-    </mat-form-field>
+    <div class="filter-bar">
+      <mat-form-field class="search-field" appearance="outline">
+        <mat-label>{{ 'prodotti.search.placeholder' | t }}</mat-label>
+        <input matInput (input)="applyFilter($event)">
+        <mat-icon matSuffix>search</mat-icon>
+      </mat-form-field>
+      <mat-select [(ngModel)]="filtroCategoria" (selectionChange)="applyFilters()" [placeholder]="'prodotti.filter.categoria' | t">
+        <mat-option [value]="null">{{ 'prodotti.filter.tutteCategorie' | t }}</mat-option>
+        @for (c of categorieList; track c) { <mat-option [value]="c">{{ c }}</mat-option> }
+      </mat-select>
+      <button mat-stroked-button type="button"
+              [style.color]="filtroSottoSoglia ? 'var(--danger-on)' : ''"
+              [style.border-color]="filtroSottoSoglia ? 'var(--danger-on)' : ''"
+              [style.background]="filtroSottoSoglia ? 'var(--danger-soft)' : ''"
+              (click)="filtroSottoSoglia=!filtroSottoSoglia; applyFilters()">
+        <mat-icon [style.color]="filtroSottoSoglia ? 'var(--danger-on)' : 'var(--warning-on)'">warning_amber</mat-icon>
+        {{ 'prodotti.filter.sottoSoglia' | t }}
+        @if (sottoSogliaCount > 0) {
+          <span style="background:var(--danger);color:#fff;border-radius:99px;padding:1px 7px;font-size:11px;font-weight:700;margin-left:6px">{{ sottoSogliaCount }}</span>
+        }
+      </button>
+      <button mat-stroked-button type="button"
+              [style.color]="filtroMargineBasso ? 'var(--warning-on)' : ''"
+              [style.border-color]="filtroMargineBasso ? 'var(--warning-on)' : ''"
+              [style.background]="filtroMargineBasso ? 'var(--warning-soft)' : ''"
+              (click)="filtroMargineBasso=!filtroMargineBasso; applyFilters()">
+        <mat-icon [style.color]="filtroMargineBasso ? 'var(--warning-on)' : 'var(--text-tertiary)'">trending_down</mat-icon>
+        {{ 'prodotti.filter.margineBasso' | t }}
+      </button>
+      @if (filtroCategoria || filtroSottoSoglia || filtroMargineBasso) {
+        <button mat-icon-button type="button" [title]="'prodotti.filter.rimuoviFiltri' | t" (click)="resetFiltri()"><mat-icon>clear</mat-icon></button>
+      }
+      <div style="display:flex;align-items:center;gap:8px;margin-left:auto">
+        <span style="font-size:12px;color:var(--text-tertiary,#94a3b8)">{{ 'prodotti.prezziLabel' | t }}</span>
+        <mat-button-toggle-group [value]="prezzoVista" (change)="setPrezzoVista($event.value)" [hideSingleSelectionIndicator]="true">
+          <mat-button-toggle value="netto">{{ 'prodotti.netto' | t }}</mat-button-toggle>
+          <mat-button-toggle value="ivato">{{ 'prodotti.ivato' | t }}</mat-button-toggle>
+        </mat-button-toggle-group>
+      </div>
+    </div>
 
     @if (loading) {
       <app-loading-skeleton />

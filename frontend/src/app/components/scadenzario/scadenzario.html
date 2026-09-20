@@ -42,46 +42,47 @@
   </div>
 
   <!-- Filter bar -->
-  <div class="filter-bar">
-    <mat-select [(ngModel)]="filtroMese" (selectionChange)="onMeseChange()" [placeholder]="'scadenzario.filtri.tuttiMesi' | t">
-      <mat-option value="">{{ 'scadenzario.filtri.tuttiMesi' | t }}</mat-option>
-      @for (m of mesiOptions; track m.value) {
-        <mat-option [value]="m.value">{{ m.label }}</mat-option>
-      }
-    </mat-select>
-
-    <div class="vista-buttons">
-      <button mat-stroked-button type="button"
-              [class.active-btn]="filtroVista === 'tutti'"
-              (click)="setVista('tutti')">
-        {{ 'scadenzario.vista.tutti' | t }}
-      </button>
-      <button mat-stroked-button type="button"
-              [class.active-btn]="filtroVista === 'in-scadenza'"
-              (click)="setVista('in-scadenza')">
-        <mat-icon>schedule</mat-icon> {{ 'scadenzario.vista.inScadenza' | t }}
-      </button>
-      <button mat-stroked-button type="button"
-              [class.active-btn]="filtroVista === 'scaduti'"
-              (click)="setVista('scaduti')">
-        <mat-icon>warning_amber</mat-icon> {{ 'scadenzario.vista.scaduti' | t }}
-      </button>
-    </div>
-
-    @if (selection.hasValue()) {
-      <div style="margin-left:auto;display:flex;align-items:center;gap:8px;padding:0 4px;color:#11769b;font-size:13px;font-weight:500">
-        <mat-icon style="font-size:16px;width:16px;height:16px">check_box</mat-icon>
-        {{ selection.selected.length | tn:'scadenzario.selectedCount' }}
-        · {{ selectedTotal | currency:'EUR':'symbol':'1.2-2':'it' }}
-        <button mat-icon-button type="button" style="width:28px;height:28px;line-height:28px" (click)="selection.clear()" [matTooltip]="'scadenzario.deselezionaTutto' | t">
-          <mat-icon style="font-size:16px;width:16px;height:16px">close</mat-icon>
-        </button>
-      </div>
-    }
-  </div>
 
   <!-- Table -->
   <div class="card">
+    <div class="filter-bar">
+      <mat-select [(ngModel)]="filtroMese" (selectionChange)="onMeseChange()" [placeholder]="'scadenzario.filtri.tuttiMesi' | t">
+        <mat-option value="">{{ 'scadenzario.filtri.tuttiMesi' | t }}</mat-option>
+        @for (m of mesiOptions; track m.value) {
+          <mat-option [value]="m.value">{{ m.label }}</mat-option>
+        }
+      </mat-select>
+
+      <div class="vista-buttons filtri-destra">
+        <button mat-stroked-button type="button"
+                [class.active-btn]="filtroVista === 'tutti'"
+                (click)="setVista('tutti')">
+          {{ 'scadenzario.vista.tutti' | t }}
+        </button>
+        <button mat-stroked-button type="button"
+                [class.active-btn]="filtroVista === 'in-scadenza'"
+                (click)="setVista('in-scadenza')">
+          <mat-icon>schedule</mat-icon> {{ 'scadenzario.vista.inScadenza' | t }}
+        </button>
+        <button mat-stroked-button type="button"
+                [class.active-btn]="filtroVista === 'scaduti'"
+                (click)="setVista('scaduti')">
+          <mat-icon>warning_amber</mat-icon> {{ 'scadenzario.vista.scaduti' | t }}
+        </button>
+      </div>
+
+      @if (selection.hasValue()) {
+        <div style="margin-left:auto;display:flex;align-items:center;gap:8px;padding:0 4px;color:#11769b;font-size:13px;font-weight:500">
+          <mat-icon style="font-size:16px;width:16px;height:16px">check_box</mat-icon>
+          {{ selection.selected.length | tn:'scadenzario.selectedCount' }}
+          · {{ selectedTotal | currency:'EUR':'symbol':'1.2-2':'it' }}
+          <button mat-icon-button type="button" style="width:28px;height:28px;line-height:28px" (click)="selection.clear()" [matTooltip]="'scadenzario.deselezionaTutto' | t">
+            <mat-icon style="font-size:16px;width:16px;height:16px">close</mat-icon>
+          </button>
+        </div>
+      }
+    </div>
+
     <table mat-table [dataSource]="dataSource" matSort matSortActive="dataScadenza" matSortDirection="asc" matSortDisableClear class="mat-mdc-table">
 
       <!-- Checkbox -->

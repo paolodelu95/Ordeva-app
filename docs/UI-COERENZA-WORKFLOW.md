@@ -84,7 +84,16 @@ Lo schema di Fatture elettroniche e Rubrica, esteso a tutte le liste:
   riquadrate e della stessa altezza;
 - i filtri rapidi (chip o bottoni a interruttore: "Da pagare", "Scaduti"…) nella stessa
   riga, a destra; se non ci stanno, in una seconda riga subito sotto, sempre dentro la card;
-- sopra la card restano solo intestazione e, se ci sono, i riquadri KPI.
+- sopra la card restano solo intestazione e, se ci sono, i riquadri KPI;
+- la riga si scrive `<div class="filter-bar">` come **primo figlio della card**: lo stile
+  (altezza 40 px, riquadro, larghezze, allineamento a destra con `.filtri-destra`) arriva
+  tutto da `styles.scss`, qualunque sia il controllo (campo Material, `mat-select` nuda,
+  data nativa, bottone, gruppo a interruttore). La ricerca ha la classe `.search-field`.
+- **Eccezioni** (non sono filtri di una lista, restano dove sono): i moduli di
+  Impostazioni, Riconciliazione, Vendita al banco e Compliance; l'anno di Andamento e la
+  vista dell'Agenda, che comandano tutta la pagina e stanno nell'intestazione; la ricerca
+  della guida in Aiuto. Se una schermata ha due viste con due card (Pagamenti), la riga
+  filtri si scrive una volta in un `ng-template` e si richiama in entrambe.
 
 ### P4 — Tabelle
 - Sempre `mat-table` a **tutta larghezza** della card (oggi 8 tabelle su 25 sono HTML
@@ -162,7 +171,7 @@ sempre in basso a destra.
 | C2 ✅ | P11 | Bottone principale in tema scuro: testo bianco su verde acqua, **contrasto 3,1:1** | tutte le liste | alta |
 | C3 ✅ | P11 | Testo rosso scuro su fondo scuro poco leggibile: banner "fatture da sistemare", motivi di scarto SDI, date scadute | Fatture elettroniche, SDI ricevute, Scadenzario | alta |
 | C4 ✅ | P6 | Importi in **uscita verdi** come le entrate | Scadenzario | alta |
-| C5 | P3 | Filtri in 4 schemi diversi (tendine fuori dalla card, campi riquadrati dentro, bottoni a interruttore nell'intestazione, tab) | Fatture elettroniche, SDI ricevute, Rubrica, Pagamenti, Scadenzario, Magazzino… | media |
+| C5 ✅ | P3 | Filtri in 4 schemi diversi (tendine fuori dalla card, campi riquadrati dentro, bottoni a interruttore nell'intestazione, tab) | Fatture elettroniche, SDI ricevute, Rubrica, Pagamenti, Scadenzario, Magazzino… | media |
 | C6 | P5 | Azioni di riga: matita e cestino invece di ⋮; un bottone pieno "Registra" ripetuto su ogni riga | Agenti, Rubrica, SDI ricevute | media |
 | C7 | P7 | Tre stili di riquadri KPI; in Pagamenti gli importi cambiano allineamento nella stessa fila | Dashboard, Scadenzario, Pagamenti, Report, Compliance, Prima nota | media |
 | C8 | P8 | Due schemi di dialog: hero (12) e titolo Material semplice (6) | Pagamenti, Magazzino, Arrivi merce, Listini, Agenda, Rubrica | media |
@@ -212,7 +221,7 @@ Per ogni pattern del catalogo, in quest'ordine:
 |---|---|---|
 | 1 ✅ | **P11 + P6**: C1, C2, C3, C4, C20 (+ C23) | difetti che si vedono subito e fanno sembrare l'app rotta; pochi file. **Fatta il 18/09/2026:** contrasto scuro a zero su tutte le schermate toccate |
 | 2 ✅ | **P1 + P2**: C13, C14, C15, C16, C17 | l'intestazione è la prima cosa che si vede in ogni schermata: uniformarla dà subito l'impressione di un'app sola. **Fatta il 19/09/2026:** intestazione standard 38/38 (era 33), titolo nella stessa posizione 38/38 (era 19), raggio card 35/35 |
-| 3 | **P3**: C5 | il pattern più visibile dopo l'intestazione (serve la decisione) |
+| 3 ✅ | **P3**: C5 | il pattern più visibile dopo l'intestazione. **Fatta il 20/09/2026** su 17 liste: filtri e ricerca dentro la card, 40 px, niente sbordamenti a 1280 px |
 | 4 | **P4 + P5**: C6, C11, C12 | tabelle e azioni di riga: dove si passa il tempo |
 | 5 | **P7**: C7, C18 | serve un componente KPI unico |
 | 6 | **P8**: C8, C9 | sei dialog da portare allo schema hero |

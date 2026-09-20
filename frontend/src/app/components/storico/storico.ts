@@ -33,20 +33,21 @@ interface AuditEntry {
         <button mat-icon-button type="button" (click)="load()" [attr.aria-label]="'storico.aggiorna' | t" [matTooltip]="'storico.aggiorna' | t"><mat-icon>refresh</mat-icon></button>
       </div>
 
-      <div class="filter-bar">
-        <mat-select [(ngModel)]="filtroEntity" (selectionChange)="applyFilter()" [placeholder]="'storico.tipoEntitaPlaceholder' | t">
-          <mat-option [value]="null">{{ 'storico.tutti' | t }}</mat-option>
-          @for (t of tipi; track t) { <mat-option [value]="t">{{ t }}</mat-option> }
-        </mat-select>
-        <mat-select [(ngModel)]="filtroAction" (selectionChange)="applyFilter()" [placeholder]="'storico.azionePlaceholder' | t">
-          <mat-option [value]="null">{{ 'storico.tutte' | t }}</mat-option>
-          <mat-option value="CREATE">{{ 'storico.azione.create' | t }}</mat-option>
-          <mat-option value="UPDATE">{{ 'storico.azione.update' | t }}</mat-option>
-          <mat-option value="DELETE">{{ 'storico.azione.delete' | t }}</mat-option>
-        </mat-select>
-      </div>
 
       <div class="card">
+        <div class="filter-bar">
+          <mat-select [(ngModel)]="filtroEntity" (selectionChange)="applyFilter()" [placeholder]="'storico.tipoEntitaPlaceholder' | t">
+            <mat-option [value]="null">{{ 'storico.tutti' | t }}</mat-option>
+            @for (t of tipi; track t) { <mat-option [value]="t">{{ t }}</mat-option> }
+          </mat-select>
+          <mat-select [(ngModel)]="filtroAction" (selectionChange)="applyFilter()" [placeholder]="'storico.azionePlaceholder' | t">
+            <mat-option [value]="null">{{ 'storico.tutte' | t }}</mat-option>
+            <mat-option value="CREATE">{{ 'storico.azione.create' | t }}</mat-option>
+            <mat-option value="UPDATE">{{ 'storico.azione.update' | t }}</mat-option>
+            <mat-option value="DELETE">{{ 'storico.azione.delete' | t }}</mat-option>
+          </mat-select>
+        </div>
+
         @if (!filtered.length) {
           <app-empty-state compact icon="history" [title]="'storico.nessunaModifica' | t" />
         } @else {

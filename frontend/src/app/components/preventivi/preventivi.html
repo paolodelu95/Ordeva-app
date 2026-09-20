@@ -40,27 +40,26 @@
     </mat-menu>
   </div>
 
-  <div class="filter-bar">
-    <mat-select [(ngModel)]="filtroAnni" (selectionChange)="applyFilters()" [placeholder]="'preventivi.filtri.anno' | t" multiple>
-      @for (a of anni; track a) { <mat-option [value]="a">{{ a }}</mat-option> }
-    </mat-select>
-    <mat-select [(ngModel)]="filtroMesi" (selectionChange)="applyFilters()" [placeholder]="'preventivi.filtri.mese' | t" multiple>
-      @for (m of mesi; track m.v) { <mat-option [value]="m.v">{{ m.l }}</mat-option> }
-    </mat-select>
-    <mat-select [(ngModel)]="filtroClienti" (selectionChange)="applyFilters()" [placeholder]="'preventivi.filtri.cliente' | t" multiple>
-      @for (c of clientiList; track c.id) { <mat-option [value]="c.id">{{ c.nome }}</mat-option> }
-    </mat-select>
-    @if (filtroAnni.length || filtroMesi.length || filtroClienti.length) {
-      <button mat-icon-button type="button" [title]="'preventivi.filtri.rimuovi' | t" (click)="resetFiltri()"><mat-icon>clear</mat-icon></button>
-    }
-  </div>
-
   <div class="card">
-    <mat-form-field class="search-field" appearance="outline">
-      <mat-label>{{ 'preventivi.cerca' | t }}</mat-label>
-      <input matInput (input)="applyFilter($event)">
-      <mat-icon matSuffix>search</mat-icon>
-    </mat-form-field>
+    <div class="filter-bar">
+      <mat-form-field class="search-field" appearance="outline">
+        <mat-label>{{ 'preventivi.cerca' | t }}</mat-label>
+        <input matInput (input)="applyFilter($event)">
+        <mat-icon matSuffix>search</mat-icon>
+      </mat-form-field>
+      <mat-select [(ngModel)]="filtroAnni" (selectionChange)="applyFilters()" [placeholder]="'preventivi.filtri.anno' | t" multiple>
+        @for (a of anni; track a) { <mat-option [value]="a">{{ a }}</mat-option> }
+      </mat-select>
+      <mat-select [(ngModel)]="filtroMesi" (selectionChange)="applyFilters()" [placeholder]="'preventivi.filtri.mese' | t" multiple>
+        @for (m of mesi; track m.v) { <mat-option [value]="m.v">{{ m.l }}</mat-option> }
+      </mat-select>
+      <mat-select [(ngModel)]="filtroClienti" (selectionChange)="applyFilters()" [placeholder]="'preventivi.filtri.cliente' | t" multiple>
+        @for (c of clientiList; track c.id) { <mat-option [value]="c.id">{{ c.nome }}</mat-option> }
+      </mat-select>
+      @if (filtroAnni.length || filtroMesi.length || filtroClienti.length) {
+        <button mat-icon-button type="button" [title]="'preventivi.filtri.rimuovi' | t" (click)="resetFiltri()"><mat-icon>clear</mat-icon></button>
+      }
+    </div>
 
     <table mat-table [dataSource]="dataSource" appKbdRows matSort matSortActive="numero" matSortDirection="desc" matSortDisableClear (matSortChange)="saveViewState()" class="mat-mdc-table">
 

@@ -17,24 +17,24 @@
       <button mat-menu-item type="button" (click)="importInput.click()"><mat-icon>upload</mat-icon> {{ 'fornitori.importExcel' | t }}</button>
     </mat-menu>
   </div>
-  @if (nascostiCount) {
-    <div class="filter-bar">
-      <button mat-stroked-button type="button"
-              [style.color]="mostraNascosti ? 'var(--primary)' : ''"
-              [style.border-color]="mostraNascosti ? 'var(--primary)' : ''"
-              [style.background]="mostraNascosti ? 'var(--primary-soft)' : ''"
-              (click)="toggleNascosti()">
-        <mat-icon [style.color]="mostraNascosti ? 'var(--primary)' : 'var(--text-tertiary)'">visibility_off</mat-icon>
-        {{ 'fornitori.filter.nascosti' | t:{ n: nascostiCount } }}
-      </button>
-    </div>
-  }
   <div class="card">
-    <mat-form-field class="search-field" appearance="outline">
-      <mat-label>{{ 'fornitori.search.placeholder' | t }}</mat-label>
-      <input matInput (input)="applyFilter($event)">
-      <mat-icon matSuffix>search</mat-icon>
-    </mat-form-field>
+    <div class="filter-bar">
+      <mat-form-field class="search-field" appearance="outline">
+        <mat-label>{{ 'fornitori.search.placeholder' | t }}</mat-label>
+        <input matInput (input)="applyFilter($event)">
+        <mat-icon matSuffix>search</mat-icon>
+      </mat-form-field>
+      @if (nascostiCount) {
+        <button mat-stroked-button type="button"
+                [style.color]="mostraNascosti ? 'var(--primary)' : ''"
+                [style.border-color]="mostraNascosti ? 'var(--primary)' : ''"
+                [style.background]="mostraNascosti ? 'var(--primary-soft)' : ''"
+                (click)="toggleNascosti()">
+          <mat-icon [style.color]="mostraNascosti ? 'var(--primary)' : 'var(--text-tertiary)'">visibility_off</mat-icon>
+          {{ 'fornitori.filter.nascosti' | t:{ n: nascostiCount } }}
+        </button>
+      }
+    </div>
 
     <table mat-table [dataSource]="dataSource" matSort class="mat-mdc-table" appKbdRows>
       <ng-container matColumnDef="id">

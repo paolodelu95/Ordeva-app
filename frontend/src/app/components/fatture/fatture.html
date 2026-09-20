@@ -30,43 +30,42 @@
     </mat-menu>
   </div>
 
-  <div class="filter-bar">
-    <mat-select [(ngModel)]="filtroAnni" (selectionChange)="applyFilters()" [placeholder]="'fatture.filter.anno' | t" multiple>
-      @for (a of anni; track a) { <mat-option [value]="a">{{ a }}</mat-option> }
-    </mat-select>
-    <mat-select [(ngModel)]="filtroMesi" (selectionChange)="applyFilters()" [placeholder]="'fatture.filter.mese' | t" multiple>
-      @for (m of mesi; track m.v) { <mat-option [value]="m.v">{{ 'fatture.mese.' + m.v | t }}</mat-option> }
-    </mat-select>
-    <mat-select [(ngModel)]="filtroClienti" (selectionChange)="applyFilters()" [placeholder]="'fatture.filter.cliente' | t" multiple>
-      @for (c of clientiList; track c.id) { <mat-option [value]="c.id">{{ c.nome }}</mat-option> }
-    </mat-select>
-    <mat-select [(ngModel)]="filtroStati" (selectionChange)="applyFilters()" [placeholder]="'fatture.filter.stato' | t" multiple>
-      <mat-option value="EMESSA">{{ 'fatture.stato.emessa' | t }}</mat-option>
-      <mat-option value="PAGATA">{{ 'fatture.stato.pagata' | t }}</mat-option>
-      <mat-option value="ANNULLATA">{{ 'fatture.stato.annullata' | t }}</mat-option>
-    </mat-select>
-    <button mat-stroked-button type="button"
-            [style.color]="filtroDaPagare ? '#dc2626' : ''"
-            [style.border-color]="filtroDaPagare ? '#dc2626' : ''"
-            [style.background]="filtroDaPagare ? 'var(--danger-soft)' : ''"
-            (click)="filtroDaPagare=!filtroDaPagare; applyFilters()">
-      <mat-icon [style.color]="filtroDaPagare ? '#dc2626' : '#f59e0b'">hourglass_empty</mat-icon>
-      {{ 'fatture.filter.daPagare' | t }}
-      @if (daPagareCount > 0) {
-        <span style="background:#dc2626;color:#fff;border-radius:99px;padding:1px 7px;font-size:11px;font-weight:700;margin-left:6px">{{ daPagareCount }}</span>
-      }
-    </button>
-    @if (filtroAnni.length || filtroMesi.length || filtroClienti.length || filtroStati.length || filtroDaPagare) {
-      <button mat-icon-button type="button" [title]="'fatture.filter.rimuoviFiltri' | t" (click)="resetFiltri()"><mat-icon>clear</mat-icon></button>
-    }
-  </div>
-
   <div class="card">
-    <mat-form-field class="search-field" appearance="outline">
-      <mat-label>{{ 'fatture.search.placeholder' | t }}</mat-label>
-      <input matInput (input)="applyFilter($event)">
-      <mat-icon matSuffix>search</mat-icon>
-    </mat-form-field>
+    <div class="filter-bar">
+      <mat-form-field class="search-field" appearance="outline">
+        <mat-label>{{ 'fatture.search.placeholder' | t }}</mat-label>
+        <input matInput (input)="applyFilter($event)">
+        <mat-icon matSuffix>search</mat-icon>
+      </mat-form-field>
+      <mat-select [(ngModel)]="filtroAnni" (selectionChange)="applyFilters()" [placeholder]="'fatture.filter.anno' | t" multiple>
+        @for (a of anni; track a) { <mat-option [value]="a">{{ a }}</mat-option> }
+      </mat-select>
+      <mat-select [(ngModel)]="filtroMesi" (selectionChange)="applyFilters()" [placeholder]="'fatture.filter.mese' | t" multiple>
+        @for (m of mesi; track m.v) { <mat-option [value]="m.v">{{ 'fatture.mese.' + m.v | t }}</mat-option> }
+      </mat-select>
+      <mat-select [(ngModel)]="filtroClienti" (selectionChange)="applyFilters()" [placeholder]="'fatture.filter.cliente' | t" multiple>
+        @for (c of clientiList; track c.id) { <mat-option [value]="c.id">{{ c.nome }}</mat-option> }
+      </mat-select>
+      <mat-select [(ngModel)]="filtroStati" (selectionChange)="applyFilters()" [placeholder]="'fatture.filter.stato' | t" multiple>
+        <mat-option value="EMESSA">{{ 'fatture.stato.emessa' | t }}</mat-option>
+        <mat-option value="PAGATA">{{ 'fatture.stato.pagata' | t }}</mat-option>
+        <mat-option value="ANNULLATA">{{ 'fatture.stato.annullata' | t }}</mat-option>
+      </mat-select>
+      <button mat-stroked-button type="button"
+              [style.color]="filtroDaPagare ? 'var(--danger-on)' : ''"
+              [style.border-color]="filtroDaPagare ? 'var(--danger-on)' : ''"
+              [style.background]="filtroDaPagare ? 'var(--danger-soft)' : ''"
+              (click)="filtroDaPagare=!filtroDaPagare; applyFilters()">
+        <mat-icon [style.color]="filtroDaPagare ? 'var(--danger-on)' : 'var(--warning-on)'">hourglass_empty</mat-icon>
+        {{ 'fatture.filter.daPagare' | t }}
+        @if (daPagareCount > 0) {
+          <span style="background:var(--danger);color:#fff;border-radius:99px;padding:1px 7px;font-size:11px;font-weight:700;margin-left:6px">{{ daPagareCount }}</span>
+        }
+      </button>
+      @if (filtroAnni.length || filtroMesi.length || filtroClienti.length || filtroStati.length || filtroDaPagare) {
+        <button mat-icon-button type="button" [title]="'fatture.filter.rimuoviFiltri' | t" (click)="resetFiltri()"><mat-icon>clear</mat-icon></button>
+      }
+    </div>
 
     @if (loading) {
       <app-loading-skeleton />

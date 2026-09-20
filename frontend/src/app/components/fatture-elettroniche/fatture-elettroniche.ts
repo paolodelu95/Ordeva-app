@@ -91,19 +91,19 @@ const STATI: StatoMeta[] = [
 
       <div class="card">
         <div class="filter-bar">
-          <mat-form-field appearance="outline" class="f-search">
+          <mat-form-field appearance="outline" class="search-field">
             <mat-label>{{ 'fattureElettroniche.cercaPlaceholder' | t }}</mat-label>
             <input matInput [(ngModel)]="search" (ngModelChange)="applyFilters()">
             <mat-icon matSuffix>search</mat-icon>
           </mat-form-field>
-          <mat-form-field appearance="outline" style="max-width:150px">
+          <mat-form-field appearance="outline">
             <mat-label>{{ 'fattureElettroniche.anno' | t }}</mat-label>
             <mat-select [(ngModel)]="filtroAnno" (selectionChange)="applyFilters()">
               <mat-option [value]="null">{{ 'fattureElettroniche.tutti' | t }}</mat-option>
               @for (a of anni; track a) { <mat-option [value]="a">{{ a }}</mat-option> }
             </mat-select>
           </mat-form-field>
-          <mat-form-field appearance="outline" style="max-width:200px">
+          <mat-form-field appearance="outline">
             <mat-label>{{ 'fattureElettroniche.statoSdi' | t }}</mat-label>
             <mat-select [(ngModel)]="filtroStato" (selectionChange)="applyFilters()">
               <mat-option [value]="null">{{ 'fattureElettroniche.tuttiGliStati' | t }}</mat-option>
@@ -178,7 +178,6 @@ const STATI: StatoMeta[] = [
     .kpi-n { font-weight: 800; font-size: 16px; }
     .kpi-l { font-size: 12px; color: var(--text-secondary, #475569); }
     .filter-bar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
-    .f-search { flex: 1 1 auto; min-width: 220px; }
     .empty { text-align: center; padding: 32px 16px; color: var(--text-tertiary, #94a3b8); }
     .empty mat-icon { font-size: 40px; width: 40px; height: 40px; opacity: .5; }
     .fe-list { display: flex; flex-direction: column; }

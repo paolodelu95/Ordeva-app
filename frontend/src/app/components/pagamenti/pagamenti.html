@@ -6,13 +6,6 @@
       <button mat-flat-button (click)="open()"><mat-icon>add</mat-icon> {{ 'pagamenti.nuovoPagamento' | t }}</button>
     }
 
-    <mat-button-toggle-group [(ngModel)]="filtro" (change)="load()">
-      <mat-button-toggle value="TUTTI">{{ 'pagamenti.filtro.tutti' | t }}</mat-button-toggle>
-      <mat-button-toggle value="ENTRATA">{{ 'pagamenti.filtro.entrate' | t }}</mat-button-toggle>
-      <mat-button-toggle value="USCITA">{{ 'pagamenti.filtro.uscite' | t }}</mat-button-toggle>
-      <mat-button-toggle value="DA_SALDARE">{{ 'pagamenti.filtro.daSaldare' | t }}</mat-button-toggle>
-    </mat-button-toggle-group>
-
     @if (filtro === 'DA_SALDARE' && selection.selected.length > 0) {
       <div class="bulk-bar">
         <span class="bulk-count">{{ selection.selected.length | tn:'pagamenti.selected' }}</span>
@@ -26,25 +19,36 @@
     <button mat-stroked-button type="button" (click)="print()"><mat-icon>print</mat-icon> {{ 'pagamenti.stampa' | t }}</button>
   </div>
 
-  <div class="filter-bar">
+  <!-- ── Vista DA SALDARE ─────────────────────────────────────────────────── -->
+  <!-- Filtri della lista: dentro la card, sopra la tabella (UI-COERENZA P3).
+       In un template perché le due viste ("Da saldare" e pagamenti) hanno
+       ciascuna la propria card e gli stessi filtri valgono per entrambe. -->
+  <ng-template #filtriLista>
+    <div class="filter-bar">
     <mat-select [(ngModel)]="filtroAnno" [placeholder]="'pagamenti.filtri.anno' | t">
-      <mat-option [value]="null">{{ 'pagamenti.filtri.tuttiAnni' | t }}</mat-option>
-      @for (a of anni; track a) { <mat-option [value]="a">{{ a }}</mat-option> }
+    <mat-option [value]="null">{{ 'pagamenti.filtri.tuttiAnni' | t }}</mat-option>
+    @for (a of anni; track a) { <mat-option [value]="a">{{ a }}</mat-option> }
     </mat-select>
     <mat-select [(ngModel)]="filtroMese" [placeholder]="'pagamenti.filtri.mese' | t">
-      <mat-option [value]="null">{{ 'pagamenti.filtri.tuttiMesi' | t }}</mat-option>
-      @for (m of mesi; track m.v) { <mat-option [value]="m.v">{{ m.l }}</mat-option> }
+    <mat-option [value]="null">{{ 'pagamenti.filtri.tuttiMesi' | t }}</mat-option>
+    @for (m of mesi; track m.v) { <mat-option [value]="m.v">{{ m.l }}</mat-option> }
     </mat-select>
     <mat-select [(ngModel)]="filtroControparte" [placeholder]="'pagamenti.filtri.clienteFornitore' | t">
-      <mat-option [value]="null">{{ 'pagamenti.filtri.tutti' | t }}</mat-option>
-      @for (c of controparti; track c) { <mat-option [value]="c">{{ c }}</mat-option> }
+    <mat-option [value]="null">{{ 'pagamenti.filtri.tutti' | t }}</mat-option>
+    @for (c of controparti; track c) { <mat-option [value]="c">{{ c }}</mat-option> }
     </mat-select>
     @if (filtroAnno || filtroMese || filtroControparte) {
-      <button mat-icon-button type="button" [title]="'pagamenti.filtri.rimuovi' | t" (click)="resetFiltri()"><mat-icon>clear</mat-icon></button>
+    <button mat-icon-button type="button" [title]="'pagamenti.filtri.rimuovi' | t" (click)="resetFiltri()"><mat-icon>clear</mat-icon></button>
     }
-  </div>
+      <mat-button-toggle-group class="filtri-destra" [(ngModel)]="filtro" (change)="load()">
+        <mat-button-toggle value="TUTTI">{{ 'pagamenti.filtro.tutti' | t }}</mat-button-toggle>
+        <mat-button-toggle value="ENTRATA">{{ 'pagamenti.filtro.entrate' | t }}</mat-button-toggle>
+        <mat-button-toggle value="USCITA">{{ 'pagamenti.filtro.uscite' | t }}</mat-button-toggle>
+        <mat-button-toggle value="DA_SALDARE">{{ 'pagamenti.filtro.daSaldare' | t }}</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
+  </ng-template>
 
-  <!-- ── Vista DA SALDARE ─────────────────────────────────────────────────── -->
   @if (filtro === 'DA_SALDARE') {
 
     @if (scadenzario.length) {
@@ -65,6 +69,8 @@
     }
 
     <div class="card">
+      <ng-container *ngTemplateOutlet="filtriLista"></ng-container>
+
       <table mat-table [dataSource]="scadenzario" matSort (matSortChange)="onScadSort($event)"
              matSortActive="dataScadenza" matSortDirection="asc" matSortDisableClear class="mat-mdc-table">
 
@@ -191,6 +197,8 @@
     }
 
     <div class="card">
+      <ng-container *ngTemplateOutlet="filtriLista"></ng-container>
+
       <table mat-table [dataSource]="pagamentiPagina" matSort (matSortChange)="onPagSort($event)"
              matSortActive="data" matSortDirection="desc" matSortDisableClear class="mat-mdc-table">
 

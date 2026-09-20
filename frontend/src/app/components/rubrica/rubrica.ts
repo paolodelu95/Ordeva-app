@@ -175,13 +175,13 @@ export class ContattoDialogComponent {
       </div>
 
       <div class="card">
-        <div class="rb-filtri">
-          <mat-form-field class="rb-cerca" subscriptSizing="dynamic">
+        <div class="filter-bar">
+          <mat-form-field class="search-field" appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ 'rubrica.cerca' | t }}</mat-label>
             <input matInput [(ngModel)]="q" (ngModelChange)="filtra()" autocomplete="off">
             <mat-icon matSuffix>search</mat-icon>
           </mat-form-field>
-          <mat-form-field class="rb-filtro-tipo" subscriptSizing="dynamic">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ 'rubrica.filtroTipo' | t }}</mat-label>
             <mat-select [(ngModel)]="tipo" (selectionChange)="filtra()">
               <mat-option value="">{{ 'rubrica.tutti' | t }}</mat-option>
@@ -257,9 +257,6 @@ export class ContattoDialogComponent {
     </div>
   `,
   styles: [`
-    .rb-filtri { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
-    .rb-cerca { flex: 1 1 260px; }
-    .rb-filtro-tipo { flex: 0 0 200px; }
     .rb-conteggio { margin-left: auto; font-size: 12.5px; color: var(--text-tertiary); }
 
     .rb-table { width: 100%; border-collapse: collapse; font-size: 13px; }

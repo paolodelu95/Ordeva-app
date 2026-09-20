@@ -2957,3 +2957,81 @@ html.density-compact {
 // Tendina dei comuni (app-opzione-comune): nome a sinistra, provincia e CAP a
 // destra. Il campo città può essere stretto: il pannello non scende sotto i 280px.
 .mat-mdc-autocomplete-panel.ac-comuni { min-width: 280px; }
+
+// ════════════════════════════════════════════════════════════════════════════
+// FILTRI DELLE LISTE  (UI-COERENZA P3, deciso il 18/09/2026: tutto dentro la card)
+// ────────────────────────────────────────────────────────────────────────────
+// Una riga dentro la card, sopra la tabella: prima la ricerca (si allarga),
+// poi le tendine, poi i filtri rapidi e "azzera". Tutto alto 40 px e
+// riquadrato come i campi outline, in qualunque forma sia scritto il
+// controllo (mat-form-field, mat-select nuda, bottone, gruppo a interruttore).
+// In fondo al file per vincere sulla densità compatta (campi a 48 px).
+// ════════════════════════════════════════════════════════════════════════════
+.card > .filter-bar,
+.card > .card-toolbar > .filter-bar {
+  @include mat.form-field-density(-4);
+  --filtro-h: 40px;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+
+  .mat-mdc-form-field {
+    margin: 0;
+    .mat-mdc-form-field-subscript-wrapper { display: none; }
+  }
+  // La ricerca parte piccola e riempie lo spazio che resta: così a 1440 px
+  // tendine e filtri rapidi stanno sulla stessa riga.
+  .search-field { flex: 1 1 200px; max-width: 420px; min-width: 180px; }
+  .mat-mdc-form-field:not(.search-field) { width: 160px; }
+
+  // Tendine senza mat-form-field: stesso riquadro dei campi outline.
+  > mat-select, > .mat-mdc-select {
+    width: 150px;
+    min-width: 0;
+    max-width: 220px;
+    height: var(--filtro-h);
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    border: 1px solid var(--mat-sys-outline);
+    border-radius: 4px;
+    background: var(--bg-surface);
+    font-size: 14px;
+    transition: border-color var(--transition-fast);
+    &:hover { border-color: var(--mat-sys-on-surface); }
+    &.mat-focused, &[aria-expanded="true"] { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+    .mat-mdc-select-trigger { width: 100%; }
+  }
+
+  // Date native (Magazzino): stesso riquadro dei campi outline. Anche dentro
+  // .filter-group, dove stanno accanto alla loro etichetta ("Dal", "Al").
+  > input[type="date"], > input[type="text"], > input:not([type]),
+  > .filter-group input[type="date"], > .filter-group input[type="text"] {
+    height: var(--filtro-h);
+    box-sizing: border-box;
+    padding: 0 12px;
+    border: 1px solid var(--mat-sys-outline);
+    border-radius: 4px;
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 14px;
+    &:focus { outline: none; border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+  }
+
+  // Filtri rapidi e azzera: stessa altezza delle tendine.
+  > button.mat-mdc-button-base:not(.mat-mdc-icon-button),
+  > a.mat-mdc-button-base:not(.mat-mdc-icon-button) { height: var(--filtro-h); }
+  > mat-button-toggle-group {
+    height: var(--filtro-h);
+    align-items: center;
+    .mat-button-toggle-button { height: calc(var(--filtro-h) - 2px); }
+    .mat-button-toggle-label-content { line-height: calc(var(--filtro-h) - 2px); }
+  }
+  // Tutto ciò che va a destra (filtri rapidi, conteggi): classe di comodo.
+  > .filtri-destra { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  // Etichetta di un filtro con più controlli ("Dal 01/01 Al 31/12").
+  > .filter-group { display: flex; align-items: center; gap: 6px; }
+  .filter-label { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+}

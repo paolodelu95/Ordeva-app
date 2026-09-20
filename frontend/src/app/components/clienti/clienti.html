@@ -19,40 +19,40 @@
       <button mat-menu-item type="button" (click)="importInput.click()"><mat-icon>upload</mat-icon> {{ 'clienti.importExcel' | t }}</button>
     </mat-menu>
   </div>
-  <div class="filter-bar">
-    <button mat-stroked-button type="button"
-            [style.color]="filtroDormienti ? '#f59e0b' : ''"
-            [style.border-color]="filtroDormienti ? '#f59e0b' : ''"
-            [style.background]="filtroDormienti ? 'var(--warning-soft)' : ''"
-            (click)="toggleDormienti()">
-      <mat-icon [style.color]="filtroDormienti ? '#f59e0b' : '#94a3b8'">hotel</mat-icon>
-      {{ 'clienti.filter.dormienti' | t }}
-    </button>
-    <button mat-stroked-button type="button"
-            [style.color]="filtroInsoluti ? '#dc2626' : ''"
-            [style.border-color]="filtroInsoluti ? '#dc2626' : ''"
-            [style.background]="filtroInsoluti ? 'var(--danger-soft)' : ''"
-            (click)="toggleInsoluti()">
-      <mat-icon [style.color]="filtroInsoluti ? '#dc2626' : '#94a3b8'">report</mat-icon>
-      {{ 'clienti.filter.insoluti' | t }}
-    </button>
-    @if (nascostiCount) {
-      <button mat-stroked-button type="button"
-              [style.color]="mostraNascosti ? 'var(--primary)' : ''"
-              [style.border-color]="mostraNascosti ? 'var(--primary)' : ''"
-              [style.background]="mostraNascosti ? 'var(--primary-soft)' : ''"
-              (click)="toggleNascosti()">
-        <mat-icon [style.color]="mostraNascosti ? 'var(--primary)' : 'var(--text-tertiary)'">visibility_off</mat-icon>
-        {{ 'clienti.filter.nascosti' | t:{ n: nascostiCount } }}
-      </button>
-    }
-  </div>
   <div class="card">
-    <mat-form-field class="search-field" appearance="outline">
-      <mat-label>{{ 'clienti.search.placeholder' | t }}</mat-label>
-      <input matInput (input)="applyFilter($event)">
-      <mat-icon matSuffix>search</mat-icon>
-    </mat-form-field>
+    <div class="filter-bar">
+      <mat-form-field class="search-field" appearance="outline">
+        <mat-label>{{ 'clienti.search.placeholder' | t }}</mat-label>
+        <input matInput (input)="applyFilter($event)">
+        <mat-icon matSuffix>search</mat-icon>
+      </mat-form-field>
+      <button mat-stroked-button type="button"
+              [style.color]="filtroDormienti ? 'var(--warning-on)' : ''"
+              [style.border-color]="filtroDormienti ? 'var(--warning-on)' : ''"
+              [style.background]="filtroDormienti ? 'var(--warning-soft)' : ''"
+              (click)="toggleDormienti()">
+        <mat-icon [style.color]="filtroDormienti ? 'var(--warning-on)' : 'var(--text-tertiary)'">hotel</mat-icon>
+        {{ 'clienti.filter.dormienti' | t }}
+      </button>
+      <button mat-stroked-button type="button"
+              [style.color]="filtroInsoluti ? 'var(--danger-on)' : ''"
+              [style.border-color]="filtroInsoluti ? 'var(--danger-on)' : ''"
+              [style.background]="filtroInsoluti ? 'var(--danger-soft)' : ''"
+              (click)="toggleInsoluti()">
+        <mat-icon [style.color]="filtroInsoluti ? 'var(--danger-on)' : 'var(--text-tertiary)'">report</mat-icon>
+        {{ 'clienti.filter.insoluti' | t }}
+      </button>
+      @if (nascostiCount) {
+        <button mat-stroked-button type="button"
+                [style.color]="mostraNascosti ? 'var(--primary)' : ''"
+                [style.border-color]="mostraNascosti ? 'var(--primary)' : ''"
+                [style.background]="mostraNascosti ? 'var(--primary-soft)' : ''"
+                (click)="toggleNascosti()">
+          <mat-icon [style.color]="mostraNascosti ? 'var(--primary)' : 'var(--text-tertiary)'">visibility_off</mat-icon>
+          {{ 'clienti.filter.nascosti' | t:{ n: nascostiCount } }}
+        </button>
+      }
+    </div>
 
     @if (loading) {
       <app-loading-skeleton />
