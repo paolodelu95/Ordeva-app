@@ -55,16 +55,19 @@ import { isoOggi } from '../../utils/data-locale';
             @if (iva) {
               <div class="kpi-grid kpi-3col" style="margin-top:16px">
                 <div class="kpi-card">
+                  <div class="kpi-accent is-uscita"></div>
                   <div class="kpi-label">{{ 'compliance.kpi.ivaDebito' | t }}</div>
                   <div class="kpi-value euro-neg">{{ iva.ivaDebito | currency:'EUR':'symbol':'1.2-2':'it' }}</div>
                 </div>
                 <div class="kpi-card">
+                  <div class="kpi-accent is-entrata"></div>
                   <div class="kpi-label">{{ 'compliance.kpi.ivaCredito' | t }}</div>
                   <div class="kpi-value euro">{{ iva.ivaCredito | currency:'EUR':'symbol':'1.2-2':'it' }}</div>
                 </div>
                 <div class="kpi-card">
+                  <div class="kpi-accent" [class.is-uscita]="iva.debito" [class.is-entrata]="!iva.debito"></div>
                   <div class="kpi-label">{{ (iva.debito ? 'compliance.kpi.daVersare' : 'compliance.kpi.aCredito') | t }}</div>
-                  <div class="kpi-value" [style.color]="iva.debito ? '#dc2626' : '#16a34a'">
+                  <div class="kpi-value" [class.euro-neg]="iva.debito" [class.euro]="!iva.debito">
                     {{ (iva.debito ? iva.saldo : -iva.saldo) | currency:'EUR':'symbol':'1.2-2':'it' }}
                   </div>
                 </div>

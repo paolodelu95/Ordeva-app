@@ -20,24 +20,24 @@
   <!-- KPI cards -->
   <div class="kpi-grid">
     <div class="kpi-card">
-      <div class="kpi-accent" style="background:#16a34a"></div>
+      <div class="kpi-accent is-entrata"></div>
       <div class="kpi-label">{{ 'scadenzario.kpi.daIncassare' | t }}</div>
-      <div class="kpi-value" style="color:#16a34a">{{ totDaIncassare | currency:'EUR':'symbol':'1.2-2':'it' }}</div>
+      <div class="kpi-value euro">{{ totDaIncassare | currency:'EUR':'symbol':'1.2-2':'it' }}</div>
     </div>
     <div class="kpi-card">
-      <div class="kpi-accent" style="background:#dc2626"></div>
+      <div class="kpi-accent is-uscita"></div>
       <div class="kpi-label">{{ 'scadenzario.kpi.daPagare' | t }}</div>
-      <div class="kpi-value" style="color:#dc2626">{{ totDaPagare | currency:'EUR':'symbol':'1.2-2':'it' }}</div>
+      <div class="kpi-value euro-neg">{{ totDaPagare | currency:'EUR':'symbol':'1.2-2':'it' }}</div>
     </div>
     <div class="kpi-card">
-      <div class="kpi-accent" style="background:#d97706"></div>
+      <div class="kpi-accent is-attesa"></div>
       <div class="kpi-label">{{ 'scadenzario.kpi.scaduti' | t }}</div>
-      <div class="kpi-value" style="color:#d97706">{{ countScaduti }}</div>
+      <div class="kpi-value" style="color:var(--warning-on)">{{ countScaduti }}</div>
     </div>
     <div class="kpi-card">
-      <div class="kpi-accent" style="background:#11769b"></div>
+      <div class="kpi-accent is-info"></div>
       <div class="kpi-label">{{ 'scadenzario.kpi.inScadenza30' | t }}</div>
-      <div class="kpi-value" style="color:#11769b">{{ countInScadenza30 }}</div>
+      <div class="kpi-value" style="color:var(--primary)">{{ countInScadenza30 }}</div>
     </div>
   </div>
 

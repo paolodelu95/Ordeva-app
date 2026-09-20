@@ -57,7 +57,7 @@
     <!-- KPI Cards -->
     <div class="kpi-grid">
       <div class="kpi-card">
-        <div class="kpi-icon" style="background:#e6f1f6;color:#11769b"><mat-icon>euro</mat-icon></div>
+        <div class="kpi-accent is-entrata"></div>
         <div class="kpi-body">
           <div class="kpi-label">{{ 'andamento.kpi.fatturatoLabel' | t:{ anno: annoSel } }}</div>
           <div class="kpi-value">{{ kpiFatturato | currency:'EUR':'symbol':'1.0-0':'it' }}</div>
@@ -70,7 +70,7 @@
         </div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-icon" style="background:var(--success-soft);color:var(--success-on)"><mat-icon>savings</mat-icon></div>
+        <div class="kpi-accent is-entrata"></div>
         <div class="kpi-body">
           <div class="kpi-label">{{ 'andamento.kpi.margineLordo' | t }}</div>
           <div class="kpi-value" [style.color]="kpiMargine >= 0 ? '#22c55e' : '#ef4444'">
@@ -80,7 +80,7 @@
         </div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-icon" style="background:var(--warning-soft);color:var(--warning-on)"><mat-icon>schedule</mat-icon></div>
+        <div class="kpi-accent is-attesa"></div>
         <div class="kpi-body">
           <div class="kpi-label">{{ 'andamento.kpi.dsoMedio' | t }}</div>
           <div class="kpi-value">
@@ -91,7 +91,7 @@
         </div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-icon" style="background:var(--danger-soft);color:var(--danger-on)"><mat-icon>account_balance_wallet</mat-icon></div>
+        <div class="kpi-accent is-uscita"></div>
         <div class="kpi-body">
           <div class="kpi-label">{{ 'andamento.kpi.tassoIncasso' | t }}</div>
           <div class="kpi-value" [style.color]="bi.incassoStats?.tassoIncasso >= 80 ? '#22c55e' : '#f59e0b'">

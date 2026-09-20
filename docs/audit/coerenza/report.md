@@ -1,6 +1,6 @@
 # Audit di coerenza delle schermate
 
-Generato da `scripts/coerenza-audit.mjs` il 2026-09-20 23:15 — 38 rotte, desktop 1280/1440/1920, chiaro e scuro, dati pieni e vuoti.
+Generato da `scripts/coerenza-audit.mjs` il 2026-09-20 23:27 — 38 rotte, desktop 1280/1440/1920, chiaro e scuro, dati pieni e vuoti.
 
 ## Standard e deviazioni
 
@@ -42,8 +42,8 @@ Una variante coerente ha **una** combinazione (due al massimo: normale e compatt
 
 ## Tipografia e icone
 
-- Dimensioni di testo in uso: 13px×3133, 12px×1210, 14px×831, 24px×468, 11px×416, 16px×365, 18px×222, 20px×52, 11.5px×51, 19px×38, 15px×30, 26px×27, 10px×16, 12.5px×15, 10.5px×5, 13.5px×3, 22px×3, 18.7px×2, 44px×2, 17px×1, 56px×1, 36px×1
-- Dimensioni icone in uso: 24px×466, 14px×299, 18px×214, 16px×50, 20px×41, 12px×25, 26px×5, 22px×3, 44px×2, 11px×1, 56px×1, 36px×1
+- Dimensioni di testo in uso: 13px×3133, 12px×1210, 14px×831, 24px×464, 11px×416, 16px×365, 18px×222, 11.5px×51, 20px×45, 19px×38, 15px×30, 26px×27, 10px×16, 12.5px×15, 10.5px×5, 13.5px×3, 22px×3, 18.7px×2, 44px×2, 17px×1, 56px×1, 36px×1
+- Dimensioni icone in uso: 24px×462, 14px×299, 18px×214, 16px×50, 20px×34, 12px×25, 26px×5, 22px×3, 44px×2, 11px×1, 56px×1, 36px×1
 
 ## Colori fuori dai token
 
@@ -51,52 +51,52 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 
 | Tema, proprietà, colore | Occorrenze | Schermate | Esempio |
 |---|---|---|---|
-| chiaro testo rgb(21, 128, 61) | 28 | 5 | `.alert-chip` |
-| scuro testo rgb(21, 128, 61) | 28 | 5 | `.alert-chip` |
+| chiaro sfondo rgb(239, 68, 68) | 11 | 8 | `.kpi-accent` |
+| scuro sfondo rgb(239, 68, 68) | 11 | 8 | `.kpi-accent` |
 | scuro testo rgb(100, 116, 139) | 18 | 5 | `.mat-icon` |
+| chiaro sfondo rgb(245, 158, 11) | 5 | 4 | `.kpi-accent` |
+| scuro sfondo rgb(245, 158, 11) | 5 | 4 | `.kpi-accent` |
+| chiaro testo rgb(21, 128, 61) | 26 | 4 | `.mat-icon` |
+| scuro testo rgb(21, 128, 61) | 26 | 4 | `.mat-icon` |
 | chiaro sfondo rgb(219, 234, 254) | 34 | 3 | `span` |
-| chiaro sfondo rgb(22, 163, 74) | 5 | 3 | `.cashflow-accent` |
-| chiaro sfondo rgb(220, 38, 38) | 5 | 3 | `.cashflow-accent` |
 | scuro sfondo rgb(219, 234, 254) | 34 | 3 | `span` |
-| scuro sfondo rgb(22, 163, 74) | 5 | 3 | `.cashflow-accent` |
-| scuro sfondo rgb(220, 38, 38) | 5 | 3 | `.cashflow-accent` |
-| chiaro testo rgb(29, 78, 216) | 14 | 2 | `.kpi-value` |
-| chiaro sfondo rgb(239, 68, 68) | 2 | 2 | `span` |
-| scuro sfondo rgb(239, 68, 68) | 2 | 2 | `span` |
 | scuro testo rgb(185, 28, 28) | 10 | 2 | `.ritardo` |
 | scuro sfondo rgb(254, 226, 226) | 8 | 2 | `.chip` |
 | chiaro sfondo rgb(220, 252, 231) | 24 | 2 | `.freq-chip` |
 | scuro sfondo rgb(220, 252, 231) | 24 | 2 | `.freq-chip` |
-| chiaro bordo rgba(239, 68, 68, 0.2) | 1 | 1 | `.alert-chip` |
-| chiaro sfondo rgba(34, 197, 94, 0.12) | 1 | 1 | `.alert-chip` |
-| chiaro bordo rgba(34, 197, 94, 0.2) | 1 | 1 | `.alert-chip` |
-| chiaro bordo rgba(245, 158, 11, 0.2) | 2 | 1 | `.alert-chip` |
-| chiaro sfondo rgba(139, 92, 246, 0.12) | 1 | 1 | `.alert-chip` |
-| chiaro bordo rgba(139, 92, 246, 0.2) | 1 | 1 | `.alert-chip` |
-| chiaro bordo rgba(14, 165, 233, 0.2) | 2 | 1 | `.alert-chip` |
 | chiaro testo rgb(30, 64, 175) | 1 | 1 | `span` |
 | chiaro sfondo rgba(239, 68, 68, 0.04) | 85 | 1 | `.mat-mdc-row` |
-| scuro bordo rgba(239, 68, 68, 0.2) | 1 | 1 | `.alert-chip` |
-| scuro sfondo rgba(34, 197, 94, 0.12) | 1 | 1 | `.alert-chip` |
-| scuro bordo rgba(34, 197, 94, 0.2) | 1 | 1 | `.alert-chip` |
-| scuro bordo rgba(245, 158, 11, 0.2) | 2 | 1 | `.alert-chip` |
-| scuro testo rgb(109, 40, 217) | 2 | 1 | `.alert-chip` |
-| scuro sfondo rgba(139, 92, 246, 0.12) | 1 | 1 | `.alert-chip` |
-| scuro bordo rgba(139, 92, 246, 0.2) | 1 | 1 | `.alert-chip` |
-| scuro bordo rgba(14, 165, 233, 0.2) | 2 | 1 | `.alert-chip` |
 | scuro testo rgb(30, 64, 175) | 1 | 1 | `span` |
 | scuro sfondo rgba(239, 68, 68, 0.04) | 30 | 1 | `.mat-mdc-row` |
-| chiaro sfondo rgb(217, 119, 6) | 1 | 1 | `.kpi-accent` |
-| scuro sfondo rgb(217, 119, 6) | 1 | 1 | `.kpi-accent` |
 | chiaro testo rgb(7, 89, 133) | 3 | 1 | `.chip` |
 | chiaro testo rgb(15, 118, 110) | 2 | 1 | `.mat-icon` |
 | chiaro testo rgb(220, 38, 38) | 3 | 1 | `.warn` |
+| chiaro testo rgb(91, 33, 182) | 1 | 1 | `.chip` |
+| chiaro testo rgb(153, 27, 27) | 1 | 1 | `.chip` |
+| chiaro testo rgb(51, 65, 85) | 1 | 1 | `.chip` |
+| chiaro sfondo rgb(238, 242, 247) | 1 | 1 | `.chip` |
+| scuro testo rgb(7, 89, 133) | 3 | 1 | `.chip` |
+| scuro sfondo rgb(224, 242, 254) | 3 | 1 | `.chip` |
+| scuro testo rgb(15, 118, 110) | 2 | 1 | `.mat-icon` |
+| scuro testo rgb(220, 38, 38) | 3 | 1 | `.warn` |
+| scuro testo rgb(91, 33, 182) | 1 | 1 | `.chip` |
+| scuro sfondo rgb(237, 233, 254) | 1 | 1 | `.chip` |
+| scuro testo rgb(153, 27, 27) | 1 | 1 | `.chip` |
+| scuro testo rgb(51, 65, 85) | 1 | 1 | `.chip` |
+| scuro sfondo rgb(238, 242, 247) | 1 | 1 | `.chip` |
+| chiaro testo rgb(203, 213, 225) | 25 | 1 | `span` |
+| scuro bordo rgba(21, 164, 162, 0.3) | 1 | 1 | `.form-section` |
+| chiaro testo rgb(245, 158, 11) | 1 | 1 | `.mat-icon` |
+| scuro testo rgb(245, 158, 11) | 1 | 1 | `.mat-icon` |
+| chiaro testo rgb(148, 163, 184) | 4 | 1 | `.nav-group-title` |
+| chiaro sfondo rgb(230, 241, 245) | 1 | 1 | `.nav-item` |
+| chiaro testo rgb(100, 116, 139) | 6 | 1 | `.section-title` |
 
 ## Usabilità
 
 | Schermata | Contrasto basso (chiaro / scuro) | Bersagli < 24px | Testo < 12px | Testo tagliato | Overflow 1280 | Stato vuoto | Importi non a destra |
 |---|---|---|---|---|---|---|---|
-| /dashboard | 11 / 4 | 0 | 30 | 0 | — | sì | — |
+| /dashboard | 11 / 0 | 0 | 30 | 0 | — | sì | — |
 | /prodotti | 1 / 1 | 4 | 8 | 0 | — | sì | — |
 | /clienti | 0 / 0 | 4 | 4 | 0 | — | sì | — |
 | /fornitori | 0 / 0 | 4 | 4 | 0 | — | sì | — |
@@ -137,7 +137,7 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 
 ### Dettaglio contrasto (primi casi)
 
-- /dashboard: chiaro 4.5:1 "12/12", chiaro 4.5:1 "Fattura", chiaro 4.5:1 "Fattura", chiaro 4.5:1 "Fattura", chiaro 4.5:1 "Fattura" … (+10)
+- /dashboard: chiaro 4.5:1 "12/12", chiaro 4.5:1 "Fattura", chiaro 4.5:1 "Fattura", chiaro 4.5:1 "Fattura", chiaro 4.5:1 "Fattura" … (+6)
 - /prodotti: chiaro 3.8:1 "2", scuro 3.8:1 "2"
 - /fatture: chiaro 3.8:1 "74", scuro 3.8:1 "74"
 - /fatture-elettroniche: chiaro 4.5:1 "schedule", chiaro 4.5:1 "0"

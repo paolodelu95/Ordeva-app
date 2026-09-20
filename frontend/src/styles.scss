@@ -504,12 +504,21 @@ button:focus:not(:focus-visible) { outline: none; }
   overflow: hidden;
   transition: transform var(--transition-base), box-shadow var(--transition-base), border-color var(--transition-base);
 
+  // Barretta del significato (UI-COERENZA P7, deciso il 20/09/2026): è la sola
+  // decorazione dei KPI. Il colore dice cosa rappresenta il numero, non decora:
+  // entrate/ricavi verde, uscite/costi rosso, scadenze ambra, conteggi neutri.
   .kpi-accent {
     height: 3px;
     width: 36px;
     border-radius: 2px;
     margin-bottom: 14px;
     opacity: 0.95;
+    background: var(--text-tertiary);
+
+    &.is-entrata { background: var(--success); }
+    &.is-uscita  { background: var(--danger); }
+    &.is-attesa  { background: var(--warning); }
+    &.is-info    { background: var(--primary); }
   }
   .kpi-label {
     font-size: 12px;

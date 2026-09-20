@@ -125,12 +125,13 @@ Lo schema di Fatture elettroniche e Rubrica, esteso a tutte le liste:
 - Solo token (`var(--…)`): niente esadecimali, niente palette arcobaleno.
 - *Audit:* sezione "Colori fuori dai token", per tema.
 
-### P7 — Riquadri KPI
-- Un solo componente o classe (`.kpi-grid` › `.kpi-card`): etichetta piccola maiuscola,
-  valore grande, **stesso allineamento** in tutta la fila, colore del valore solo se ha un
-  significato (P6).
-- Oggi convivono tre stili: Dashboard (icona colorata), Scadenzario (barra colorata sopra),
-  Pagamenti (semplice, con allineamenti diversi nella stessa fila).
+### P7 — Riquadri KPI (deciso il 20/09/2026: barretta colorata)
+- `.kpi-grid` › `.kpi-card` con, in quest'ordine: `.kpi-accent` (barretta del significato),
+  `.kpi-label` (piccola, maiuscola), `.kpi-value` (grande).
+- La barretta è **l'unica decorazione**: niente icone, niente tinte di sfondo. Classi:
+  `is-entrata` (verde), `is-uscita` (rosso), `is-attesa` (ambra), `is-info` (blu); senza
+  classe resta neutra.
+- Il colore del valore si mette solo se ha un significato (`.euro` / `.euro-neg`).
 
 ### P8 — Dialog
 - Intestazione **hero** (`.dialog-hero`: icona, titolo, sottotitolo), già usata da 12
@@ -178,7 +179,7 @@ sempre in basso a destra.
 | C4 ✅ | P6 | Importi in **uscita verdi** come le entrate | Scadenzario | alta |
 | C5 ✅ | P3 | Filtri in 4 schemi diversi (tendine fuori dalla card, campi riquadrati dentro, bottoni a interruttore nell'intestazione, tab) | Fatture elettroniche, SDI ricevute, Rubrica, Pagamenti, Scadenzario, Magazzino… | media |
 | C6 ✅ | P5 | Azioni di riga: matita e cestino invece di ⋮; un bottone pieno "Registra" ripetuto su ogni riga | Agenti, Rubrica, SDI ricevute | media |
-| C7 | P7 | Tre stili di riquadri KPI; in Pagamenti gli importi cambiano allineamento nella stessa fila | Dashboard, Scadenzario, Pagamenti, Report, Compliance, Prima nota | media |
+| C7 ✅ | P7 | Tre stili di riquadri KPI; in Pagamenti gli importi cambiano allineamento nella stessa fila | Dashboard, Scadenzario, Pagamenti, Report, Compliance, Prima nota | media |
 | C8 | P8 | Due schemi di dialog: hero (12) e titolo Material semplice (6) | Pagamenti, Magazzino, Arrivi merce, Listini, Agenda, Rubrica | media |
 | C9 | P8 | **Due** bottoni pieni nello stesso dialog | Arrivi merce ("Salva in attesa", "Conferma ricezione") | media |
 | C10 | P1 | Layout a colonna stretta centrata con molto spazio vuoto | Scadenze fiscali, Marketplace | media |
@@ -189,7 +190,7 @@ sempre in basso a destra.
 | C15 ✅ | P2 | Maiuscole nei titoli ("Note di Credito", "Arrivi Merce", "Fatturazione Ricorrente") | 3 schermate | bassa |
 | C16 ✅ | P2 | "Aggiorna" a volte icona, a volte bottone con testo | Storico, Report vs Scadenzario, Fatture elettroniche | bassa |
 | C17 ✅ | P2 | Descrizione della pagina in 4 posizioni diverse (sotto, a destra, paragrafo lungo, assente) | Listini, Archivi, Report tabellari, Autofatture, Marketplace | bassa |
-| C18 | P6 | Dashboard: chip di avviso e icone KPI in sei colori diversi, senza significato | Dashboard | bassa |
+| C18 ✅ | P6 | Dashboard: chip di avviso e icone KPI in sei colori diversi, senza significato | Dashboard | bassa |
 | C19 | P9 | Report tabellari parte da una pagina bianca con una sola tendina | Report tabellari | bassa |
 | C20 ✅ | P4 | Contatti grigio chiaro su bianco, contrasto 2,6:1 | Agenti | media |
 | C21 | P10 | 25 dimensioni di testo e 13 di icone in uso | ovunque | bassa |
@@ -198,6 +199,7 @@ sempre in basso a destra.
 | C24 | P9 | Con le letture che falliscono, Storico e Portachiavi mostrano quasi nulla (smoke test "letture KO", già presente prima dell'onda 1) | Storico, Portachiavi | media |
 | C25 | P2 | Descrizione di Listini lunga tre righe: va accorciata a una, il resto in un aiuto contestuale | Listini | bassa |
 | C26 | P4 | Altezza riga diversa per contenuto su due righe (Ricorrenti 53 px) o padding proprio (Dashboard e Magazzino 44 px) | 3 schermate | bassa |
+| C27 | — | Galleria: in Prima nota mancano i dati finti, i KPI restano vuoti e la lista pure — la schermata non si può giudicare | anteprima | media |
 
 ---
 
@@ -229,7 +231,7 @@ Per ogni pattern del catalogo, in quest'ordine:
 | 2 ✅ | **P1 + P2**: C13, C14, C15, C16, C17 | l'intestazione è la prima cosa che si vede in ogni schermata: uniformarla dà subito l'impressione di un'app sola. **Fatta il 19/09/2026:** intestazione standard 38/38 (era 33), titolo nella stessa posizione 38/38 (era 19), raggio card 35/35 |
 | 3 ✅ | **P3**: C5 | il pattern più visibile dopo l'intestazione. **Fatta il 20/09/2026** su 17 liste: filtri e ricerca dentro la card, 40 px, niente sbordamenti a 1280 px |
 | 4 ✅ | **P4 + P5**: C6, C11, C12 | tabelle e azioni di riga: dove si passa il tempo. **Fatta il 20/09/2026:** intestazioni colonna 25/25, font celle 24/24, altezza riga 21/24 (le tre restanti dipendono dal contenuto), importi di Pagamenti a destra |
-| 5 | **P7**: C7, C18 | serve un componente KPI unico |
+| 5 ✅ | **P7**: C7, C18 | serve un componente KPI unico. **Fatta il 20/09/2026:** barretta in tutti i KPI di 6 schermate, via icone e tinte della Dashboard, chip di avviso da 6 colori a 4 semantici |
 | 6 | **P8**: C8, C9 | sei dialog da portare allo schema hero |
 | 7 | **P1 layout, P9, P10**: C10, C19, C21 | rifiniture |
 

@@ -54,14 +54,17 @@
     @if (scadenzario.length) {
       <div class="kpi-grid kpi-3col" style="margin-bottom:20px">
         <div class="kpi-card">
+          <div class="kpi-accent is-entrata"></div>
           <div class="kpi-label">{{ 'pagamenti.kpi.daIncassareFatture' | t }}</div>
           <div class="kpi-value euro">{{ daSaldareEntrate | currency:'EUR':'symbol':'1.2-2':'it' }}</div>
         </div>
         <div class="kpi-card">
+          <div class="kpi-accent is-uscita"></div>
           <div class="kpi-label">{{ 'pagamenti.kpi.daPagareAcquisti' | t }}</div>
           <div class="kpi-value euro-neg">{{ daSaldareUscite | currency:'EUR':'symbol':'1.2-2':'it' }}</div>
         </div>
         <div class="kpi-card">
+          <div class="kpi-accent is-info"></div>
           <div class="kpi-label">{{ 'pagamenti.kpi.vociAperte' | t }}</div>
           <div class="kpi-value">{{ scadenzario.length }}</div>
         </div>
@@ -168,14 +171,17 @@
     @if (pagamenti.length || (filtro === 'TUTTI' && scadenzario.length)) {
       <div class="kpi-grid" [class.kpi-5col]="filtro === 'TUTTI'" [class.kpi-3col]="filtro !== 'TUTTI'" style="margin-bottom:20px">
         <div class="kpi-card">
+          <div class="kpi-accent is-entrata"></div>
           <div class="kpi-label">{{ 'pagamenti.kpi.entrateIncassate' | t }}</div>
           <div class="kpi-value euro">{{ totaleEntrate | currency:'EUR':'symbol':'1.2-2':'it' }}</div>
         </div>
         <div class="kpi-card">
+          <div class="kpi-accent is-uscita"></div>
           <div class="kpi-label">{{ 'pagamenti.kpi.uscitePagate' | t }}</div>
           <div class="kpi-value euro-neg">{{ totaleUscite | currency:'EUR':'symbol':'1.2-2':'it' }}</div>
         </div>
         <div class="kpi-card">
+          <div class="kpi-accent is-info"></div>
           <div class="kpi-label">{{ 'pagamenti.kpi.saldoMovimenti' | t }}</div>
           <div class="kpi-value"
                [class.euro]="totaleEntrate - totaleUscite >= 0"
@@ -185,10 +191,12 @@
         </div>
         @if (filtro === 'TUTTI') {
           <div class="kpi-card">
+            <div class="kpi-accent is-entrata"></div>
             <div class="kpi-label">{{ 'pagamenti.kpi.daIncassare' | t }}</div>
             <div class="kpi-value euro">{{ daSaldareEntrate | currency:'EUR':'symbol':'1.2-2':'it' }}</div>
           </div>
           <div class="kpi-card">
+            <div class="kpi-accent is-uscita"></div>
             <div class="kpi-label">{{ 'pagamenti.kpi.daPagare' | t }}</div>
             <div class="kpi-value euro-neg">{{ daSaldareUscite | currency:'EUR':'symbol':'1.2-2':'it' }}</div>
           </div>

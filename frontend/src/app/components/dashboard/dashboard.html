@@ -94,43 +94,43 @@
             @if (nScadute > 0 || nDaIncassare > 0 || nDaPagare > 0 || nDaInviareSdi > 0 || nSdiNonLette > 0 || ddtDaFatturare.length > 0 || prodottiSottoSoglia.length > 0) {
               <div class="alert-strip">
                 @if (nScadute > 0) {
-                  <a class="alert-chip alert-red" [routerLink]="['/fatture']">
+                  <a class="alert-chip is-danger" [routerLink]="['/fatture']">
                     <mat-icon>warning</mat-icon>
                     {{ nScadute | tn:'dashboard.alert.fatturaScaduta' }}
                   </a>
                 }
                 @if (nDaIncassare > 0) {
-                  <a class="alert-chip alert-green" [routerLink]="['/scadenzario']">
+                  <a class="alert-chip is-success" [routerLink]="['/scadenzario']">
                     <mat-icon>request_quote</mat-icon>
                     {{ nDaIncassare | tn:'dashboard.alert.fatturaDaIncassare' }}
                   </a>
                 }
                 @if (nDaPagare > 0) {
-                  <a class="alert-chip alert-orange" [routerLink]="['/scadenzario']">
+                  <a class="alert-chip is-warning" [routerLink]="['/scadenzario']">
                     <mat-icon>payments</mat-icon>
                     {{ nDaPagare | tn:'dashboard.alert.fatturaDaPagare' }}
                   </a>
                 }
                 @if (nDaInviareSdi > 0) {
-                  <a class="alert-chip alert-violet" [routerLink]="['/fatture']">
+                  <a class="alert-chip is-info" [routerLink]="['/fatture']">
                     <mat-icon>unpublished</mat-icon>
                     {{ nDaInviareSdi | tn:'dashboard.alert.fatturaDaInviareSdi' }}
                   </a>
                 }
                 @if (nSdiNonLette > 0) {
-                  <a class="alert-chip alert-blue" [routerLink]="['/sdi-passive']">
+                  <a class="alert-chip is-info" [routerLink]="['/sdi-passive']">
                     <mat-icon>mark_email_unread</mat-icon>
                     {{ nSdiNonLette | tn:'dashboard.alert.fatturaPassivaNonLetta' }}
                   </a>
                 }
                 @if (ddtDaFatturare.length > 0) {
-                  <a class="alert-chip alert-blue" [routerLink]="['/ddt']">
+                  <a class="alert-chip is-info" [routerLink]="['/ddt']">
                     <mat-icon>receipt_long</mat-icon>
                     {{ ddtDaFatturare.length | tn:'dashboard.alert.documentoDaFatturare' }}
                   </a>
                 }
                 @if (prodottiSottoSoglia.length > 0) {
-                  <a class="alert-chip alert-orange" [routerLink]="['/magazzino']" [queryParams]="{ tab: 'riordino' }">
+                  <a class="alert-chip is-warning" [routerLink]="['/magazzino']" [queryParams]="{ tab: 'riordino' }">
                     <mat-icon>shopping_cart_checkout</mat-icon>
                     {{ 'dashboard.alert.daRiordinare' | t:{ n: prodottiSottoSoglia.length } }}
                   </a>
@@ -144,23 +144,23 @@
           <!-- ── Widget: KPI magazzino ──────────────────────────────────── -->
           @if (w.id === 'kpi-magazzino') {
             <div class="kpi-grid">
-              <div class="kpi-card kpi-tint-blue">
-                <div class="kpi-icon"><mat-icon>inventory_2</mat-icon></div>
+              <div class="kpi-card">
+                <div class="kpi-accent is-info"></div>
                 <div class="kpi-label">{{ 'dashboard.kpi.prodottiMagazzino' | t }}</div>
                 <div class="kpi-value">{{ prodottiCount }}</div>
               </div>
-              <div class="kpi-card kpi-tint-green">
-                <div class="kpi-icon"><mat-icon>account_balance_wallet</mat-icon></div>
+              <div class="kpi-card">
+                <div class="kpi-accent is-entrata"></div>
                 <div class="kpi-label">{{ 'dashboard.kpi.valoreMagazzino' | t }}</div>
                 <div class="kpi-value">{{ valoremagazzino | currency:'EUR':'symbol':'1.2-2':'it' }}</div>
               </div>
-              <div class="kpi-card kpi-tint-amber">
-                <div class="kpi-icon"><mat-icon>shopping_cart</mat-icon></div>
+              <div class="kpi-card">
+                <div class="kpi-accent is-attesa"></div>
                 <div class="kpi-label">{{ 'dashboard.kpi.ordiniAperti' | t }}</div>
                 <div class="kpi-value">{{ ordiniAperti }}</div>
               </div>
-              <div class="kpi-card kpi-tint-purple">
-                <div class="kpi-icon"><mat-icon>people</mat-icon></div>
+              <div class="kpi-card">
+                <div class="kpi-accent is-info"></div>
                 <div class="kpi-label">{{ 'nav.clienti' | t }}</div>
                 <div class="kpi-value">{{ clientiCount }}</div>
               </div>
@@ -170,18 +170,18 @@
           <!-- ── Widget: KPI anno + cashflow ────────────────────────────── -->
           @if (w.id === 'kpi-anno') {
             <div class="kpi-grid">
-              <div class="kpi-card kpi-tint-indigo">
-                <div class="kpi-icon"><mat-icon>trending_up</mat-icon></div>
+              <div class="kpi-card">
+                <div class="kpi-accent is-entrata"></div>
                 <div class="kpi-label">{{ 'dashboard.kpi.fatturatoAnno' | t }}</div>
                 <div class="kpi-value">{{ kpi.fatturato | currency:'EUR':'symbol':'1.2-2':'it' }}</div>
               </div>
-              <div class="kpi-card kpi-tint-red">
-                <div class="kpi-icon"><mat-icon>trending_down</mat-icon></div>
+              <div class="kpi-card">
+                <div class="kpi-accent is-uscita"></div>
                 <div class="kpi-label">{{ 'dashboard.kpi.costiAnno' | t }}</div>
                 <div class="kpi-value">{{ kpi.costi | currency:'EUR':'symbol':'1.2-2':'it' }}</div>
               </div>
-              <div class="kpi-card" [class.kpi-tint-green]="kpi.margine >= 0" [class.kpi-tint-red]="kpi.margine < 0">
-                <div class="kpi-icon"><mat-icon>{{ kpi.margine >= 0 ? 'savings' : 'warning' }}</mat-icon></div>
+              <div class="kpi-card">
+                <div class="kpi-accent" [class.is-entrata]="kpi.margine >= 0" [class.is-uscita]="kpi.margine < 0"></div>
                 <div class="kpi-label">{{ 'dashboard.kpi.margineAnno' | t }}</div>
                 <div class="kpi-value" [class]="kpi.margine >= 0 ? 'kpi-margine-pos' : 'kpi-margine-neg'">
                   {{ kpi.margine | currency:'EUR':'symbol':'1.2-2':'it' }}
@@ -189,14 +189,14 @@
               </div>
               <div class="kpi-card cashflow-card">
                 <div class="cashflow-row">
-                  <div class="cashflow-accent" style="background:#16a34a"></div>
+                  <div class="cashflow-accent" style="background:var(--success)"></div>
                   <div>
                     <div class="kpi-label">{{ 'dashboard.kpi.daIncassare' | t }}</div>
                     <div class="cashflow-val-pos">{{ cashflow.daIncassare | currency:'EUR':'symbol':'1.0-0':'it' }}</div>
                   </div>
                 </div>
                 <div class="cashflow-row">
-                  <div class="cashflow-accent" style="background:#dc2626"></div>
+                  <div class="cashflow-accent" style="background:var(--danger)"></div>
                   <div>
                     <div class="kpi-label">{{ 'dashboard.kpi.daPagare' | t }}</div>
                     <div class="cashflow-val-neg">{{ cashflow.daPagare | currency:'EUR':'symbol':'1.0-0':'it' }}</div>

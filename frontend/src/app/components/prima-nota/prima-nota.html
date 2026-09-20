@@ -14,14 +14,17 @@
   <!-- KPI row -->
   <div class="kpi-grid kpi-3col" style="margin-bottom:20px">
     <div class="kpi-card">
+      <div class="kpi-accent is-entrata"></div>
       <div class="kpi-label">{{ 'primaNota.kpi.totaleEntrate' | t }}</div>
       <div class="kpi-value euro">{{ totaleEntrate | currency:'EUR':'symbol':'1.2-2':'it' }}</div>
     </div>
     <div class="kpi-card">
+      <div class="kpi-accent is-uscita"></div>
       <div class="kpi-label">{{ 'primaNota.kpi.totaleUscite' | t }}</div>
       <div class="kpi-value euro-neg">{{ totaleUscite | currency:'EUR':'symbol':'1.2-2':'it' }}</div>
     </div>
     <div class="kpi-card">
+      <div class="kpi-accent is-info"></div>
       <div class="kpi-label">{{ 'primaNota.kpi.saldo' | t }}</div>
       <div class="kpi-value"
            [class.euro]="saldo >= 0"
