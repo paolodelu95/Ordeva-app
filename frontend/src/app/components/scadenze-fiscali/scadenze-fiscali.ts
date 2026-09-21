@@ -153,41 +153,43 @@ import { TPipe } from '../../pipes/t.pipe';
     .config { display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
     .nuova { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
     .vuoto { color:var(--text-tertiary); text-align:center; padding:30px; }
-    .lista { display:flex; flex-direction:column; gap:8px; }
-    .riga { display:flex; align-items:center; gap:14px; background:var(--bg-surface); border:1px solid var(--border); border-left:4px solid var(--border-strong); border-radius:10px; padding:10px 14px; }
-    .riga.imminente { border-left-color:#d97706; }
+    /* Un elenco unico, non una card per scadenza: prima ogni voce era un
+       riquadro alto 70 px e ne stavano sei per schermata. Ora le voci sono
+       righe separate da una linea, dentro un contenitore solo. */
+    .lista { display:flex; flex-direction:column; background:var(--bg-surface); border:1px solid var(--border); border-radius:var(--radius-lg); overflow:hidden; }
+    .riga { display:flex; align-items:center; gap:12px; padding:7px 12px; border-bottom:1px solid var(--border-subtle); border-left:3px solid transparent; }
+    .riga:last-child { border-bottom:0; }
+    .riga:hover { background:var(--bg-subtle); }
+    .riga.imminente { border-left-color:var(--warning); }
     /* Riepilogo IVA sotto la scadenza: l'importo si legge senza aprire altro. */
     .iva-riepilogo {
-      display:flex; align-items:flex-start; gap:6px; margin-top:6px;
-      font-size:12px; color:var(--text-secondary,#475569); line-height:1.45;
+      display:flex; align-items:flex-start; gap:6px; margin-top:2px;
+      font-size:12px; color:var(--text-secondary); line-height:1.4;
     }
-    .iva-riepilogo mat-icon { font-size:16px; width:16px; height:16px; flex-shrink:0; margin-top:1px; color:#0f766e; }
+    .iva-riepilogo mat-icon { font-size:15px; width:15px; height:15px; flex-shrink:0; margin-top:1px; color:var(--primary); }
     .iva-riepilogo b { color:var(--text-primary,#0f172a); font-size:13px; }
-    .iva-riepilogo.credito mat-icon { color:#15803d; }
+    .iva-riepilogo.credito mat-icon { color:var(--success-on); }
     .tributo { color:var(--text-tertiary,#94a3b8); margin-left:8px; white-space:nowrap; }
     .ritardo {
-      display:flex; align-items:center; gap:6px; margin-top:4px;
-      font-size:12px; font-weight:600; color:#b91c1c;
+      display:flex; align-items:center; gap:6px; margin-top:2px;
+      font-size:12px; font-weight:600; color:var(--danger-on);
     }
     .ritardo mat-icon { font-size:16px; width:16px; height:16px; }
-    .riga.scaduta { border-left-color:#dc2626; }
+    .riga.scaduta { border-left-color:var(--danger); }
     .riga.fatto { opacity:.55; }
     .riga.fatto .titolo { text-decoration:line-through; }
-    .data { width:46px; text-align:center; line-height:1; }
-    .data .g { display:block; font-size:20px; font-weight:700; }
-    .data .m { display:block; font-size:11px; text-transform:uppercase; color:var(--text-secondary); }
+    .data { width:42px; text-align:center; line-height:1.1; }
+    .data .g { display:block; font-size:15px; font-weight:700; font-variant-numeric:tabular-nums; }
+    .data .m { display:block; font-size:10px; text-transform:uppercase; color:var(--text-tertiary); }
     .info { flex:1; }
-    .titolo { font-weight:600; }
-    .meta { display:flex; align-items:center; gap:10px; margin-top:3px; font-size:12px; }
-    .chip { background:#eef2f7; color:#334155; border-radius:999px; padding:1px 9px; font-size:12px; font-weight:600; }
-    .chip[data-cat="IVA"] { background:#e0f2fe; color:#075985; }
-    .chip[data-cat="LIPE"] { background:#ede9fe; color:#5b21b6; }
-    .chip[data-cat="Ritenute"] { background:#fef3c7; color:#92400e; }
-    .chip[data-cat="Imposte"] { background:#fee2e2; color:#991b1b; }
-    .chip[data-cat="Dichiarazioni"] { background:#dcfce7; color:#166534; }
+    .titolo { font-weight:600; font-size:13px; }
+    .meta { display:flex; align-items:center; gap:8px; margin-top:1px; font-size:12px; }
+    /* La categoria è un'etichetta, non uno stato: un colore per ognuna (cinque)
+       faceva arcobaleno. Testo piccolo in maiuscolo, colore neutro. */
+    .chip { font-size:11px; font-weight:600; letter-spacing:.03em; text-transform:uppercase; color:var(--text-tertiary); }
     .imp { color:var(--text-primary); font-weight:600; }
-    .warn { color:#dc2626; font-weight:600; }
-    .soon { color:#d97706; font-weight:600; }
+    .warn { color:var(--danger-on); font-weight:600; }
+    .soon { color:var(--warning-on); font-weight:600; }
   `],
 })
 export class ScadenzeFiscaliComponent implements OnInit {
