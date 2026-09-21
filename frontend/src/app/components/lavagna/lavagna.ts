@@ -164,7 +164,7 @@ const COLORI = [
     .lav-page { display: flex; flex-direction: column; height: calc(100vh - var(--topbar-height, 56px)); box-sizing: border-box; }
     /* La lavagna non sta in .page (è una tela a tutta altezza): l'intestazione
        prende da sola il margine che .page dà alle altre schermate. */
-    .lav-header { padding: 16px 20px 0; }
+    .lav-header { padding: 14px 18px 0; }
     .lav-spacer { flex: 1; }
     .lav-body { flex: 1; display: flex; min-height: 0; }
 

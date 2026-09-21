@@ -1,55 +1,37 @@
-// Tipo chip: ENTRATA / USCITA
+// ── Tipo: freccia + testo, senza pillola ────────────────────────────────────
+// Tre pillole colorate per riga (tipo, stato, giorni) rendevano la tabella un
+// arcobaleno: a colpo d'occhio non si capiva più cosa fosse importante. Ora il
+// colore lo porta la sola freccia, il testo resta neutro.
 .tipo-chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 10px;
-  border-radius: 12px;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   white-space: nowrap;
+  color: var(--text-secondary);
 
   mat-icon {
-    font-size: 14px;
-    width: 14px;
-    height: 14px;
+    font-size: 15px;
+    width: 15px;
+    height: 15px;
   }
 
-  // Token semantici: gli esadecimali chiari restavano identici in tema scuro
-  // (testo verde e rosso scuri su fondo scuro).
-  &.entrata {
-    background: var(--success-soft);
-    color: var(--success-on);
-  }
-
-  &.uscita {
-    background: var(--danger-soft);
-    color: var(--danger-on);
-  }
+  &.entrata mat-icon { color: var(--success-on); }
+  &.uscita  mat-icon { color: var(--danger-on); }
 }
 
-// Giorni badge
+// ── Giorni: numero, colorato solo quando è un problema ──────────────────────
 .giorni-badge {
   display: inline-block;
-  padding: 2px 8px;
-  border-radius: 10px;
   font-size: 12px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary);
 
-  &.badge-scaduto {
-    background: var(--danger-soft);
-    color: var(--danger-on);
-  }
-
-  &.badge-warning {
-    background: var(--warning-soft);
-    color: var(--warning-on);
-  }
-
-  &.badge-ok {
-    background: var(--success-soft);
-    color: var(--success-on);
-  }
+  &.badge-scaduto { color: var(--danger-on); }
+  &.badge-warning { color: var(--warning-on); }
+  &.badge-ok { color: var(--text-tertiary); }
 }
 
 // Testo data scaduta
@@ -58,20 +40,12 @@
   font-weight: 600;
 }
 
-// Evidenziazione di riga. Gli sfondi erano hex chiari fissi: in dark restavano
-// bianchi sotto il testo chiaro ereditato da td.mat-mdc-cell e l'intera tabella
-// diventava illeggibile (contrasto 1.05:1). Con i token soft la tinta segue il
-// tema e il colore del testo non va toccato.
-
-// Riga scaduta: leggero sfondo rosso
-.row-scaduto td {
-  background: color-mix(in srgb, var(--danger-soft) 55%, var(--bg-surface)) !important;
-}
-
-// Riga in scadenza imminente (≤7 giorni, non ancora scaduta): leggero sfondo giallo
-.row-urgente td {
-  background: color-mix(in srgb, var(--warning-soft) 55%, var(--bg-surface)) !important;
-}
+// Evidenziazione di riga: una barretta a sinistra, non una tinta su tutta la
+// riga. Con centinaia di scadenze la tabella diventava un blocco rosa e il
+// colore non segnalava più niente; la barretta si vede scorrendo l'elenco e
+// lascia leggibile il testo.
+.row-scaduto td:first-child { box-shadow: inset 3px 0 0 0 var(--danger); }
+.row-urgente td:first-child { box-shadow: inset 3px 0 0 0 var(--warning); }
 
 // Riga selezionata
 .row-selected td {

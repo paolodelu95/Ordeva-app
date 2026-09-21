@@ -722,23 +722,37 @@ td.mat-mdc-cell.warn     { color: var(--danger-on) !important; font-weight: 600;
     flex-shrink: 0;
   }
 
-  &.bozza    { background: var(--bg-subtle);   color: var(--text-secondary); border-color: var(--border); }
-  &.emesso, &.emessa { background: var(--info-soft); color: var(--info-on); }
-  &.pagata   { background: var(--success-soft); color: var(--success-on); }
-  &.annullato, &.annullata { background: var(--danger-soft);  color: var(--danger-on); }
-  &.stornata { background: var(--warning-soft); color: var(--warning-on); }
-  &.aperto   { background: var(--warning-soft); color: var(--warning-on); }
-  &.evaso    { background: var(--success-soft); color: var(--success-on); }
-  &.inviato  { background: var(--purple-soft);  color: var(--purple-on); }
-  &.accettato { background: var(--success-soft); color: var(--success-on); }
-  &.rifiutato { background: var(--danger-soft);  color: var(--danger-on); }
-  &.scaduto   { background: var(--warning-soft); color: var(--warning-on); }
-  &.ricevuta  { background: var(--info-soft);    color: var(--info-on); }
-  &.ricevuto  { background: var(--success-soft); color: var(--success-on); }
-  &.attesa    { background: var(--warning-soft); color: var(--warning-on); }
-  &.confermato { background: var(--info-soft);   color: var(--info-on); }
-  &.sbloccato { background: var(--success-soft); color: var(--success-on); }
-  &.bloccato  { background: var(--danger-soft);  color: var(--danger-on); }
+  // Pallino + testo: niente pillola piena. Ripetuta su ogni riga di ogni lista
+  // faceva "tappeto di caramelle" e toglieva peso agli stati che contano.
+  padding: 0;
+  border: 0;
+  background: transparent;
+  border-radius: 0;
+
+  &.bozza    { color: var(--text-secondary); }
+  &.emesso, &.emessa { color: var(--info-on); }
+  &.pagata   { color: var(--success-on); }
+  &.stornata { color: var(--warning-on); }
+  &.aperto   { color: var(--warning-on); }
+  &.evaso    { color: var(--success-on); }
+  &.inviato  { color: var(--purple-on); }
+  &.accettato { color: var(--success-on); }
+  &.ricevuta  { color: var(--info-on); }
+  &.ricevuto  { color: var(--success-on); }
+  &.attesa    { color: var(--warning-on); }
+  &.confermato { color: var(--info-on); }
+  &.sbloccato { color: var(--success-on); }
+
+  // Stati che sono un problema: il fondo tenue resta, perché scorrendo
+  // l'elenco l'occhio ci si deve fermare.
+  &.annullato, &.annullata, &.rifiutato, &.bloccato {
+    background: var(--danger-soft); color: var(--danger-on);
+    padding: 1px 6px; border-radius: var(--radius-sm);
+  }
+  &.scaduto {
+    background: var(--warning-soft); color: var(--warning-on);
+    padding: 1px 6px; border-radius: var(--radius-sm);
+  }
 }
 
 // ── Badge generico (etichette/categorie/conteggi, niente pallino di stato) ─────
@@ -2937,8 +2951,10 @@ html.density-compact {
   // tutte le liste con colonna di selezione. La densità compatta nasce per il
   // desktop: qui resta.
   @media (min-width: 768px) {
-    th.mat-mdc-header-cell { padding: 6px 10px !important; font-size: 11px !important; }
-    td.mat-mdc-cell { padding: 6px 10px !important; font-size: 13px !important; }
+    // Riga da 34 px: il padding verticale sparisce e l'altezza la dà la riga
+    // stessa (vedi i token --mat-table-*-height nel blocco densità in fondo).
+    th.mat-mdc-header-cell { padding: 0 10px !important; font-size: 11px !important; }
+    td.mat-mdc-cell { padding: 0 10px !important; font-size: 13px !important; }
   }
 
   // ── Sezioni form / strisce totali nei dialog documento e anagrafica ──
@@ -3115,4 +3131,158 @@ td.mat-mdc-cell.col-stretta, th.mat-mdc-header-cell.col-stretta { white-space: n
     border-bottom: 1px solid var(--border-subtle);
     &::before { display: none; }
   }
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// DENSITÀ PROFESSIONALE  (21/09/2026)
+// ────────────────────────────────────────────────────────────────────────────
+// L'interfaccia era "gonfia": numeri enormi, pillole colorate su ogni cella,
+// righe da 46 px, angoli molto arrotondati e ombre. Su un gestionale, dove si
+// guardano centinaia di righe al giorno, quello stile toglie righe alla vista
+// e svuota il colore di significato.
+//
+// Qui si stringe tutto e si toglie decorazione: righe 34 px, testo 13 px,
+// bordi al posto delle ombre, angoli piccoli, colore solo dove dice qualcosa.
+// In fondo al file: vince su densità compatta e regole dei componenti.
+// ════════════════════════════════════════════════════════════════════════════
+:root {
+  --radius-xs: 3px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-2xl: 12px;
+
+  // Ombre quasi assenti: la gerarchia la fanno i bordi.
+  --shadow-xs: none;
+  --shadow-sm: 0 1px 1px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+// ── Pagina e intestazione ───────────────────────────────────────────────────
+html.density-compact {
+  .page { padding: 14px 18px; }
+  .page-header { margin-bottom: 12px; }
+  .page-title { font-size: 17px; letter-spacing: -0.01em; }
+}
+.page-sub { font-size: 12px; }
+
+// ── Card: bordo netto, niente ombra né effetti al passaggio del mouse ───────
+.card {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+.kpi-card {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  box-shadow: none;
+  transition: none;
+  &:hover { transform: none; box-shadow: none; border-color: var(--border); }
+
+  .kpi-accent { height: 2px; width: 22px; margin-bottom: 8px; }
+  .kpi-label { font-size: 11px; margin-bottom: 2px; letter-spacing: 0.03em; }
+  .kpi-value { font-size: 19px; }
+}
+.kpi-grid { gap: 10px; margin-bottom: 12px; }
+
+// ── Tabelle: righe basse, intestazione netta, niente tinte piene ────────────
+// Sotto html.density-compact come le regole che sovrascrive: lì le celle hanno
+// padding 6px e la riga resta a 46 px.
+html.density-compact {
+  --mat-table-header-container-height: 34px;
+  --mat-table-row-item-container-height: 34px;
+  --mat-table-footer-container-height: 34px;
+
+  .mat-mdc-table {
+    th.mat-mdc-header-cell {
+      height: 34px;
+      padding: 0 10px;
+      border-bottom: 1px solid var(--border-strong);
+      letter-spacing: 0.04em;
+    }
+    td.mat-mdc-cell {
+      height: 34px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    // Niente zebra: a 34 px fa "tappeto" e toglie leggibilità. La riga sotto
+    // il puntatore si schiarisce, e basta.
+    tr.mat-mdc-row:nth-child(even) td.mat-mdc-cell { background: transparent; }
+    tr.mat-mdc-row:hover td.mat-mdc-cell { background: var(--bg-subtle); }
+  }
+  .card table:not(.mat-mdc-table) {
+    th { height: 34px; padding: 0 10px; border-bottom: 1px solid var(--border-strong); }
+    td { height: 34px; padding: 0 10px; }
+  }
+}
+
+// ── Stati: punto + testo, non pillole piene ─────────────────────────────────
+// Il riempimento colorato si tiene solo dove lo stato è un'eccezione da notare
+// (scaduto, scartato): ovunque altrove basta un punto del colore giusto.
+.stato-chip, .sdi-badge, .tipo-chip, .giorni-badge, .badge {
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  letter-spacing: 0;
+}
+
+// ── Bottoni: più bassi e meno arrotondati ───────────────────────────────────
+html.density-compact {
+  .mat-mdc-unelevated-button, .mat-mdc-outlined-button, .mat-mdc-raised-button, .mat-mdc-button {
+    --mdc-filled-button-container-shape: var(--radius-md);
+    --mdc-outlined-button-container-shape: var(--radius-md);
+    --mdc-text-button-container-shape: var(--radius-md);
+    --mdc-protected-button-container-shape: var(--radius-md);
+    height: 32px;
+    font-size: 13px;
+  }
+  .mat-mdc-icon-button { width: 32px; height: 32px; padding: 4px; }
+  .card > .filter-bar { --filtro-h: 32px; }
+}
+
+// Nella densità compatta gli stati restano punto + testo (vedi .stato-chip).
+
+// ── Dialog documento: densità da gestionale ─────────────────────────────────
+// I campi a 56 px e le sezioni col pannello colorato erano pensati per il web.
+// In un dialog dove si compila una fattura servono campi bassi, sezioni sobrie
+// e righe strette: più righe sotto gli occhi, meno scroll.
+html.density-compact .mat-mdc-dialog-container {
+  @include mat.form-field-density(-4);
+
+  .form-section {
+    padding: 8px 12px 10px;
+    gap: 8px;
+    background: transparent;
+    border: 1px solid var(--border-subtle);
+    margin-bottom: 8px;
+
+    // Il gradiente sulla sezione principale era decorazione: basta il bordo.
+    &.is-primary { background: transparent; border-color: var(--border); }
+  }
+  .form-section-header { font-size: 11px; }
+
+  // Righe documento: input compatti e allineati alla griglia della tabella.
+  .riga-input {
+    min-height: 28px;
+    height: 28px;
+    font-size: 13px;
+    padding: 2px 6px;
+  }
+  .righe-table th { height: 28px; font-size: 11px; }
+  .righe-table td { padding: 2px 4px; }
+
+  .doc-totals-strip { padding: 8px 12px; }
+  .mat-mdc-dialog-actions { padding: 8px 14px 12px !important; }
+}
+
+// Chip di avviso della Dashboard: più bassi, così i sette avvisi stanno in una
+// riga sola e non rubano la parte alta della pagina.
+html.density-compact .alert-chip {
+  padding: 5px 10px;
+  font-size: 12px;
+  border-radius: var(--radius-sm);
+  gap: 6px;
+  mat-icon { font-size: 16px; width: 16px; height: 16px; }
+  &:hover { transform: none; box-shadow: none; }
 }

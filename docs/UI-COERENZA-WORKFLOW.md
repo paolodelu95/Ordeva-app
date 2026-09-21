@@ -51,6 +51,23 @@ schermate**: uniformare verso la maggioranza tocca meno file e lascia l'app rico
 Le voci marcate **(da decidere)** sono scelte di design: la raccomandazione è indicata,
 ma finché non è confermata non si applicano.
 
+### P0 — Densità e sobrietà (deciso il 21/09/2026)
+Ordeva è un gestionale: si guardano centinaia di righe al giorno. L'interfaccia
+"gonfia" (numeri enormi, pillole colorate su ogni cella, righe da 46 px, angoli molto
+arrotondati, ombre) toglieva righe alla vista e svuotava il colore di significato.
+
+- **Riga di tabella 34 px**, testo 13 px, intestazioni 11 px maiuscole.
+- **Titolo pagina 17 px**, margini pagina 14×18, card con padding 12×14.
+- **Bordi al posto delle ombre** (`--shadow-xs: none`), angoli piccoli (card 8 px,
+  bottoni 6 px, etichette 4 px).
+- **Il colore dice qualcosa, altrimenti non c'è.** Stati come pallino + testo; il
+  riempimento tenue resta solo su annullato, rifiutato, bloccato e scaduto. Tipi e
+  frequenze come testo neutro, al più con una freccia colorata.
+- **Niente tinte su intere righe**: lo scaduto è una barretta a sinistra, non un
+  fondo rosa su tutta la tabella.
+- Dialog documento: campi bassi (densità -4), sezioni senza pannelli colorati,
+  righe compatte.
+
 ### P1 — Scheletro della pagina
 - `.page` › `.page-header` › contenuto in una o più `.card`.
 - Pagine operative **a tutta larghezza**. Le pagine "di focus" (primo avvio di un modulo,
@@ -276,6 +293,8 @@ Tutte e sette le onde sono chiuse. Misure dell'audit, su 38 schermate nel perime
 | Dialog: schema intestazione | 12/18 | **18/18** |
 | Dialog: una sola azione piena, ultima | 17/18 | **18/18** |
 | Contrasto sotto soglia in tema scuro | 251 | **47** |
+| Righe visibili in una lista a 1440 px (Fatture) | 13 | **20** |
+| Altezza di riga | 46 px | **34 px** |
 
 Restano aperti, tutti di bassa gravità: 8 tabelle HTML da convertire a `mat-table`
 quando serviranno ordinamento o paginazione (P4), 16 titoli di dialog con testo su più

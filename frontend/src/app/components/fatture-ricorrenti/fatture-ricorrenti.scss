@@ -1,16 +1,13 @@
 .freq-chip {
+  // La frequenza non è uno stato: cinque colori pastello ripetuti su ogni riga
+  // erano solo rumore. Resta un'etichetta neutra, piccola.
   display: inline-block;
-  padding: 3px 10px;
-  border-radius: 20px;
-  font-size: 12px;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
   font-weight: 600;
-  letter-spacing: 0.02em;
-
-  &.freq-mensile     { background: #dbeafe; color: #1d4ed8; }
-  &.freq-bimestrale  { background: #cffafe; color: #6d28d9; }
-  &.freq-trimestrale { background: #dcfce7; color: #15803d; }
-  &.freq-semestrale  { background: #fef9c3; color: #92400e; }
-  &.freq-annuale     { background: #fee2e2; color: #b91c1c; }
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
 }
 
 .scaduta {

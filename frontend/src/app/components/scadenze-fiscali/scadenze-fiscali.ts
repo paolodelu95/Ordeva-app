@@ -148,7 +148,8 @@ import { TPipe } from '../../pipes/t.pipe';
     .year-val { font-size:16px; font-weight:700; min-width:48px; text-align:center; font-variant-numeric: tabular-nums; }
     /* Il token --surface non esiste (si chiama --bg-surface): il fallback #fff
        teneva card e righe bianche anche in dark, col testo chiaro sopra. */
-    .card { background:var(--bg-surface); border:1px solid var(--border); border-radius:12px; padding:14px 16px; margin-bottom:16px; box-shadow:0 1px 2px rgba(0,0,0,.04); }
+    // .card è quella globale: qui solo il margine tra i blocchi.
+    .card { margin-bottom: 12px; }
     .config { display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
     .nuova { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
     .vuoto { color:var(--text-tertiary); text-align:center; padding:30px; }

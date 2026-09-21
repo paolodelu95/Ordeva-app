@@ -115,11 +115,13 @@ export class MagazzinoRettificaDialogComponent {
     .filter-label { font-size: 12px; color: var(--text-tertiary); font-weight: 600; letter-spacing:.5px; }
     .filter-group { display: flex; align-items: center; gap: 6px; }
     mat-table { width: 100%; }
-    th.mat-header-cell { font-weight: 700; font-size: 12px; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: .5px; background: var(--bg-surface-2); }
-    .chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; }
-    .chip.carico  { background: var(--success-soft); color: var(--success-on); }
-    .chip.scarico { background: var(--danger-soft); color: var(--danger-on); }
-    .chip.trasferimento { background: var(--bg-subtle); color: var(--text-secondary); }
+    /* L'intestazione è quella globale (11px/600, senza fondo). */
+    /* Carico/scarico: freccia colorata e testo neutro, come il tipo nello
+       Scadenzario. La pillola piena su ogni riga colorava tutta la tabella. */
+    .chip { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 500; color: var(--text-secondary); }
+    .chip.carico mat-icon  { color: var(--success-on); }
+    .chip.scarico mat-icon { color: var(--danger-on); }
+    .chip.trasferimento mat-icon { color: var(--text-tertiary); }
     .causale-label { font-size: 11px; color: var(--text-tertiary); font-weight: 600; }
     .doc-link { font-weight: 600; color: var(--primary); }
     .empty-msg { text-align: center; padding: 40px; color: var(--text-tertiary); }

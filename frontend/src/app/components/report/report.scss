@@ -46,12 +46,7 @@
   gap: 20px;
 }
 
-.card {
-  background: var(--mat-sys-surface, #fff);
-  border-radius: 12px;
-  padding: 20px;
-  border: 1px solid var(--mat-sys-outline-variant, #e2e8f0);
-}
+// .card è quella globale (bordo, raggio e padding uguali in tutta l'app).
 
 .card-title {
   font-weight: 700;
@@ -149,8 +144,6 @@
 .text-right { text-align: right; }
 
 .stato-chip {
-  padding: 2px 8px;
-  border-radius: 12px;
   font-size: 12px;
   font-weight: 600;
 
