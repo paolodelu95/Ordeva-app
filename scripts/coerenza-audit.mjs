@@ -173,7 +173,11 @@ function misuraPagina() {
   const tabelle = tutti.filter(e => e.matches('table, mat-table'));
   const tab = tabelle.map(t => {
     const th = t.querySelector('th, mat-header-cell');
-    const tr = t.querySelector('tbody tr, mat-row');
+    // Altezza di riga: la MEDIANA, non la prima riga — la prima spesso ha un
+    // testo lungo che va a capo e falserebbe il confronto tra schermate.
+    const righeTab = [...t.querySelectorAll('tbody tr, mat-row')].filter(r => r.getBoundingClientRect().height > 0);
+    const altezze = righeTab.map(r => Math.round(r.getBoundingClientRect().height)).sort((a, b) => a - b);
+    const tr = righeTab[0];
     const td = t.querySelector('tbody td, mat-cell');
     const sth = th && getComputedStyle(th);
     // Importi: celle con "€" allineate a destra?
@@ -183,7 +187,7 @@ function misuraPagina() {
       material: t.classList.contains('mat-mdc-table'),
       thFs: sth ? px(sth.fontSize) : null, thFw: sth?.fontWeight, thColore: sth?.color, thMaiuscolo: sth?.textTransform === 'uppercase',
       thH: th ? Math.round(th.getBoundingClientRect().height) : null,
-      rigaH: tr ? Math.round(tr.getBoundingClientRect().height) : null,
+      rigaH: altezze.length ? altezze[Math.floor(altezze.length / 2)] : null,
       tdFs: td ? px(getComputedStyle(td).fontSize) : null,
       celleEuro: celleEuro.length, euroNonADestra,
     };
