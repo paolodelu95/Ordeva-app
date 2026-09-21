@@ -1,6 +1,7 @@
 import { inject, Component, OnInit, AfterViewInit, Inject, ViewChild, ViewChildren, QueryList, ElementRef } from '@angular/core';
 import { ConfirmService } from '../shared/confirm-dialog';
 import { CommonModule } from '@angular/common';
+import { EmptyStateComponent } from '../shared/empty-state';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, FormControl, Validators } from '@angular/forms';
 import { MatTableModule, MatTableDataSource } from '@angular/material/table';
 import { MatButtonModule } from '@angular/material/button';
@@ -566,7 +567,7 @@ export class ArrivoMerceDialogComponent implements OnInit, AfterViewInit {
   imports: [CommonModule, FormsModule, MatTableModule, MatButtonModule, MatIconModule,
             MatDialogModule, MatSnackBarModule, MatSortModule,
             MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltipModule, MatPaginatorModule,
-            MatMenuModule, TPipe],
+            MatMenuModule, TPipe, EmptyStateComponent],
   templateUrl: './arrivi-merce.html',
 })
 export class ArriviMerceComponent implements OnInit, AfterViewInit {

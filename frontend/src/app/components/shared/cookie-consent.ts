@@ -117,14 +117,14 @@ export interface CookieConsent {
     .cc-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
     .cc-head mat-icon { color: var(--primary, #11769b); font-size: 26px; width: 26px; height: 26px; }
     .cc-head h2 { margin: 0; font-size: 18px; font-weight: 700; }
-    .cc-text { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--text-secondary, #475569); }
+    .cc-text { margin: 0; font-size: 13px; line-height: 1.55; color: var(--text-secondary, #475569); }
     .cc-text a { color: var(--primary, #11769b); font-weight: 600; text-decoration: underline; }
     .cc-body { margin-bottom: 16px; }
     .cc-cat { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--border-subtle, #eef0f4); }
     .cc-cat:first-of-type { border-top: none; }
     .cc-cat-info { display: flex; flex-direction: column; gap: 2px; }
     .cc-cat-info strong { font-size: 14px; font-weight: 700; }
-    .cc-cat-info span { font-size: 12.5px; line-height: 1.45; color: var(--text-secondary, #64748b); }
+    .cc-cat-info span { font-size: 12px; line-height: 1.45; color: var(--text-secondary, #64748b); }
     .cc-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; align-items: center; }
     .cc-actions button { flex: 0 0 auto; }
     @keyframes cc-slide { from { opacity: 0; transform: translate(-50%, 24px); } to { opacity: 1; transform: translate(-50%, 0); } }

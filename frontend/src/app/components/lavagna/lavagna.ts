@@ -199,13 +199,13 @@ const COLORI = [
       width: 26px; height: 24px; display: inline-flex; align-items: center; justify-content: center;
       color: rgba(0,0,0,0.5);
     }
-    .postit-tipo button mat-icon { font-size: 17px; width: 17px; height: 17px; }
+    .postit-tipo button mat-icon { font-size: 16px; width: 17px; height: 17px; }
     .postit-tipo button.on { background: rgba(0,0,0,0.78); color: #fff; }
 
     .postit-corpo { flex: 1; overflow: auto; padding: 0 10px 10px; }
     .postit-text {
       width: 100%; height: 100%; min-height: 60px; border: none; background: transparent;
-      resize: none; outline: none; font-size: 13.5px; color: #38362f; box-sizing: border-box;
+      resize: none; outline: none; font-size: 13px; color: #38362f; box-sizing: border-box;
       font-family: inherit; line-height: 1.45;
     }
     .voci { display: flex; flex-direction: column; gap: 2px; }
@@ -214,7 +214,7 @@ const COLORI = [
     .voce .chk { border: none; background: transparent; cursor: pointer; padding: 0; display: inline-flex; color: rgba(0,0,0,0.6); }
     .voce .chk mat-icon { font-size: 19px; width: 19px; height: 19px; }
     .voce-input {
-      flex: 1; border: none; background: transparent; outline: none; font-size: 13.5px;
+      flex: 1; border: none; background: transparent; outline: none; font-size: 13px;
       color: #38362f; padding: 2px 0; font-family: inherit;
     }
     .voce-input.done { text-decoration: line-through; color: rgba(0,0,0,0.4); }

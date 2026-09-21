@@ -2825,6 +2825,7 @@ export const FR: Record<string, string> = {
 
   // ── Réceptions de marchandises ────────────────────────────────────────────
   'arriviMerce.title': 'Réceptions de marchandises',
+  'arriviMerce.empty.msg': 'Enregistrez une réception pour ajouter la marchandise au stock.',
   'arriviMerce.nuovoArrivo': 'Nouvelle réception',
   'arriviMerce.importaDaAcquisto': 'Importer depuis un achat',
   'arriviMerce.filtri.anno': 'Année',
@@ -3439,6 +3440,8 @@ export const FR: Record<string, string> = {
 
   // ── Report Tabellari (rapports tabulaires) ──────────────────────────────────
   'reportsTabellari.title': 'Rapports tabulaires',
+  'reportsTabellari.empty.msg': 'Sélectionnez un rapport dans la liste ci-dessus et appuyez sur Exécuter.',
+  'reportsTabellari.empty.title': 'Choisissez un rapport',
   'reportsTabellari.intro': 'Agrégations prédéfinies sur les ventes, achats, stock et comptabilité. Filtrez par période, visualisez et exportez vers Excel.',
   'reportsTabellari.reportLabel': 'Rapport',
   'reportsTabellari.dalLabel': 'Du',
@@ -3475,6 +3478,7 @@ export const FR: Record<string, string> = {
   'impostazioni.nav.aggiornamenti': 'Mises à jour',
   'impostazioni.nav.google': 'Google',
   'marketplace.intro': 'Importe les commandes eBay conclues : décompte automatiquement le stock et les ajoute aux statistiques de vente. Aucune gestion d\'annonces, de prix ou de stock vers eBay.',
+  'marketplace.empty.title': 'Aucune vente importée',
   'marketplace.connesso': 'Connecté',
   'marketplace.nonConnesso': 'Non connecté',
   'marketplace.attiva': 'Synchronisation active',
@@ -4287,6 +4291,7 @@ export const FR: Record<string, string> = {
   'storico.colDettaglio': 'Détail',
   // ── Agenti ───────────────────────────────────────────────────────────────
   'agenti.dialog.modifica': 'Modifier l\'agent',
+  'agenti.empty.msg': 'Ajoutez un agent pour lui attribuer des clients et calculer les commissions.',
   'agenti.dialog.nuovo': 'Nouvel agent',
   'agenti.dialog.nome': 'Nom',
   'agenti.dialog.email': 'E-mail',

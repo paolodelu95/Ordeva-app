@@ -207,7 +207,7 @@ interface IvaBreakdownRow {
       border-radius: 4px 4px 0 0;
     }
     .dih-tipo {
-      font-size: 22px;
+      font-size: 20px;
       font-weight: 800;
       letter-spacing: 0.04em;
       line-height: 1;

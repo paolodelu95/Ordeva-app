@@ -123,7 +123,7 @@ const css = `
                     background: #0f141a; color: #e2e8f0; font: inherit; }
   .g-filter input::placeholder { color: #55627a; }
   .g-list { overflow-y: auto; flex: 1; padding: 0 8px 16px; }
-  .g-grp { margin-top: 12px; padding: 0 6px; font-size: 10.5px; text-transform: uppercase;
+  .g-grp { margin-top: 12px; padding: 0 6px; font-size: 11px; text-transform: uppercase;
            letter-spacing: .09em; color: #64748b; font-weight: 700; }
   .g-item { display: block; width: 100%; text-align: left; padding: 6px 8px; margin: 1px 0;
             border: 0; border-radius: 6px; background: transparent; color: #b6c2d2; font: inherit;
@@ -139,8 +139,8 @@ const css = `
   .g-seg button:last-child { border-right: 0; }
   .g-seg button.on { background: #1d4ed8; color: #fff; font-weight: 600; }
   .g-lbl { color: #64748b; font-size: 11px; text-transform: uppercase; letter-spacing: .07em; }
-  .g-note { color: #64748b; font-size: 11.5px; flex: 1; min-width: 160px; }
-  .g-link { color: #7dd3fc; text-decoration: none; font-size: 11.5px; }
+  .g-note { color: #64748b; font-size: 12px; flex: 1; min-width: 160px; }
+  .g-link { color: #7dd3fc; text-decoration: none; font-size: 12px; }
   .g-link:hover { text-decoration: underline; }
   .g-stage { flex: 1; overflow: auto; display: flex; justify-content: center; align-items: flex-start;
              padding: 16px; background: #0d1116; }

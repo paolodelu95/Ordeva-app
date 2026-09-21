@@ -169,7 +169,7 @@ import { TPipe } from '../../pipes/t.pipe';
     .mkt-stato-label { flex: 1; min-width: 180px; font-size: 14px; color: var(--text-primary); }
     .mkt-stato-attesa { color: #64748b; min-width: 220px; }
     .mkt-stato-sub { color: #64748b; }
-    .mkt-ultima-sync { color: #94a3b8; font-size: 12.5px; margin: 8px 0 0; }
+    .mkt-ultima-sync { color: #94a3b8; font-size: 12px; margin: 8px 0 0; }
     .mkt-azioni { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
     .mkt-spinner { display: inline-block; vertical-align: middle; margin-right: 6px; }
     .mkt-shopify-form { display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap; }

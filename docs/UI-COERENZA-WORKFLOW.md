@@ -142,9 +142,14 @@ Lo schema di Fatture elettroniche e Rubrica, esteso a tutte le liste:
 - *Audit:* `Dialog: schema intestazione`, `bottone principale per ultimo`.
 
 ### P9 — Stati vuoti, caricamento, errore
-- Lista vuota → `app-empty-state` con cosa fare ("Nessuna fattura. Crea la prima").
+- Lista vuota → `app-empty-state` con cosa fare ("Nessuna fattura. Crea la prima");
+  `compact` per le sotto-liste dentro una card o una scheda.
 - Caricamento → `app-loading-skeleton`.
+- **Lettura fallita ≠ elenco vuoto**: `app-empty-state error` con "Dati non caricati",
+  altrimenti l'utente legge "Ancora nessun dato" e crede di aver perso l'archivio.
 - Pagina che parte vuota (es. Report tabellari) → spiega cosa scegliere, non uno spazio bianco.
+- **Eccezioni**: Compliance (riepiloghi con righe "nessuna vendita" dentro tabelle di
+  dettaglio) e Vendita al banco (l'editor della vendita, non una lista).
 
 ### P10 — Tipografia, icone, bottoni
 - Font Inter; monospace solo per codici (IBAN, XML, chiavi).
@@ -191,12 +196,12 @@ sempre in basso a destra.
 | C16 ✅ | P2 | "Aggiorna" a volte icona, a volte bottone con testo | Storico, Report vs Scadenzario, Fatture elettroniche | bassa |
 | C17 ✅ | P2 | Descrizione della pagina in 4 posizioni diverse (sotto, a destra, paragrafo lungo, assente) | Listini, Archivi, Report tabellari, Autofatture, Marketplace | bassa |
 | C18 ✅ | P6 | Dashboard: chip di avviso e icone KPI in sei colori diversi, senza significato | Dashboard | bassa |
-| C19 | P9 | Report tabellari parte da una pagina bianca con una sola tendina | Report tabellari | bassa |
+| C19 ✅ | P9 | Report tabellari parte da una pagina bianca con una sola tendina | Report tabellari | bassa |
 | C20 ✅ | P4 | Contatti grigio chiaro su bianco, contrasto 2,6:1 | Agenti | media |
-| C21 | P10 | 25 dimensioni di testo e 13 di icone in uso | ovunque | bassa |
+| C21 ✅ | P10 | 25 dimensioni di testo e 13 di icone in uso | ovunque | bassa |
 | C22 | — | Le date nei campi nativi appaiono `mm/dd/yyyy` nell'anteprima (Chromium in inglese): **da verificare nell'app vera** su Windows e macOS | Vendita al banco, Magazzino, SDI ricevute, dialog Pagamento | da verificare |
 | C23 ✅ | — | Pagine del vecchio sito SaaS (FAQ con prezzi e "14 giorni di prova", Termini, Privacy e Cookie con segnaposto `[DA COMPILARE]`) raggiungibili per indirizzo | /faq, /termini, /privacy, /cookie | decisione: rimuovere dall'edizione desktop |
-| C24 | P9 | Con le letture che falliscono, Storico e Portachiavi mostrano quasi nulla (smoke test "letture KO", già presente prima dell'onda 1) | Storico, Portachiavi | media |
+| C24 ✅ | P9 | Con le letture che falliscono, Storico e Portachiavi mostrano quasi nulla (smoke test "letture KO", già presente prima dell'onda 1) | Storico, Portachiavi | media |
 | C25 | P2 | Descrizione di Listini lunga tre righe: va accorciata a una, il resto in un aiuto contestuale | Listini | bassa |
 | C26 | P4 | Altezza riga diversa per contenuto su due righe (Ricorrenti 53 px) o padding proprio (Dashboard e Magazzino 44 px) | 3 schermate | bassa |
 | C27 | — | Galleria: in Prima nota mancano i dati finti, i KPI restano vuoti e la lista pure — la schermata non si può giudicare | anteprima | media |
@@ -234,7 +239,7 @@ Per ogni pattern del catalogo, in quest'ordine:
 | 4 ✅ | **P4 + P5**: C6, C11, C12 | tabelle e azioni di riga: dove si passa il tempo. **Fatta il 20/09/2026:** intestazioni colonna 25/25, font celle 24/24, altezza riga 21/24 (le tre restanti dipendono dal contenuto), importi di Pagamenti a destra |
 | 5 ✅ | **P7**: C7, C18 | serve un componente KPI unico. **Fatta il 20/09/2026:** barretta in tutti i KPI di 6 schermate, via icone e tinte della Dashboard, chip di avviso da 6 colori a 4 semantici |
 | 6 ✅ | **P8**: C8, C9 | sei dialog da portare allo schema hero. **Fatta il 20/09/2026:** i 18 dialog principali hanno tutti intestazione hero e una sola azione piena, per ultima |
-| 7 | **P1 layout, P9, P10**: C10, C19, C21 | rifiniture |
+| 7 ✅ | **P1 layout, P9, P10**: C10, C19, C21, C24 | rifiniture. **Fatta il 20/09/2026:** stati vuoti 23/25 (le 2 restanti sono eccezioni motivate), scala tipografica senza misure a mezzo pixel, Report tabellari non parte più da una pagina bianca, letture fallite distinte dagli elenchi vuoti |
 
 ### Oltre le misure: la revisione a occhio
 

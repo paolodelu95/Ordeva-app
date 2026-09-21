@@ -112,7 +112,7 @@ export interface WipEndpoint {
       padding: 14px 16px; margin: 20px 0 4px; text-align: left;
       font-size: 13px; color: #1e3a8a; line-height: 1.55;
     }
-    .wip-eta mat-icon { color: #2563eb; flex-shrink: 0; font-size: 22px; width: 22px; height: 22px; margin-top: 1px; }
+    .wip-eta mat-icon { color: #2563eb; flex-shrink: 0; font-size: 20px; width: 22px; height: 22px; margin-top: 1px; }
     .wip-eta a { color: #1d4ed8; text-decoration: underline; }
     .wip-tech {
       margin-top: 20px;

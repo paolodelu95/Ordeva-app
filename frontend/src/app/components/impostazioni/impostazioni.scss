@@ -30,7 +30,7 @@
     align-items: center;
     gap: 8px;
     font-weight: 700;
-    font-size: 13.5px;
+    font-size: 13px;
     color: var(--text-primary, #0f172a);
     margin-bottom: 8px;
 
@@ -62,7 +62,7 @@
     border: 1px dashed var(--border-strong, #d4d7df);
     border-radius: 8px;
     padding: 10px 12px;
-    font-size: 12.5px;
+    font-size: 12px;
     color: var(--text-secondary, #475569);
     line-height: 1.5;
 
@@ -196,7 +196,7 @@
     mat-icon { font-size: 18px; width: 18px; height: 18px; color: var(--text-tertiary); }
   }
 }
-.avvisi-esclusi-nome { flex: 1; min-width: 0; font-size: 13.5px; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.avvisi-esclusi-nome { flex: 1; min-width: 0; font-size: 13px; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .tab-section-title {
   font-size: 16px;
@@ -275,7 +275,7 @@
 
 .grafica-hint {
   color: var(--text-tertiary, #64748b);
-  font-size: 12.5px;
+  font-size: 12px;
   line-height: 1.5;
   margin: 0 0 14px;
 }

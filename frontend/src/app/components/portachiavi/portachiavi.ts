@@ -1,5 +1,6 @@
 import { Component, OnInit, Inject, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { EmptyStateComponent } from '../shared/empty-state';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -90,7 +91,7 @@ export class KeychainEntryDialogComponent {
     <h2 mat-dialog-title>{{ (data.mode === 'imposta' ? 'portachiavi.dialog.impostaTitle' : 'portachiavi.dialog.cambiaTitle') | t }}</h2>
     <mat-dialog-content style="min-width:380px;max-width:440px">
       @if (data.mode === 'imposta') {
-        <p style="font-size:12.5px;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 10px;line-height:1.4">
+        <p style="font-size:12px;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 10px;line-height:1.4">
           <mat-icon style="vertical-align:middle;font-size:16px;width:16px;height:16px;margin-right:4px">warning_amber</mat-icon>
           {{ 'portachiavi.setup.avviso' | t }}
         </p>
@@ -142,7 +143,7 @@ export class KeychainMasterPasswordDialogComponent {
   selector: 'app-portachiavi',
   standalone: true,
   imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule,
-            MatFormFieldModule, MatInputModule, MatDialogModule, MatSnackBarModule, TPipe],
+            MatFormFieldModule, MatInputModule, MatDialogModule, MatSnackBarModule, TPipe, EmptyStateComponent],
   template: `
     <div class="page">
       <div class="page-header">
@@ -171,7 +172,11 @@ export class KeychainMasterPasswordDialogComponent {
         }
       </div>
 
-      @if (stato && !stato.configurato) {
+      @if (statoKo) {
+        <app-empty-state error icon="cloud_off"
+          [title]="'comune.erroreCaricamento.titolo' | t"
+          [message]="'comune.erroreCaricamento.messaggio' | t" />
+      } @else if (stato && !stato.configurato) {
         <div class="pc-setup">
           <mat-icon>vpn_key</mat-icon>
           <h2>{{ 'portachiavi.setup.titolo' | t }}</h2>
@@ -234,7 +239,7 @@ export class KeychainMasterPasswordDialogComponent {
       padding: 60px 20px; color: var(--text-secondary, #475569); }
     .pc-setup > mat-icon { font-size: 44px; width: 44px; height: 44px; color: var(--primary, #11769b); opacity: .7; }
     .pc-setup h2 { margin: 0; }
-    .pc-setup p { max-width: 420px; margin: 0; font-size: 13.5px; }
+    .pc-setup p { max-width: 420px; margin: 0; font-size: 13px; }
 
     .pc-toolbar { margin-bottom: 10px; }
 
@@ -258,6 +263,7 @@ export class PortachiaviComponent implements OnInit {
   private confirm = inject(ConfirmService);
 
   stato: KeychainStato | null = null;
+  statoKo = false;
   entries: KeychainEntry[] = [];
   filtro = '';
 
@@ -267,7 +273,12 @@ export class PortachiaviComponent implements OnInit {
   }
 
   private caricaStato() {
-    this.ds.getKeychainStato().subscribe(s => this.stato = s);
+    this.ds.getKeychainStato().subscribe({
+      // Una lettura fallita non è "portachiavi da configurare": senza questo
+      // ramo la schermata restava quasi vuota, senza dire niente.
+      next: s => { this.statoKo = false; this.stato = s; },
+      error: () => { this.statoKo = true; this.stato = null; },
+    });
   }
 
   private caricaEntries() {

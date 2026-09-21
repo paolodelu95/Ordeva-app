@@ -2825,6 +2825,7 @@ export const EN: Record<string, string> = {
 
   // ── Goods Receipts ────────────────────────────────────────────────────────
   'arriviMerce.title': 'Goods Receipts',
+  'arriviMerce.empty.msg': 'Register an arrival to add the goods to your stock.',
   'arriviMerce.nuovoArrivo': 'New receipt',
   'arriviMerce.importaDaAcquisto': 'Import from purchase',
   'arriviMerce.filtri.anno': 'Year',
@@ -3439,6 +3440,8 @@ export const EN: Record<string, string> = {
 
   // ── Report Tabellari (tabular reports) ──────────────────────────────────────
   'reportsTabellari.title': 'Tabular reports',
+  'reportsTabellari.empty.msg': 'Pick a report from the list above and press Run to see the data.',
+  'reportsTabellari.empty.title': 'Choose a report',
   'reportsTabellari.intro': 'Predefined aggregations on sales, purchases, warehouse and accounting. Filter by period, view and export to Excel.',
   'reportsTabellari.reportLabel': 'Report',
   'reportsTabellari.dalLabel': 'From',
@@ -3475,6 +3478,7 @@ export const EN: Record<string, string> = {
   'impostazioni.nav.aggiornamenti': 'Updates',
   'impostazioni.nav.google': 'Google',
   'marketplace.intro': 'Imports completed eBay orders: automatically deducts stock and adds them to sales statistics. No listing, price, or inventory management on eBay.',
+  'marketplace.empty.title': 'No imported sales',
   'marketplace.connesso': 'Connected',
   'marketplace.nonConnesso': 'Not connected',
   'marketplace.attiva': 'Sync active',
@@ -4287,6 +4291,7 @@ export const EN: Record<string, string> = {
   'storico.colDettaglio': 'Detail',
   // ── Agenti ───────────────────────────────────────────────────────────────
   'agenti.dialog.modifica': 'Edit agent',
+  'agenti.empty.msg': 'Add an agent to assign customers and calculate commissions.',
   'agenti.dialog.nuovo': 'New agent',
   'agenti.dialog.nome': 'Name',
   'agenti.dialog.email': 'Email',

@@ -87,7 +87,7 @@ interface OnbStep {
       background: linear-gradient(135deg, var(--primary, #11769b) 0%, var(--brand-teal, #15a4a2) 100%);
     }
     .onb-hero-icon mat-icon { font-size: 24px; width: 24px; height: 24px; }
-    .onb-title { font-size: 17px; font-weight: 700; color: var(--text-primary, #0f172a); }
+    .onb-title { font-size: 16px; font-weight: 700; color: var(--text-primary, #0f172a); }
     .onb-sub { font-size: 13px; color: var(--text-tertiary, #94a3b8); margin-top: 2px; }
     .onb-progress {
       height: 6px; border-radius: 99px; background: var(--bg-subtle, #f3f4f8);
@@ -109,7 +109,7 @@ interface OnbStep {
     .onb-step-text { flex: 1; min-width: 0; }
     .onb-step-label { font-size: 14px; font-weight: 600; color: var(--text-primary, #0f172a); }
     .onb-step.done .onb-step-label { text-decoration: line-through; text-decoration-color: var(--text-muted, #b6bdc9); }
-    .onb-step-desc { font-size: 12.5px; color: var(--text-tertiary, #94a3b8); margin-top: 1px; }
+    .onb-step-desc { font-size: 12px; color: var(--text-tertiary, #94a3b8); margin-top: 1px; }
     .onb-step-badge {
       font-size: 12px; font-weight: 700; color: var(--success-on, #047857);
       background: var(--success-soft, #d1fae5); padding: 4px 10px; border-radius: 99px;

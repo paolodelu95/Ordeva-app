@@ -2825,6 +2825,7 @@ export const ES: Record<string, string> = {
 
   // ── Entradas de mercancía ─────────────────────────────────────────────────
   'arriviMerce.title': 'Entradas de mercancía',
+  'arriviMerce.empty.msg': 'Registra una entrada para cargar la mercancía en el almacén.',
   'arriviMerce.nuovoArrivo': 'Nueva entrada',
   'arriviMerce.importaDaAcquisto': 'Importar desde compra',
   'arriviMerce.filtri.anno': 'Año',
@@ -3439,6 +3440,8 @@ export const ES: Record<string, string> = {
 
   // ── Report Tabellari (informes tabulares) ───────────────────────────────────
   'reportsTabellari.title': 'Informes tabulares',
+  'reportsTabellari.empty.msg': 'Selecciona un informe de la lista de arriba y pulsa Ejecutar.',
+  'reportsTabellari.empty.title': 'Elige un informe',
   'reportsTabellari.intro': 'Agregaciones predefinidas de ventas, compras, almacén y contabilidad. Filtra por periodo, visualiza y exporta a Excel.',
   'reportsTabellari.reportLabel': 'Informe',
   'reportsTabellari.dalLabel': 'Desde',
@@ -3475,6 +3478,7 @@ export const ES: Record<string, string> = {
   'impostazioni.nav.aggiornamenti': 'Actualizaciones',
   'impostazioni.nav.google': 'Google',
   'marketplace.intro': 'Importa los pedidos concluidos en eBay: descuenta automáticamente el stock y los añade a las estadísticas de venta. Sin gestión de anuncios, precios ni existencias hacia eBay.',
+  'marketplace.empty.title': 'Ninguna venta importada',
   'marketplace.connesso': 'Conectado',
   'marketplace.nonConnesso': 'No conectado',
   'marketplace.attiva': 'Sincronización activa',
@@ -4287,6 +4291,7 @@ export const ES: Record<string, string> = {
   'storico.colDettaglio': 'Detalle',
   // ── Agenti ───────────────────────────────────────────────────────────────
   'agenti.dialog.modifica': 'Editar agente',
+  'agenti.empty.msg': 'Añade un agente para asignarle clientes y calcular las comisiones.',
   'agenti.dialog.nuovo': 'Nuevo agente',
   'agenti.dialog.nome': 'Nombre',
   'agenti.dialog.email': 'Correo electrónico',

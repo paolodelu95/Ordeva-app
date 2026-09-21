@@ -102,12 +102,12 @@ import { TPipe } from '../../pipes/t.pipe';
     .sc-avatar { width:46px; height:46px; border-radius:12px; flex:none; display:grid; place-items:center;
       color:#fff; font-weight:700; font-size:20px; background:linear-gradient(135deg,#11769b,#15a4a2); }
     .sc-nome { margin:0; font-size:19px; letter-spacing:-.01em; }
-    .sc-sub { display:flex; flex-wrap:wrap; gap:4px 14px; color:#64748b; font-size:12.5px; margin-top:3px; }
+    .sc-sub { display:flex; flex-wrap:wrap; gap:4px 14px; color:#64748b; font-size:12px; margin-top:3px; }
     .sc-kpi { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; padding:18px 24px 6px; }
     .sc-card { background:#f8fafc; border-radius:12px; padding:12px 14px; }
     .sc-card.sc-warn { background:#fef2f2; }
     .sc-k-label { font-size:12px; color:#64748b; }
-    .sc-k-val { font-size:22px; font-weight:700; font-variant-numeric:tabular-nums; margin-top:2px; }
+    .sc-k-val { font-size:20px; font-weight:700; font-variant-numeric:tabular-nums; margin-top:2px; }
     .sc-card.sc-warn .sc-k-val { color:#b91c1c; }
     .sc-k-note { font-size:11px; color:#94a3b8; margin-top:2px; }
     .sc-cols { display:grid; grid-template-columns:1fr 1fr; gap:20px; padding:14px 24px 22px; }

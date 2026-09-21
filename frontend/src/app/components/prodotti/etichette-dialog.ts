@@ -28,7 +28,7 @@ import type { Prodotto } from '../../models';
       border: 1px solid var(--border-strong); border-radius: var(--radius-md);
       background: var(--bg-surface-2); color: var(--text-primary); outline: none;
     }
-    .nota { font-size: 12.5px; color: var(--text-secondary); margin: 0 0 16px; }
+    .nota { font-size: 12px; color: var(--text-secondary); margin: 0 0 16px; }
     .griglia { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
     .totale { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
     .totale b { color: var(--text-primary); }

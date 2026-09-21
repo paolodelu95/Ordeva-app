@@ -128,7 +128,7 @@ export type SceltaAvvisoInsoluti = 'continua' | 'cliente' | 'tutti';
     .fi-cliente { margin: 2px 0 0; font-size: 13px; color: var(--text-secondary); }
 
     .fi-corpo { min-width: 480px; max-width: 640px; padding: 16px 24px; }
-    .fi-intro { margin: 0 0 14px; font-size: 13.5px; color: var(--text-primary); }
+    .fi-intro { margin: 0 0 14px; font-size: 13px; color: var(--text-primary); }
     .fi-tabella-wrap { overflow-x: auto; }
     .fi-tabella { width: 100%; border-collapse: collapse; font-size: 13px; }
     .fi-tabella th {
@@ -139,7 +139,7 @@ export type SceltaAvvisoInsoluti = 'continua' | 'cliente' | 'tutti';
     .fi-tabella td { padding: 8px 10px; border-bottom: 1px solid var(--border-subtle); vertical-align: middle; }
     .fi-tabella .r { text-align: right; }
     .fi-num { font-weight: 600; white-space: nowrap; }
-    .fi-data { display: block; font-weight: 400; font-size: 11.5px; color: var(--text-tertiary); }
+    .fi-data { display: block; font-weight: 400; font-size: 12px; color: var(--text-tertiary); }
     .fi-importo { font-variant-numeric: tabular-nums; white-space: nowrap; }
     .fi-chip {
       display: inline-block; padding: 2px 8px; border-radius: 99px; white-space: nowrap;

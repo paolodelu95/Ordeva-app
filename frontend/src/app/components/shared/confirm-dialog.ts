@@ -67,7 +67,7 @@ export interface ConfirmOptions {
       display: flex; align-items: center; justify-content: center;
       background: var(--primary-soft); color: var(--primary); flex-shrink: 0;
     }
-    .cd-icon mat-icon { font-size: 22px; width: 22px; height: 22px; }
+    .cd-icon mat-icon { font-size: 20px; width: 22px; height: 22px; }
     .cd-icon.danger { background: var(--danger-soft); color: var(--danger-on); }
     .cd-title { font-size: 18px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.01em; }
     .cd-message {
@@ -128,7 +128,7 @@ export interface TypedConfirmOptions extends ConfirmOptions {
       display: flex; align-items: center; justify-content: center;
       background: var(--danger-soft); color: var(--danger-on); flex-shrink: 0;
     }
-    .cd-icon mat-icon { font-size: 22px; width: 22px; height: 22px; }
+    .cd-icon mat-icon { font-size: 20px; width: 22px; height: 22px; }
     .cd-title { font-size: 18px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.01em; }
     .cd-message {
       font-size: 14px; line-height: 1.55; color: var(--text-secondary);
@@ -194,7 +194,7 @@ export interface PromptOptions {
       display: flex; align-items: center; justify-content: center;
       background: var(--primary-soft); color: var(--primary); flex-shrink: 0;
     }
-    .cd-icon mat-icon { font-size: 22px; width: 22px; height: 22px; }
+    .cd-icon mat-icon { font-size: 20px; width: 22px; height: 22px; }
     .cd-title { font-size: 18px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.01em; }
     .cd-message { font-size: 14px; line-height: 1.55; color: var(--text-secondary); margin: 4px 0 12px; white-space: pre-line; }
     .cd-field { width: 100%; }

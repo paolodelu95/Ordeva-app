@@ -124,7 +124,7 @@ interface ConteggioRiga {
   styles: [`
     :host { display: flex; flex-direction: column; height: 100%; max-height: 100%; background: var(--bg-surface); }
     .inv-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; border-bottom: 1px solid var(--border-subtle); }
-    .inv-head h2 { margin: 0; font-size: 17px; }
+    .inv-head h2 { margin: 0; font-size: 16px; }
     .inv-body { flex: 1; overflow-y: auto; padding: 12px 16px; }
     .inv-cam { position: relative; background: #000; border-radius: 12px; overflow: hidden; margin-bottom: 12px; }
     .inv-video { width: 100%; max-height: 38vh; display: block; object-fit: cover; background: #000; }

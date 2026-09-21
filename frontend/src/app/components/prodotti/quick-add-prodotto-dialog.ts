@@ -191,7 +191,7 @@ import { TnPipe } from '../../pipes/tn.pipe';
       padding: 4px 8px;
       background: rgba(255,255,255,0.5);
       border-radius: var(--radius-sm);
-      font-size: 12.5px;
+      font-size: 12px;
     }
     .recap-name { color: var(--text-primary); font-weight: 500; flex: 1;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

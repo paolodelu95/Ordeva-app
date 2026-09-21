@@ -49,7 +49,13 @@ interface AuditEntry {
         </div>
 
         @if (!filtered.length) {
-          <app-empty-state compact icon="history" [title]="'storico.nessunaModifica' | t" />
+          @if (caricamentoKo) {
+            <app-empty-state error icon="cloud_off"
+              [title]="'comune.erroreCaricamento.titolo' | t"
+              [message]="'comune.erroreCaricamento.messaggio' | t" />
+          } @else {
+            <app-empty-state compact icon="history" [title]="'storico.nessunaModifica' | t" />
+          }
         } @else {
           <table class="audit-table" matSort (matSortChange)="ordinamento = $event">
             <thead>
@@ -112,10 +118,13 @@ export class StoricoComponent implements OnInit {
 
   ngOnInit() { this.load(); }
 
+  /** Una lettura fallita NON è un elenco vuoto (vedi app-empty-state error). */
+  caricamentoKo = false;
+
   load() {
     this.api.get<AuditEntry[]>('audit/recent?limit=200').subscribe({
-      next: rows => { this.entries = rows || []; this.applyFilter(); },
-      error: () => { this.entries = []; this.filtered = []; }
+      next: rows => { this.caricamentoKo = false; this.entries = rows || []; this.applyFilter(); },
+      error: () => { this.caricamentoKo = true; this.entries = []; this.filtered = []; }
     });
   }
 

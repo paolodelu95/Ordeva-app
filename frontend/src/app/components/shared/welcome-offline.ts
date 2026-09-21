@@ -272,7 +272,7 @@ import { TPipe } from '../../pipes/t.pipe';
     .wel-choice-ic.demo { background: linear-gradient(135deg, #7c3aed, #6d28d9); }
     .wel-choice-ic.restore { background: linear-gradient(135deg, #0891b2, #0e7490); }
     .wel-choice-h { font-size: 15px; font-weight: 700; color: #0f172a; }
-    .wel-choice-t { font-size: 12.5px; color: #64748b; line-height: 1.4; }
+    .wel-choice-t { font-size: 12px; color: #64748b; line-height: 1.4; }
     .wel-form { display: flex; flex-direction: column; gap: 2px; }
     .wel-form .full { width: 100%; }
     .wel-row { display: flex; gap: 12px; }
@@ -280,9 +280,9 @@ import { TPipe } from '../../pipes/t.pipe';
     .wel-row .cap { max-width: 110px; }
     .wel-row .prov { max-width: 88px; }
     .wel-folder { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
-    .wel-folder-path { font-size: 12.5px; color: #0f172a; word-break: break-all; max-width: 100%; }
-    .wel-folder-empty { font-size: 12.5px; color: #94a3b8; }
-    .wel-note { font-size: 12.5px; color: #64748b; margin: 2px 0 0; }
+    .wel-folder-path { font-size: 12px; color: #0f172a; word-break: break-all; max-width: 100%; }
+    .wel-folder-empty { font-size: 12px; color: #94a3b8; }
+    .wel-note { font-size: 12px; color: #64748b; margin: 2px 0 0; }
     .wel-langs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 6px; }
     .wel-lang {
       padding: 10px 18px; border: 1.5px solid #e2e8f0; border-radius: 10px;

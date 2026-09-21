@@ -106,7 +106,7 @@ type Step = 'idle' | 'loading' | 'preview' | 'success' | 'error';
       font-size: 56px; width: 56px; height: 56px;
       color: var(--primary); opacity: 0.7;
     }
-    .drop-title { font-size: 17px; font-weight: 600; color: var(--text-primary); margin: 0; }
+    .drop-title { font-size: 16px; font-weight: 600; color: var(--text-primary); margin: 0; }
     .drop-sub { font-size: 13px; color: var(--text-tertiary); margin: 0; }
     .drop-hint { font-size: 12px; color: var(--text-muted); margin: 4px 0 0; }
 
@@ -140,7 +140,7 @@ type Step = 'idle' | 'loading' | 'preview' | 'success' | 'error';
     .preview-header {
       display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 24px;
     }
-    .preview-title { font-size: 17px; font-weight: 700; color: var(--text-primary); margin: 0 0 2px; }
+    .preview-title { font-size: 16px; font-weight: 700; color: var(--text-primary); margin: 0 0 2px; }
     .preview-sub { font-size: 13px; color: var(--text-secondary); margin: 0; }
 
     .fields-grid {

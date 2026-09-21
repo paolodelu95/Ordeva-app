@@ -1,6 +1,6 @@
 # Audit di coerenza delle schermate
 
-Generato da `scripts/coerenza-audit.mjs` il 2026-09-20 23:37 — 38 rotte, desktop 1280/1440/1920, chiaro e scuro, dati pieni e vuoti.
+Generato da `scripts/coerenza-audit.mjs` il 2026-09-20 23:55 — 38 rotte, desktop 1280/1440/1920, chiaro e scuro, dati pieni e vuoti.
 
 ## Standard e deviazioni
 
@@ -20,7 +20,7 @@ Generato da `scripts/coerenza-audit.mjs` il 2026-09-20 23:37 — 38 rotte, deskt
 | Tabella: font celle | `13` | 24/24 | — |
 | Campi: aspetto Material | `"outline"` | 27/27 | — |
 | Font: famiglia unica | `"Inter"` | 36/38 | /sdi-passive `"Inter+monospace"`, /aiuto `"Inter+SF Mono"` |
-| Liste: stato vuoto dedicato | `true` | 20/25 | /agenti `false`, /arrivi-merce `false`, /vendita-banco `false`, /compliance `false`, /marketplace `false` |
+| Liste: stato vuoto dedicato | `true` | 23/25 | /vendita-banco `false`, /compliance `false` |
 | Dialog: schema intestazione | `"dialog-hero"` | 18/18 | — |
 | Dialog: titolo font/peso | `"14px/700"` | 18/18 | — |
 | Dialog: azioni allineate | `"flex-end"` | 18/18 | — |
@@ -42,8 +42,8 @@ Una variante coerente ha **una** combinazione (due al massimo: normale e compatt
 
 ## Tipografia e icone
 
-- Dimensioni di testo in uso: 13px×3133, 12px×1210, 14px×831, 24px×464, 11px×416, 16px×365, 18px×222, 11.5px×51, 20px×45, 19px×38, 15px×30, 26px×27, 10px×16, 12.5px×15, 10.5px×5, 13.5px×3, 22px×3, 18.7px×2, 44px×2, 17px×1, 56px×1, 36px×1
-- Dimensioni icone in uso: 24px×462, 14px×299, 18px×214, 16px×50, 20px×34, 12px×25, 26px×5, 22px×3, 44px×2, 11px×1, 56px×1, 36px×1
+- Dimensioni di testo in uso: 13px×3137, 12px×1276, 14px×831, 24px×464, 11px×421, 16px×367, 18px×222, 20px×48, 19px×38, 15px×30, 26px×27, 10px×16, 18.7px×2, 44px×2, 32px×1, 56px×1, 36px×1
+- Dimensioni icone in uso: 24px×462, 14px×299, 18px×214, 16px×50, 20px×37, 12px×25, 26px×5, 44px×2, 11px×1, 32px×1, 56px×1, 36px×1
 
 ## Colori fuori dai token
 
@@ -100,10 +100,10 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 | /prodotti | 1 / 1 | 4 | 8 | 0 | — | sì | — |
 | /clienti | 0 / 0 | 4 | 4 | 0 | — | sì | — |
 | /fornitori | 0 / 0 | 4 | 4 | 0 | — | sì | — |
-| /agenti | 0 / 0 | 4 | 6 | 0 | — | **no** | — |
+| /agenti | 0 / 0 | 4 | 6 | 0 | — | sì | — |
 | /ddt | 0 / 0 | 5 | 7 | 0 | — | sì | — |
 | /fatture | 1 / 1 | 5 | 8 | 0 | — | sì | — |
-| /fatture-elettroniche | 2 / 0 | 0 | 26 | 0 | — | **no** | — |
+| /fatture-elettroniche | 2 / 0 | 0 | 5 | 0 | — | **no** | — |
 | /note-credito | 0 / 0 | 5 | 5 | 0 | — | sì | — |
 | /ordini | 0 / 0 | 5 | 5 | 0 | — | sì | — |
 | /preventivi | 0 / 0 | 5 | 5 | 0 | — | sì | — |
@@ -111,9 +111,9 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 | /ordini-fornitore | 0 / 0 | 6 | 6 | 0 | — | sì | — |
 | /pagamenti | 11 / 0 | 8 | 38 | 0 | — | sì | — |
 | /scadenzario | 94 / 0 | 7 | 7 | 0 | — | sì | — |
-| /scadenze-fiscali | 0 / 8 | 0 | 12 | 0 | — | **no** | — |
+| /scadenze-fiscali | 0 / 8 | 0 | 6 | 0 | — | **no** | — |
 | /magazzino | 25 / 1 | 3 | 58 | 0 | — | sì | — |
-| /arrivi-merce | 0 / 0 | 5 | 6 | 0 | — | **no** | — |
+| /arrivi-merce | 0 / 0 | 5 | 6 | 0 | — | sì | — |
 | /vendita-banco | 0 / 1 | 0 | 9 | 0 | — | **no** | — |
 | /report | 2 / 0 | 0 | 0 | 0 | — | **no** | — |
 | /impostazioni | 5 / 7 | 0 | 4 | 0 | — | **no** | — |
@@ -124,14 +124,14 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 | /storico | 20 / 20 | 4 | 45 | 0 | — | sì | — |
 | /compliance | 0 / 0 | 0 | 6 | 0 | — | **no** | — |
 | /riconciliazione | 0 / 0 | 0 | 0 | 0 | — | **no** | — |
-| /reports | 0 / 0 | 0 | 0 | 0 | — | **no** | — |
-| /marketplace | 8 / 0 | 0 | 28 | 0 | — | **no** | — |
+| /reports | 0 / 0 | 0 | 0 | 0 | — | sì | — |
+| /marketplace | 8 / 0 | 0 | 28 | 0 | — | sì | — |
 | /sdi-passive | 0 / 0 | 0 | 62 | 0 | — | **no** | — |
 | /autofatture | 3 / 0 | 7 | 17 | 0 | — | sì | — |
 | /ocr-fatture | 0 / 1 | 0 | 0 | 0 | — | **no** | — |
 | /agenda | 0 / 7 | 0 | 20 | 0 | — | **no** | — |
 | /portachiavi | 0 / 0 | 0 | 0 | 0 | — | **no** | — |
-| /rubrica | 1 / 0 | 4 | 28 | 1 | — | sì | — |
+| /rubrica | 1 / 0 | 4 | 4 | 1 | — | sì | — |
 | /lavagna | 0 / 0 | 0 | 0 | 0 | — | **no** | — |
 | /aiuto | 0 / 0 | 0 | 10 | 0 | — | **no** | — |
 
@@ -162,7 +162,7 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 - /prodotti: "CODICE" 73×20, "DESCRIZIONE" 485×20, "CATEGORIA" 82×20, "QTÀ" 40×20
 - /clienti: "RAGIONE SOCIALE" 527×20, "P. IVA" 156×20, "TELEFONO" 135×20, "CITTÀ" 193×20
 - /fornitori: "RAGIONE SOCIALE" 527×20, "P. IVA" 156×20, "TELEFONO" 135×20, "CITTÀ" 193×20
-- /agenti: "NOME" 285×14, "CONTATTI" 348×14, "BASE" 204×14, "% DEFAULT" 141×14
+- /agenti: "NOME" 288×14, "CONTATTI" 346×14, "BASE" 203×14, "% DEFAULT" 141×14
 - /ddt: "NUMERO" 102×20, "DATA" 119×20, "CLIENTE / FORNITORE" 262×20, "IMPORTO" 150×20, "STATO" 150×20
 - /fatture: "NUMERO" 111×20, "DATA" 118×20, "CLIENTE" 282×20, "IMPORTO" 149×20, "STATO" 257×20
 - /note-credito: "NUMERO" 124×20, "DATA" 145×20, "CLIENTE" 341×20, "IMPORTO" 182×20, "STATO" 147×20
@@ -177,8 +177,8 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 - /prima-nota: "DATA" 158×20, "CAUSALE" 219×20, "IMPORTO" 218×20
 - /fatture-ricorrenti: "CLIENTE" 555×20, "DESCRIZIONE" 171×20, "FREQUENZA" 88×20, "ATTIVA" 58×20
 - /storico: "QUANDO" 214×14, "ENTITÀ" 126×14, "ID" 81×14, "AZIONE" 134×14
-- /autofatture: "NUMERO" 116×14, "DATA" 90×14, "TIPO DOCUMENTO" 144×14, "FORNITORE ESTERO" 185×14, "FATTURA ESTERA" 137×14 … (+2)
-- /rubrica: "NOME" 202×14, "REPARTO" 112×14, "TELEFONO" 79×14, "COLLEGATO A" 617×14, tagliato "people"
+- /autofatture: "NUMERO" 116×14, "DATA" 90×14, "TIPO DOCUMENTO" 144×14, "FORNITORE ESTERO" 186×14, "FATTURA ESTERA" 137×14 … (+2)
+- /rubrica: "NOME" 202×14, "REPARTO" 116×14, "TELEFONO" 79×14, "COLLEGATO A" 613×14, tagliato "people"
 
 ## Dialog "Nuovo…"
 
@@ -201,4 +201,4 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 | /prima-nota | 640px | dialog-hero 14px/700 | flex-end, primario ultimo | Annulla · Salva |
 | /fatture-ricorrenti | 960px | dialog-hero 14px/700 | flex-end, primario ultimo | Annulla · Salva |
 | /agenda | 640px | dialog-hero 14px/700 | flex-end, primario ultimo | Annulla · Salva |
-| /rubrica | 610px | dialog-hero 14px/700 | flex-end, primario ultimo | Annulla · Salva |
+| /rubrica | 589px | dialog-hero 14px/700 | flex-end, primario ultimo | Annulla · Salva |

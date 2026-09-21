@@ -149,7 +149,7 @@ interface ClienteGroup { clienteId: number | null; clienteNome: string; items: D
     .gd-cliente { flex:1; color:var(--text-primary); }
     .opt-due-righe .mdc-list-item__primary-text { display:flex; flex-direction:column; line-height:1.25; }
     .opt-titolo { font-size:14px; }
-    .opt-sub { font-size:11.5px; color:var(--text-tertiary); }
+    .opt-sub { font-size:12px; color:var(--text-tertiary); }
     .gd-group-total { font-size:13px; color:#374151; font-weight:700; }
     .gd-ddt-row { display:flex; align-items:center; gap:10px; padding:8px 14px 8px 28px; border-top:1px solid #f1f5f9; font-size:13px; transition:background 0.15s; }
     .gd-ddt-row:hover { background:#f8fafc; }

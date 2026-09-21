@@ -418,7 +418,7 @@ import { MatButtonModule } from '@angular/material/button';
       text-align: center;
     }
     .section-lead {
-      font-size: 17px; color: #64748b;
+      font-size: 16px; color: #64748b;
       max-width: 720px; margin: 0 auto 48px;
       text-align: center;
     }
@@ -445,7 +445,7 @@ import { MatButtonModule } from '@angular/material/button';
       color: #11769b; margin-bottom: 12px;
     }
     .card h3 {
-      font-size: 17px; font-weight: 700; letter-spacing: -0.01em;
+      font-size: 16px; font-weight: 700; letter-spacing: -0.01em;
       margin: 0 0 8px; color: #0e2a38;
     }
     .card p {
@@ -471,7 +471,7 @@ import { MatButtonModule } from '@angular/material/button';
       color: #fff; font-size: 24px; width: 24px; height: 24px; margin: 0;
     }
     .feature h3 {
-      font-size: 17px; font-weight: 700; letter-spacing: -0.01em;
+      font-size: 16px; font-weight: 700; letter-spacing: -0.01em;
       margin: 0 0 6px; color: #0e2a38;
     }
     .feature p {
@@ -593,7 +593,7 @@ import { MatButtonModule } from '@angular/material/button';
     }
     .footer-brand {
       display: flex; align-items: center; gap: 10px;
-      font-weight: 800; font-size: 17px; color: #fff;
+      font-weight: 800; font-size: 16px; color: #fff;
     }
     .footer-nav {
       display: flex; gap: 28px;

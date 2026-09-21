@@ -165,9 +165,9 @@ const STATI: StatoMeta[] = [
     }
     .allarme mat-icon { flex-shrink: 0; }
     .allarme > div { flex: 1; min-width: 0; }
-    .allarme-sub { font-size: 12.5px; color: var(--text-secondary); margin-top: 2px; line-height: 1.4; }
+    .allarme-sub { font-size: 12px; color: var(--text-secondary); margin-top: 2px; line-height: 1.4; }
     .fe-motivo {
-      font-size: 11.5px; color: var(--danger-on); margin-top: 4px; line-height: 1.35;
+      font-size: 12px; color: var(--danger-on); margin-top: 4px; line-height: 1.35;
       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
     }
     .kpi-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }

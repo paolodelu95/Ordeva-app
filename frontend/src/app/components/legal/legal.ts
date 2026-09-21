@@ -420,7 +420,7 @@ import { MatIconModule } from '@angular/material/icon';
     .brand {
       display: flex; align-items: center; gap: 10px;
       text-decoration: none; color: #0e2a38;
-      font-weight: 800; font-size: 17px; letter-spacing: -0.01em;
+      font-weight: 800; font-size: 16px; letter-spacing: -0.01em;
     }
     .legal-nav { display: flex; align-items: center; gap: 20px; }
     .legal-nav a {

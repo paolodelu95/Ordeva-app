@@ -117,7 +117,7 @@ interface MetodoPagamento {
 
     /* Sezione fattura */
     .fattura-toggle-row { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); background: var(--bg-surface-2); border: 1px solid var(--border); border-radius: var(--radius-md); cursor: pointer; user-select: none; }
-    .fattura-toggle-row mat-icon { font-size: 22px; width: 22px; height: 22px; color: var(--primary); }
+    .fattura-toggle-row mat-icon { font-size: 20px; width: 22px; height: 22px; color: var(--primary); }
     .fattura-toggle-label { font-size: 14px; font-weight: 700; color: var(--text-primary); flex: 1; }
     .fattura-toggle-sub { font-size: 12px; color: var(--text-tertiary); }
     .fattura-toggle-row .toggle-chevron { color: var(--text-muted); }

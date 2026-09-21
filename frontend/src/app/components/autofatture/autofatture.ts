@@ -112,7 +112,7 @@ const VALUTE = ['EUR', 'USD', 'GBP', 'CHF', 'SEK', 'DKK', 'NOK', 'PLN', 'CZK', '
        qui restano solo le cose che esistono davvero soltanto in questa schermata. */
 
     /* ── elenco ── */
-    .lista { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    .lista { width: 100%; border-collapse: collapse; font-size: 13px; }
     .lista th { white-space: nowrap; }
     .lista tbody tr { cursor: pointer; transition: background var(--transition-fast); }
     .lista tbody tr:hover { background: var(--bg-subtle); }
@@ -121,7 +121,7 @@ const VALUTE = ['EUR', 'USD', 'GBP', 'CHF', 'SEK', 'DKK', 'NOK', 'PLN', 'CZK', '
     .col-azioni { width: 48px; text-align: right; }
     .fornitore-cella { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .paese {
-      flex-shrink: 0; font-size: 10.5px; font-weight: 700; letter-spacing: .04em;
+      flex-shrink: 0; font-size: 11px; font-weight: 700; letter-spacing: .04em;
       color: var(--text-tertiary); border: 1px solid var(--border); border-radius: var(--radius-sm);
       padding: 1px 5px;
     }
@@ -161,8 +161,8 @@ const VALUTE = ['EUR', 'USD', 'GBP', 'CHF', 'SEK', 'DKK', 'NOK', 'PLN', 'CZK', '
       display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap;
       padding-bottom: 16px; margin-bottom: 20px; border-bottom: 1px solid var(--border-subtle);
     }
-    .doc-titolo { font-size: 17px; font-weight: 700; color: var(--text-primary); margin: 0; }
-    .doc-sotto { font-size: 12.5px; color: var(--text-tertiary); margin: 3px 0 0; }
+    .doc-titolo { font-size: 16px; font-weight: 700; color: var(--text-primary); margin: 0; }
+    .doc-sotto { font-size: 12px; color: var(--text-tertiary); margin: 3px 0 0; }
     .doc-stati { margin-left: auto; display: flex; align-items: center; gap: 6px; }
 
     .sezione {
@@ -171,9 +171,9 @@ const VALUTE = ['EUR', 'USD', 'GBP', 'CHF', 'SEK', 'DKK', 'NOK', 'PLN', 'CZK', '
       margin: 26px 0 12px; display: flex; align-items: center; gap: 8px;
     }
     .sezione:first-of-type { margin-top: 0; }
-    .sezione mat-icon { font-size: 17px; width: 17px; height: 17px; color: var(--text-tertiary); }
+    .sezione mat-icon { font-size: 16px; width: 17px; height: 17px; color: var(--text-tertiary); }
     .sezione .azione-inline { margin-left: auto; }
-    .nota { font-size: 12.5px; color: var(--text-secondary); margin: 0 0 14px; max-width: 720px; line-height: 1.5; }
+    .nota { font-size: 12px; color: var(--text-secondary); margin: 0 0 14px; max-width: 720px; line-height: 1.5; }
 
     /* align-items:start: senza, la griglia stira ogni campo all'altezza della
        riga e i riquadri accanto a un testo d'aiuto lungo diventano enormi. */
@@ -198,7 +198,7 @@ const VALUTE = ['EUR', 'USD', 'GBP', 'CHF', 'SEK', 'DKK', 'NOK', 'PLN', 'CZK', '
     .righe-wrap { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
     .righe { width: 100%; min-width: 700px; border-collapse: collapse; font-size: 13px; }
     .righe th {
-      padding: 8px 8px; text-align: left; font-size: 10.5px; font-weight: 700;
+      padding: 8px 8px; text-align: left; font-size: 11px; font-weight: 700;
       text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap;
       color: var(--text-secondary); border-bottom: 1px solid var(--border);
     }
@@ -224,7 +224,7 @@ const VALUTE = ['EUR', 'USD', 'GBP', 'CHF', 'SEK', 'DKK', 'NOK', 'PLN', 'CZK', '
     .w-qta { width: 76px; } .w-um { width: 66px; } .w-prezzo { width: 108px; }
     .w-iva { width: 76px; } .w-tot { width: 116px; } .w-del { width: 44px; }
     .totale-riga { text-align: right; padding-right: 10px; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
-    .riepilogo-et { text-align: right; color: var(--text-secondary); font-size: 12.5px; }
+    .riepilogo-et { text-align: right; color: var(--text-secondary); font-size: 12px; }
     .riepilogo-val { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .riga-totale .riepilogo-et, .riga-totale .riepilogo-val { font-size: 15px; font-weight: 700; color: var(--text-primary); }
 

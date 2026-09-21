@@ -53,8 +53,8 @@ import { TPipe } from '../../pipes/t.pipe';
       display: flex; align-items: center; justify-content: center; margin-bottom: 14px;
       background: linear-gradient(135deg, #11769b, #15a4a2);
     }
-    .lock-title { font-size: 22px; font-weight: 800; color: #0f172a; margin: 0 0 4px; }
-    .lock-sub { font-size: 13.5px; color: #64748b; margin: 0 0 20px; }
+    .lock-title { font-size: 20px; font-weight: 800; color: #0f172a; margin: 0 0 4px; }
+    .lock-sub { font-size: 13px; color: #64748b; margin: 0 0 20px; }
     .full { width: 100%; }
     .lock-err { width: 100%; margin-bottom: 12px; padding: 9px 12px; border-radius: 9px; background: #fef2f2; color: #b91c1c; font-size: 13px; }
   `],

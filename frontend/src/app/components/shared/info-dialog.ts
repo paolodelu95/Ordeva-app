@@ -30,8 +30,8 @@ export interface InfoDialogData {
   imports: [CommonModule, MatDialogModule, MatButtonModule, MatIconModule, TPipe],
   template: `
     <div mat-dialog-title style="display:flex;align-items:center;gap:10px;padding-bottom:4px">
-      <mat-icon style="color:#3b82f6;font-size:22px;width:22px;height:22px;flex-shrink:0">info</mat-icon>
-      <span style="font-size:17px;font-weight:700;color:#0f172a;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ data.title }}</span>
+      <mat-icon style="color:#3b82f6;font-size:20px;width:22px;height:22px;flex-shrink:0">info</mat-icon>
+      <span style="font-size:16px;font-weight:700;color:#0f172a;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ data.title }}</span>
     </div>
     @if (data.subtitle) {
       <div style="padding:0 24px 8px;font-size:12px;color:#64748b;margin-top:-8px">{{ data.subtitle }}</div>

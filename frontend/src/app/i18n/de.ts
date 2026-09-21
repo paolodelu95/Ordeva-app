@@ -2825,6 +2825,7 @@ export const DE: Record<string, string> = {
 
   // ── Wareneingänge ─────────────────────────────────────────────────────────
   'arriviMerce.title': 'Wareneingänge',
+  'arriviMerce.empty.msg': 'Erfassen Sie einen Wareneingang, um die Ware ins Lager zu buchen.',
   'arriviMerce.nuovoArrivo': 'Neuer Eingang',
   'arriviMerce.importaDaAcquisto': 'Aus Einkauf importieren',
   'arriviMerce.filtri.anno': 'Jahr',
@@ -3439,6 +3440,8 @@ export const DE: Record<string, string> = {
 
   // ── Report Tabellari (Tabellenberichte) ─────────────────────────────────────
   'reportsTabellari.title': 'Tabellenberichte',
+  'reportsTabellari.empty.msg': 'Wählen Sie oben einen Bericht und klicken Sie auf Ausführen.',
+  'reportsTabellari.empty.title': 'Bericht auswählen',
   'reportsTabellari.intro': 'Vordefinierte Auswertungen zu Verkäufen, Einkäufen, Lager und Buchhaltung. Nach Zeitraum filtern, anzeigen und nach Excel exportieren.',
   'reportsTabellari.reportLabel': 'Bericht',
   'reportsTabellari.dalLabel': 'Von',
@@ -3475,6 +3478,7 @@ export const DE: Record<string, string> = {
   'impostazioni.nav.aggiornamenti': 'Aktualisierungen',
   'impostazioni.nav.google': 'Google',
   'marketplace.intro': 'Importiert abgeschlossene eBay-Bestellungen: bucht automatisch den Lagerbestand ab und fügt sie den Verkaufsstatistiken hinzu. Keine Verwaltung von Anzeigen, Preisen oder Beständen auf eBay.',
+  'marketplace.empty.title': 'Keine importierten Verkäufe',
   'marketplace.connesso': 'Verbunden',
   'marketplace.nonConnesso': 'Nicht verbunden',
   'marketplace.attiva': 'Synchronisierung aktiv',
@@ -4287,6 +4291,7 @@ export const DE: Record<string, string> = {
   'storico.colDettaglio': 'Detail',
   // ── Agenti ───────────────────────────────────────────────────────────────
   'agenti.dialog.modifica': 'Vertreter bearbeiten',
+  'agenti.empty.msg': 'Fügen Sie einen Vertreter hinzu, um ihm Kunden zuzuweisen und Provisionen zu berechnen.',
   'agenti.dialog.nuovo': 'Neuer Vertreter',
   'agenti.dialog.nome': 'Name',
   'agenti.dialog.email': 'E-Mail',

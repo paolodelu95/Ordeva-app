@@ -1,5 +1,6 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule, DatePipe, CurrencyPipe, DecimalPipe } from '@angular/common';
+import { EmptyStateComponent } from '../shared/empty-state';
 import { FormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
@@ -27,7 +28,7 @@ interface ReportResult { key: string; nome: string; parametri: any; colonne: Rep
   imports: [
     CommonModule, FormsModule, MatCardModule, MatButtonModule, MatIconModule,
     MatFormFieldModule, MatInputModule, MatSelectModule, MatProgressSpinnerModule, MatSnackBarModule,
-    TPipe, TnPipe,
+    TPipe, TnPipe, EmptyStateComponent,
   ],
   template: `
     <div class="page">
@@ -85,11 +86,15 @@ interface ReportResult { key: string; nome: string; parametri: any; colonne: Rep
 
       @if (loading) {
         <div style="text-align:center;padding:32px"><mat-spinner diameter="32" style="margin:0 auto"></mat-spinner></div>
-      } @else if (result) {
+      } @else if (!result) {
+        <div class="card">
+          <app-empty-state icon="table_chart" [title]="'reportsTabellari.empty.title' | t" [message]="'reportsTabellari.empty.msg' | t" />
+        </div>
+      } @else {
         <div class="card" #reportArea>
           <h3 style="margin:0 0 12px">{{ result.nome }}</h3>
           @if (result.righe.length === 0) {
-            <p style="color:#94a3b8;text-align:center;padding:24px">{{ 'reportsTabellari.nessunDato' | t }}</p>
+            <app-empty-state compact icon="search_off" [title]="'reportsTabellari.nessunDato' | t" />
           } @else {
             <table class="rep-table">
               <thead>

@@ -348,7 +348,7 @@ import { isoOggi } from '../../utils/data-locale';
       display: flex; align-items: center; gap: 8px; margin-right: auto;
       color: var(--text-tertiary);
     }
-    .margine-head > mat-icon { font-size: 17px; width: 17px; height: 17px; }
+    .margine-head > mat-icon { font-size: 16px; width: 17px; height: 17px; }
     .margine-head > span {
       font-size: 11px; font-weight: 700; text-transform: uppercase;
       letter-spacing: .05em; white-space: nowrap;
@@ -361,14 +361,14 @@ import { isoOggi } from '../../utils/data-locale';
     .margine-stat:first-child { border-left: none; padding-left: 0; }
     .margine-stat:last-child { padding-right: 0; }
     .margine-stat-label {
-      font-size: 10.5px; font-weight: 600; text-transform: uppercase;
+      font-size: 11px; font-weight: 600; text-transform: uppercase;
       letter-spacing: .04em; color: var(--text-tertiary);
     }
     .margine-stat-value {
       font-size: 15px; font-weight: 700; color: var(--text-primary);
       font-variant-numeric: tabular-nums; line-height: 1.2;
     }
-    .margine-warn { font-size: 17px; width: 17px; height: 17px; color: #f59e0b; cursor: help; }
+    .margine-warn { font-size: 16px; width: 17px; height: 17px; color: #f59e0b; cursor: help; }
     @media (max-width: 767px) {
       .margine-strip { padding: 10px 14px; gap: 10px; }
       .margine-stats { width: 100%; }

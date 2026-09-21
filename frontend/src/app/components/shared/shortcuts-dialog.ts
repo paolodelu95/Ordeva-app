@@ -40,7 +40,7 @@ import { TPipe } from '../../pipes/t.pipe';
     .sh-keys { display:flex; gap:5px; flex:none; }
     kbd { font-family:inherit; font-size:12px; font-weight:600; color:#334155; background:#f1f5f9;
       border:1px solid #cbd5e1; border-bottom-width:2px; border-radius:6px; padding:2px 8px; white-space:nowrap; }
-    .sh-note { color:#94a3b8; font-size:12.5px; margin:14px 0 0; }
+    .sh-note { color:#94a3b8; font-size:12px; margin:14px 0 0; }
   `]
 })
 export class ShortcutsDialogComponent {

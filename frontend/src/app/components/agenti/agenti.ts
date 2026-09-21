@@ -11,6 +11,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatDialog, MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { EmptyStateComponent } from '../shared/empty-state';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatSortModule, Sort } from '@angular/material/sort';
 import { DataService } from '../../services/data.service';
@@ -78,7 +79,8 @@ export class AgenteDialogComponent {
   selector: 'app-agenti',
   standalone: true,
   imports: [CommonModule, FormsModule, MatTabsModule, MatButtonModule, MatIconModule,
-    MatFormFieldModule, MatInputModule, MatSnackBarModule, MatSortModule, MatMenuModule, TPipe],
+    MatFormFieldModule, MatInputModule, MatSnackBarModule, MatSortModule, MatMenuModule,
+    EmptyStateComponent, TPipe],
   template: `
     <div class="page">
       <div class="page-header"><h1 class="page-title">{{ 'agenti.title' | t }}</h1></div>
@@ -110,7 +112,9 @@ export class AgenteDialogComponent {
                 </tbody>
               </table>
             } @else {
-              <p class="ag-muted" style="padding:16px 0">{{ 'agenti.nessunAgente' | t }}</p>
+              <app-empty-state compact icon="support_agent" [title]="'agenti.nessunAgente' | t" [message]="'agenti.empty.msg' | t">
+                <button mat-flat-button color="primary" type="button" (click)="nuovo()"><mat-icon>person_add</mat-icon> {{ 'agenti.nuovoAgente' | t }}</button>
+              </app-empty-state>
             }
           </div>
         </mat-tab>
@@ -167,7 +171,7 @@ export class AgenteDialogComponent {
         .ag-table .r, th.r { text-align:right; }
     .ag-muted { color:var(--text-tertiary); font-size:12px; }
     .ag-off td { opacity:.55; }
-    .ag-badge { font-size:10.5px; background:var(--danger-soft); color:var(--danger-on); border-radius:99px; padding:1px 7px; margin-left:6px; }
+    .ag-badge { font-size:11px; background:var(--danger-soft); color:var(--danger-on); border-radius:99px; padding:1px 7px; margin-left:6px; }
     .ag-rep { margin-bottom:18px; }
     .ag-rep-head { display:flex; align-items:baseline; gap:12px; padding:8px 0; }
     .ag-rep-head .ag-tot { margin-left:auto; font-size:16px; color:var(--success-on); }

@@ -126,8 +126,8 @@ function etichettaTipo(i18n: I18nService, t?: string): string {
       font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
       color: var(--text-tertiary); margin: 6px 0 2px;
     }
-    .rb-hint { font-size: 12.5px; color: var(--text-tertiary); margin: 0 0 10px; }
-    .rb-err { color: var(--danger-on); font-size: 12.5px; margin: -6px 0 10px; }
+    .rb-hint { font-size: 12px; color: var(--text-tertiary); margin: 0 0 10px; }
+    .rb-err { color: var(--danger-on); font-size: 12px; margin: -6px 0 10px; }
     @media (max-width: 600px) { .rb-dialog { min-width: 0; } .rb-tipo { flex: 1 1 100%; } }
   `],
 })
@@ -268,7 +268,7 @@ export class ContattoDialogComponent {
 
   `,
   styles: [`
-    .rb-conteggio { margin-left: auto; font-size: 12.5px; color: var(--text-tertiary); }
+    .rb-conteggio { margin-left: auto; font-size: 12px; color: var(--text-tertiary); }
 
     .rb-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     .rb-table td { vertical-align: top; }
@@ -289,7 +289,7 @@ export class ContattoDialogComponent {
     /* Chip del tipo: colori dai token, così seguono chiaro/scuro da soli. */
     .rb-chip {
       display: inline-block; padding: 2px 9px; border-radius: 99px;
-      font-size: 11.5px; font-weight: 600; white-space: nowrap;
+      font-size: 12px; font-weight: 600; white-space: nowrap;
       background: var(--bg-subtle); color: var(--text-secondary);
     }
     .rb-chip[data-tipo="AMMINISTRAZIONE"] { background: var(--info-soft); color: var(--info-on); }

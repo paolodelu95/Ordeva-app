@@ -161,7 +161,7 @@ export class NuovoListinoDialogComponent {
       <button mat-flat-button color="primary" (click)="salva()" [disabled]="!almenoUnaVisibile">{{ 'listini.colDialog.salvaColonne' | t }}</button>
     </mat-dialog-actions>`,
   styles: [`
-    .col-help { margin: 4px 0 12px; font-size: 12.5px; color: var(--text-tertiary); }
+    .col-help { margin: 4px 0 12px; font-size: 12px; color: var(--text-tertiary); }
     .col-key { font-size: 11px; color: var(--text-tertiary); min-width: 86px; text-align: right; }
     .col-badge {
       font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em;
@@ -184,7 +184,7 @@ export class NuovoListinoDialogComponent {
       border: 1px solid var(--border); background: var(--bg-surface); border-radius: 6px;
       width: 28px; height: 28px; padding: 0; cursor: pointer; line-height: 0;
       color: var(--text-tertiary); display: inline-flex; align-items: center; justify-content: center;
-      mat-icon { font-size: 17px; width: 17px; height: 17px; }
+      mat-icon { font-size: 16px; width: 17px; height: 17px; }
     }
     .fmt-btn:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
     .fmt-btn.on { background: var(--primary); border-color: var(--primary); color: var(--primary-on); }

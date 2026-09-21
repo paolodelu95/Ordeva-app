@@ -1,5 +1,6 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { EmptyStateComponent } from '../shared/empty-state';
 import { DataService } from '../../services/data.service';
 import { MarketplaceStatistica } from '../../models';
 import { TPipe } from '../../pipes/t.pipe';
@@ -13,7 +14,7 @@ import { TPipe } from '../../pipes/t.pipe';
 @Component({
   selector: 'app-marketplace',
   standalone: true,
-  imports: [CommonModule, TPipe],
+  imports: [CommonModule, EmptyStateComponent, TPipe],
   template: `
     <div class="page">
       <div class="page-header">
@@ -47,7 +48,7 @@ import { TPipe } from '../../pipes/t.pipe';
             </tbody>
           </table>
         } @else {
-          <p class="mkt-intro">{{ 'marketplace.statistiche.vuoto' | t }}</p>
+          <app-empty-state compact icon="storefront" [title]="'marketplace.empty.title' | t" [message]="'marketplace.statistiche.vuoto' | t" />
         }
       </div>
     </div>
@@ -57,7 +58,6 @@ import { TPipe } from '../../pipes/t.pipe';
       font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
       color: var(--text-secondary); margin: 0 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border);
     }
-    .mkt-intro { color: #64748b; font-size: 13px; margin: 0; }
     .mkt-stats-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     .mkt-stats-table .mkt-num { text-align: right; }
   `],

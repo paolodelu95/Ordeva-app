@@ -64,7 +64,7 @@ import { I18nService } from '../../services/i18n.service';
     .es-icon mat-icon { font-size: 32px; width: 32px; height: 32px; }
     .es-title { font-size: 16px; font-weight: 700; color: var(--text-primary); }
     .es-message {
-      font-size: 13.5px; color: var(--text-tertiary); max-width: 340px; line-height: 1.5;
+      font-size: 13px; color: var(--text-tertiary); max-width: 340px; line-height: 1.5;
     }
     .es-actions:empty { display: none; }
     .es-actions { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
@@ -76,9 +76,9 @@ import { I18nService } from '../../services/i18n.service';
       .empty-state:not(.compact) { min-height: max(220px, calc(100dvh - 320px)); }
     }
     .empty-state.compact .es-icon { width: 44px; height: 44px; margin-bottom: 6px; }
-    .empty-state.compact .es-icon mat-icon { font-size: 22px; width: 22px; height: 22px; }
+    .empty-state.compact .es-icon mat-icon { font-size: 20px; width: 22px; height: 22px; }
     .empty-state.compact .es-title { font-size: 14px; }
-    .empty-state.compact .es-message { font-size: 12.5px; }
+    .empty-state.compact .es-message { font-size: 12px; }
   `],
 })
 export class EmptyStateComponent {

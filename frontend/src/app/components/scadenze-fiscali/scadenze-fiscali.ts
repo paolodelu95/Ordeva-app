@@ -158,15 +158,15 @@ import { TPipe } from '../../pipes/t.pipe';
     /* Riepilogo IVA sotto la scadenza: l'importo si legge senza aprire altro. */
     .iva-riepilogo {
       display:flex; align-items:flex-start; gap:6px; margin-top:6px;
-      font-size:12.5px; color:var(--text-secondary,#475569); line-height:1.45;
+      font-size:12px; color:var(--text-secondary,#475569); line-height:1.45;
     }
     .iva-riepilogo mat-icon { font-size:16px; width:16px; height:16px; flex-shrink:0; margin-top:1px; color:#0f766e; }
-    .iva-riepilogo b { color:var(--text-primary,#0f172a); font-size:13.5px; }
+    .iva-riepilogo b { color:var(--text-primary,#0f172a); font-size:13px; }
     .iva-riepilogo.credito mat-icon { color:#15803d; }
     .tributo { color:var(--text-tertiary,#94a3b8); margin-left:8px; white-space:nowrap; }
     .ritardo {
       display:flex; align-items:center; gap:6px; margin-top:4px;
-      font-size:12.5px; font-weight:600; color:#b91c1c;
+      font-size:12px; font-weight:600; color:#b91c1c;
     }
     .ritardo mat-icon { font-size:16px; width:16px; height:16px; }
     .riga.scaduta { border-left-color:#dc2626; }
@@ -177,8 +177,8 @@ import { TPipe } from '../../pipes/t.pipe';
     .data .m { display:block; font-size:11px; text-transform:uppercase; color:var(--text-secondary); }
     .info { flex:1; }
     .titolo { font-weight:600; }
-    .meta { display:flex; align-items:center; gap:10px; margin-top:3px; font-size:12.5px; }
-    .chip { background:#eef2f7; color:#334155; border-radius:999px; padding:1px 9px; font-size:11.5px; font-weight:600; }
+    .meta { display:flex; align-items:center; gap:10px; margin-top:3px; font-size:12px; }
+    .chip { background:#eef2f7; color:#334155; border-radius:999px; padding:1px 9px; font-size:12px; font-weight:600; }
     .chip[data-cat="IVA"] { background:#e0f2fe; color:#075985; }
     .chip[data-cat="LIPE"] { background:#ede9fe; color:#5b21b6; }
     .chip[data-cat="Ritenute"] { background:#fef3c7; color:#92400e; }

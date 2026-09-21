@@ -103,13 +103,13 @@ export const RIGHE_STYLES = `
    * anche l'altezza di riga: con una fattura da 15-20 righe la versione "comoda"
    * costringe a scrollare dopo 3-4 righe visibili. */
   :host-context(html.density-compact) .righe-table td { padding: 3px var(--sp-1); }
-  :host-context(html.density-compact) .riga-input { padding: 2px 6px; font-size: 12.5px; }
+  :host-context(html.density-compact) .riga-input { padding: 2px 6px; font-size: 12px; }
   :host-context(html.density-compact) .riga-codice { padding: 1px 6px; font-size: 10px; }
   /* Codice/descrizione sono il campo principale da compilare in ogni riga: a
      differenza dei campi numerici (qtà/prezzo/sconto/iva), restano leggibili
      anche in densità compatta invece di seguire lo shrink generale. */
-  :host-context(html.density-compact) .riga-input--desc { padding: 5px 8px; font-size: 13.5px; }
-  :host-context(html.density-compact) .riga-codice { padding: 3px 8px; font-size: 11.5px; }
+  :host-context(html.density-compact) .riga-input--desc { padding: 5px 8px; font-size: 13px; }
+  :host-context(html.density-compact) .riga-codice { padding: 3px 8px; font-size: 12px; }
 
   /* ===== Riga NOTA (tokenizzata) ===== */
   .riga-nota td { background: var(--warning-soft); }

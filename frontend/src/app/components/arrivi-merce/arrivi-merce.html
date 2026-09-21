@@ -85,8 +85,8 @@
       <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
       <tr mat-row *matRowDef="let row; columns: displayedColumns;" [class.row-annullato]="row.stato === 'ANNULLATO'"></tr>
       <tr class="mat-row" *matNoDataRow>
-        <td class="mat-cell" [attr.colspan]="displayedColumns.length" style="padding:16px;color:#94a3b8;text-align:center">
-          {{ 'arriviMerce.nessunArrivo' | t }}
+        <td class="mat-cell" [attr.colspan]="displayedColumns.length" style="padding:0">
+          <app-empty-state compact icon="move_to_inbox" [title]="'arriviMerce.nessunArrivo' | t" [message]="'arriviMerce.empty.msg' | t" />
         </td>
       </tr>
     </table>
