@@ -15,6 +15,7 @@ import { ConfirmService } from '../shared/confirm-dialog';
 import { ScadenzaFiscale } from '../../models';
 import { I18nService } from '../../services/i18n.service';
 import { TPipe } from '../../pipes/t.pipe';
+import { EmptyStateComponent } from '../shared/empty-state';
 
 /**
  * Calendario delle scadenze fiscali italiane (edizione offline). Le scadenze standard
@@ -29,6 +30,7 @@ import { TPipe } from '../../pipes/t.pipe';
   imports: [
     CommonModule, FormsModule, MatIconModule, MatButtonModule, MatCheckboxModule,
     MatSelectModule, MatSlideToggleModule, MatFormFieldModule, MatInputModule, TPipe,
+    EmptyStateComponent,
   ],
   template: `
     <div class="page">
@@ -45,19 +47,6 @@ import { TPipe } from '../../pipes/t.pipe';
             <button mat-icon-button type="button" (click)="cambiaAnno(1)" [attr.aria-label]="'scadenzeFiscali.annoSuccessivo' | t" [title]="'scadenzeFiscali.annoSuccessivo' | t"><mat-icon>chevron_right</mat-icon></button>
           </div>
         </div>
-      </div>
-
-      <div class="card config">
-        <mat-form-field appearance="outline" subscriptSizing="dynamic" style="width:220px">
-          <mat-label>{{ 'scadenzeFiscali.liquidazioneIva' | t }}</mat-label>
-          <mat-select [(value)]="ivaPeriodicita" (selectionChange)="salvaConfig()">
-            <mat-option value="trimestrale">{{ 'scadenzeFiscali.trimestrale' | t }}</mat-option>
-            <mat-option value="mensile">{{ 'scadenzeFiscali.mensile' | t }}</mat-option>
-          </mat-select>
-        </mat-form-field>
-        <mat-slide-toggle [(ngModel)]="sostitutoImposta" (change)="salvaConfig()">
-          {{ 'scadenzeFiscali.sostitutoImposta' | t }}
-        </mat-slide-toggle>
       </div>
 
       @if (mostraNuova) {
@@ -84,61 +73,98 @@ import { TPipe } from '../../pipes/t.pipe';
         </div>
       }
 
-      @if (scadenze.length === 0) {
-        <p class="vuoto">{{ i18n.t('scadenzeFiscali.nessunaScadenza', { anno }) }}</p>
-      }
+      <div class="card">
+        <!-- Periodicità IVA e sostituto d'imposta cambiano quali scadenze
+             esistono: stanno sopra l'elenco, nella barra alta 32 px delle
+             altre pagine, non in una card a parte. -->
+        <div class="filter-bar config">
+          <span class="lbl">{{ 'scadenzeFiscali.liquidazioneIva' | t }}</span>
+          <mat-select [(value)]="ivaPeriodicita" (selectionChange)="salvaConfig()">
+            <mat-option value="trimestrale">{{ 'scadenzeFiscali.trimestrale' | t }}</mat-option>
+            <mat-option value="mensile">{{ 'scadenzeFiscali.mensile' | t }}</mat-option>
+          </mat-select>
+          <mat-slide-toggle [(ngModel)]="sostitutoImposta" (change)="salvaConfig()">
+            {{ 'scadenzeFiscali.sostitutoImposta' | t }}
+          </mat-slide-toggle>
+        </div>
 
-      <div class="lista">
-        @for (s of scadenze; track s.id) {
-          <div class="riga" [class.fatto]="s.stato === 'fatto'"
-               [class.scaduta]="stato(s) === 'scaduta'" [class.imminente]="stato(s) === 'imminente'">
-            <mat-checkbox [checked]="s.stato === 'fatto'" (change)="segna(s, $event.checked)" [title]="'scadenzeFiscali.segnaFatto' | t"></mat-checkbox>
-            <div class="data">
-              <span class="g">{{ s.data | date:'dd' }}</span>
-              <span class="m">{{ s.data | date:'MMM' }}</span>
-            </div>
-            <div class="info">
-              <div class="titolo">{{ s.titolo }}</div>
-              <div class="meta">
-                <span class="chip" [attr.data-cat]="s.categoria">{{ categoriaLabel(s.categoria) }}</span>
-                @if (s.importo) { <span class="imp">€ {{ s.importo | number:'1.2-2' }}</span> }
-                @if (stato(s) === 'scaduta') { <span class="warn">{{ 'scadenzeFiscali.scaduta' | t }}</span> }
-                @else if (stato(s) === 'imminente') { <span class="soon">{{ 'scadenzeFiscali.inArrivo' | t }}</span> }
-              </div>
-              @if (s.iva) {
-                <!-- Quanto c'è da versare, calcolato dai documenti registrati:
-                     è la stessa liquidazione della pagina Adempimenti. -->
-                <div class="iva-riepilogo" [class.credito]="s.iva.aCredito">
-                  @if (s.iva.aCredito) {
-                    <mat-icon>trending_down</mat-icon>
-                    <span>{{ i18n.t('scadenzeFiscali.iva.credito', { periodo: s.iva.periodo, importo: fmt(-s.iva.saldo) }) }}</span>
-                  } @else if (s.iva.daVersare > 0) {
-                    <mat-icon>account_balance</mat-icon>
-                    <span>
-                      <b>{{ fmt(s.iva.daVersare) }}</b>
-                      {{ i18n.t('scadenzeFiscali.iva.daVersare', { periodo: s.iva.periodo }) }}
-                      <span class="tributo">{{ i18n.t('scadenzeFiscali.iva.tributo', { codice: s.iva.codiceTributo }) }}</span>
+        <table>
+          <thead>
+            <tr>
+              <th class="c-fatto"></th>
+              <th class="c-data">{{ 'scadenzeFiscali.col.data' | t }}</th>
+              <th>{{ 'scadenzeFiscali.col.scadenza' | t }}</th>
+              <th class="c-cat">{{ 'scadenzeFiscali.col.categoria' | t }}</th>
+              <th class="c-imp">{{ 'scadenzeFiscali.col.importo' | t }}</th>
+              <th class="c-stato">{{ 'scadenzeFiscali.col.stato' | t }}</th>
+              <th class="c-az"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (s of scadenze; track s.id) {
+              <tr [class.fatto]="s.stato === 'fatto'" [class.riga-scaduta]="stato(s) === 'scaduta'">
+                <td class="c-fatto">
+                  <mat-checkbox [checked]="s.stato === 'fatto'" (change)="segna(s, $event.checked)" [title]="'scadenzeFiscali.segnaFatto' | t"></mat-checkbox>
+                </td>
+                <td class="c-data">{{ s.data | date:'dd/MM/yyyy' }}</td>
+                <td>
+                  <span class="titolo">{{ s.titolo }}</span>
+                  <!-- Quel che serve per pagare (codice tributo, interessi, credito
+                       riportato) sta sulla stessa riga, in grigio: prima erano tre
+                       righe di testo per ogni scadenza IVA. -->
+                  @if (s.iva) {
+                    @if (s.iva.aCredito) {
+                      <span class="nota">{{ i18n.t('scadenzeFiscali.iva.creditoBreve', { importo: fmt(-s.iva.saldo) }) }}</span>
+                    } @else if (s.iva.daVersare > 0) {
+                      <span class="nota">{{ i18n.t('scadenzeFiscali.iva.tributoBreve', { codice: s.iva.codiceTributo }) }}</span>
                       @if (s.iva.interessi > 0) {
-                        <span class="tributo">{{ i18n.t('scadenzeFiscali.iva.interessi', { importo: fmt(s.iva.interessi) }) }}</span>
+                        <span class="nota">{{ i18n.t('scadenzeFiscali.iva.interessiBreve', { importo: fmt(s.iva.interessi) }) }}</span>
                       }
-                    </span>
-                  } @else {
-                    <mat-icon>check_circle</mat-icon>
-                    <span>{{ i18n.t('scadenzeFiscali.iva.nulla', { periodo: s.iva.periodo }) }}</span>
+                      @if (s.iva.scaduta) {
+                        <span class="nota nota-warn" [title]="i18n.t('scadenzeFiscali.iva.ritardo', { giorni: s.iva.giorniRitardo })">{{ 'scadenzeFiscali.iva.ravvedimento' | t }}</span>
+                      }
+                    } @else {
+                      <span class="nota">{{ 'scadenzeFiscali.iva.nullaBreve' | t }}</span>
+                    }
                   }
-                </div>
-                @if (s.iva.scaduta) {
-                  <div class="ritardo">
-                    <mat-icon>warning_amber</mat-icon>
-                    <span>{{ i18n.t('scadenzeFiscali.iva.ritardo', { giorni: s.iva.giorniRitardo }) }}</span>
-                  </div>
-                }
-              }
-            </div>
-            @if (!s.auto) {
-              <button mat-icon-button (click)="elimina(s)" [title]="'scadenzeFiscali.elimina' | t"><mat-icon>delete_outline</mat-icon></button>
+                </td>
+                <td class="c-cat">{{ categoriaLabel(s.categoria) }}</td>
+                <td class="c-imp">
+                  @if (s.iva) {
+                    @if (s.iva.aCredito) { <span class="credito">{{ fmt(-s.iva.saldo) }}</span> }
+                    @else if (s.iva.daVersare > 0) { <b>{{ fmt(s.iva.daVersare) }}</b> }
+                    @else { <span class="vuoto-cella">—</span> }
+                  } @else if (s.importo) {
+                    {{ fmt(s.importo) }}
+                  } @else {
+                    <span class="vuoto-cella">—</span>
+                  }
+                </td>
+                <td class="c-stato">
+                  @if (s.stato === 'fatto') {
+                    <span class="stato-chip fatto">{{ 'scadenzeFiscali.statoFatto' | t }}</span>
+                  } @else if (stato(s) === 'scaduta') {
+                    <span class="stato-chip scaduta">{{ 'scadenzeFiscali.scaduta' | t }}</span>
+                  } @else if (stato(s) === 'imminente') {
+                    <span class="stato-chip imminente">{{ 'scadenzeFiscali.inArrivo' | t }}</span>
+                  } @else {
+                    <span class="vuoto-cella">—</span>
+                  }
+                </td>
+                <td class="c-az">
+                  @if (!s.auto) {
+                    <button mat-icon-button (click)="elimina(s)" [title]="'scadenzeFiscali.elimina' | t"><mat-icon>delete_outline</mat-icon></button>
+                  }
+                </td>
+              </tr>
             }
-          </div>
+          </tbody>
+        </table>
+
+        @if (scadenze.length === 0) {
+          <app-empty-state compact icon="event_available"
+            [title]="i18n.t('scadenzeFiscali.nessunaScadenza', { anno })"
+            [message]="'scadenzeFiscali.empty.message' | t" />
         }
       </div>
     </div>
@@ -146,50 +172,32 @@ import { TPipe } from '../../pipes/t.pipe';
   styles: [`
     .year { display:flex; align-items:center; gap:2px; }
     .year-val { font-size:16px; font-weight:700; min-width:48px; text-align:center; font-variant-numeric: tabular-nums; }
-    /* Il token --surface non esiste (si chiama --bg-surface): il fallback #fff
-       teneva card e righe bianche anche in dark, col testo chiaro sopra. */
-    // .card è quella globale: qui solo il margine tra i blocchi.
     .card { margin-bottom: 12px; }
-    .config { display:flex; align-items:center; gap:18px; flex-wrap:wrap; }
+    .config { gap:12px; margin-bottom:10px; }
+    .config .lbl { font-size:12px; color:var(--text-secondary); }
+    .config mat-slide-toggle { font-size:13px; margin-left:6px; }
     .nuova { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
-    .vuoto { color:var(--text-tertiary); text-align:center; padding:30px; }
-    /* Un elenco unico, non una card per scadenza: prima ogni voce era un
-       riquadro alto 70 px e ne stavano sei per schermata. Ora le voci sono
-       righe separate da una linea, dentro un contenitore solo. */
-    .lista { display:flex; flex-direction:column; background:var(--bg-surface); border:1px solid var(--border); border-radius:var(--radius-lg); overflow:hidden; }
-    .riga { display:flex; align-items:center; gap:12px; padding:7px 12px; border-bottom:1px solid var(--border-subtle); border-left:3px solid transparent; }
-    .riga:last-child { border-bottom:0; }
-    .riga:hover { background:var(--bg-subtle); }
-    .riga.imminente { border-left-color:var(--warning); }
-    /* Riepilogo IVA sotto la scadenza: l'importo si legge senza aprire altro. */
-    .iva-riepilogo {
-      display:flex; align-items:flex-start; gap:6px; margin-top:2px;
-      font-size:12px; color:var(--text-secondary); line-height:1.4;
-    }
-    .iva-riepilogo mat-icon { font-size:15px; width:15px; height:15px; flex-shrink:0; margin-top:1px; color:var(--primary); }
-    .iva-riepilogo b { color:var(--text-primary,#0f172a); font-size:13px; }
-    .iva-riepilogo.credito mat-icon { color:var(--success-on); }
-    .tributo { color:var(--text-tertiary,#94a3b8); margin-left:8px; white-space:nowrap; }
-    .ritardo {
-      display:flex; align-items:center; gap:6px; margin-top:2px;
-      font-size:12px; font-weight:600; color:var(--danger-on);
-    }
-    .ritardo mat-icon { font-size:16px; width:16px; height:16px; }
-    .riga.scaduta { border-left-color:var(--danger); }
-    .riga.fatto { opacity:.55; }
-    .riga.fatto .titolo { text-decoration:line-through; }
-    .data { width:42px; text-align:center; line-height:1.1; }
-    .data .g { display:block; font-size:15px; font-weight:700; font-variant-numeric:tabular-nums; }
-    .data .m { display:block; font-size:10px; text-transform:uppercase; color:var(--text-tertiary); }
-    .info { flex:1; }
-    .titolo { font-weight:600; font-size:13px; }
-    .meta { display:flex; align-items:center; gap:8px; margin-top:1px; font-size:12px; }
-    /* La categoria è un'etichetta, non uno stato: un colore per ognuna (cinque)
-       faceva arcobaleno. Testo piccolo in maiuscolo, colore neutro. */
-    .chip { font-size:11px; font-weight:600; letter-spacing:.03em; text-transform:uppercase; color:var(--text-tertiary); }
-    .imp { color:var(--text-primary); font-weight:600; }
-    .warn { color:var(--danger-on); font-weight:600; }
-    .soon { color:var(--warning-on); font-weight:600; }
+    /* Una tabella come le altre liste del gestionale: righe da 34 px, colonne
+       fisse, numeri a destra. L'elenco a riquadri (una scheda per scadenza)
+       occupava tre volte lo spazio per le stesse informazioni. */
+    td.c-fatto, th.c-fatto { width:30px; padding-left:2px; padding-right:0; }
+    td.c-fatto { --mdc-checkbox-state-layer-size: 26px; }
+    td.c-data, th.c-data { width:92px; white-space:nowrap; font-variant-numeric:tabular-nums; }
+    td.c-cat, th.c-cat { width:118px; color:var(--text-secondary); }
+    td.c-imp, th.c-imp { width:124px; text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+    td.c-stato, th.c-stato { width:104px; }
+    td.c-az, th.c-az { width:36px; padding-left:0; padding-right:2px; }
+    .titolo { font-weight:500; }
+    /* Dettagli di pagamento: leggibili ma secondari rispetto alla scadenza. */
+    .nota { color:var(--text-tertiary); font-size:12px; margin-left:8px; white-space:nowrap; }
+    .nota-warn { color:var(--danger-on); font-weight:600; cursor:help; }
+    .credito { color:var(--success-on); font-weight:600; }
+    .vuoto-cella { color:var(--text-tertiary); }
+    .c-stato .stato-chip { text-transform:capitalize; }
+    tr.fatto td { color:var(--text-tertiary); }
+    tr.fatto .titolo { text-decoration:line-through; }
+    /* La barretta rossa a sinistra è lo stesso segno usato nello scadenzario. */
+    tr.riga-scaduta td:first-child { box-shadow: inset 3px 0 0 0 var(--danger); }
   `],
 })
 export class ScadenzeFiscaliComponent implements OnInit {

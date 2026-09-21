@@ -23,12 +23,29 @@ e in scuro.
 
 | Strumento | Cosa fa | Quando |
 |---|---|---|
-| **Galleria** (`npm start -- --configuration preview --port 4300`) | ogni schermata senza backend, dati finti deterministici, 4 stati dei dati | per guardare e per lavorare |
+| **Galleria** (`cd frontend && npm run anteprima`) | ogni schermata senza backend, dati finti deterministici, 4 stati dei dati | per guardare e per lavorare |
 | **`scripts/coerenza-audit.mjs`** | apre tutte le rotte a 1280/1440/1920, in chiaro e in scuro, con dati pieni e vuoti, e apre i dialog "Nuovo…". Misura sul DOM intestazione, bottoni, tabelle, campi, card, tipografia, colori fuori token, contrasto, bersagli piccoli e overflow. Per ogni elemento ricava lo **standard** (il valore più usato) ed elenca chi devia | prima e dopo ogni passo |
 | `docs/audit/coerenza/report.md` | il risultato dell'audit, versionato: il diff tra due commit mostra cosa è migliorato | a ogni passo |
 | `docs/audit/coerenza/screenshot/`, `provini/` | screenshot di ogni schermata e fogli 2×2 per passarle in rassegna (non versionati) | revisione a occhio |
 | `scripts/preview-smoke.mjs` | ogni rotta monta, senza errori | dopo ogni passo |
 | `scripts/ui-guard.sh` | regole binarie (niente popup nativi, …), in CI | sempre |
+
+### Vedere la grafica senza fare una release
+
+```bash
+cd frontend && npm run anteprima      # apre da solo http://localhost:4300
+```
+
+La galleria è l'app vera con le chiamate `/api/…` servite da fixture: elenco di
+tutte le schermate a sinistra, e in alto i selettori **dati** (pieni, vuoti,
+scritture KO, letture KO), **schermo** (1440/1280/768/375), **tema** (chiaro,
+scuro) e **attesa** (per vedere gli scheletri di caricamento). Si ricarica da
+sola a ogni salvataggio: si guarda una modifica di stile in un paio di secondi,
+senza compilare Tauri e senza pubblicare niente.
+
+Per aprire una singola schermata a tutto schermo:
+`http://localhost:4300/scadenze-fiscali?app=1&state=full` (`state=empty|error|error-load`,
+`dark=1`).
 
 ```bash
 cd scripts

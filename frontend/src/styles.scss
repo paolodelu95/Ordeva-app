@@ -742,6 +742,11 @@ td.mat-mdc-cell.warn     { color: var(--danger-on) !important; font-weight: 600;
   &.attesa    { color: var(--warning-on); }
   &.confermato { color: var(--info-on); }
   &.sbloccato { color: var(--success-on); }
+  &.fatto     { color: var(--success-on); }
+  &.imminente { color: var(--warning-on); }
+  // Scaduta: rosso ma piatto — la riga ha già la barretta rossa a sinistra,
+  // due segnali pieni sulla stessa riga fanno rumore.
+  &.scaduta   { color: var(--danger-on); }
 
   // Stati che sono un problema: il fondo tenue resta, perché scorrendo
   // l'elenco l'occhio ci si deve fermare.
@@ -3247,6 +3252,18 @@ html.density-compact {
 // I campi a 56 px e le sezioni col pannello colorato erano pensati per il web.
 // In un dialog dove si compila una fattura servono campi bassi, sezioni sobrie
 // e righe strette: più righe sotto gli occhi, meno scroll.
+// Sezioni di form anche fuori dai dialog (Vendita al banco, Impostazioni):
+// stesso trattamento sobrio, niente pannelli colorati né gradienti.
+html.density-compact .form-section {
+  padding: 8px 12px 10px;
+  gap: 8px;
+  background: transparent;
+  border: 1px solid var(--border-subtle);
+  margin-bottom: 8px;
+
+  &.is-primary { background: transparent; border-color: var(--border); }
+}
+
 html.density-compact .mat-mdc-dialog-container {
   @include mat.form-field-density(-4);
 

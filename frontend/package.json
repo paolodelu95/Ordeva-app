@@ -10,6 +10,7 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
+    "anteprima": "ng serve --configuration preview --port 4300 --open",
     "dev": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",

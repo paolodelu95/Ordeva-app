@@ -1,6 +1,6 @@
 # Audit di coerenza delle schermate
 
-Generato da `scripts/coerenza-audit.mjs` il 2026-09-21 20:36 — 38 rotte, desktop 1280/1440/1920, chiaro e scuro, dati pieni e vuoti.
+Generato da `scripts/coerenza-audit.mjs` il 2026-09-21 21:47 — 38 rotte, desktop 1280/1440/1920, chiaro e scuro, dati pieni e vuoti.
 
 ## Standard e deviazioni
 
@@ -13,14 +13,14 @@ Generato da `scripts/coerenza-audit.mjs` il 2026-09-21 20:36 — 38 rotte, deskt
 | Azione primaria: altezza/raggio/font | `"38px r8px 13px"` | 25/25 | — |
 | Contenuto in .card | `true` | 35/38 | /portachiavi `false`, /lavagna `false`, /aiuto `false` |
 | Raggio card | `"8px"` | 35/35 | — |
-| Tabella: Material | `true` | 17/25 | /agenti `false`, /vendita-banco `false`, /listini `false`, /storico `false`, /compliance `false`, /marketplace `false` … (+2) |
-| Tabella: intestazione colonne (font/peso/maiusc.) | `"11px/600/MAIUSC"` | 25/25 | — |
-| Tabella: altezza intestazione | `34` | 22/25 | /prodotti `41`, /arrivi-merce `41`, /fatture-ricorrenti `41` |
-| Tabella: altezza riga | `34` | 23/25 | /listini `46`, /fatture-ricorrenti `41` |
-| Tabella: font celle | `13` | 25/25 | — |
-| Campi: aspetto Material | `"outline"` | 27/27 | — |
+| Tabella: Material | `true` | 17/26 | /agenti `false`, /scadenze-fiscali `false`, /vendita-banco `false`, /listini `false`, /storico `false`, /compliance `false` … (+3) |
+| Tabella: intestazione colonne (font/peso/maiusc.) | `"11px/600/MAIUSC"` | 26/26 | — |
+| Tabella: altezza intestazione | `34` | 23/26 | /prodotti `41`, /arrivi-merce `41`, /fatture-ricorrenti `41` |
+| Tabella: altezza riga | `34` | 24/26 | /listini `46`, /fatture-ricorrenti `41` |
+| Tabella: font celle | `13` | 26/26 | — |
+| Campi: aspetto Material | `"outline"` | 26/26 | — |
 | Font: famiglia unica | `"Inter"` | 36/38 | /sdi-passive `"Inter+monospace"`, /aiuto `"Inter+SF Mono"` |
-| Liste: stato vuoto dedicato | `true` | 23/25 | /vendita-banco `false`, /compliance `false` |
+| Liste: stato vuoto dedicato | `true` | 23/26 | /scadenze-fiscali `false`, /vendita-banco `false`, /compliance `false` |
 | Dialog: schema intestazione | `"dialog-hero"` | 19/19 | — |
 | Dialog: titolo font/peso | `"14px/700"` | 19/19 | — |
 | Dialog: azioni allineate | `"flex-end"` | 19/19 | — |
@@ -42,8 +42,8 @@ Una variante coerente ha **una** combinazione (due al massimo: normale e compatt
 
 ## Tipografia e icone
 
-- Dimensioni di testo in uso: 13px×3438, 12px×934, 11px×802, 14px×608, 24px×488, 16px×391, 18px×222, 15px×55, 20px×47, 17px×38, 19px×25, 10px×16, 26px×5, 18.7px×2, 44px×2, 32px×1, 56px×1, 36px×1
-- Dimensioni icone in uso: 24px×486, 14px×274, 18px×214, 16px×74, 20px×36, 15px×25, 12px×25, 26px×5, 44px×2, 11px×1, 32px×1, 56px×1, 36px×1
+- Dimensioni di testo in uso: 13px×3462, 12px×922, 11px×805, 14px×609, 24px×488, 16px×379, 18px×222, 15px×55, 20px×41, 17px×38, 19px×25, 10px×16, 26px×5, 18.7px×2, 44px×2, 32px×1, 56px×1, 36px×1
+- Dimensioni icone in uso: 24px×486, 14px×274, 18px×214, 16px×70, 20px×36, 15px×25, 12px×25, 26px×5, 44px×2, 11px×1, 32px×1, 56px×1, 36px×1
 
 ## Colori fuori dai token
 
@@ -56,34 +56,15 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 | scuro testo rgb(100, 116, 139) | 18 | 5 | `.mat-icon` |
 | chiaro sfondo rgb(245, 158, 11) | 5 | 4 | `.kpi-accent` |
 | scuro sfondo rgb(245, 158, 11) | 5 | 4 | `.kpi-accent` |
-| chiaro testo rgb(21, 128, 61) | 22 | 3 | `.mat-icon` |
-| scuro testo rgb(21, 128, 61) | 22 | 3 | `.mat-icon` |
 | chiaro sfondo rgb(219, 234, 254) | 21 | 2 | `span` |
 | scuro sfondo rgb(219, 234, 254) | 21 | 2 | `span` |
+| chiaro testo rgb(21, 128, 61) | 21 | 2 | `b` |
+| scuro testo rgb(21, 128, 61) | 21 | 2 | `b` |
 | chiaro testo rgb(30, 64, 175) | 1 | 1 | `span` |
 | chiaro sfondo rgba(239, 68, 68, 0.04) | 41 | 1 | `.mat-mdc-row` |
 | scuro testo rgb(30, 64, 175) | 1 | 1 | `span` |
 | scuro sfondo rgba(239, 68, 68, 0.04) | 30 | 1 | `.mat-mdc-row` |
-| chiaro testo rgb(7, 89, 133) | 3 | 1 | `.chip` |
-| chiaro testo rgb(15, 118, 110) | 2 | 1 | `.mat-icon` |
-| chiaro testo rgb(220, 38, 38) | 3 | 1 | `.warn` |
-| chiaro testo rgb(91, 33, 182) | 1 | 1 | `.chip` |
-| chiaro testo rgb(153, 27, 27) | 1 | 1 | `.chip` |
-| chiaro testo rgb(51, 65, 85) | 1 | 1 | `.chip` |
-| chiaro sfondo rgb(238, 242, 247) | 1 | 1 | `.chip` |
-| scuro testo rgb(7, 89, 133) | 3 | 1 | `.chip` |
-| scuro sfondo rgb(224, 242, 254) | 3 | 1 | `.chip` |
-| scuro testo rgb(15, 118, 110) | 2 | 1 | `.mat-icon` |
-| scuro testo rgb(220, 38, 38) | 3 | 1 | `.warn` |
-| scuro testo rgb(185, 28, 28) | 3 | 1 | `.ritardo` |
-| scuro testo rgb(91, 33, 182) | 1 | 1 | `.chip` |
-| scuro sfondo rgb(237, 233, 254) | 1 | 1 | `.chip` |
-| scuro testo rgb(153, 27, 27) | 1 | 1 | `.chip` |
-| scuro sfondo rgb(254, 226, 226) | 1 | 1 | `.chip` |
-| scuro testo rgb(51, 65, 85) | 1 | 1 | `.chip` |
-| scuro sfondo rgb(238, 242, 247) | 1 | 1 | `.chip` |
 | chiaro testo rgb(203, 213, 225) | 25 | 1 | `span` |
-| scuro bordo rgba(21, 164, 162, 0.3) | 1 | 1 | `.form-section` |
 | chiaro testo rgb(245, 158, 11) | 1 | 1 | `.mat-icon` |
 | scuro testo rgb(245, 158, 11) | 1 | 1 | `.mat-icon` |
 | chiaro testo rgb(148, 163, 184) | 4 | 1 | `.nav-group-title` |
@@ -91,6 +72,24 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 | chiaro testo rgb(100, 116, 139) | 6 | 1 | `.section-title` |
 | chiaro bordo rgb(226, 232, 240) | 1 | 1 | `div` |
 | chiaro bordo rgba(0, 0, 0, 0.12) | 1 | 1 | `span` |
+| scuro testo rgb(14, 100, 128) | 2 | 1 | `.nav-item` |
+| scuro sfondo rgb(230, 241, 245) | 1 | 1 | `.nav-item` |
+| scuro bordo rgb(226, 232, 240) | 1 | 1 | `div` |
+| scuro bordo rgba(0, 0, 0, 0.12) | 1 | 1 | `span` |
+| chiaro sfondo rgb(220, 252, 231) | 20 | 1 | `.action-chip` |
+| chiaro testo rgb(37, 99, 235) | 20 | 1 | `.action-chip` |
+| scuro sfondo rgb(220, 252, 231) | 20 | 1 | `.action-chip` |
+| scuro testo rgb(37, 99, 235) | 20 | 1 | `.action-chip` |
+| chiaro sfondo rgb(59, 130, 246) | 5 | 1 | `.dot` |
+| chiaro sfondo rgb(22, 163, 74) | 3 | 1 | `.dot` |
+| chiaro sfondo rgb(220, 38, 38) | 3 | 1 | `.dot` |
+| scuro sfondo rgb(59, 130, 246) | 5 | 1 | `.dot` |
+| scuro sfondo rgb(22, 163, 74) | 3 | 1 | `.dot` |
+| scuro sfondo rgb(220, 38, 38) | 3 | 1 | `.dot` |
+| chiaro testo rgb(0, 0, 238) | 10 | 1 | `a` |
+| chiaro bordo rgba(17, 118, 155, 0.18) | 1 | 1 | `.support-card` |
+| scuro testo rgb(158, 158, 255) | 10 | 1 | `a` |
+| scuro bordo rgba(17, 118, 155, 0.18) | 1 | 1 | `.support-card` |
 
 ## Usabilità
 
@@ -111,7 +110,7 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 | /ordini-fornitore | 0 / 0 | 6 | 31 | 0 | — | sì | — |
 | /pagamenti | 11 / 0 | 8 | 123 | 0 | — | sì | — |
 | /scadenzario | 0 / 0 | 7 | 36 | 0 | — | sì | — |
-| /scadenze-fiscali | 0 / 8 | 0 | 6 | 0 | — | **no** | — |
+| /scadenze-fiscali | 0 / 0 | 0 | 9 | 0 | — | **no** | 2 |
 | /magazzino | 25 / 1 | 3 | 33 | 0 | — | sì | — |
 | /arrivi-merce | 0 / 0 | 5 | 31 | 0 | — | sì | — |
 | /vendita-banco | 0 / 1 | 0 | 9 | 0 | — | **no** | — |
@@ -142,7 +141,6 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 - /fatture: chiaro 3.8:1 "74", scuro 3.8:1 "74"
 - /fatture-elettroniche: chiaro 4.5:1 "schedule", chiaro 4.5:1 "0"
 - /pagamenti: chiaro 4.5:1 "214,37 €", chiaro 4.5:1 "4.542,13 €", chiaro 4.5:1 "299,76 €", chiaro 4.5:1 "1.936,30 €", chiaro 4.5:1 "519,50 €" … (+6)
-- /scadenze-fiscali: scuro 3.2:1 "account_balance", scuro 3.7:1 "scaduta", scuro 3.2:1 "account_balance", scuro 2.7:1 "warning_amber", scuro 2.7:1 "In ritardo di 118 giorni: il v" … (+3)
 - /magazzino: chiaro 1.5:1 "—", chiaro 1.4:1 "—", chiaro 1.5:1 "—", chiaro 1.4:1 "—", chiaro 1.5:1 "—" … (+21)
 - /vendita-banco: scuro 3.5:1 "expand_more"
 - /report: chiaro 2.5:1 "star", chiaro 2.1:1 "calendar_month"
