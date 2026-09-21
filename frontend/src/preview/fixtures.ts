@@ -1152,7 +1152,11 @@ function segnalaMancante(path: string) {
 /** Azzera i numeri di un aggregato mantenendone la forma (stato "empty"). */
 function svuota(v: any): any {
   if (v === null || typeof v !== 'object') return typeof v === 'number' ? 0 : v;
-  const out: any = Array.isArray(v) ? [] : {};
+  // Un array annidato si svuota davvero: prima se ne copiavano gli elementi
+  // azzerati, così lo stato "dati vuoti" mostrava N righe bianche invece
+  // dell'elenco vuoto (si vedeva in Prima nota: 24 righe senza valori).
+  if (Array.isArray(v)) return [];
+  const out: any = {};
   for (const k of Object.keys(v)) out[k] = svuota(v[k]);
   return out;
 }

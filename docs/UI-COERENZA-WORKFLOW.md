@@ -259,6 +259,31 @@ passano i provini di **tutte** le schermate chiedendosi:
 
 ---
 
+## 4-bis. Dove siamo (21 settembre 2026)
+
+Tutte e sette le onde sono chiuse. Misure dell'audit, su 38 schermate nel perimetro:
+
+| Elemento | Prima | Dopo |
+|---|---|---|
+| Intestazione `.page-header` | 33/38 | **38/38** |
+| Titolo nella stessa posizione | 19/38 | **38/38** |
+| Azione primaria uguale | 21/22 | **25/25** |
+| Raggio delle card | 31/35 | **35/35** |
+| Intestazioni di colonna | 18/25 | **25/25** |
+| Font delle celle | 22/24 | **25/25** |
+| Altezza di riga | 10/24 | **22/25** |
+| Stato vuoto nelle liste | 20/25 | **23/25** (2 eccezioni motivate) |
+| Dialog: schema intestazione | 12/18 | **18/18** |
+| Dialog: una sola azione piena, ultima | 17/18 | **18/18** |
+| Contrasto sotto soglia in tema scuro | 251 | **47** |
+
+Restano aperti, tutti di bassa gravità: 8 tabelle HTML da convertire a `mat-table`
+quando serviranno ordinamento o paginazione (P4), 16 titoli di dialog con testo su più
+righe (C28), tre altezze di riga legate al contenuto (C26) e la descrizione di Listini
+da accorciare (C25).
+
+---
+
 ## 5. Presidio
 
 Uniformare non basta: senza un presidio ogni schermata nuova riparte da zero.

@@ -114,6 +114,13 @@ jobs:
           npm ci || npm install
           npx ng build --configuration offline
 
+      # NOTA (20/09/2026): i quattro job della matrice caricano ciascuno i propri
+      # bundle E aggiornano lo STESSO latest.json. Se due finiscono insieme, uno
+      # può trovarsi l'asset sostituito sotto i piedi e fallire con
+      # "Not Found - update-a-release-asset" (successo il build, fallito l'upload).
+      # In quel caso la release resta in bozza e latest.json è incompleto: basta
+      # rilanciare il job fallito (`gh run rerun <id> --failed`) e verificare che
+      # latest.json contenga tutte le piattaforme prima di pubblicare.
       # tauri-action compila il backend Rust + finestra, impacchetta e — su tag —
       # CARICA i bundle nella release in bozza creata da create-release (releaseId).
       # Su run manuale releaseId è vuoto: builda soltanto, senza pubblicare.

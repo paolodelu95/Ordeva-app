@@ -1,6 +1,6 @@
 # Audit di coerenza delle schermate
 
-Generato da `scripts/coerenza-audit.mjs` il 2026-09-20 23:55 — 38 rotte, desktop 1280/1440/1920, chiaro e scuro, dati pieni e vuoti.
+Generato da `scripts/coerenza-audit.mjs` il 2026-09-21 05:41 — 38 rotte, desktop 1280/1440/1920, chiaro e scuro, dati pieni e vuoti.
 
 ## Standard e deviazioni
 
@@ -10,22 +10,22 @@ Generato da `scripts/coerenza-audit.mjs` il 2026-09-20 23:55 — 38 rotte, deskt
 | Titolo: classe .page-title | `true` | 38/38 | — |
 | Titolo: dimensione/peso | `"19px/700"` | 38/38 | — |
 | Titolo: posizione nel contenuto (sx,alto) | `"20,16"` | 38/38 | — |
-| Azione primaria: altezza/raggio/font | `"38px r8px 14px"` | 24/24 | — |
+| Azione primaria: altezza/raggio/font | `"38px r8px 14px"` | 25/25 | — |
 | Contenuto in .card | `true` | 35/38 | /portachiavi `false`, /lavagna `false`, /aiuto `false` |
 | Raggio card | `"12px"` | 35/35 | — |
 | Tabella: Material | `true` | 17/25 | /agenti `false`, /vendita-banco `false`, /listini `false`, /storico `false`, /compliance `false`, /marketplace `false` … (+2) |
 | Tabella: intestazione colonne (font/peso/maiusc.) | `"11px/600/MAIUSC"` | 25/25 | — |
 | Tabella: altezza intestazione | `48` | 22/25 | /prodotti `53`, /arrivi-merce `53`, /fatture-ricorrenti `53` |
-| Tabella: altezza riga | `46` | 21/24 | /dashboard `44`, /magazzino `44`, /fatture-ricorrenti `53` |
-| Tabella: font celle | `13` | 24/24 | — |
+| Tabella: altezza riga | `46` | 22/25 | /dashboard `44`, /magazzino `44`, /fatture-ricorrenti `53` |
+| Tabella: font celle | `13` | 25/25 | — |
 | Campi: aspetto Material | `"outline"` | 27/27 | — |
 | Font: famiglia unica | `"Inter"` | 36/38 | /sdi-passive `"Inter+monospace"`, /aiuto `"Inter+SF Mono"` |
 | Liste: stato vuoto dedicato | `true` | 23/25 | /vendita-banco `false`, /compliance `false` |
-| Dialog: schema intestazione | `"dialog-hero"` | 18/18 | — |
-| Dialog: titolo font/peso | `"14px/700"` | 18/18 | — |
-| Dialog: azioni allineate | `"flex-end"` | 18/18 | — |
-| Dialog: bottone principale per ultimo | `true` | 18/18 | — |
-| Dialog: raggio | `"16px"` | 18/18 | — |
+| Dialog: schema intestazione | `"dialog-hero"` | 19/19 | — |
+| Dialog: titolo font/peso | `"14px/700"` | 19/19 | — |
+| Dialog: azioni allineate | `"flex-end"` | 19/19 | — |
+| Dialog: bottone principale per ultimo | `true` | 19/19 | — |
+| Dialog: raggio | `"16px"` | 19/19 | — |
 
 ## Bottoni: combinazioni per variante
 
@@ -42,8 +42,8 @@ Una variante coerente ha **una** combinazione (due al massimo: normale e compatt
 
 ## Tipografia e icone
 
-- Dimensioni di testo in uso: 13px×3137, 12px×1276, 14px×831, 24px×464, 11px×421, 16px×367, 18px×222, 20px×48, 19px×38, 15px×30, 26px×27, 10px×16, 18.7px×2, 44px×2, 32px×1, 56px×1, 36px×1
-- Dimensioni icone in uso: 24px×462, 14px×299, 18px×214, 16px×50, 20px×37, 12px×25, 26px×5, 44px×2, 11px×1, 32px×1, 56px×1, 36px×1
+- Dimensioni di testo in uso: 13px×3257, 12px×1275, 14px×830, 24px×488, 11px×445, 16px×391, 18px×222, 20px×47, 19px×38, 15px×30, 26px×30, 10px×16, 18.7px×2, 44px×2, 32px×1, 56px×1, 36px×1
+- Dimensioni icone in uso: 24px×486, 14px×299, 18px×214, 16px×74, 20px×36, 12px×25, 26px×5, 44px×2, 11px×1, 32px×1, 56px×1, 36px×1
 
 ## Colori fuori dai token
 
@@ -119,7 +119,7 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 | /impostazioni | 5 / 7 | 0 | 4 | 0 | — | **no** | — |
 | /archivi | 1 / 0 | 0 | 2 | 0 | — | **no** | — |
 | /listini | 0 / 0 | 0 | 5 | 0 | — | sì | — |
-| /prima-nota | 1 / 0 | 3 | 6 | 0 | — | sì | — |
+| /prima-nota | 0 / 0 | 3 | 30 | 0 | — | sì | — |
 | /fatture-ricorrenti | 0 / 0 | 4 | 5 | 0 | — | sì | — |
 | /storico | 20 / 20 | 4 | 45 | 0 | — | sì | — |
 | /compliance | 0 / 0 | 0 | 6 | 0 | — | **no** | — |
@@ -149,7 +149,6 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 - /report: chiaro 2.5:1 "star", chiaro 2.1:1 "calendar_month"
 - /impostazioni: chiaro 2.4:1 "AZIENDA", chiaro 4.5:1 "business", chiaro 2.4:1 "DOCUMENTI", chiaro 2.4:1 "ANAGRAFICHE", chiaro 2.4:1 "SISTEMA" … (+7)
 - /archivi: chiaro 4.5:1 "in uso"
-- /prima-nota: chiaro 4.5:1 "menu_book"
 - /storico: chiaro 4.2:1 "Update", chiaro 4.2:1 "Update", chiaro 4.2:1 "Update", chiaro 4.2:1 "Update", chiaro 4.2:1 "Update" … (+35)
 - /marketplace: chiaro 4.5:1 "eBay", chiaro 4.5:1 "eBay", chiaro 4.5:1 "eBay", chiaro 4.5:1 "eBay", chiaro 4.5:1 "eBay" … (+3)
 - /autofatture: chiaro 4.5:1 "TD18", chiaro 4.5:1 "TD17", chiaro 4.5:1 "TD19"
@@ -174,7 +173,7 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 - /scadenzario: "TIPO" 124×20, "NUMERO" 98×20, "DATA SCADENZA" 144×20, "CONTROPARTE" 253×20, "IMPORTO" 96×20 … (+2)
 - /magazzino: "DATA" 117×20, "PRODOTTO" 117×20, "QUANTITÀ" 112×20
 - /arrivi-merce: "NUMERO" 67×20, "DATA" 79×20, "FORNITORE" 572×20, "VALORE" 61×20, "STATO" 101×20
-- /prima-nota: "DATA" 158×20, "CAUSALE" 219×20, "IMPORTO" 218×20
+- /prima-nota: "DATA" 135×20, "CAUSALE" 222×20, "IMPORTO" 124×20
 - /fatture-ricorrenti: "CLIENTE" 555×20, "DESCRIZIONE" 171×20, "FREQUENZA" 88×20, "ATTIVA" 58×20
 - /storico: "QUANDO" 214×14, "ENTITÀ" 126×14, "ID" 81×14, "AZIONE" 134×14
 - /autofatture: "NUMERO" 116×14, "DATA" 90×14, "TIPO DOCUMENTO" 144×14, "FORNITORE ESTERO" 186×14, "FATTURA ESTERA" 137×14 … (+2)
@@ -187,6 +186,7 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 | /prodotti | 900px | dialog-hero 14px/700 | flex-end, primario ultimo | Annulla · Salva |
 | /clienti | 860px | dialog-hero 14px/700 | flex-end, primario ultimo | Annulla · Salva |
 | /fornitori | 860px | dialog-hero 14px/700 | flex-end, primario ultimo | Annulla · Salva |
+| /agenti | 476px | dialog-hero 14px/700 | flex-end, primario ultimo | Annulla · Salva |
 | /ddt | 1296px | dialog-hero 14px/700 | flex-end, primario ultimo | Annulla · Salva e stampa · Salva |
 | /fatture | 1296px | dialog-hero 14px/700 | flex-end, primario ultimo | Annulla · Salva e stampa · Salva |
 | /note-credito | 1296px | dialog-hero 14px/700 | flex-end, primario ultimo | Annulla · Salva |

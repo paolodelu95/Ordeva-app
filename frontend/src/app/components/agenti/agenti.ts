@@ -88,14 +88,16 @@ export class AgenteDialogComponent {
     EmptyStateComponent, TPipe],
   template: `
     <div class="page">
-      <div class="page-header"><h1 class="page-title">{{ 'agenti.title' | t }}</h1></div>
+      <div class="page-header">
+        <h1 class="page-title">{{ 'agenti.title' | t }}</h1>
+        <div class="header-actions">
+          <button mat-flat-button color="primary" type="button" (click)="nuovo()"><mat-icon>person_add</mat-icon> {{ 'agenti.nuovoAgente' | t }}</button>
+        </div>
+      </div>
 
       <mat-tab-group animationDuration="0">
         <mat-tab [label]="'agenti.tab.agenti' | t">
           <div class="card" style="margin-top:16px">
-            <div style="display:flex;justify-content:flex-end;margin-bottom:12px">
-              <button mat-flat-button color="primary" (click)="nuovo()"><mat-icon>person_add</mat-icon> {{ 'agenti.nuovoAgente' | t }}</button>
-            </div>
             @if (agenti.length) {
               <table class="ag-table">
                 <thead><tr matSort (matSortChange)="sortAgenti = $event"><th mat-sort-header="nome">{{ 'agenti.col.nome' | t }}</th><th mat-sort-header="email">{{ 'agenti.col.contatti' | t }}</th><th mat-sort-header="baseProvvigione">{{ 'agenti.col.base' | t }}</th><th class="r" mat-sort-header="provvigioneDefault">{{ 'agenti.col.percDefault' | t }}</th><th></th></tr></thead>
