@@ -293,6 +293,29 @@ passano i provini di **tutte** le schermate chiedendosi:
 
 ---
 
+## 4-ter. Passata del 22 settembre 2026
+
+Dopo il giro sulle liste, tre punti rimasti indietro:
+
+- **Fatture elettroniche (SdI emesse e ricevute)**: erano elenchi costruiti a mano
+  con griglie CSS, righe da 65-100 px. Ora tabelle da 34 px come Fatture; stati a
+  punto + testo, fondo pieno solo su scartata/rifiutata/mancata consegna.
+- **Dashboard**: titoli dei widget da 15 a 13 px (a 15 competevano col titolo della
+  pagina), righe di Agenda e Da fare da riquadri grigi a righe con filetto, niente
+  più colori esadecimali scritti a mano nel template, riga "sotto soglia" senza
+  fondo rosa (resta la barretta).
+- **Dialog**: `subscriptSizing: 'dynamic'` come default dell'app. Col default
+  `fixed` ogni campo si portava dietro 20 px vuoti per l'eventuale hint: in "Nuovo
+  cliente" (18 campi) erano ~360 px di aria. Campi da ~62 px a ~40. Sottotitolo
+  aggiunto ai sette dialog che ne erano senza (P8 vuole icona + titolo +
+  sottotitolo).
+
+Restano aperte, note e non regressive: tre tabelle con riga a 41 px (Prodotti,
+Arrivi merce, Ricorrenti) e Listini a 46 — non è il contenuto delle celle, la riga
+resta alta anche svuotandola, quindi va cercata nella struttura della tabella.
+
+---
+
 ## 4-bis. Dove siamo (21 settembre 2026)
 
 Tutte e sette le onde sono chiuse. Misure dell'audit, su 38 schermate nel perimetro:

@@ -56,6 +56,7 @@ export const EN: Record<string, string> = {
   'rubrica.msg.eliminato': 'Contact deleted',
   'rubrica.msg.confermaElimina': 'Delete {{nome}}?',
   'rubrica.msg.errore': 'Operation failed',
+  'rubrica.dialog.sub': 'A contact not tied to a customer or supplier',
   'topbar.promemoriaToast': 'Reminder: {{titolo}} — at {{ora}}',
   'topbar.promemoriaApri': 'Open',
   'fornitori.msg.correggiCampi': 'Fix the highlighted fields before saving',
@@ -2110,6 +2111,7 @@ export const EN: Record<string, string> = {
   'magazzino.inventarioScan.msgNessunProdottoTrovato': 'No product found for "{{q}}"',
   'magazzino.inventarioScan.msgNessunConteggioValido': 'No valid count to apply',
   'magazzino.inventarioScan.msgErroreSalvataggio': 'Error saving inventory',
+  'magazzino.rettificaSub': 'Line the stock up with the quantity you counted',
 
   // ── Listini (Price lists) ─────────────────────────────────────────────────
   'listini.title': 'Price Lists',
@@ -2293,6 +2295,7 @@ export const EN: Record<string, string> = {
   'listini.tema.antracite': 'Anthracite',
   'listini.tema.sabbia': 'Sand',
   'listini.tema.carta': 'Paper',
+  'listini.dialog.sub': 'Prices and discounts to apply to documents',
 
   // ── Payments ─────────────────────────────────────────────────────────────
   'pagamenti.title': 'Payments',
@@ -2385,6 +2388,7 @@ export const EN: Record<string, string> = {
   'pagamenti.print.daSaldareTitle': 'To Settle',
   'pagamenti.print.entrateTitle': 'Income',
   'pagamenti.print.usciteTitle': 'Expenses',
+  'pagamenti.dialog.sub': 'Money in or out, recorded in cash or bank',
 
   // ── Payables & Receivables ──────────────────────────────────────────────────
   'scadenzario.title': 'Payables & Receivables',
@@ -2921,6 +2925,7 @@ export const EN: Record<string, string> = {
   'arriviMerce.dialog.valoreTotale': 'Total value: {{importo}}',
   'arriviMerce.dialog.note': 'Notes',
   'arriviMerce.dialog.salvaAttesa': 'Save as pending',
+  'arriviMerce.dialog.sub': 'Goods received, to be booked into the warehouse',
 
   // ── Invoice OCR ───────────────────────────────────────────────────────────
   'ocrFatture.title': 'Read supplier invoices',
@@ -3267,6 +3272,7 @@ export const EN: Record<string, string> = {
   'agenda.msg.errore': 'Error: {{err}}',
   'agenda.msg.confermaElimina': 'Delete "{{titolo}}"?',
   'agenda.msg.erroreExportIcs': 'ICS export error: {{err}}',
+  'agenda.dialog.sub': 'A commitment to put on the calendar',
 
   // ── Lavagna ───────────────────────────────────────────────────────────────
   'lavagna.title': 'Board',
@@ -4351,6 +4357,7 @@ export const EN: Record<string, string> = {
   'agenti.msg.eliminaAgente': 'Delete agent "{{nome}}"?',
   'agenti.msg.agenteEliminato': 'Agent deleted',
   'agenti.msg.calcoloNonRiuscito': 'Calculation failed',
+  'agenti.dialog.sub': 'Who sells for you, and on what commission',
   // ── Welcome offline (setup wizard) ──────────────────────────────────────
   'welcome.choice.title': 'Welcome to Ordeva',
   'welcome.choice.sub': 'Your business software is ready. To get started, choose how to begin.',

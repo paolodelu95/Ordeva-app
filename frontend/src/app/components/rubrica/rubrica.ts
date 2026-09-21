@@ -45,6 +45,7 @@ function etichettaTipo(i18n: I18nService, t?: string): string {
         <div class="dialog-hero-icon"><mat-icon>contacts</mat-icon></div>
         <div class="dialog-hero-text">
           <span class="dialog-hero-title">{{ (c.id ? 'rubrica.dialog.modifica' : 'rubrica.dialog.nuovo') | t }}</span>
+          <span class="dialog-hero-sub">{{ 'rubrica.dialog.sub' | t }}</span>
         </div>
       </div>
       <div class="rb-row">

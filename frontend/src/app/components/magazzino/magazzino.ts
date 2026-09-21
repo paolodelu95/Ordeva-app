@@ -35,6 +35,7 @@ import { stepPerUnita, arrotondaPerUnita } from '../../utils/unita';
         <div class="dialog-hero-icon"><mat-icon>tune</mat-icon></div>
         <div class="dialog-hero-text">
           <span class="dialog-hero-title">{{ 'magazzino.rettificaGiacenza' | t }}</span>
+          <span class="dialog-hero-sub">{{ 'magazzino.rettificaSub' | t }}</span>
         </div>
       </div>
       <mat-form-field appearance="outline" style="width:100%">

@@ -1,6 +1,6 @@
 # Audit di coerenza delle schermate
 
-Generato da `scripts/coerenza-audit.mjs` il 2026-09-21 22:05 — 38 rotte, desktop 1280/1440/1920, chiaro e scuro, dati pieni e vuoti.
+Generato da `scripts/coerenza-audit.mjs` il 2026-09-21 22:26 — 38 rotte, desktop 1280/1440/1920, chiaro e scuro, dati pieni e vuoti.
 
 ## Standard e deviazioni
 
@@ -42,8 +42,8 @@ Una variante coerente ha **una** combinazione (due al massimo: normale e compatt
 
 ## Tipografia e icone
 
-- Dimensioni di testo in uso: 13px×4158, 11px×752, 12px×719, 24px×517, 18px×182, 16px×139, 14px×121, 15px×55, 20px×41, 17px×38, 19px×25, 10px×16, 26px×5, 44px×2, 18.7px×1, 32px×1, 56px×1, 36px×1
-- Dimensioni icone in uso: 24px×515, 18px×174, 16px×72, 20px×36, 15px×25, 12px×25, 14px×14, 26px×5, 44px×2, 11px×1, 32px×1, 56px×1, 36px×1
+- Dimensioni di testo in uso: 13px×4166, 11px×749, 12px×723, 24px×515, 18px×180, 16px×139, 14px×121, 15px×45, 20px×41, 17px×38, 19px×25, 10px×14, 26px×5, 44px×2, 18.7px×1, 32px×1, 56px×1, 36px×1
+- Dimensioni icone in uso: 24px×513, 18px×172, 16px×72, 20px×36, 15px×25, 12px×25, 14px×14, 26px×5, 44px×2, 32px×1, 56px×1, 36px×1
 
 ## Colori fuori dai token
 
@@ -56,14 +56,8 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 | scuro testo rgb(100, 116, 139) | 26 | 6 | `.mat-icon` |
 | chiaro sfondo rgb(245, 158, 11) | 5 | 4 | `.kpi-accent` |
 | scuro sfondo rgb(245, 158, 11) | 5 | 4 | `.kpi-accent` |
-| chiaro sfondo rgb(219, 234, 254) | 21 | 2 | `span` |
-| scuro sfondo rgb(219, 234, 254) | 21 | 2 | `span` |
 | chiaro testo rgb(21, 128, 61) | 21 | 2 | `b` |
 | scuro testo rgb(21, 128, 61) | 21 | 2 | `b` |
-| chiaro testo rgb(30, 64, 175) | 1 | 1 | `span` |
-| chiaro sfondo rgba(239, 68, 68, 0.04) | 41 | 1 | `.mat-mdc-row` |
-| scuro testo rgb(30, 64, 175) | 1 | 1 | `span` |
-| scuro sfondo rgba(239, 68, 68, 0.04) | 30 | 1 | `.mat-mdc-row` |
 | chiaro testo rgb(203, 213, 225) | 25 | 1 | `span` |
 | chiaro testo rgb(245, 158, 11) | 1 | 1 | `.mat-icon` |
 | scuro testo rgb(245, 158, 11) | 1 | 1 | `.mat-icon` |
@@ -78,8 +72,10 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 | scuro bordo rgba(0, 0, 0, 0.12) | 1 | 1 | `span` |
 | chiaro sfondo rgb(220, 252, 231) | 20 | 1 | `.action-chip` |
 | chiaro testo rgb(37, 99, 235) | 20 | 1 | `.action-chip` |
+| chiaro sfondo rgb(219, 234, 254) | 20 | 1 | `.action-chip` |
 | scuro sfondo rgb(220, 252, 231) | 20 | 1 | `.action-chip` |
 | scuro testo rgb(37, 99, 235) | 20 | 1 | `.action-chip` |
+| scuro sfondo rgb(219, 234, 254) | 20 | 1 | `.action-chip` |
 | chiaro sfondo rgb(59, 130, 246) | 5 | 1 | `.dot` |
 | chiaro sfondo rgb(22, 163, 74) | 3 | 1 | `.dot` |
 | chiaro sfondo rgb(220, 38, 38) | 3 | 1 | `.dot` |
@@ -95,7 +91,7 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 
 | Schermata | Contrasto basso (chiaro / scuro) | Bersagli < 24px | Testo < 12px | Testo tagliato | Overflow 1280 | Stato vuoto | Importi non a destra |
 |---|---|---|---|---|---|---|---|
-| /dashboard | 11 / 0 | 0 | 42 | 0 | — | sì | — |
+| /dashboard | 11 / 0 | 0 | 37 | 0 | — | sì | — |
 | /prodotti | 1 / 1 | 4 | 8 | 0 | — | sì | — |
 | /clienti | 0 / 0 | 4 | 4 | 0 | — | sì | — |
 | /fornitori | 0 / 0 | 4 | 4 | 0 | — | sì | — |
@@ -138,7 +134,7 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 
 - /dashboard: chiaro 4.5:1 "12/12", chiaro 4.5:1 "Fattura", chiaro 4.5:1 "Fattura", chiaro 4.5:1 "Fattura", chiaro 4.5:1 "Fattura" … (+6)
 - /prodotti: chiaro 3.8:1 "2", scuro 3.8:1 "2"
-- /fatture: chiaro 3.8:1 "74", scuro 3.8:1 "74"
+- /fatture: chiaro 3.8:1 "62", scuro 3.8:1 "62"
 - /pagamenti: chiaro 4.5:1 "214,37 €", chiaro 4.5:1 "4.542,13 €", chiaro 4.5:1 "299,76 €", chiaro 4.5:1 "1.936,30 €", chiaro 4.5:1 "519,50 €" … (+6)
 - /magazzino: chiaro 1.5:1 "—", chiaro 1.4:1 "—", chiaro 1.5:1 "—", chiaro 1.4:1 "—", chiaro 1.5:1 "—" … (+21)
 - /vendita-banco: scuro 3.5:1 "expand_more"
@@ -163,7 +159,7 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 - /note-credito: "NUMERO" 126×20, "DATA" 147×20, "CLIENTE" 347×20, "IMPORTO" 186×20, "STATO" 136×20
 - /ordini: "NUMERO" 68×20, "DATA" 79×20, "CLIENTE" 615×20, "IMPORTO" 102×20, "STATO" 78×20
 - /preventivi: "NUMERO" 67×20, "DATA" 79×20, "CLIENTE" 615×20, "IMPORTO" 102×20, "STATO" 79×20
-- /acquisti: "NUMERO" 110×20, "DATA" 125×20, "FORNITORE" 275×20, "PAGAMENTO" 138×20, "IMPORTO" 158×20 … (+1)
+- /acquisti: "NUMERO" 108×20, "DATA" 123×20, "FORNITORE" 271×20, "PAGAMENTO" 150×20, "IMPORTO" 156×20 … (+1)
 - /ordini-fornitore: "NUMERO" 108×20, "DATA" 127×20, "FORNITORE" 279×20, "STATO" 103×20, "FATTURA RICEVUTA" 196×20 … (+1)
 - /pagamenti: "DATA" 79×20, "IMPORTO" 72×20, "CLIENTE / FORNITORE" 463×20, "NUMERO" 75×20, "EMISSIONE" 79×20 … (+3)
 - /scadenzario: "TIPO" 116×20, "NUMERO" 102×20, "DATA SCADENZA" 148×20, "CONTROPARTE" 261×20, "IMPORTO" 99×20 … (+2)

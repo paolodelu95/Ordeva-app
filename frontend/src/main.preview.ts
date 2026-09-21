@@ -68,7 +68,10 @@ const comuni = [
   { provide: LOCALE_ID, useValue: LOCALE_ANGULAR[LINGUA] },
   { provide: MAT_DATE_LOCALE, useValue: localeMateriale(LINGUA) },
   { provide: MatPaginatorIntl, useFactory: localizedPaginatorIntl },
-  { provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { appearance: 'outline' } },
+  // subscriptSizing 'dynamic': lo spazio sotto il campo (hint/errore) si prende
+  // solo quando serve. Col default 'fixed' ogni campo si portava dietro 20 px
+  // vuoti — in un dialog da dodici campi sono 240 px di aria.
+  { provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { appearance: 'outline', subscriptSizing: 'dynamic' } },
   // Disabilitato, ma il provider serve: `App` inietta `SwUpdate` e senza questo
   // il bootstrap fallisce con NG0201 e la pagina resta bianca.
   provideServiceWorker('ngsw-worker.js', { enabled: false }),

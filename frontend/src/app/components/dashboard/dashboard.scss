@@ -63,20 +63,22 @@
   white-space: nowrap;
 }
 
+// Titolo di widget: 13 px come il resto della densità da gestionale. A 15 px
+// competeva con il titolo della pagina (17 px) e ogni card sembrava una pagina.
 .section-title {
-  margin: 0 0 14px;
-  font-size: 15px;
+  margin: 0 0 10px;
+  font-size: 13px;
   font-weight: 700;
   color: var(--text-primary);
-  letter-spacing: -0.01em;
+  letter-spacing: 0;
   display: flex;
   align-items: center;
   gap: 8px;
 
   &::before {
     content: '';
-    width: 4px;
-    height: 16px;
+    width: 3px;
+    height: 12px;
     background: var(--primary);
     border-radius: 2px;
     flex-shrink: 0;
@@ -211,6 +213,8 @@
   justify-content: space-between;
   margin-bottom: 4px;
 }
+// Conteggio accanto al titolo del widget (es. quante cose da fare).
+.section-count { font-size: 11px; font-weight: 600; color: var(--text-tertiary); }
 
 .section-link {
   font-size: 12px;
@@ -234,8 +238,9 @@
 .text-danger { color: var(--danger-on); }
 .fw-bold { font-weight: 700; }
 
+// La barretta rossa a sinistra basta: la riga tinta per intero, ripetuta,
+// faceva "tappeto" (stesso criterio delle scadenze scadute).
 .row-danger {
-  background: rgba(239, 68, 68, 0.04) !important;
   td.mat-mdc-cell:first-child {
     box-shadow: inset 3px 0 0 var(--danger);
   }
@@ -268,7 +273,6 @@
 // ── Dashboard dark mode ──────────────────────────────────────────────────────
 .dark-mode {
   .section-title { color: var(--text-primary); }
-  .row-danger { background: rgba(239, 68, 68, 0.10) !important; }
 
 
 
@@ -575,4 +579,58 @@
   .alert-strip { margin-bottom: 16px; }
   .alert-chip { padding: 8px 12px; }
   .edit-banner { padding: 10px 12px; }
+}
+
+// ── Righe dei widget Agenda / Da fare ───────────────────────────────────────
+// Erano riquadri grigi da 44 px con l'angolo tondo, uno sotto l'altro: molto
+// spazio per poco testo. Ora sono righe separate da un filetto, con la
+// barretta colorata (calendario o priorità) come unico accento.
+.mini-list { display: flex; flex-direction: column; max-height: 300px; overflow-y: auto; }
+.mini-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+  padding: 4px 8px;
+  border-left: 3px solid transparent;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 13px;
+
+  &:last-child { border-bottom: 0; }
+  &:hover { background: var(--bg-subtle); }
+  &.priorita-alta  { border-left-color: var(--danger); }
+  &.priorita-media { border-left-color: var(--warning); }
+
+  .mat-mdc-checkbox { flex-shrink: 0; --mdc-checkbox-state-layer-size: 26px; }
+}
+.mini-quando {
+  flex-shrink: 0;
+  min-width: 86px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+.mini-ora { margin-left: 4px; color: var(--text-tertiary); font-weight: 500; }
+.mini-titolo {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mini-sub {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+.mini-cat {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-tertiary);
 }

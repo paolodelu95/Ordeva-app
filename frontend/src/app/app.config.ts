@@ -51,7 +51,10 @@ export const appConfig: ApplicationConfig = {
     // nel notch, non un riquadro a sfondo pieno — permette campi più bassi perché
     // l'etichetta non deve stare dentro l'altezza del riquadro (vedi styles.scss,
     // densità compatta desktop).
-    { provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { appearance: 'outline' } },
+    // subscriptSizing 'dynamic': lo spazio sotto il campo (hint/errore) si prende
+  // solo quando serve. Col default 'fixed' ogni campo si portava dietro 20 px
+  // vuoti — in un dialog da dodici campi sono 240 px di aria.
+  { provide: MAT_FORM_FIELD_DEFAULT_OPTIONS, useValue: { appearance: 'outline', subscriptSizing: 'dynamic' } },
     { provide: MatPaginatorIntl, useFactory: localizedPaginatorIntl },
     provideServiceWorker('ngsw-worker.js', {
             enabled: !isDevMode(),

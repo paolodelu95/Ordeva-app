@@ -242,6 +242,12 @@ function totali(rs: any[]): { imponibile: number; totale: number } {
 }
 
 /** Fabbrica generica per i documenti (fatture, ddt, ordini, preventivi, note di credito, acquisti). */
+const TIPI_PAGAMENTO = [
+  { id: 1, nome: 'Bonifico 30 gg', conto: 'BANCA', immediato: false, giorniScadenza: 30, fineMese: false, attivo: true },
+  { id: 2, nome: 'Rimessa diretta', conto: 'CASSA', immediato: true, giorniScadenza: 0, fineMese: false, attivo: true },
+  { id: 3, nome: 'RiBa 60 gg f.m.', conto: 'BANCA', immediato: false, giorniScadenza: 60, fineMese: true, attivo: true },
+];
+
 function genDocumenti(seed: number, opts: {
   prefissoNumero: string; stati: string[]; controparte: 'cliente' | 'fornitore'; campoData: string; extra?: (r: () => number, i: number) => any;
 }): any[] {
@@ -252,6 +258,7 @@ function genDocumenti(seed: number, opts: {
     const rs = righe(r, prodotti);
     const t = totali(rs);
     const c = clienti[Math.floor(r() * 40)];
+    const tp = TIPI_PAGAMENTO[Math.floor(r() * TIPI_PAGAMENTO.length)];
     const idKey = opts.controparte === 'cliente' ? 'clienteId' : 'fornitoreId';
     const nomeKey = opts.controparte === 'cliente' ? 'clienteNome' : 'fornitoreNome';
     return {
@@ -265,7 +272,10 @@ function genDocumenti(seed: number, opts: {
       note: r() > 0.8 ? 'Merce resa franco cantiere. Garanzia 24 mesi.' : '',
       imponibile: i === 1 ? IMPORTO_ENORME : t.imponibile,
       totale: i === 1 ? round2(IMPORTO_ENORME * 1.22) : t.totale,
-      tipoPagamentoId: 1 + Math.floor(r() * 2),
+      tipoPagamentoId: tp.id,
+      // Il backend restituisce anche il nome del pagamento (join su tipi_pagamento):
+      // senza, la colonna "Pagamento" di Fatture e Acquisti era tutta "—".
+      tipoPagamentoNome: tp.nome,
       righe: rs,
       ...(opts.extra ? opts.extra(r, i) : {}),
     };
@@ -440,11 +450,7 @@ const COLLEZIONI: Record<string, () => any[]> = {
     { id: 3, valore: 4, codice: '', descrizione: 'Aliquota minima', attiva: true },
     { id: 4, valore: 0, codice: 'N4', descrizione: 'Esente art. 10', attiva: true },
   ]),
-  'tipi-pagamento': () => ([
-    { id: 1, nome: 'Bonifico 30 gg', conto: 'BANCA', immediato: false, giorniScadenza: 30, fineMese: false, attivo: true },
-    { id: 2, nome: 'Rimessa diretta', conto: 'CASSA', immediato: true, giorniScadenza: 0, fineMese: false, attivo: true },
-    { id: 3, nome: 'RiBa 60 gg f.m.', conto: 'BANCA', immediato: false, giorniScadenza: 60, fineMese: true, attivo: true },
-  ]),
+  'tipi-pagamento': () => TIPI_PAGAMENTO,
   causali: () => ([{ id: 1, descrizione: 'Vendita' }, { id: 2, descrizione: 'Conto visione' }, { id: 3, descrizione: 'Reso' }]),
   'note-rapide': () => ([{ id: 1, testo: 'Merce resa franco cantiere' }, { id: 2, testo: 'Garanzia 24 mesi' }]),
   lavagna: () => coll('lavagna', () => ([
@@ -602,11 +608,15 @@ const AGGREGATI: Record<string, () => any> = {
     fatturato: 486320.44, fatturatoPrec: 421900.1, acquisti: 298110.9, costi: 298110.9,
     margine: 188209.54, insoluti: 24310.8, clientiAttivi: 87, documenti: 642,
   }),
+  // Nomi dei campi come li scrive il backend (fatturato, quantitaVenduta):
+  // con "totale"/"quantita" il grafico "Top 5 prodotti" leggeva undefined e
+  // restava una ciambella vuota sotto la legenda.
   'stats/top-prodotti': () => genProdotti().slice(0, 10).map((p, i) => ({
-    prodottoId: p.id, codice: p.codice, quantita: 400 - i * 31, totale: round2(9000 - i * 640),
+    prodottoId: p.id, codice: p.codice, quantitaVenduta: 400 - i * 31, fatturato: round2(9000 - i * 640),
   })),
   'stats/top-clienti': () => genClienti().slice(0, 10).map((c, i) => ({
-    clienteId: c.id, ragioneSociale: c.ragioneSociale, totale: round2(48000 - i * 3700), documenti: 40 - i * 3,
+    clienteId: c.id, nome: c.ragioneSociale, ragioneSociale: c.ragioneSociale,
+    fatturato: round2(48000 - i * 3700), documenti: 40 - i * 3,
   })),
   'prodotti/count': () => N,
   'clienti/count': () => N,

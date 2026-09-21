@@ -42,6 +42,7 @@ function basi(i18n: I18nService) {
         <div class="dialog-hero-icon"><mat-icon>support_agent</mat-icon></div>
         <div class="dialog-hero-text">
           <span class="dialog-hero-title">{{ (a.id ? 'agenti.dialog.modifica' : 'agenti.dialog.nuovo') | t }}</span>
+          <span class="dialog-hero-sub">{{ 'agenti.dialog.sub' | t }}</span>
         </div>
       </div>
       <mat-form-field style="width:100%"><mat-label>{{ 'agenti.dialog.nome' | t }}</mat-label>

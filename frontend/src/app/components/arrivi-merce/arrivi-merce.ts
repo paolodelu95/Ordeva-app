@@ -232,6 +232,8 @@ export class QuickProdottoDialogComponent {
           <span class="dialog-hero-title">{{ (data?.id ? 'arriviMerce.dialog.modificaTitle' : 'arriviMerce.dialog.nuovoTitle') | t }}</span>
           @if (data?.acquistoId) {
             <span class="dialog-hero-sub">{{ i18n.t('arriviMerce.dialog.importatoDa', { numero: data?.numeroDocumentoFornitore ?? '' }) }}</span>
+          } @else {
+            <span class="dialog-hero-sub">{{ 'arriviMerce.dialog.sub' | t }}</span>
           }
         </div>
       </div>

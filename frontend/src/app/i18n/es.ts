@@ -56,6 +56,7 @@ export const ES: Record<string, string> = {
   'rubrica.msg.eliminato': 'Contacto eliminado',
   'rubrica.msg.confermaElimina': '¿Eliminar {{nome}}?',
   'rubrica.msg.errore': 'Operación fallida',
+  'rubrica.dialog.sub': 'Un contacto no ligado a clientes ni proveedores',
   'topbar.promemoriaToast': 'Recordatorio: {{titolo}} — a las {{ora}}',
   'topbar.promemoriaApri': 'Abrir',
   'fornitori.msg.correggiCampi': 'Corrige los campos resaltados antes de guardar',
@@ -2110,6 +2111,7 @@ export const ES: Record<string, string> = {
   'magazzino.inventarioScan.msgNessunProdottoTrovato': 'No se ha encontrado ningún producto para "{{q}}"',
   'magazzino.inventarioScan.msgNessunConteggioValido': 'No hay ningún recuento válido para aplicar',
   'magazzino.inventarioScan.msgErroreSalvataggio': 'Error al guardar el inventario',
+  'magazzino.rettificaSub': 'Ajusta la existencia a la cantidad contada',
 
   // ── Listini (Tarifas) ─────────────────────────────────────────────────────
   'listini.title': 'Tarifas',
@@ -2293,6 +2295,7 @@ export const ES: Record<string, string> = {
   'listini.tema.antracite': 'Antracita',
   'listini.tema.sabbia': 'Arena',
   'listini.tema.carta': 'Papel',
+  'listini.dialog.sub': 'Precios y descuentos para aplicar a los documentos',
 
   // ── Pagos ─────────────────────────────────────────────────────────────────
   'pagamenti.title': 'Pagos',
@@ -2385,6 +2388,7 @@ export const ES: Record<string, string> = {
   'pagamenti.print.daSaldareTitle': 'Por saldar',
   'pagamenti.print.entrateTitle': 'Ingresos',
   'pagamenti.print.usciteTitle': 'Gastos',
+  'pagamenti.dialog.sub': 'Cobro o pago para registrar en caja o banco',
 
   // ── Vencimientos ──────────────────────────────────────────────────────────
   'scadenzario.title': 'Vencimientos',
@@ -2921,6 +2925,7 @@ export const ES: Record<string, string> = {
   'arriviMerce.dialog.valoreTotale': 'Valor total: {{importo}}',
   'arriviMerce.dialog.note': 'Notas',
   'arriviMerce.dialog.salvaAttesa': 'Guardar como pendiente',
+  'arriviMerce.dialog.sub': 'Mercancía recibida para cargar en almacén',
 
   // ── OCR de facturas ───────────────────────────────────────────────────────
   'ocrFatture.title': 'Leer facturas de proveedor',
@@ -3267,6 +3272,7 @@ export const ES: Record<string, string> = {
   'agenda.msg.errore': 'Error: {{err}}',
   'agenda.msg.confermaElimina': '¿Eliminar "{{titolo}}"?',
   'agenda.msg.erroreExportIcs': 'Error al exportar ICS: {{err}}',
+  'agenda.dialog.sub': 'Un compromiso para anotar en el calendario',
 
   // ── Lavagna ───────────────────────────────────────────────────────────────
   'lavagna.title': 'Pizarra',
@@ -4351,6 +4357,7 @@ export const ES: Record<string, string> = {
   'agenti.msg.eliminaAgente': '¿Eliminar el agente "{{nome}}"?',
   'agenti.msg.agenteEliminato': 'Agente eliminado',
   'agenti.msg.calcoloNonRiuscito': 'El cálculo ha fallado',
+  'agenti.dialog.sub': 'Quién vende para ti y con qué comisión',
   // ── Welcome offline (setup wizard) ──────────────────────────────────────
   'welcome.choice.title': 'Bienvenido a Ordeva',
   'welcome.choice.sub': 'Tu programa de gestión está listo. Para empezar, elige cómo comenzar.',

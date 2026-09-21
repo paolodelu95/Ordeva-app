@@ -75,6 +75,7 @@ interface Todo {
         <div class="dialog-hero-icon"><mat-icon>event</mat-icon></div>
         <div class="dialog-hero-text">
           <span class="dialog-hero-title">{{ (data.app.id ? 'agenda.dialog.modificaTitle' : 'agenda.dialog.nuovoTitle') | t }}</span>
+          <span class="dialog-hero-sub">{{ 'agenda.dialog.sub' | t }}</span>
         </div>
       </div>
       <mat-form-field appearance="outline" style="width:100%"><mat-label>{{ 'agenda.dialog.titolo' | t }}</mat-label>

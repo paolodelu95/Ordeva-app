@@ -50,6 +50,7 @@ export interface RigaListino {
         <div class="dialog-hero-icon"><mat-icon>sell</mat-icon></div>
         <div class="dialog-hero-text">
           <span class="dialog-hero-title">{{ 'listini.nuovoListino' | t }}</span>
+          <span class="dialog-hero-sub">{{ 'listini.dialog.sub' | t }}</span>
         </div>
       </div>
       <div class="dialog-form" style="padding-top:8px">
