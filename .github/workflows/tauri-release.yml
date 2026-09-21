@@ -159,6 +159,13 @@ jobs:
           projectPath: src-tauri
           args: ${{ matrix.target != '' && format('--target {0}', matrix.target) || '' }}
           releaseId: ${{ needs.create-release.outputs.release_id }}
+          # latest.json lo scrive il job updater-json, uno solo, a build finite.
+          # Quando lo scrivevano tutti e quattro i job (ognuno aggiungendo le
+          # proprie piattaforme), due che finivano insieme si sovrascrivevano
+          # l'asset a vicenda e uno falliva con "Not Found": è successo nella
+          # v1.3.20 e nella v1.3.22, lasciando la release in bozza e Windows
+          # fuori dall'aggiornamento automatico.
+          includeUpdaterJson: false
 
       # Run manuale (workflow_dispatch, senza tag): i bundle restano come artifact
       # scaricabili dalla pagina del run.
@@ -175,12 +182,72 @@ jobs:
             src-tauri/target/**/release/bundle/appimage/*.AppImage
           if-no-files-found: ignore
 
+  # latest.json: un solo scrittore, dopo tutte le build. Lo compone dai .sig già
+  # caricati come asset, con le stesse chiavi che usava tauri-action.
+  updater-json:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Compone e carica latest.json
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p sigs && cd sigs
+          gh release download "$TAG" --repo "$REPO" --pattern '*.sig' --clobber
+          ls -1
+          python3 - <<'PY'
+          import json, os, glob, datetime, sys
+          tag, repo = os.environ['TAG'], os.environ['REPO']
+          base = f"https://github.com/{repo}/releases/download/{tag}/"
+          def trova(*fini):
+              for f in glob.glob('*.sig'):
+                  if f.endswith(tuple(x + '.sig' for x in fini)):
+                      return f[:-4], open(f).read().strip()
+              return None, None
+          mappa = {
+              'darwin-aarch64':        ('_aarch64.app.tar.gz',),
+              'darwin-aarch64-app':    ('_aarch64.app.tar.gz',),
+              'darwin-x86_64':         ('_x64.app.tar.gz',),
+              'darwin-x86_64-app':     ('_x64.app.tar.gz',),
+              'linux-x86_64':          ('.AppImage',),
+              'linux-x86_64-appimage': ('.AppImage',),
+              'linux-x86_64-deb':      ('.deb',),
+              'linux-x86_64-rpm':      ('.rpm',),
+              'windows-x86_64':        ('.msi',),
+              'windows-x86_64-msi':    ('.msi',),
+              'windows-x86_64-nsis':   ('-setup.exe',),
+          }
+          piattaforme = {}
+          for chiave, fini in mappa.items():
+              nome, firma = trova(*fini)
+              if nome:
+                  piattaforme[chiave] = {'signature': firma, 'url': base + nome}
+          sistemi = {k.split('-')[0] for k in piattaforme}
+          if sistemi != {'darwin', 'linux', 'windows'}:
+              sys.exit(f"latest.json incompleto: trovati {sorted(sistemi)} — non pubblico una release che lascerebbe fuori una piattaforma dall'aggiornamento")
+          dati = {
+              'version': tag.lstrip('v'),
+              'notes': '',
+              'pub_date': datetime.datetime.now(datetime.timezone.utc).isoformat().replace('+00:00', 'Z'),
+              'platforms': piattaforme,
+          }
+          open('latest.json', 'w').write(json.dumps(dati, indent=2))
+          print(json.dumps({k: v['url'].rsplit('/', 1)[-1] for k, v in piattaforme.items()}, indent=1))
+          PY
+          gh release upload "$TAG" latest.json --repo "$REPO" --clobber
+
   # Pubblica la release SOLO dopo che tutte le piattaforme hanno finito (needs: build).
   # Durante il build resta in bozza, così non diventa mai pubblica a metà (latest.json
   # incompleto). Quando ci sono tutti i bundle + le firme, la rende pubblica da sola:
   # niente più approvazione manuale.
   publish:
-    needs: build
+    needs: [build, updater-json]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     permissions:
