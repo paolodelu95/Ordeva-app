@@ -495,6 +495,30 @@ function mesiAnno(seed: number, base: number): any[] {
 }
 
 const AGGREGATI: Record<string, () => any> = {
+  // Prima nota: la schermata legge { entries, totaleEntrate, totaleUscite, saldo }.
+  // Senza questa fixture i tre riquadri KPI restavano vuoti e la lista pure,
+  // quindi la schermata non si poteva giudicare (UI-COERENZA C27).
+  'prima-nota': () => {
+    const r = makeRng(731);
+    const causali = ['Incasso contanti', 'Pagamento fornitore', 'Spese bancarie', 'Rimborso spese',
+                     'Versamento in banca', 'Acquisto cancelleria', 'Carburante', 'Corrispettivi giornata'];
+    const entries = Array.from({ length: 24 }, (_, i) => {
+      const tipo = r() < 0.55 ? 'ENTRATA' : 'USCITA';
+      return {
+        id: i + 1,
+        data: iso(i * 2),
+        tipo,
+        causale: pick(r, causali),
+        conto: r() < 0.5 ? 'CASSA' : 'BANCA',
+        importo: round2(40 + r() * (tipo === 'ENTRATA' ? 2400 : 900)),
+        note: i % 5 === 0 ? 'Registrazione manuale' : '',
+      };
+    });
+    const somma = (t: string) => round2(entries.filter((e) => e.tipo === t).reduce((s2, e) => s2 + e.importo, 0));
+    const totaleEntrate = somma('ENTRATA');
+    const totaleUscite = somma('USCITA');
+    return { entries, totaleEntrate, totaleUscite, saldo: round2(totaleEntrate - totaleUscite) };
+  },
   'stats/vendite-mensili': () => mesiAnno(501, 42000),
   'stats/acquisti-mensili': () => mesiAnno(502, 26000),
   'stats/cashflow': () => ({ daIncassare: 42800.6, daPagare: 18900.3 }),

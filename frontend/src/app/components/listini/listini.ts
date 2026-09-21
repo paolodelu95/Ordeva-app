@@ -100,8 +100,13 @@ export class NuovoListinoDialogComponent {
             MatInputModule, MatButtonModule, MatIconModule, MatCheckboxModule,
             MatTooltipModule, DragDropModule, TPipe],
   template: `
-    <h2 mat-dialog-title>{{ 'listini.colDialog.title' | t }}</h2>
     <mat-dialog-content style="min-width:560px">
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>sell</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ 'listini.colDialog.title' | t }}</span>
+        </div>
+      </div>
       <p class="col-help">
         {{ 'listini.colDialog.help' | t }}
       </p>
@@ -311,8 +316,13 @@ export class ColonneListinoDialogComponent {
   imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule,
             MatSelectModule, MatButtonModule, MatIconModule, MatCheckboxModule, TPipe],
   template: `
-    <h2 mat-dialog-title>{{ 'listini.selDialog.title' | t }}</h2>
     <mat-dialog-content class="sp-content">
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>sell</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ 'listini.selDialog.title' | t }}</span>
+        </div>
+      </div>
       <div class="sp-filters">
         <mat-form-field style="flex:2" subscriptSizing="dynamic">
           <mat-label>{{ 'listini.selDialog.cerca' | t }}</mat-label>

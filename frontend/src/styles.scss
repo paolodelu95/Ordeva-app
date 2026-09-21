@@ -534,6 +534,11 @@ button:focus:not(:focus-visible) { outline: none; }
     color: var(--text-primary);
     letter-spacing: -0.02em;
     line-height: 1.15;
+    // .euro/.euro-neg allineano a destra (servono nelle celle di tabella): in un
+    // riquadro KPI il valore va sotto la sua etichetta, a sinistra. Senza questo
+    // in una stessa fila alcuni numeri erano a destra e altri a sinistra.
+    text-align: left;
+    justify-content: flex-start;
   }
 
   &:hover {

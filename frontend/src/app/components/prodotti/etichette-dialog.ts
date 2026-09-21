@@ -34,8 +34,13 @@ import type { Prodotto } from '../../models';
     .totale b { color: var(--text-primary); }
   `],
   template: `
-    <h2 mat-dialog-title>{{ 'etichette.titolo' | t }}</h2>
     <mat-dialog-content>
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>category</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ 'etichette.titolo' | t }}</span>
+        </div>
+      </div>
       <p class="nota">{{ 'etichette.nota' | t }}</p>
 
       <div class="griglia">

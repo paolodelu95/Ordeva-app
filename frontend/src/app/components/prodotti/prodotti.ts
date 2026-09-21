@@ -740,8 +740,13 @@ export class ProdottoDialogComponent implements OnInit {
   standalone: true,
   imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule, TPipe],
   template: `
-    <h2 mat-dialog-title>{{ 'prodotti.rettifica.title' | t }}</h2>
     <mat-dialog-content style="min-width:360px">
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>category</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ 'prodotti.rettifica.title' | t }}</span>
+        </div>
+      </div>
       <p style="margin:0 0 4px;font-weight:600">{{ data.prodotto.codice }}</p>
       <p style="margin:0 0 16px;font-size:13px;color:var(--text-tertiary,#94a3b8)">
         {{ 'prodotti.rettifica.giacenzaAttuale' | t:{ q: data.prodotto.quantita ?? 0, um: data.prodotto.unitaMisura || '' } }}

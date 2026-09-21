@@ -34,8 +34,13 @@ import { isoOggi } from '../../utils/data-locale';
   imports: [CommonModule, FormsModule, MatDialogModule, MatButtonModule, MatIconModule,
             MatFormFieldModule, MatInputModule, MatTableModule, TPipe],
   template: `
-    <h2 mat-dialog-title>{{ 'arriviMerce.selAcquisto.title' | t }}</h2>
     <mat-dialog-content style="min-width:520px;max-width:700px;padding-top:8px">
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>move_to_inbox</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ 'arriviMerce.selAcquisto.title' | t }}</span>
+        </div>
+      </div>
       <mat-form-field style="width:100%" subscriptSizing="dynamic">
         <mat-label>{{ 'arriviMerce.selAcquisto.cerca' | t }}</mat-label>
         <input matInput [(ngModel)]="filtro" [placeholder]="'arriviMerce.selAcquisto.cercaPlaceholder' | t">
@@ -129,8 +134,13 @@ const STYLES = `
   imports: [CommonModule, FormsModule, ReactiveFormsModule, MatDialogModule,
             MatFormFieldModule, MatInputModule, MatButtonModule, MatSelectModule, MatIconModule, TPipe],
   template: `
-    <h2 mat-dialog-title>{{ 'arriviMerce.quickProdotto.title' | t }}</h2>
     <mat-dialog-content>
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>move_to_inbox</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ 'arriviMerce.quickProdotto.title' | t }}</span>
+        </div>
+      </div>
       <form [formGroup]="form" class="dialog-form" style="display:flex;flex-direction:column;gap:12px;min-width:340px;padding-top:8px">
         <mat-form-field>
           <mat-label>{{ 'arriviMerce.quickProdotto.codiceInterno' | t }}</mat-label>

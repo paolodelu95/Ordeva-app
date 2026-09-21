@@ -13,8 +13,13 @@ declare const BarcodeDetector: any;
   standalone: true,
   imports: [CommonModule, MatDialogModule, MatButtonModule, MatIconModule, TPipe],
   template: `
-    <h2 mat-dialog-title>{{ 'barcodeScanner.title' | t }}</h2>
     <mat-dialog-content style="padding:0;position:relative;background:#000">
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>info</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ 'barcodeScanner.title' | t }}</span>
+        </div>
+      </div>
       @if (errorMsg) {
         <div class="bs-error">
           <mat-icon>error_outline</mat-icon>

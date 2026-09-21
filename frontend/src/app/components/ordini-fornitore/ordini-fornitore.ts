@@ -26,10 +26,15 @@ import { ordinaPer } from '../../utils/ordina';
 @Component({
   selector: 'app-collega-fattura-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatSelectModule, MatButtonModule, TPipe],
+  imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatSelectModule, MatButtonModule, TPipe, MatIconModule],
   template: `
-    <h2 mat-dialog-title>{{ 'ordiniFornitore.collegaFattura.title' | t }}</h2>
     <mat-dialog-content style="min-width:380px">
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>assignment</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ 'ordiniFornitore.collegaFattura.title' | t }}</span>
+        </div>
+      </div>
       @if (acquisti.length) {
         <mat-form-field appearance="outline" style="width:100%">
           <mat-label>{{ 'ordiniFornitore.collegaFattura.label' | t }}</mat-label>

@@ -37,8 +37,13 @@ function basi(i18n: I18nService) {
   imports: [CommonModule, FormsModule, MatDialogModule, MatButtonModule, MatIconModule,
     MatFormFieldModule, MatInputModule, MatSelectModule, MatSlideToggleModule, TPipe],
   template: `
-    <h2 mat-dialog-title>{{ (a.id ? 'agenti.dialog.modifica' : 'agenti.dialog.nuovo') | t }}</h2>
     <mat-dialog-content style="min-width:420px;max-width:100%">
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>support_agent</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ (a.id ? 'agenti.dialog.modifica' : 'agenti.dialog.nuovo') | t }}</span>
+        </div>
+      </div>
       <mat-form-field style="width:100%"><mat-label>{{ 'agenti.dialog.nome' | t }}</mat-label>
         <input matInput [(ngModel)]="a.nome" autocomplete="off"></mat-form-field>
       <div style="display:flex;gap:12px;flex-wrap:wrap">

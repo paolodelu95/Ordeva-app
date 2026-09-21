@@ -23,8 +23,13 @@ import { TPipe } from '../../pipes/t.pipe';
   standalone: true,
   imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule, TPipe],
   template: `
-    <h2 mat-dialog-title>{{ (data.entry ? 'portachiavi.entryDialog.modificaTitle' : 'portachiavi.entryDialog.nuovoTitle') | t }}</h2>
     <mat-dialog-content style="min-width:420px;max-width:520px">
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>vpn_key</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ (data.entry ? 'portachiavi.entryDialog.modificaTitle' : 'portachiavi.entryDialog.nuovoTitle') | t }}</span>
+        </div>
+      </div>
       <mat-form-field appearance="outline" style="width:100%"><mat-label>{{ 'portachiavi.entryDialog.titolo' | t }}</mat-label>
         <input matInput [(ngModel)]="titolo" required>
       </mat-form-field>
@@ -88,8 +93,13 @@ export class KeychainEntryDialogComponent {
   standalone: true,
   imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule, TPipe],
   template: `
-    <h2 mat-dialog-title>{{ (data.mode === 'imposta' ? 'portachiavi.dialog.impostaTitle' : 'portachiavi.dialog.cambiaTitle') | t }}</h2>
     <mat-dialog-content style="min-width:380px;max-width:440px">
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>vpn_key</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ (data.mode === 'imposta' ? 'portachiavi.dialog.impostaTitle' : 'portachiavi.dialog.cambiaTitle') | t }}</span>
+        </div>
+      </div>
       @if (data.mode === 'imposta') {
         <p style="font-size:12px;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 10px;line-height:1.4">
           <mat-icon style="vertical-align:middle;font-size:16px;width:16px;height:16px;margin-right:4px">warning_amber</mat-icon>

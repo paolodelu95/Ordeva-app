@@ -199,13 +199,14 @@ sempre in basso a destra.
 | C19 ✅ | P9 | Report tabellari parte da una pagina bianca con una sola tendina | Report tabellari | bassa |
 | C20 ✅ | P4 | Contatti grigio chiaro su bianco, contrasto 2,6:1 | Agenti | media |
 | C21 ✅ | P10 | 25 dimensioni di testo e 13 di icone in uso | ovunque | bassa |
-| C22 | — | Le date nei campi nativi appaiono `mm/dd/yyyy` nell'anteprima (Chromium in inglese): **da verificare nell'app vera** su Windows e macOS | Vendita al banco, Magazzino, SDI ricevute, dialog Pagamento | da verificare |
+| C22 ✅ | — | Falso allarme, verificato: il campo data nativo segue la **lingua dell'interfaccia** del motore, non della pagina. Con WebKit (macOS) e Chromium avviato in italiano mostra `21/09/2026`; l'anteprima mostrava `mm/dd/yyyy` solo perché il browser di test parte in inglese. Per controllare le date nella galleria: avviare il browser con lingua italiana | — | risolto |
 | C23 ✅ | — | Pagine del vecchio sito SaaS (FAQ con prezzi e "14 giorni di prova", Termini, Privacy e Cookie con segnaposto `[DA COMPILARE]`) raggiungibili per indirizzo | /faq, /termini, /privacy, /cookie | decisione: rimuovere dall'edizione desktop |
 | C24 ✅ | P9 | Con le letture che falliscono, Storico e Portachiavi mostrano quasi nulla (smoke test "letture KO", già presente prima dell'onda 1) | Storico, Portachiavi | media |
 | C25 | P2 | Descrizione di Listini lunga tre righe: va accorciata a una, il resto in un aiuto contestuale | Listini | bassa |
 | C26 | P4 | Altezza riga diversa per contenuto su due righe (Ricorrenti 53 px) o padding proprio (Dashboard e Magazzino 44 px) | 3 schermate | bassa |
-| C27 | — | Galleria: in Prima nota mancano i dati finti, i KPI restano vuoti e la lista pure — la schermata non si può giudicare | anteprima | media |
-| C28 | P8 | 42 dialog secondari usano ancora `mat-dialog-title` invece dell'intestazione hero (per ora hanno almeno titolo e separatore uguali) | 27 file | bassa |
+| C27 ✅ | — | Galleria: in Prima nota mancano i dati finti, i KPI restano vuoti e la lista pure — la schermata non si può giudicare | anteprima | media |
+| C28 | P8 | Dialog secondari portati all'intestazione hero: restano **16** titoli su 48 (quelli con titolo su più righe o dentro strutture particolari), che hanno comunque titolo e separatore uguali all'hero | 16 dialog | bassa |
+| C29 ✅ | P7 | I valori KPI con `.euro` finivano a destra mentre l'etichetta stava a sinistra (la classe serve alle celle di tabella) | tutti i KPI | media |
 
 ---
 

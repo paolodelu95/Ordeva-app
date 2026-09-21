@@ -56,10 +56,15 @@ import { pIvaValidator, codiceFiscaleValidator, ibanValidator } from '../../vali
   selector: 'app-tipo-pagamento-dialog',
   standalone: true,
   imports: [CommonModule, FormsModule, ReactiveFormsModule, MatDialogModule,
-            MatFormFieldModule, MatInputModule, MatButtonModule, MatSelectModule, MatCheckboxModule, TPipe],
+            MatFormFieldModule, MatInputModule, MatButtonModule, MatSelectModule, MatCheckboxModule, TPipe, MatIconModule],
   template: `
-    <h2 mat-dialog-title>{{ (data?.id ? 'impostazioni.dialog.tipoPagamento.modifica' : 'impostazioni.dialog.tipoPagamento.nuovo') | t }}</h2>
     <mat-dialog-content style="min-width:480px">
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>settings</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ (data?.id ? 'impostazioni.dialog.tipoPagamento.modifica' : 'impostazioni.dialog.tipoPagamento.nuovo') | t }}</span>
+        </div>
+      </div>
       <div class="dialog-form">
         <mat-form-field style="width:100%">
           <mat-label>{{ 'impostazioni.dialog.tipoPagamento.nomeLabel' | t }}</mat-label>
@@ -113,10 +118,15 @@ export class TipoPagamentoDialogComponent {
 @Component({
   selector: 'app-categoria-prodotto-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatSelectModule, TPipe],
+  imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatSelectModule, TPipe, MatIconModule],
   template: `
-    <h2 mat-dialog-title>{{ (data?.id ? 'impostazioni.dialog.categoria.modifica' : 'impostazioni.dialog.categoria.nuova') | t }}</h2>
     <mat-dialog-content style="min-width:340px">
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>settings</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ (data?.id ? 'impostazioni.dialog.categoria.modifica' : 'impostazioni.dialog.categoria.nuova') | t }}</span>
+        </div>
+      </div>
       <mat-form-field style="width:100%; margin-top:8px">
         <mat-label>{{ 'impostazioni.dialog.categoria.nomeLabel' | t }}</mat-label>
         <input matInput [(ngModel)]="nome" autofocus [placeholder]="'impostazioni.dialog.categoria.nomePlaceholder' | t">
@@ -159,10 +169,15 @@ export class CategoriaProdottoDialogComponent implements OnInit {
 @Component({
   selector: 'app-unita-misura-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, TPipe],
+  imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, TPipe, MatIconModule],
   template: `
-    <h2 mat-dialog-title>{{ (data?.id ? 'impostazioni.dialog.unita.modifica' : 'impostazioni.dialog.unita.nuova') | t }}</h2>
     <mat-dialog-content style="min-width:360px">
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>settings</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ (data?.id ? 'impostazioni.dialog.unita.modifica' : 'impostazioni.dialog.unita.nuova') | t }}</span>
+        </div>
+      </div>
       <div class="dialog-form" style="padding-top:8px">
         <mat-form-field style="width:100%">
           <mat-label>{{ 'impostazioni.dialog.unita.nomeLabel' | t }}</mat-label>
@@ -197,10 +212,15 @@ export class UnitaMisuraDialogComponent {
 @Component({
   selector: 'app-aliquota-iva-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatCheckboxModule, TPipe],
+  imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatCheckboxModule, TPipe, MatIconModule],
   template: `
-    <h2 mat-dialog-title>{{ (data?.id ? 'impostazioni.dialog.aliquota.modifica' : 'impostazioni.dialog.aliquota.nuova') | t }}</h2>
     <mat-dialog-content style="min-width:340px">
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>settings</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ (data?.id ? 'impostazioni.dialog.aliquota.modifica' : 'impostazioni.dialog.aliquota.nuova') | t }}</span>
+        </div>
+      </div>
       <div class="dialog-form" style="padding-top:8px">
         <mat-form-field style="width:100%">
           <mat-label>{{ 'impostazioni.dialog.aliquota.nomeLabel' | t }}</mat-label>
@@ -242,10 +262,15 @@ export class AliquotaIvaDialogComponent {
   selector: 'app-utente-dialog',
   standalone: true,
   imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule,
-            MatButtonModule, MatSelectModule, MatCheckboxModule],
+            MatButtonModule, MatSelectModule, MatCheckboxModule, MatIconModule],
   template: `
-    <h2 mat-dialog-title>{{ data?.id ? 'Modifica utente' : 'Nuovo utente' }}</h2>
     <mat-dialog-content style="min-width:440px">
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>settings</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ data?.id ? 'Modifica utente' : 'Nuovo utente' }}</span>
+        </div>
+      </div>
       <div class="dialog-form" style="padding-top:8px">
         <mat-form-field style="width:100%">
           <mat-label>Username *</mat-label>
@@ -303,10 +328,15 @@ export class UtenteDialogComponent {
 @Component({
   selector: 'app-nota-rapida-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, TPipe],
+  imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, TPipe, MatIconModule],
   template: `
-    <h2 mat-dialog-title>{{ (data?.id ? 'impostazioni.dialog.notaRapida.modifica' : 'impostazioni.dialog.notaRapida.nuova') | t }}</h2>
     <mat-dialog-content style="min-width:400px">
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>settings</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ (data?.id ? 'impostazioni.dialog.notaRapida.modifica' : 'impostazioni.dialog.notaRapida.nuova') | t }}</span>
+        </div>
+      </div>
       <mat-form-field style="width:100%; margin-top:8px">
         <mat-label>{{ 'impostazioni.dialog.notaRapida.testoLabel' | t }}</mat-label>
         <input matInput [(ngModel)]="testo" autofocus [placeholder]="'impostazioni.dialog.notaRapida.testoPlaceholder' | t">
@@ -335,10 +365,15 @@ export class NotaRapidaDialogComponent {
 @Component({
   selector: 'app-causale-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, TPipe],
+  imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, TPipe, MatIconModule],
   template: `
-    <h2 mat-dialog-title>{{ (data?.id ? 'impostazioni.dialog.causale.modifica' : 'impostazioni.dialog.causale.nuova') | t }}</h2>
     <mat-dialog-content style="min-width:400px">
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>settings</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ (data?.id ? 'impostazioni.dialog.causale.modifica' : 'impostazioni.dialog.causale.nuova') | t }}</span>
+        </div>
+      </div>
       <mat-form-field style="width:100%; margin-top:8px">
         <mat-label>{{ 'impostazioni.dialog.causale.label' | t }}</mat-label>
         <input matInput [(ngModel)]="nome" autofocus [placeholder]="'impostazioni.dialog.causale.placeholder' | t"

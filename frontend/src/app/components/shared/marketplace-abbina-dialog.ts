@@ -24,8 +24,13 @@ interface RigaAbbinaVM extends MarketplaceRigaDaAbbinare {
   standalone: true,
   imports: [CommonModule, MatDialogModule, MatButtonModule, MatIconModule, TPipe],
   template: `
-    <h2 mat-dialog-title>{{ 'marketplaceAbbina.title' | t }}</h2>
     <mat-dialog-content style="min-width:520px;max-width:720px">
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>info</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ 'marketplaceAbbina.title' | t }}</span>
+        </div>
+      </div>
       <p style="font-size:13px;color:var(--text-tertiary);margin:0 0 14px">
         {{ 'marketplaceAbbina.intro' | t }}
       </p>

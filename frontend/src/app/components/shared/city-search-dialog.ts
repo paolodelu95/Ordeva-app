@@ -34,8 +34,13 @@ import { OpzioneComuneComponent } from './opzione-comune';
     .fonte { font-size: 11px; color: var(--text-tertiary); margin: 10px 0 0; }
   `],
   template: `
-    <h2 mat-dialog-title>{{ 'shared.citySearch.title' | t }}</h2>
     <mat-dialog-content style="width:420px;max-width:90vw;min-height:120px">
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>info</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ 'shared.citySearch.title' | t }}</span>
+        </div>
+      </div>
       <mat-form-field style="width:100%">
         <mat-label>{{ 'shared.citySearch.comune' | t }}</mat-label>
         <input matInput [(ngModel)]="query" (ngModelChange)="onQueryChange($event)"

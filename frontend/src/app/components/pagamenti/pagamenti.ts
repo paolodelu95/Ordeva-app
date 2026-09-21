@@ -33,10 +33,15 @@ interface SaldaData { entry: ScadenzarioEntry; tipiPagamento: TipoPagamento[]; }
   selector: 'app-salda-dialog',
   standalone: true,
   imports: [CommonModule, FormsModule, ReactiveFormsModule, MatDialogModule,
-            MatFormFieldModule, MatInputModule, MatButtonModule, MatSelectModule, TPipe],
+            MatFormFieldModule, MatInputModule, MatButtonModule, MatSelectModule, TPipe, MatIconModule],
   template: `
-    <h2 mat-dialog-title>{{ i18n.t('pagamenti.saldaDialog.title', { numero: data.entry.numero }) }}</h2>
     <mat-dialog-content>
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>payments</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ i18n.t('pagamenti.saldaDialog.title', { numero: data.entry.numero }) }}</span>
+        </div>
+      </div>
       <form [formGroup]="form" class="dialog-form" (keydown.enter)="save()">
         <mat-form-field appearance="outline" style="width:100%">
           <mat-label>{{ 'pagamenti.saldaDialog.importo' | t }}</mat-label>
@@ -84,10 +89,15 @@ interface SaldaMultiploData { entries: ScadenzarioEntry[]; tipiPagamento: TipoPa
   selector: 'app-salda-multiplo-dialog',
   standalone: true,
   imports: [CommonModule, FormsModule, ReactiveFormsModule, MatDialogModule,
-            MatFormFieldModule, MatInputModule, MatButtonModule, MatSelectModule, TPipe],
+            MatFormFieldModule, MatInputModule, MatButtonModule, MatSelectModule, TPipe, MatIconModule],
   template: `
-    <h2 mat-dialog-title>{{ i18n.t('pagamenti.saldaMultiploDialog.title', { n: data.entries.length }) }}</h2>
     <mat-dialog-content>
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>payments</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ i18n.t('pagamenti.saldaMultiploDialog.title', { n: data.entries.length }) }}</span>
+        </div>
+      </div>
       <p style="margin:0 0 16px;color:var(--text-secondary)">
         {{ 'pagamenti.saldaMultiploDialog.totale' | t }} <b style="color:var(--text-primary)">{{ totale | currency:'EUR':'symbol':'1.2-2':'it' }}</b>
       </p>

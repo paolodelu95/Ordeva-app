@@ -392,8 +392,13 @@ export class SyncDialogComponent {
   standalone: true,
   imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatIconModule, TPipe],
   template: `
-    <h2 mat-dialog-title>{{ (data.t.id ? 'agenda.todoDialog.modificaTitle' : 'agenda.todoDialog.nuovaTitle') | t }}</h2>
     <mat-dialog-content style="min-width:420px">
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>event</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ (data.t.id ? 'agenda.todoDialog.modificaTitle' : 'agenda.todoDialog.nuovaTitle') | t }}</span>
+        </div>
+      </div>
       <mat-form-field style="width:100%"><mat-label>{{ 'agenda.todoDialog.titolo' | t }}</mat-label>
         <input matInput [(ngModel)]="data.t.titolo" required>
       </mat-form-field>

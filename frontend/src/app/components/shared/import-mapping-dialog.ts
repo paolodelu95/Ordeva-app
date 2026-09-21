@@ -95,8 +95,13 @@ function autoMap(headers: string[], field: FieldDef): string {
     .warn { color: var(--mat-sys-error, #f44336); font-size: 12px; margin-top: 10px; display: flex; align-items: center; gap: 4px; }
   `],
   template: `
-    <h2 mat-dialog-title>{{ i18n.t('importMapping.title', { entity: data.entityLabel }) }}</h2>
     <mat-dialog-content style="width:660px;max-width:94vw;max-height:68vh;overflow-y:auto;padding-top:4px">
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>info</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ i18n.t('importMapping.title', { entity: data.entityLabel }) }}</span>
+        </div>
+      </div>
       <p style="font-size:13px;margin:0 0 14px;color:var(--mat-sys-on-surface-variant,#666)">
         {{ 'importMapping.intro1' | t }}
         {{ 'importMapping.intro2a' | t }} <span style="color:var(--mat-sys-error,#f44336);font-weight:600">*</span> {{ 'importMapping.intro2b' | t }}

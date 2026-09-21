@@ -419,8 +419,13 @@ export class MagazzinoComponent implements OnInit, AfterViewInit {
   standalone: true,
   imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule, MatTooltipModule, TPipe],
   template: `
-    <h2 mat-dialog-title>{{ 'magazzino.tab.depositi' | t }}</h2>
     <mat-dialog-content style="min-width:480px">
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>inventory</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ 'magazzino.tab.depositi' | t }}</span>
+        </div>
+      </div>
       @for (m of lista; track m.id) {
         <div class="dep-row">
           <input class="dep-in dep-nome" [(ngModel)]="m.nome" [placeholder]="'magazzino.depositiDialog.nomeDeposito' | t" (blur)="salva(m)">
@@ -483,8 +488,13 @@ export class DepositiDialogComponent {
   standalone: true,
   imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatIconModule, TPipe],
   template: `
-    <h2 mat-dialog-title>{{ 'magazzino.trasferimentoDialog.title' | t }}</h2>
     <mat-dialog-content style="min-width:440px">
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>inventory</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ 'magazzino.trasferimentoDialog.title' | t }}</span>
+        </div>
+      </div>
       <mat-form-field appearance="outline" style="width:100%">
         <mat-label>{{ 'magazzino.trasferimentoDialog.prodotto' | t }}</mat-label>
         <mat-select [(ngModel)]="prodottoId" (ngModelChange)="onProdotto()">
