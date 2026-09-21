@@ -15,6 +15,8 @@ import { environment } from '../../../environments/environment';
 import { DataService } from '../../services/data.service';
 import { I18nService } from '../../services/i18n.service';
 import { TPipe } from '../../pipes/t.pipe';
+import { EmptyStateComponent } from '../shared/empty-state';
+import { LoadingSkeletonComponent } from '../shared/loading-skeleton';
 
 interface FatturaSdi {
   id: number;
@@ -51,6 +53,7 @@ const STATI: StatoMeta[] = [
   imports: [
     CommonModule, FormsModule, MatButtonModule, MatIconModule, MatFormFieldModule,
     MatInputModule, MatSelectModule, MatTooltipModule, MatSnackBarModule, TPipe,
+    EmptyStateComponent, LoadingSkeletonComponent,
   ],
   template: `
     <div class="page">
@@ -66,23 +69,23 @@ const STATI: StatoMeta[] = [
       </div>
 
       @if (daSistemare.length) {
-        <div class="allarme">
+        <!-- Un avviso alto due righe rubava la parte alta della pagina: qui la
+             riga è una sola, il testo lungo sta nel title. -->
+        <div class="allarme" [title]="'fattureElettroniche.daSistemareSub' | t">
           <mat-icon>report</mat-icon>
-          <div>
-            <b>{{ i18n.t('fattureElettroniche.daSistemare', { n: daSistemare.length }) }}</b>
-            <div class="allarme-sub">{{ 'fattureElettroniche.daSistemareSub' | t }}</div>
-          </div>
+          <b>{{ i18n.t('fattureElettroniche.daSistemare', { n: daSistemare.length }) }}</b>
+          <span class="allarme-sub">{{ 'fattureElettroniche.daSistemareSub' | t }}</span>
           <button mat-stroked-button type="button" (click)="mostraSoloDaSistemare()">
             {{ 'fattureElettroniche.mostraQueste' | t }}
           </button>
         </div>
       }
 
-      <!-- KPI per stato -->
+      <!-- Conteggi per stato: sono filtri, non KPI. Gli stati a zero non si
+           mostrano (restavano quattro pillole vuote a fare rumore). -->
       <div class="kpi-row">
-        @for (s of statiConteggio; track s.key) {
+        @for (s of statiVisibili; track s.key) {
           <button class="kpi-chip" [class.active]="filtroStato === s.key" [ngClass]="s.cls" (click)="toggleStato(s.key)">
-            <mat-icon>{{ s.icon }}</mat-icon>
             <span class="kpi-n">{{ s.count }}</span>
             <span class="kpi-l">{{ s.label | t }}</span>
           </button>
@@ -91,62 +94,66 @@ const STATI: StatoMeta[] = [
 
       <div class="card">
         <div class="filter-bar">
-          <mat-form-field appearance="outline" class="search-field">
+          <mat-form-field class="search-field" appearance="outline">
             <mat-label>{{ 'fattureElettroniche.cercaPlaceholder' | t }}</mat-label>
             <input matInput [(ngModel)]="search" (ngModelChange)="applyFilters()">
             <mat-icon matSuffix>search</mat-icon>
           </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label>{{ 'fattureElettroniche.anno' | t }}</mat-label>
-            <mat-select [(ngModel)]="filtroAnno" (selectionChange)="applyFilters()">
-              <mat-option [value]="null">{{ 'fattureElettroniche.tutti' | t }}</mat-option>
-              @for (a of anni; track a) { <mat-option [value]="a">{{ a }}</mat-option> }
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label>{{ 'fattureElettroniche.statoSdi' | t }}</mat-label>
-            <mat-select [(ngModel)]="filtroStato" (selectionChange)="applyFilters()">
-              <mat-option [value]="null">{{ 'fattureElettroniche.tuttiGliStati' | t }}</mat-option>
-              @for (s of stati; track s.key) { <mat-option [value]="s.key">{{ s.label | t }}</mat-option> }
-            </mat-select>
-          </mat-form-field>
+          <mat-select [(ngModel)]="filtroAnno" (selectionChange)="applyFilters()" [placeholder]="'fattureElettroniche.anno' | t">
+            <mat-option [value]="null">{{ 'fattureElettroniche.tutti' | t }}</mat-option>
+            @for (a of anni; track a) { <mat-option [value]="a">{{ a }}</mat-option> }
+          </mat-select>
+          <mat-select [(ngModel)]="filtroStato" (selectionChange)="applyFilters()" [placeholder]="'fattureElettroniche.statoSdi' | t">
+            <mat-option [value]="null">{{ 'fattureElettroniche.tuttiGliStati' | t }}</mat-option>
+            @for (s of stati; track s.key) { <mat-option [value]="s.key">{{ s.label | t }}</mat-option> }
+          </mat-select>
           @if (search || filtroAnno || filtroStato) {
             <button mat-icon-button type="button" [matTooltip]="'fattureElettroniche.rimuoviFiltri' | t" (click)="resetFiltri()"><mat-icon>clear</mat-icon></button>
           }
         </div>
 
         @if (loading) {
-          <p style="color:var(--text-tertiary)">{{ 'fattureElettroniche.caricamento' | t }}</p>
+          <app-loading-skeleton />
         } @else if (!filtered.length) {
-          <div class="empty"><mat-icon>receipt_long</mat-icon><p>{{ 'fattureElettroniche.nessunaFattura' | t }}</p></div>
+          <app-empty-state compact icon="receipt_long"
+            [title]="'fattureElettroniche.nessunaFattura' | t"
+            [message]="'fattureElettroniche.empty.message' | t" />
         } @else {
-          <div class="fe-list">
-            <div class="fe-row fe-head">
-              <span>{{ 'fattureElettroniche.col.numero' | t }}</span><span>{{ 'fattureElettroniche.col.cliente' | t }}</span><span class="r">{{ 'fattureElettroniche.col.importo' | t }}</span>
-              <span>{{ 'fattureElettroniche.col.invioSdi' | t }}</span><span>{{ 'fattureElettroniche.col.stato' | t }}</span>
-            </div>
-            @for (f of filtered; track f.id) {
-              <div class="fe-row">
-                <div class="fe-num" [attr.data-label]="'fattureElettroniche.col.numero' | t">
-                  <b>{{ f.numero }}</b><span class="fe-date">{{ f.dataEmissione | date:'dd/MM/yyyy' }}</span>
-                </div>
-                <div class="fe-cli" [attr.data-label]="'fattureElettroniche.col.cliente' | t">{{ f.clienteNome || '—' }}</div>
-                <div class="fe-tot r" [attr.data-label]="'fattureElettroniche.col.importo' | t">{{ f.totale | currency:'EUR':'symbol':'1.2-2':'it' }}</div>
-                <div class="fe-invio" [attr.data-label]="'fattureElettroniche.col.invioSdi' | t">
-                  @if (f.dataInvioSdi) {
-                    {{ f.dataInvioSdi | date:'dd/MM/yyyy' }}
-                    @if (f.idTrasmissioneSdi) { <span class="fe-id" [matTooltip]="i18n.t('fattureElettroniche.idTrasmissione', { id: f.idTrasmissioneSdi })">#{{ f.idTrasmissioneSdi }}</span> }
-                  } @else { <span class="muted">—</span> }
-                </div>
-                <div class="fe-stato" [attr.data-label]="'fattureElettroniche.col.stato' | t">
-                  <span class="sdi-badge" [ngClass]="metaOf(f.statoSdi).cls">
-                    <mat-icon>{{ metaOf(f.statoSdi).icon }}</mat-icon>{{ metaOf(f.statoSdi).label | t }}
-                  </span>
-                  @if (f.motivo) { <div class="fe-motivo" [matTooltip]="f.motivo">{{ f.motivo }}</div> }
-                </div>
-              </div>
-            }
-          </div>
+          <table>
+            <thead>
+              <tr>
+                <th class="c-num">{{ 'fattureElettroniche.col.numero' | t }}</th>
+                <th class="c-data">{{ 'fattureElettroniche.col.data' | t }}</th>
+                <th>{{ 'fattureElettroniche.col.cliente' | t }}</th>
+                <th class="c-imp">{{ 'fattureElettroniche.col.importo' | t }}</th>
+                <th class="c-invio">{{ 'fattureElettroniche.col.invioSdi' | t }}</th>
+                <th class="c-stato">{{ 'fattureElettroniche.col.stato' | t }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (f of filtered; track f.id) {
+                <tr [class.riga-ko]="daSistemareStati.has(f.statoSdi)">
+                  <td class="c-num"><b>{{ f.numero }}</b></td>
+                  <td class="c-data">{{ f.dataEmissione | date:'dd/MM/yyyy' }}</td>
+                  <td class="c-cli">{{ f.clienteNome || '—' }}</td>
+                  <td class="c-imp">{{ f.totale | currency:'EUR':'symbol':'1.2-2':'it' }}</td>
+                  <td class="c-invio">
+                    @if (f.dataInvioSdi) {
+                      <span [matTooltip]="f.idTrasmissioneSdi ? i18n.t('fattureElettroniche.idTrasmissione', { id: f.idTrasmissioneSdi }) : ''">{{ f.dataInvioSdi | date:'dd/MM/yyyy' }}</span>
+                    } @else { <span class="muted">—</span> }
+                  </td>
+                  <td class="c-stato">
+                    <div class="stato-wrap">
+                    <span class="sdi-badge" [ngClass]="metaOf(f.statoSdi).cls">{{ metaOf(f.statoSdi).label | t }}</span>
+                    <!-- Il motivo dello scarto è la cosa da leggere: resta in riga,
+                         per esteso nel tooltip. -->
+                    @if (f.motivo) { <span class="fe-motivo" [matTooltip]="f.motivo">{{ f.motivo }}</span> }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
         }
       </div>
 
@@ -157,61 +164,70 @@ const STATI: StatoMeta[] = [
     </div>
   `,
   styles: [`
+    /* Avviso in una riga sola, come i chip di avviso della Dashboard. */
     .allarme {
-      display: flex; align-items: center; gap: 12px; margin-bottom: 16px;
-      padding: 12px 16px; border-radius: var(--radius-md);
+      display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+      padding: 6px 12px; border-radius: var(--radius-sm); font-size: 13px;
       background: var(--danger-soft); color: var(--danger-on);
-      border: 1px solid color-mix(in srgb, var(--danger-on) 30%, transparent);
+      border: 1px solid color-mix(in srgb, var(--danger-on) 25%, transparent);
     }
-    .allarme mat-icon { flex-shrink: 0; }
-    .allarme > div { flex: 1; min-width: 0; }
-    .allarme-sub { font-size: 12px; color: var(--text-secondary); margin-top: 2px; line-height: 1.4; }
-    .fe-motivo {
-      font-size: 12px; color: var(--danger-on); margin-top: 4px; line-height: 1.35;
-      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    .allarme mat-icon { font-size: 18px; width: 18px; height: 18px; flex-shrink: 0; }
+    .allarme-sub { flex: 1; min-width: 0; color: var(--text-secondary); font-size: 12px;
+                   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .allarme button { flex-shrink: 0; }
+
+    /* Conteggi/filtri per stato: piatti, con il punto del colore dello stato. */
+    .kpi-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    .kpi-chip {
+      display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px;
+      border: 1px solid var(--border-subtle); border-radius: var(--radius-sm);
+      background: var(--bg-surface); cursor: pointer; font: inherit; font-size: 12px;
     }
-    .kpi-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-    .kpi-chip { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border-subtle, #e6e8ee); background: var(--bg-surface, #fff); cursor: pointer; font: inherit; transition: all .12s; }
-    .kpi-chip:hover { border-color: var(--border, #cbd5e1); }
-    .kpi-chip.active { box-shadow: 0 0 0 2px currentColor inset; }
-    .kpi-chip mat-icon { font-size: 18px; width: 18px; height: 18px; }
-    .kpi-n { font-weight: 800; font-size: 16px; }
-    .kpi-l { font-size: 12px; color: var(--text-secondary, #475569); }
-    .filter-bar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
-    .empty { text-align: center; padding: 32px 16px; color: var(--text-tertiary, #94a3b8); }
-    .empty mat-icon { font-size: 40px; width: 40px; height: 40px; opacity: .5; }
-    .fe-list { display: flex; flex-direction: column; }
-    .fe-row { display: grid; grid-template-columns: 1.4fr 1.6fr 1fr 1.3fr 1.2fr; gap: 12px; align-items: center; padding: 12px 8px; border-bottom: 1px solid var(--border-subtle, #eef0f4); }
-    .fe-head { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--text-tertiary, #94a3b8); padding: 6px 8px; }
-    .fe-head .r, .fe-tot.r { text-align: right; }
-    .fe-num b { font-size: 14px; } .fe-date { display: block; font-size: 12px; color: var(--text-tertiary, #94a3b8); }
-    .fe-cli { font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
-    .fe-tot { font-weight: 600; font-variant-numeric: tabular-nums; }
-    .fe-invio { font-size: 13px; } .fe-id { display: block; font-size: 11px; color: var(--text-tertiary, #94a3b8); }
-    .muted { color: var(--text-tertiary, #94a3b8); }
-    .sdi-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; }
-    .sdi-badge mat-icon { font-size: 14px; width: 14px; height: 14px; }
-    .fe-act { justify-self: end; }
-    /* Fondo traslucido + testo scuro fisso = illeggibile in dark (il traslucido
-       sopra la superficie scura resta scuro). I token soft/on seguono il tema. */
-    .sdi-grey  { background: var(--bg-subtle); color: var(--text-secondary); } .sdi-grey-fg  { color: var(--text-secondary); }
-    .sdi-blue  { background: var(--info-soft);    color: var(--info-on); }    .sdi-blue-fg  { color: var(--info-on); }
-    .sdi-green { background: var(--success-soft); color: var(--success-on); } .sdi-green-fg { color: var(--success-on); }
-    .sdi-amber { background: var(--warning-soft); color: var(--warning-on); } .sdi-amber-fg { color: var(--warning-on); }
-    .sdi-red   { background: var(--danger-soft);  color: var(--danger-on); }  .sdi-red-fg   { color: var(--danger-on); }
-    .sdi-teal  { background: var(--primary-soft); color: var(--primary); }    .sdi-teal-fg  { color: var(--primary); }
-    .foot-note { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; color: var(--text-tertiary, #64748b); margin-top: 16px; line-height: 1.5; }
-    .foot-note mat-icon { font-size: 18px; width: 18px; height: 18px; flex-shrink: 0; }
-    @media (max-width: 768px) {
-      .fe-head { display: none; }
-      .fe-row { grid-template-columns: 1fr; gap: 6px; padding: 12px 14px; border: 1px solid var(--border-subtle, #eef0f4); border-radius: 10px; margin-bottom: 10px; }
-      .fe-row > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-      .fe-row > div::before { content: attr(data-label); font-size: 11px; font-weight: 600; text-transform: uppercase; color: var(--text-tertiary, #94a3b8); }
-      .fe-num::before, .fe-act::before { content: none; }
-      .fe-tot.r { text-align: right; }
-      .fe-act { justify-self: stretch; } .fe-act button { width: 100%; }
-      .fe-date { display: inline; margin-left: 8px; }
+    .kpi-chip::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .kpi-chip:hover { border-color: var(--border); }
+    .kpi-chip.active { border-color: currentColor; background: var(--bg-subtle); }
+    .kpi-n { font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; }
+    .kpi-l { color: var(--text-secondary); }
+
+    /* Larghezze fisse: senza, la colonna Cliente non si accorcia e il nome
+       lungo allarga la tabella invece di troncarsi. */
+    table { table-layout: fixed; }
+    th.c-num, td.c-num { width: 108px; }
+    th.c-data, td.c-data { width: 96px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    th.c-imp, td.c-imp { width: 132px; text-align: right; white-space: nowrap;
+                         font-weight: 600; font-variant-numeric: tabular-nums; }
+    th.c-invio, td.c-invio { width: 104px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    th.c-stato, td.c-stato { width: 300px; }
+    td.c-cli { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .stato-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .fe-motivo { font-size: 12px; color: var(--danger-on); min-width: 0;
+                 white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: help; }
+    .muted { color: var(--text-tertiary); }
+    /* Le fatture scartate o rifiutate NON risultano emesse: la barretta rossa
+       a sinistra è lo stesso segno delle scadenze scadute. */
+    tr.riga-ko td:first-child { box-shadow: inset 3px 0 0 0 var(--danger); }
+
+    /* Stato: punto + testo. Il fondo pieno resta solo dove la fattura non è
+       arrivata a destinazione, cioè dove c'è da fare qualcosa. */
+    .sdi-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 12px;
+                 font-weight: 600; white-space: nowrap; }
+    .sdi-badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .kpi-chip.sdi-grey,  .sdi-badge.sdi-grey  { color: var(--text-secondary); }
+    .kpi-chip.sdi-blue,  .sdi-badge.sdi-blue  { color: var(--info-on); }
+    .kpi-chip.sdi-green, .sdi-badge.sdi-green { color: var(--success-on); }
+    .kpi-chip.sdi-amber, .sdi-badge.sdi-amber { color: var(--warning-on); }
+    .kpi-chip.sdi-red,   .sdi-badge.sdi-red   { color: var(--danger-on); }
+    .kpi-chip.sdi-teal,  .sdi-badge.sdi-teal  { color: var(--primary); }
+    .sdi-badge.sdi-red, .sdi-badge.sdi-amber {
+      padding: 1px 6px; border-radius: var(--radius-sm);
     }
+    .sdi-badge.sdi-red::before, .sdi-badge.sdi-amber::before { display: none; }
+    .sdi-badge.sdi-red { background: var(--danger-soft); }
+    .sdi-badge.sdi-amber { background: var(--warning-soft); }
+
+    .foot-note { display: flex; align-items: flex-start; gap: 8px; font-size: 12px;
+                 color: var(--text-tertiary); margin-top: 12px; line-height: 1.5; }
+    .foot-note mat-icon { font-size: 16px; width: 16px; height: 16px; flex-shrink: 0; }
   `]
 })
 export class FattureElettronicheComponent implements OnInit {
@@ -333,6 +349,18 @@ export class FattureElettronicheComponent implements OnInit {
       count: this.all.filter(f => this.metaOf(f.statoSdi).key === s.key).length,
     }));
   }
+
+  /**
+   * Solo gli stati che esistono davvero nell'archivio (più quello filtrato, per
+   * poterlo togliere): gli stati a zero erano quattro pillole vuote in cima
+   * alla pagina.
+   */
+  get statiVisibili() {
+    return this.statiConteggio.filter(s => s.count > 0 || this.filtroStato === s.key);
+  }
+
+  /** Stati in cui la fattura NON risulta emessa: la riga si segna in rosso. */
+  readonly daSistemareStati = new Set(['SCARTATA', 'RIFIUTATA', 'MANCATA_CONSEGNA']);
 
   toggleStato(key: string) {
     this.filtroStato = this.filtroStato === key ? null : key;

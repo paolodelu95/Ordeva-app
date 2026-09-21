@@ -1,6 +1,6 @@
 # Audit di coerenza delle schermate
 
-Generato da `scripts/coerenza-audit.mjs` il 2026-09-21 21:47 — 38 rotte, desktop 1280/1440/1920, chiaro e scuro, dati pieni e vuoti.
+Generato da `scripts/coerenza-audit.mjs` il 2026-09-21 22:05 — 38 rotte, desktop 1280/1440/1920, chiaro e scuro, dati pieni e vuoti.
 
 ## Standard e deviazioni
 
@@ -13,14 +13,14 @@ Generato da `scripts/coerenza-audit.mjs` il 2026-09-21 21:47 — 38 rotte, deskt
 | Azione primaria: altezza/raggio/font | `"38px r8px 13px"` | 25/25 | — |
 | Contenuto in .card | `true` | 35/38 | /portachiavi `false`, /lavagna `false`, /aiuto `false` |
 | Raggio card | `"8px"` | 35/35 | — |
-| Tabella: Material | `true` | 17/26 | /agenti `false`, /scadenze-fiscali `false`, /vendita-banco `false`, /listini `false`, /storico `false`, /compliance `false` … (+3) |
-| Tabella: intestazione colonne (font/peso/maiusc.) | `"11px/600/MAIUSC"` | 26/26 | — |
-| Tabella: altezza intestazione | `34` | 23/26 | /prodotti `41`, /arrivi-merce `41`, /fatture-ricorrenti `41` |
-| Tabella: altezza riga | `34` | 24/26 | /listini `46`, /fatture-ricorrenti `41` |
-| Tabella: font celle | `13` | 26/26 | — |
+| Tabella: Material | `true` | 17/28 | /agenti `false`, /fatture-elettroniche `false`, /scadenze-fiscali `false`, /vendita-banco `false`, /listini `false`, /storico `false` … (+5) |
+| Tabella: intestazione colonne (font/peso/maiusc.) | `"11px/600/MAIUSC"` | 28/28 | — |
+| Tabella: altezza intestazione | `34` | 25/28 | /prodotti `41`, /arrivi-merce `41`, /fatture-ricorrenti `41` |
+| Tabella: altezza riga | `34` | 26/28 | /listini `46`, /fatture-ricorrenti `41` |
+| Tabella: font celle | `13` | 28/28 | — |
 | Campi: aspetto Material | `"outline"` | 26/26 | — |
 | Font: famiglia unica | `"Inter"` | 36/38 | /sdi-passive `"Inter+monospace"`, /aiuto `"Inter+SF Mono"` |
-| Liste: stato vuoto dedicato | `true` | 23/26 | /scadenze-fiscali `false`, /vendita-banco `false`, /compliance `false` |
+| Liste: stato vuoto dedicato | `true` | 26/28 | /vendita-banco `false`, /compliance `false` |
 | Dialog: schema intestazione | `"dialog-hero"` | 19/19 | — |
 | Dialog: titolo font/peso | `"14px/700"` | 19/19 | — |
 | Dialog: azioni allineate | `"flex-end"` | 19/19 | — |
@@ -36,14 +36,14 @@ Una variante coerente ha **una** combinazione (due al massimo: normale e compatt
 - **testo** — 2 combinazioni: `30px r4px 12px/600` (1 schermate) · `32px r9999px 13px/500` (1 schermate)
 - **icona** — 1 combinazioni: `32px r9999px 24px/400` (28 schermate)
 - **toggle** — 2 combinazioni: `40px r0px 14px/500` (1 schermate) · `30px r0px 14px/500` (1 schermate)
-- **custom** — 10 combinazioni: `20px r0px 11px/600 MAIUSC` (16 schermate) · `14px r0px 11px/600 MAIUSC` (4 schermate) · `40px r0px 11px/600 MAIUSC` (2 schermate) · `32px r0px 13.3px/400` (2 schermate) · `38px r10px 16px/400` (1 schermate) · `80px r6px 12px/700` (1 schermate) · `32px r9px 14px/600` (1 schermate) · `32px r9px 14px/400` (1 schermate)
+- **custom** — 10 combinazioni: `20px r0px 11px/600 MAIUSC` (16 schermate) · `14px r0px 11px/600 MAIUSC` (4 schermate) · `40px r0px 11px/600 MAIUSC` (2 schermate) · `32px r0px 13.3px/400` (2 schermate) · `28px r4px 12px/400` (1 schermate) · `80px r6px 12px/700` (1 schermate) · `32px r9px 14px/600` (1 schermate) · `32px r9px 14px/400` (1 schermate)
 
-**Bottoni fuori da Material** (stile fatto a mano): 3 schermate — /fatture-elettroniche (9), /vendita-banco (5), /impostazioni (14)
+**Bottoni fuori da Material** (stile fatto a mano): 3 schermate — /fatture-elettroniche (5), /vendita-banco (5), /impostazioni (14)
 
 ## Tipografia e icone
 
-- Dimensioni di testo in uso: 13px×3462, 12px×922, 11px×805, 14px×609, 24px×488, 16px×379, 18px×222, 15px×55, 20px×41, 17px×38, 19px×25, 10px×16, 26px×5, 18.7px×2, 44px×2, 32px×1, 56px×1, 36px×1
-- Dimensioni icone in uso: 24px×486, 14px×274, 18px×214, 16px×70, 20px×36, 15px×25, 12px×25, 26px×5, 44px×2, 11px×1, 32px×1, 56px×1, 36px×1
+- Dimensioni di testo in uso: 13px×4158, 11px×752, 12px×719, 24px×517, 18px×182, 16px×139, 14px×121, 15px×55, 20px×41, 17px×38, 19px×25, 10px×16, 26px×5, 44px×2, 18.7px×1, 32px×1, 56px×1, 36px×1
+- Dimensioni icone in uso: 24px×515, 18px×174, 16px×72, 20px×36, 15px×25, 12px×25, 14px×14, 26px×5, 44px×2, 11px×1, 32px×1, 56px×1, 36px×1
 
 ## Colori fuori dai token
 
@@ -53,7 +53,7 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 |---|---|---|---|
 | chiaro sfondo rgb(239, 68, 68) | 11 | 8 | `.kpi-accent` |
 | scuro sfondo rgb(239, 68, 68) | 11 | 8 | `.kpi-accent` |
-| scuro testo rgb(100, 116, 139) | 18 | 5 | `.mat-icon` |
+| scuro testo rgb(100, 116, 139) | 26 | 6 | `.mat-icon` |
 | chiaro sfondo rgb(245, 158, 11) | 5 | 4 | `.kpi-accent` |
 | scuro sfondo rgb(245, 158, 11) | 5 | 4 | `.kpi-accent` |
 | chiaro sfondo rgb(219, 234, 254) | 21 | 2 | `span` |
@@ -102,7 +102,7 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 | /agenti | 0 / 0 | 4 | 6 | 0 | — | sì | — |
 | /ddt | 0 / 0 | 5 | 32 | 0 | — | sì | — |
 | /fatture | 1 / 1 | 5 | 33 | 0 | — | sì | — |
-| /fatture-elettroniche | 2 / 0 | 0 | 5 | 0 | — | **no** | — |
+| /fatture-elettroniche | 0 / 0 | 0 | 6 | 0 | — | sì | — |
 | /note-credito | 0 / 0 | 5 | 30 | 0 | — | sì | — |
 | /ordini | 0 / 0 | 5 | 30 | 0 | — | sì | — |
 | /preventivi | 0 / 0 | 5 | 30 | 0 | — | sì | — |
@@ -110,7 +110,7 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 | /ordini-fornitore | 0 / 0 | 6 | 31 | 0 | — | sì | — |
 | /pagamenti | 11 / 0 | 8 | 123 | 0 | — | sì | — |
 | /scadenzario | 0 / 0 | 7 | 36 | 0 | — | sì | — |
-| /scadenze-fiscali | 0 / 0 | 0 | 9 | 0 | — | **no** | 2 |
+| /scadenze-fiscali | 0 / 0 | 0 | 9 | 0 | — | sì | 2 |
 | /magazzino | 25 / 1 | 3 | 33 | 0 | — | sì | — |
 | /arrivi-merce | 0 / 0 | 5 | 31 | 0 | — | sì | — |
 | /vendita-banco | 0 / 1 | 0 | 9 | 0 | — | **no** | — |
@@ -125,7 +125,7 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 | /riconciliazione | 0 / 0 | 0 | 0 | 0 | — | **no** | — |
 | /reports | 0 / 0 | 0 | 0 | 0 | — | sì | — |
 | /marketplace | 8 / 0 | 0 | 28 | 0 | — | sì | — |
-| /sdi-passive | 0 / 0 | 0 | 62 | 0 | — | **no** | — |
+| /sdi-passive | 0 / 0 | 0 | 8 | 0 | — | sì | — |
 | /autofatture | 3 / 0 | 7 | 17 | 0 | — | sì | — |
 | /ocr-fatture | 0 / 1 | 0 | 0 | 0 | — | **no** | — |
 | /agenda | 0 / 7 | 0 | 20 | 0 | — | **no** | — |
@@ -139,7 +139,6 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 - /dashboard: chiaro 4.5:1 "12/12", chiaro 4.5:1 "Fattura", chiaro 4.5:1 "Fattura", chiaro 4.5:1 "Fattura", chiaro 4.5:1 "Fattura" … (+6)
 - /prodotti: chiaro 3.8:1 "2", scuro 3.8:1 "2"
 - /fatture: chiaro 3.8:1 "74", scuro 3.8:1 "74"
-- /fatture-elettroniche: chiaro 4.5:1 "schedule", chiaro 4.5:1 "0"
 - /pagamenti: chiaro 4.5:1 "214,37 €", chiaro 4.5:1 "4.542,13 €", chiaro 4.5:1 "299,76 €", chiaro 4.5:1 "1.936,30 €", chiaro 4.5:1 "519,50 €" … (+6)
 - /magazzino: chiaro 1.5:1 "—", chiaro 1.4:1 "—", chiaro 1.5:1 "—", chiaro 1.4:1 "—", chiaro 1.5:1 "—" … (+21)
 - /vendita-banco: scuro 3.5:1 "expand_more"
@@ -173,7 +172,7 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 - /prima-nota: "DATA" 137×20, "CAUSALE" 224×20, "IMPORTO" 125×20
 - /fatture-ricorrenti: "CLIENTE" 561×20, "DESCRIZIONE" 172×20, "FREQUENZA" 85×20, "ATTIVA" 58×20
 - /storico: "QUANDO" 213×14, "ENTITÀ" 129×14, "ID" 76×14, "AZIONE" 133×14
-- /autofatture: "NUMERO" 118×14, "DATA" 92×14, "TIPO DOCUMENTO" 147×14, "FORNITORE ESTERO" 189×14, "FATTURA ESTERA" 140×14 … (+2)
+- /autofatture: "NUMERO" 115×14, "DATA" 89×14, "TIPO DOCUMENTO" 142×14, "FORNITORE ESTERO" 184×14, "FATTURA ESTERA" 136×14 … (+2)
 - /rubrica: "NOME" 202×14, "REPARTO" 116×14, "TELEFONO" 79×14, "COLLEGATO A" 617×14, tagliato "people"
 
 ## Dialog "Nuovo…"

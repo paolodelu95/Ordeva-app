@@ -741,6 +741,7 @@ td.mat-mdc-cell.warn     { color: var(--danger-on) !important; font-weight: 600;
   &.ricevuto  { color: var(--success-on); }
   &.attesa    { color: var(--warning-on); }
   &.confermato { color: var(--info-on); }
+  &.confermata { color: var(--success-on); }
   &.sbloccato { color: var(--success-on); }
   &.fatto     { color: var(--success-on); }
   &.imminente { color: var(--warning-on); }

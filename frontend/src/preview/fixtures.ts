@@ -771,7 +771,14 @@ const AGGREGATI: Record<string, () => any> = {
   archivi: () => ({ archivi: [{ slug: 'principale', nome: 'Archivio principale', cifrato: false }, { slug: 'prova', nome: 'Prova 2025', cifrato: true }], corrente: 'principale' }),
   moduli: () => [],
   'sdi-passive/providers': () => ([{ id: 'FIC', nome: 'Fatture in Cloud' }, { id: 'ARUBA', nome: 'Aruba' }]),
-  'sdi-passive/ricevute': () => COLLEZIONI['acquisti']().slice(0, 30),
+  // La vista SdI passive legge numRighe e i due flag di lavorazione: senza,
+  // l'anteprima mostrava "—" righe e tutte le fatture nello stesso stato.
+  'sdi-passive/ricevute': () => COLLEZIONI['acquisti']().slice(0, 30).map((d: any, i: number) => ({
+    ...d,
+    numRighe: d.righe?.length ?? 0,
+    caricatoMagazzino: i % 3 === 0,
+    pagato: i % 4 === 1,
+  })),
   // Esiti dello SdI, ricavati dalle fatture stesse: il motivo dello scarto deve
   // stare sulla riga che è davvero scartata, altrimenti l'anteprima mente.
   'sdi-esiti': () => {

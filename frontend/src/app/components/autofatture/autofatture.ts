@@ -340,11 +340,11 @@ const VALUTE = ['EUR', 'USD', 'GBP', 'CHF', 'SEK', 'DKK', 'NOK', 'PLN', 'CZK', '
                     <td>{{ a.fatturaEsteraNumero || '—' }}</td>
                     <td class="col-num">{{ a.totale | currency:'EUR':'symbol':'1.2-2':'it' }}</td>
                     <td>
-                      <span class="badge" [class.warning]="a.stato !== 'CONFERMATA'" [class.success]="a.stato === 'CONFERMATA'">
+                      <span class="stato-chip" [class.bozza]="a.stato !== 'CONFERMATA'" [class.confermata]="a.stato === 'CONFERMATA'">
                         {{ ('autofatture.stato.' + (a.stato === 'CONFERMATA' ? 'confermata' : 'bozza')) | t }}
                       </span>
                       @if (a.statoSdi === 'INVIATA') {
-                        <span class="badge info">{{ 'autofatture.stato.inviata' | t }}</span>
+                        <span class="stato-chip inviato">{{ 'autofatture.stato.inviata' | t }}</span>
                       }
                     </td>
                     <td class="col-azioni" (click)="$event.stopPropagation()">
@@ -395,11 +395,11 @@ const VALUTE = ['EUR', 'USD', 'GBP', 'CHF', 'SEK', 'DKK', 'NOK', 'PLN', 'CZK', '
                   </p>
                 </div>
                 <div class="doc-stati">
-                  <span class="badge" [class.warning]="!bloccato" [class.success]="bloccato">
+                  <span class="stato-chip" [class.bozza]="!bloccato" [class.confermata]="bloccato">
                     {{ ('autofatture.stato.' + (bloccato ? 'confermata' : 'bozza')) | t }}
                   </span>
                   @if (doc.statoSdi === 'INVIATA') {
-                    <span class="badge info" [matTooltip]="doc.dataInvioSdi || ''">{{ 'autofatture.stato.inviata' | t }}</span>
+                    <span class="stato-chip inviato" [matTooltip]="doc.dataInvioSdi || ''">{{ 'autofatture.stato.inviata' | t }}</span>
                   }
                 </div>
               </div>

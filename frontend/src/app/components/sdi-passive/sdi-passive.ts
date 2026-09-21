@@ -18,6 +18,8 @@ import { AcquistoRegistraDialogComponent } from '../acquisti/acquisto-registra-d
 import { markSdiSeen } from '../../utils/sdi-letture';
 import { I18nService } from '../../services/i18n.service';
 import { TPipe } from '../../pipes/t.pipe';
+import { EmptyStateComponent } from '../shared/empty-state';
+import { LoadingSkeletonComponent } from '../shared/loading-skeleton';
 import { isoOggi } from '../../utils/data-locale';
 
 interface Ricevuta {
@@ -39,7 +41,7 @@ interface Ricevuta {
   imports: [
     CommonModule, FormsModule, MatButtonModule, MatIconModule, MatFormFieldModule,
     MatInputModule, MatSelectModule, MatMenuModule, MatTooltipModule, MatProgressBarModule,
-    MatSnackBarModule, MatDialogModule, TPipe,
+    MatSnackBarModule, MatDialogModule, TPipe, EmptyStateComponent, LoadingSkeletonComponent,
   ],
   template: `
     <div class="page">
@@ -99,93 +101,100 @@ interface Ricevuta {
 
       <!-- ── Fatture passive ricevute ─────────────────────────────────────── -->
       <div class="card">
-        <div class="card-title-row">
-          <h3 style="margin:0">{{ i18n.t('sdiPassive.fattureRicevute', { n: ricevute.length }) }}</h3>
+        <div class="lista-toolbar">
+          <span class="conteggio">{{ i18n.t('sdiPassive.fattureRicevute', { n: ricevute.length }) }}</span>
           <button mat-icon-button type="button" (click)="load()" [attr.aria-label]="'sdiPassive.aggiorna' | t" [matTooltip]="'sdiPassive.aggiorna' | t"><mat-icon>refresh</mat-icon></button>
         </div>
 
         @if (loading) {
-          <p style="color:var(--text-tertiary)">{{ 'sdiPassive.caricamento' | t }}</p>
+          <app-loading-skeleton />
         } @else if (!ricevute.length) {
-          <div class="empty">
-            <mat-icon>inbox</mat-icon>
-            <p>{{ 'sdiPassive.nessunaFatturaPassiva' | t }}<br>{{ 'sdiPassive.usaPrefix' | t }} <b>{{ 'sdiPassive.scaricaSdi' | t }}</b> {{ 'sdiPassive.oConnector' | t }} <b>{{ 'sdiPassive.importaXml' | t }}</b>.</p>
-          </div>
+          <app-empty-state compact icon="inbox"
+            [title]="'sdiPassive.nessunaFatturaPassiva' | t"
+            [message]="'sdiPassive.empty.message' | t" />
         } @else {
-          <div class="ric-list">
-            @for (r of ricevute; track r.id) {
-              <div class="ric-row">
-                <div class="ric-main">
-                  <div class="ric-num"><b>{{ r.numero }}</b> <span class="ric-date">{{ r.dataEmissione | date:'dd/MM/yyyy' }}</span></div>
-                  <div class="ric-forn">{{ r.fornitoreNome }}</div>
-                </div>
-                <div class="ric-meta">
-                  <span class="ric-righe">{{ i18n.t('sdiPassive.righe', { n: r.numRighe ?? '' }) }}</span>
-                  <span class="ric-tot euro-neg">{{ r.totale | currency:'EUR':'symbol':'1.2-2':'it' }}</span>
-                </div>
-                <div class="ric-badges">
-                  <span class="badge" [class.badge-on]="r.caricatoMagazzino">
-                    <mat-icon>{{ r.caricatoMagazzino ? 'inventory_2' : 'inventory' }}</mat-icon>
-                    {{ (r.caricatoMagazzino ? 'sdiPassive.aMagazzino' : 'sdiPassive.nonCaricata') | t }}
-                  </span>
-                  <span class="badge" [class.badge-on]="r.pagato">
-                    <mat-icon>{{ r.pagato ? 'paid' : 'schedule' }}</mat-icon>
-                    {{ (r.pagato ? 'sdiPassive.pagata' : 'sdiPassive.daPagare') | t }}
-                  </span>
-                </div>
-                <div class="ric-actions">
-                  <button mat-stroked-button type="button" (click)="registra(r)"
-                          [disabled]="r.pagato && r.caricatoMagazzino"
-                          [matTooltip]="'sdiPassive.registraTooltip' | t">
-                    <mat-icon>task_alt</mat-icon> {{ 'sdiPassive.registra' | t }}
-                  </button>
-                  <button mat-icon-button type="button" [matMenuTriggerFor]="m"
-                          [attr.aria-label]="i18n.t('sdiPassive.azioniPerFattura', { numero: r.numero || r.id })" [title]="'sdiPassive.azioni' | t"><mat-icon>more_vert</mat-icon></button>
-                  <mat-menu #m="matMenu">
-                    <button mat-menu-item type="button" (click)="vaiAcquisto()"><mat-icon>open_in_new</mat-icon> {{ 'sdiPassive.apriInAcquisti' | t }}</button>
-                  </mat-menu>
-                </div>
-              </div>
-            }
-          </div>
+          <table>
+            <thead>
+              <tr>
+                <th class="c-num">{{ 'sdiPassive.col.numero' | t }}</th>
+                <th class="c-data">{{ 'sdiPassive.col.data' | t }}</th>
+                <th>{{ 'sdiPassive.col.fornitore' | t }}</th>
+                <th class="c-righe">{{ 'sdiPassive.col.righe' | t }}</th>
+                <th class="c-imp">{{ 'sdiPassive.col.importo' | t }}</th>
+                <th class="c-stato">{{ 'sdiPassive.col.stato' | t }}</th>
+                <th class="c-az"></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of ricevute; track r.id) {
+                <tr>
+                  <td class="c-num"><b>{{ r.numero }}</b></td>
+                  <td class="c-data">{{ r.dataEmissione | date:'dd/MM/yyyy' }}</td>
+                  <td class="c-forn">{{ r.fornitoreNome }}</td>
+                  <td class="c-righe">{{ r.numRighe || '—' }}</td>
+                  <td class="c-imp">{{ r.totale | currency:'EUR':'symbol':'1.2-2':'it' }}</td>
+                  <!-- Le due cose che dicono se la fattura è "lavorata":
+                       merce caricata a magazzino e pagamento registrato. -->
+                  <td class="c-stato">
+                    <span class="mini" [class.on]="r.caricatoMagazzino">{{ (r.caricatoMagazzino ? 'sdiPassive.aMagazzino' : 'sdiPassive.nonCaricata') | t }}</span>
+                    <span class="mini" [class.on]="r.pagato" [class.attesa]="!r.pagato">{{ (r.pagato ? 'sdiPassive.pagata' : 'sdiPassive.daPagare') | t }}</span>
+                  </td>
+                  <td class="c-az">
+                    <button mat-icon-button type="button" (click)="registra(r)"
+                            [disabled]="r.pagato && r.caricatoMagazzino"
+                            [matTooltip]="'sdiPassive.registraTooltip' | t"><mat-icon>task_alt</mat-icon></button>
+                    <button mat-icon-button type="button" [matMenuTriggerFor]="m"
+                            [attr.aria-label]="i18n.t('sdiPassive.azioniPerFattura', { numero: r.numero || r.id })" [title]="'sdiPassive.azioni' | t"><mat-icon>more_vert</mat-icon></button>
+                    <mat-menu #m="matMenu">
+                      <button mat-menu-item type="button" (click)="registra(r)" [disabled]="r.pagato && r.caricatoMagazzino"><mat-icon>task_alt</mat-icon> {{ 'sdiPassive.registra' | t }}</button>
+                      <button mat-menu-item type="button" (click)="vaiAcquisto()"><mat-icon>open_in_new</mat-icon> {{ 'sdiPassive.apriInAcquisti' | t }}</button>
+                    </mat-menu>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
         }
       </div>
     </div>
   `,
   styles: [`
     .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    .scarica-card { margin-bottom: 16px; }
+    .scarica-card { margin-bottom: 12px; }
     .filter-bar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
-    .filter-bar mat-form-field { flex: 1 1 160px; }
-    .poll-result { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 8px; background: var(--success-soft); color: var(--success-on); font-size: 13px; margin-top: 4px; }
+    /* Larghezze fisse: i campi si allargavano per tutta la card, e una data
+       lunga 700 px non serve a nessuno. */
+    .filter-bar mat-form-field { flex: 0 0 auto; width: 160px; }
+    .poll-result { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--success-soft); color: var(--success-on); font-size: 13px; margin-top: 4px; }
     .poll-result mat-icon { flex-shrink: 0; }
     .poll-result.poll-error { background: var(--danger-soft); color: var(--danger-on); align-items: flex-start; }
     .poll-result .hint { font-size: 12px; font-weight: 400; margin-top: 2px; opacity: 0.9; }
-    .config-note { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; color: var(--text-tertiary, #64748b); margin: 12px 0 0; line-height: 1.5; }
-    .config-note mat-icon { font-size: 18px; width: 18px; height: 18px; flex-shrink: 0; }
+    .config-note { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; color: var(--text-tertiary); margin: 10px 0 0; line-height: 1.5; }
+    .config-note mat-icon { font-size: 16px; width: 16px; height: 16px; flex-shrink: 0; }
     .config-note__text { min-width: 0; flex: 1 1 auto; }
-    .config-note code { background: var(--bg-surface-2, #f1f5f9); padding: 1px 5px; border-radius: 4px; font-size: 11px; overflow-wrap: anywhere; word-break: break-word; }
-    .card-title-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-    .empty { text-align: center; padding: 32px 16px; color: var(--text-tertiary, #94a3b8); }
-    .empty mat-icon { font-size: 40px; width: 40px; height: 40px; opacity: 0.5; }
-    .ric-list { display: flex; flex-direction: column; gap: 8px; }
-    .ric-row { display: grid; grid-template-columns: 2fr 1.2fr 1.6fr auto; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid var(--border-subtle, #eef0f4); border-radius: 10px; background: var(--bg-surface, #fff); }
-    .ric-num { font-size: 14px; }
-    .ric-date { color: var(--text-tertiary, #94a3b8); font-size: 12px; margin-left: 6px; }
-    .ric-forn { color: var(--text-secondary, #475569); font-size: 13px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; }
-    .ric-meta { display: flex; flex-direction: column; gap: 2px; }
-    .ric-righe { font-size: 12px; color: var(--text-tertiary, #94a3b8); }
-    .ric-tot { font-weight: 600; font-variant-numeric: tabular-nums; }
-    .ric-badges { display: flex; flex-wrap: wrap; gap: 6px; }
-    .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; background: var(--bg-surface-2, #f1f5f9); color: var(--text-tertiary, #64748b); }
-    .badge mat-icon { font-size: 14px; width: 14px; height: 14px; }
-    .badge-on { background: var(--success-soft); color: var(--success-on); }
-    .ric-actions { display: flex; align-items: center; gap: 4px; justify-self: end; }
-    @media (max-width: 760px) {
-      .ric-row { grid-template-columns: 1fr; gap: 8px; }
-      .ric-actions { justify-self: stretch; }
-      .ric-actions button[mat-stroked-button] { flex: 1; }
-    }
+    .config-note code { background: var(--bg-subtle); padding: 1px 5px; border-radius: 4px; font-size: 11px; overflow-wrap: anywhere; word-break: break-word; }
+
+    /* Intestazione dell'elenco: conteggio e aggiorna, alta quanto una barra filtri. */
+    .lista-toolbar { display: flex; align-items: center; justify-content: space-between; height: 32px; margin-bottom: 4px; }
+    .conteggio { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+
+    /* Stessa tabella delle altre liste: righe da 34 px, numeri a destra. */
+    table { table-layout: fixed; }
+    th.c-num, td.c-num { width: 108px; }
+    th.c-data, td.c-data { width: 96px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    td.c-forn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    th.c-righe, td.c-righe { width: 62px; text-align: right; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+    th.c-imp, td.c-imp { width: 132px; text-align: right; white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; }
+    th.c-stato, td.c-stato { width: 220px; white-space: nowrap; }
+    th.c-az, td.c-az { width: 88px; text-align: right; white-space: nowrap; padding-right: 2px; }
+    td.c-az button { vertical-align: middle; }
+
+    /* Punto + testo: verde quando la cosa è fatta, ambra quando resta da fare. */
+    .mini { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--text-tertiary); }
+    .mini + .mini { margin-left: 12px; }
+    .mini::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .mini.on { color: var(--success-on); }
+    .mini.attesa { color: var(--warning-on); }
   `]
 })
 export class SdiPassiveComponent implements OnInit {
