@@ -2115,7 +2115,7 @@ export const ES: Record<string, string> = {
   'listini.title': 'Tarifas',
   'listini.creazioneRapida': 'Creación rápida',
   'listini.nuovoListino': 'Nueva tarifa',
-  'listini.pageIntro': 'Crea tarifas con precios y descuentos personalizados, organízalas en secciones (p. ej. por categoría), enriquécelas con columnas descriptivas (dimensiones, peso, cantidad por palé…) e imprímelas en PDF con el diseño de tus documentos. Asigna una tarifa al cliente desde su ficha: los precios se aplican automáticamente en los documentos.',
+  'listini.pageIntro': "Precios y descuentos personalizados para tus clientes: se aplican solos en los documentos.",
   'listini.col.nome': 'Nombre',
   'listini.col.scontoDefault': 'Descuento predeterminado',
   'listini.col.prodotti': 'Productos',

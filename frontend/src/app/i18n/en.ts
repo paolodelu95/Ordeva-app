@@ -2115,7 +2115,7 @@ export const EN: Record<string, string> = {
   'listini.title': 'Price Lists',
   'listini.creazioneRapida': 'Quick create',
   'listini.nuovoListino': 'New price list',
-  'listini.pageIntro': 'Create price lists with custom prices and discounts, organize them into sections (e.g. by category), enrich them with descriptive columns (dimensions, weight, quantity per pallet…) and print them as PDF with your document branding. Assign a price list to a customer from their record: prices are applied automatically in documents.',
+  'listini.pageIntro': "Custom prices and discounts you assign to customers: they apply automatically in documents.",
   'listini.col.nome': 'Name',
   'listini.col.scontoDefault': 'Default discount',
   'listini.col.prodotti': 'Products',

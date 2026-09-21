@@ -2115,7 +2115,7 @@ export const DE: Record<string, string> = {
   'listini.title': 'Preislisten',
   'listini.creazioneRapida': 'Schnellerstellung',
   'listini.nuovoListino': 'Neue Preisliste',
-  'listini.pageIntro': 'Erstellen Sie Preislisten mit individuellen Preisen und Rabatten, organisieren Sie sie in Abschnitte (z. B. nach Kategorie), ergänzen Sie sie mit beschreibenden Spalten (Abmessungen, Gewicht, Menge pro Palette…) und drucken Sie sie als PDF im Design Ihrer Dokumente. Weisen Sie einem Kunden eine Preisliste aus seinem Datenblatt zu: Die Preise werden automatisch in den Dokumenten angewendet.',
+  'listini.pageIntro': "Individuelle Preise und Rabatte für Ihre Kunden: Sie gelten automatisch in den Dokumenten.",
   'listini.col.nome': 'Name',
   'listini.col.scontoDefault': 'Standardrabatt',
   'listini.col.prodotti': 'Produkte',

@@ -202,7 +202,7 @@ sempre in basso a destra.
 | C22 ✅ | — | Falso allarme, verificato: il campo data nativo segue la **lingua dell'interfaccia** del motore, non della pagina. Con WebKit (macOS) e Chromium avviato in italiano mostra `21/09/2026`; l'anteprima mostrava `mm/dd/yyyy` solo perché il browser di test parte in inglese. Per controllare le date nella galleria: avviare il browser con lingua italiana | — | risolto |
 | C23 ✅ | — | Pagine del vecchio sito SaaS (FAQ con prezzi e "14 giorni di prova", Termini, Privacy e Cookie con segnaposto `[DA COMPILARE]`) raggiungibili per indirizzo | /faq, /termini, /privacy, /cookie | decisione: rimuovere dall'edizione desktop |
 | C24 ✅ | P9 | Con le letture che falliscono, Storico e Portachiavi mostrano quasi nulla (smoke test "letture KO", già presente prima dell'onda 1) | Storico, Portachiavi | media |
-| C25 | P2 | Descrizione di Listini lunga tre righe: va accorciata a una, il resto in un aiuto contestuale | Listini | bassa |
+| C25 ✅ | P2 | Descrizione di Listini lunga tre righe: va accorciata a una, il resto in un aiuto contestuale | Listini | bassa |
 | C26 | P4 | Altezza riga diversa per contenuto su due righe (Ricorrenti 53 px) o padding proprio (Dashboard e Magazzino 44 px) | 3 schermate | bassa |
 | C27 ✅ | — | Galleria: in Prima nota mancano i dati finti, i KPI restano vuoti e la lista pure — la schermata non si può giudicare | anteprima | media |
 | C28 | P8 | Dialog secondari portati all'intestazione hero: restano **16** titoli su 48 (quelli con titolo su più righe o dentro strutture particolari), che hanno comunque titolo e separatore uguali all'hero | 16 dialog | bassa |
@@ -279,8 +279,7 @@ Tutte e sette le onde sono chiuse. Misure dell'audit, su 38 schermate nel perime
 
 Restano aperti, tutti di bassa gravità: 8 tabelle HTML da convertire a `mat-table`
 quando serviranno ordinamento o paginazione (P4), 16 titoli di dialog con testo su più
-righe (C28), tre altezze di riga legate al contenuto (C26) e la descrizione di Listini
-da accorciare (C25).
+righe (C28) e tre altezze di riga legate al contenuto (C26).
 
 ---
 

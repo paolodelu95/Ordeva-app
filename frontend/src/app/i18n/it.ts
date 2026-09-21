@@ -2126,7 +2126,7 @@ export const IT: Record<string, string> = {
   'listini.title': 'Listini',
   'listini.creazioneRapida': 'Creazione rapida',
   'listini.nuovoListino': 'Nuovo listino',
-  'listini.pageIntro': 'Crea listini con prezzi e sconti personalizzati, organizzali in sezioni (es. per categoria), arricchiscili con colonne descrittive (dimensioni, peso, quantità per pallet…) e stampali in PDF con la grafica dei tuoi documenti. Assegna un listino al cliente dalla sua scheda anagrafica: i prezzi vengono applicati automaticamente nei documenti.',
+  'listini.pageIntro': "Prezzi e sconti personalizzati da assegnare ai clienti: si applicano da soli nei documenti.",
   'listini.col.nome': 'Nome',
   'listini.col.scontoDefault': 'Sconto default',
   'listini.col.prodotti': 'Prodotti',

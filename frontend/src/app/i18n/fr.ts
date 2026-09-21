@@ -2115,7 +2115,7 @@ export const FR: Record<string, string> = {
   'listini.title': 'Tarifs',
   'listini.creazioneRapida': 'Création rapide',
   'listini.nuovoListino': 'Nouveau tarif',
-  'listini.pageIntro': 'Créez des tarifs avec des prix et remises personnalisés, organisez-les en sections (ex. par catégorie), enrichissez-les de colonnes descriptives (dimensions, poids, quantité par palette…) et imprimez-les en PDF avec le style de vos documents. Associez un tarif au client depuis sa fiche : les prix sont appliqués automatiquement dans les documents.',
+  'listini.pageIntro': "Prix et remises personnalisés à attribuer aux clients : ils s’appliquent automatiquement dans les documents.",
   'listini.col.nome': 'Nom',
   'listini.col.scontoDefault': 'Remise par défaut',
   'listini.col.prodotti': 'Produits',
