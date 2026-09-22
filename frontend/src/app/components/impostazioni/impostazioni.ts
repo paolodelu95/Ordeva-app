@@ -695,7 +695,7 @@ export class ImpostazioniComponent implements OnInit, OnDestroy {
       smtpHost: [''], smtpPort: [587, [Validators.min(1), Validators.max(65535)]], smtpUser: [''], smtpPass: [''], smtpFrom: [''], smtpSecure: [false],
       emailCorpoDocumento: [''],
       emailMode: ['SMTP'],
-      sdiProvider: ['GENERICO'], sdiApiUrl: [''], sdiApiKey: [''],
+      sdiProvider: ['GENERICO'], sdiApiUrl: [''], sdiApiKey: [''], allegaPdfSdi: [true],
       riordinoAutomatico: [false], multiUtenteAttivo: [false],
       numerazioneAnnuale: [true],
       lockDocumentiDefault: [true],

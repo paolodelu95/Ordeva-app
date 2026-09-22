@@ -26,7 +26,7 @@ import { MatSortModule, MatSort } from '@angular/material/sort';
 import { MatPaginatorModule, MatPaginator } from '@angular/material/paginator';
 import { SelectionModel } from '@angular/cdk/collections';
 import { DragDropModule, CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
-import { forkJoin, of } from 'rxjs';
+import { forkJoin, of, firstValueFrom } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { DataService } from '../../services/data.service';
 import { PrintService } from '../../services/print.service';
@@ -1513,7 +1513,7 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
     else { this.searchProdotto(index); }
   }
 
-  /** Sposta il focus al codice della riga successiva; se non esiste, ne crea una nuova. */
+  /** Sposta il focus al codice della riga successiva, se c'è. */
   /** Backspace su campo vuoto = elimina la riga corrente e torna alla precedente. */
   onCodiceBackspace(index: number, event: Event) {
     const input = event.target as HTMLInputElement;
@@ -1539,16 +1539,10 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
     const inputs = this.codiceInputs?.toArray() ?? [];
     const i = inputs.findIndex(r => r.nativeElement === current);
     const next = i >= 0 ? inputs[i + 1] : undefined;
+    // Se la riga successiva non c'è, il cursore resta dov'è: aggiungere una riga
+    // è una decisione di chi compila, non un effetto collaterale dell'Invio.
     if (next) {
       setTimeout(() => { next.nativeElement.focus(); next.nativeElement.select(); }, 0);
-    } else {
-      this.addRiga();
-      this.cdr.detectChanges();
-      setTimeout(() => {
-        const arr = this.codiceInputs.toArray();
-        const el = arr[arr.length - 1]?.nativeElement;
-        if (el) { el.focus(); el.select(); }
-      }, 0);
     }
   }
 
@@ -2101,11 +2095,48 @@ export class FattureComponent implements OnInit, AfterViewInit {
 
   printDoc(f: Fattura) { this.printSvc.printFattura(f.id!); }
 
-  downloadXml(f: Fattura) {
-    const a = document.createElement('a');
-    a.href = `${environment.apiUrl}/fattura-xml/${f.id}`;
-    a.download = `FatturaPA_${f.numero}.xml`;
-    a.click();
+  /**
+   * Scarica l'XML. Se in Impostazioni → SDI la copia di cortesia è accesa
+   * (di serie lo è), il PDF viene composto adesso e infilato nel file: così è
+   * sempre quello aggiornato, e non c'è una copia da tenere allineata.
+   */
+  async downloadXml(f: Fattura) {
+    const scarica = (contenuto: Blob | string) => {
+      const blob = typeof contenuto === 'string' ? null : contenuto;
+      const a = document.createElement('a');
+      a.href = blob ? URL.createObjectURL(blob) : (contenuto as string);
+      a.download = `FatturaPA_${f.numero}.xml`;
+      a.click();
+      if (blob) setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    };
+    const pdf = await this.pdfPerSdi(f);
+    if (!pdf) { scarica(`${environment.apiUrl}/fattura-xml/${f.id}`); return; }
+    this.ds.fatturaXmlConPdf(f.id!, pdf.nome, pdf.base64).subscribe({
+      next: blob => scarica(blob),
+      error: e => this.snack.open(e.error?.error || this.i18n.t('fatture.msg.erroreSdi', { msg: e.message }), '', { duration: 5000, panelClass: 'snack-error' }),
+    });
+  }
+
+  /**
+   * Il PDF da allegare, o null se l'impostazione è spenta o la stampa fallisce:
+   * in quel caso la fattura parte comunque, senza copia di cortesia — meglio una
+   * fattura senza PDF che una fattura non inviata.
+   */
+  private async pdfPerSdi(f: Fattura): Promise<{ nome: string; base64: string } | null> {
+    try {
+      const az = await firstValueFrom(this.ds.getAzienda());
+      if (az?.allegaPdfSdi === false) return null;
+      const file = await this.printSvc.fileFattura(f.id!);
+      const base64 = await new Promise<string>((ok, ko) => {
+        const lettore = new FileReader();
+        lettore.onload = () => ok(String(lettore.result).split(',')[1] ?? '');
+        lettore.onerror = () => ko(lettore.error);
+        lettore.readAsDataURL(file);
+      });
+      return { nome: file.name, base64 };
+    } catch {
+      return null;
+    }
   }
 
   inviaEmail(f: Fattura) {
@@ -2147,7 +2178,8 @@ export class FattureComponent implements OnInit, AfterViewInit {
           ? `${this.i18n.t('fatture.msg.avvisiLabel')}\n${v.warnings.map(w => '• ' + w).join('\n')}\n\n`
           : '';
         if (!await this.confirm.ask(`${prefix}${this.i18n.t('fatture.msg.confermaInvioSdi', { numero: f.numero! })}`)) return;
-        this.ds.inviaFatturaSdi(f.id!).subscribe({
+        const pdf = await this.pdfPerSdi(f);
+        this.ds.inviaFatturaSdi(f.id!, pdf ?? undefined).subscribe({
           next: r => { this.load(); this.snack.open(this.i18n.t('fatture.msg.inviataSdi', { id: r.idTrasmissione }), '', { duration: 4000, panelClass: 'snack-ok' }); },
           error: e => {
             const msg = e.error?.error || e.message || '';

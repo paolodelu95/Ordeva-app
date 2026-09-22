@@ -329,64 +329,44 @@ macro_rules! incompleto {
 /// Il base64 gonfia di circa un terzo, quindi il margine è già scontato qui.
 pub const LIMITE_FILE_SDI: usize = 5 * 1024 * 1024;
 
-/// Blocco `<Allegati>` del corpo fattura (tracciato FatturaPA, §2.2.13).
+/// Blocco `<Allegati>` del corpo fattura (tracciato FatturaPA §2.2.13).
 ///
-/// Ci finiscono gli allegati del documento marcati `in_xml`: tipicamente il PDF
-/// di cortesia, che il cliente si ritrova dentro la fattura elettronica invece
-/// che in una mail a parte. Lo schema vuole, in quest'ordine: NomeAttachment
-/// (obbligatorio, max 60), AlgoritmoCompressione (max 10), FormatoAttachment
-/// (max 10), DescrizioneAttachment (max 100), Attachment (base64). I campi
-/// facoltativi si omettono se vuoti, e le lunghezze si tagliano qui: uno
-/// scarto per un nome di 61 caratteri sarebbe una beffa.
-pub fn allegati_xml(
-    conn: &Connection,
-    uploads: Option<&std::path::Path>,
-    documento_tipo: &str,
-    documento_id: i64,
-) -> anyhow::Result<String> {
+/// Ci va il PDF del documento — la "copia di cortesia" che il cliente si
+/// ritrova dentro la fattura elettronica invece che in una mail a parte. Lo
+/// schema vuole, in quest'ordine: NomeAttachment (obbligatorio, max 60),
+/// AlgoritmoCompressione (max 10), FormatoAttachment (max 10),
+/// DescrizioneAttachment (max 100), Attachment (base64). I facoltativi si
+/// omettono; le lunghezze si tagliano qui, perché uno scarto per un nome di 61
+/// caratteri sarebbe una beffa.
+///
+/// Il PDF arriva dall'interfaccia (è lì che viene composto) al momento di
+/// scaricare l'XML o di inviarlo allo SdI: così è sempre quello aggiornato e
+/// non se ne conserva una copia che invecchia.
+pub fn blocco_allegato_pdf(nome: &str, dati: &[u8]) -> String {
     use base64::Engine as _;
-    let Some(uploads) = uploads else { return Ok(String::new()) };
-
-    let mut stmt = conn.prepare(
-        "SELECT nome_file, percorso FROM allegati \
-         WHERE documento_tipo=?1 AND documento_id=?2 AND COALESCE(in_xml,0)=1 ORDER BY id",
-    )?;
-    let righe: Vec<(String, String)> = stmt
-        .query_map(rusqlite::params![documento_tipo, documento_id], |r| {
-            Ok((r.get::<_, Option<String>>(0)?.unwrap_or_default(), r.get::<_, Option<String>>(1)?.unwrap_or_default()))
-        })?
-        .filter_map(Result::ok)
-        .collect();
-
-    let mut blocchi = String::new();
-    for (nome, percorso) in righe {
-        if percorso.is_empty() {
-            continue;
-        }
-        // Nessun percorso che esca dalla cartella degli allegati.
-        let file = uploads.join(&percorso);
-        if !file.starts_with(uploads) || !file.exists() {
-            continue;
-        }
-        let Ok(dati) = std::fs::read(&file) else { continue };
-        let formato = std::path::Path::new(&nome)
-            .extension()
-            .and_then(|e| e.to_str())
-            .map(|e| e.to_uppercase())
-            .unwrap_or_default();
-        let formato_block = if formato.is_empty() {
-            String::new()
-        } else {
-            format!("\n      <FormatoAttachment>{}</FormatoAttachment>", esc(&taglia(&formato, 10)))
-        };
-        blocchi.push_str(&format!(
-            "\n    <Allegati>\n      <NomeAttachment>{}</NomeAttachment>{}\n      <Attachment>{}</Attachment>\n    </Allegati>",
-            esc(&taglia(&nome, 60)),
-            formato_block,
-            base64::engine::general_purpose::STANDARD.encode(&dati),
-        ));
+    if dati.is_empty() {
+        return String::new();
     }
-    Ok(blocchi)
+    let nome = if nome.trim().is_empty() { "Documento.pdf" } else { nome.trim() };
+    let formato = std::path::Path::new(nome)
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.to_uppercase())
+        .unwrap_or_else(|| "PDF".to_string());
+    format!(
+        "\n    <Allegati>\n      <NomeAttachment>{}</NomeAttachment>\n      <FormatoAttachment>{}</FormatoAttachment>\n      <Attachment>{}</Attachment>\n    </Allegati>",
+        esc(&taglia(nome, 60)),
+        esc(&taglia(&formato, 10)),
+        base64::engine::general_purpose::STANDARD.encode(dati),
+    )
+}
+
+/// L'azienda vuole il PDF dentro la fattura elettronica? (Impostazioni → SDI,
+/// acceso di serie: è quasi sempre quello che si vuole.)
+pub fn allega_pdf_attivo(conn: &Connection) -> bool {
+    conn.query_row("SELECT COALESCE(allega_pdf_sdi,1) FROM azienda WHERE id=1", [], |r| r.get::<_, i64>(0))
+        .unwrap_or(1)
+        != 0
 }
 
 /// Taglia a `max` caratteri (non byte): i campi del tracciato contano caratteri.
@@ -395,16 +375,17 @@ fn taglia(s: &str, max: usize) -> String {
 }
 
 pub fn build_fattura_pa(conn: &Connection, id: i64, is_nota: bool) -> anyhow::Result<String> {
-    build_fattura_pa_con_allegati(conn, id, is_nota, None)
+    build_fattura_pa_con_pdf(conn, id, is_nota, None)
 }
 
-/// Come sopra, ma con la cartella degli allegati: serve a includere nel file i
-/// documenti marcati per la fattura elettronica (il PDF, di solito).
-pub fn build_fattura_pa_con_allegati(
+/// Come sopra, col PDF del documento da allegare (nome, contenuto). Se
+/// l'impostazione dell'azienda è spenta il PDF viene ignorato: il file resta
+/// quello di sempre.
+pub fn build_fattura_pa_con_pdf(
     conn: &Connection,
     id: i64,
     is_nota: bool,
-    uploads: Option<&std::path::Path>,
+    pdf: Option<(&str, &[u8])>,
 ) -> anyhow::Result<String> {
     // azienda
     let az = conn
@@ -697,15 +678,11 @@ pub fn build_fattura_pa_con_allegati(
         String::new()
     };
 
-    // Allegati marcati per la fattura elettronica (di norma il PDF di cortesia).
-    // Il tipo documento è lo stesso usato dall'interfaccia negli allegati.
-    let allegati_block = allegati_xml(
-        conn,
-        uploads,
-        if is_nota { "notaCredito" } else { "fattura" },
-        id,
-    )
-    .unwrap_or_default();
+    // Copia di cortesia in PDF, se l'azienda l'ha chiesto (Impostazioni → SDI).
+    let allegati_block = match pdf {
+        Some((nome, dati)) if allega_pdf_attivo(conn) => blocco_allegato_pdf(nome, dati),
+        _ => String::new(),
+    };
 
     let pec_block = if has_pec { format!("\n      <PECDestinatario>{}</PECDestinatario>", esc(&doc.c_pec)) } else { String::new() };
 
@@ -1583,7 +1560,7 @@ mod test_allegati {
     use super::*;
     use std::process::Command;
 
-    /// Fattura minima ma completa (azienda e cliente con i dati che lo SdI vuole),
+    /// Fattura minima ma completa (azienda e cliente coi dati che lo SdI vuole),
     /// così l'XML si può validare davvero contro lo schema ufficiale.
     fn db() -> Connection {
         let c = Connection::open_in_memory().unwrap();
@@ -1613,48 +1590,44 @@ mod test_allegati {
         c
     }
 
-    /// Registra un allegato con un file vero sul disco, in una cartella usa e getta.
-    fn allega(c: &Connection, cartella: &std::path::Path, nome: &str, contenuto: &[u8], in_xml: bool) {
-        let archiviato = format!("file-{}", nome);
-        std::fs::write(cartella.join(&archiviato), contenuto).unwrap();
-        c.execute(
-            "INSERT INTO allegati (documento_tipo, documento_id, nome_file, percorso, dimensione, mime_type, in_xml) \
-             VALUES ('fattura',1,?1,?2,?3,'application/pdf',?4)",
-            rusqlite::params![nome, archiviato, contenuto.len() as i64, i64::from(in_xml)],
-        )
-        .unwrap();
-    }
+    const PDF: &[u8] = b"%PDF-1.4 finta";
 
-    fn cartella_prova(nome: &str) -> std::path::PathBuf {
-        let d = std::env::temp_dir().join(format!("ordeva-allegati-{}-{nome}", std::process::id()));
-        let _ = std::fs::remove_dir_all(&d);
-        std::fs::create_dir_all(&d).unwrap();
-        d
-    }
-
-    /// Il PDF marcato finisce nel file; quello non marcato resta in archivio.
-    /// Non tutti gli allegati devono partire per lo SdI: un appunto interno no.
+    /// Con l'impostazione accesa (default) il PDF entra nel file.
     #[test]
-    fn solo_gli_allegati_marcati_entrano_nel_file() {
+    fn il_pdf_entra_nel_file() {
         let c = db();
-        let dir = cartella_prova("marcati");
-        allega(&c, &dir, "Fattura_2026-1.pdf", b"%PDF-1.4 finta", true);
-        allega(&c, &dir, "Appunti interni.txt", b"non deve uscire", false);
-
-        let xml = build_fattura_pa_con_allegati(&c, 1, false, Some(&dir)).unwrap();
-        assert!(xml.contains("<NomeAttachment>Fattura_2026-1.pdf</NomeAttachment>"), "manca il PDF marcato");
-        assert!(xml.contains("<FormatoAttachment>PDF</FormatoAttachment>"), "manca il formato");
-        assert!(!xml.contains("Appunti interni"), "l'allegato non marcato non deve uscire");
+        let xml = build_fattura_pa_con_pdf(&c, 1, false, Some(("Fattura_2026-1.pdf", PDF))).unwrap();
+        assert!(xml.contains("<NomeAttachment>Fattura_2026-1.pdf</NomeAttachment>"));
+        assert!(xml.contains("<FormatoAttachment>PDF</FormatoAttachment>"));
         // base64 di "%PDF-1.4 finta"
-        assert!(xml.contains("<Attachment>JVBERi0xLjQgZmludGE=</Attachment>"), "contenuto non codificato in base64");
+        assert!(xml.contains("<Attachment>JVBERi0xLjQgZmludGE=</Attachment>"));
     }
 
-    /// Senza la cartella degli allegati (test, corpus) l'XML resta quello di prima.
+    /// Spenta in Impostazioni, il file torna quello di sempre anche se il PDF arriva.
     #[test]
-    fn senza_cartella_nessun_allegato() {
+    fn spenta_l_impostazione_il_pdf_resta_fuori() {
         let c = db();
-        let xml = build_fattura_pa(&c, 1, false).unwrap();
+        c.execute("UPDATE azienda SET allega_pdf_sdi=0 WHERE id=1", []).unwrap();
+        let xml = build_fattura_pa_con_pdf(&c, 1, false, Some(("Fattura.pdf", PDF))).unwrap();
         assert!(!xml.contains("<Allegati>"));
+    }
+
+    /// Senza PDF (es. scarico dell'XML "nudo") nessun blocco.
+    #[test]
+    fn senza_pdf_nessun_blocco() {
+        let c = db();
+        assert!(!build_fattura_pa(&c, 1, false).unwrap().contains("<Allegati>"));
+    }
+
+    /// Il nome più lungo del consentito si taglia a 60: il tracciato non ammette
+    /// di più e lo SdI scarterebbe il file.
+    #[test]
+    fn il_nome_lungo_viene_tagliato() {
+        let c = db();
+        let lungo = format!("{}.pdf", "A".repeat(80));
+        let xml = build_fattura_pa_con_pdf(&c, 1, false, Some((&lungo, PDF))).unwrap();
+        let nome = xml.split("<NomeAttachment>").nth(1).unwrap().split("</NomeAttachment>").next().unwrap();
+        assert_eq!(nome.chars().count(), 60);
     }
 
     /// Lo schema vuole `Allegati` ALLA FINE del corpo, dopo DatiPagamento: in
@@ -1662,9 +1635,7 @@ mod test_allegati {
     #[test]
     fn il_blocco_sta_in_fondo_al_corpo_e_passa_lo_schema() {
         let c = db();
-        let dir = cartella_prova("posizione");
-        allega(&c, &dir, "Fattura.pdf", b"%PDF-1.4 finta", true);
-        let xml = build_fattura_pa_con_allegati(&c, 1, false, Some(&dir)).unwrap();
+        let xml = build_fattura_pa_con_pdf(&c, 1, false, Some(("Fattura.pdf", PDF))).unwrap();
 
         let allegati = xml.find("<Allegati>").expect("blocco Allegati assente");
         let beni = xml.find("</DatiBeniServizi>").unwrap();

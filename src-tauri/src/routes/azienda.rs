@@ -76,7 +76,7 @@ async fn put_azienda(
          lock_documenti_default=?33, \
          regime_fiscale=?34, ritenuta_aliquota_default=?35, ritenuta_causale_default=?36, ritenuta_tipo_default=?37, \
          cassa_tipo_default=?38, cassa_aliquota_default=?39, cassa_iva_default=?40, \
-         decimali_prezzo=?41 \
+         decimali_prezzo=?41, allega_pdf_sdi=?42 \
          WHERE id=1",
         params![
             raw_str(&a, "ragioneSociale"),
@@ -120,6 +120,9 @@ async fn put_azienda(
             num_or_zero(&a, "cassaAliquotaDefault"),
             num_or_zero(&a, "cassaIvaDefault"),
             decimali_prezzo(&a),
+            // Copia di cortesia in PDF dentro la fattura elettronica: accesa di
+            // serie, perché è quasi sempre quello che si vuole.
+            i64::from(a.get("allegaPdfSdi").and_then(Value::as_bool).unwrap_or(true)),
         ],
     )?;
     Ok(Json(json!({ "success": true })))
@@ -171,6 +174,7 @@ fn to_dto(r: &Row) -> Value {
         "cassaAliquotaDefault": num(gf("cassa_aliquota_default").unwrap_or(0.0)),
         "cassaIvaDefault": num(gf("cassa_iva_default").unwrap_or(0.0)),
         "decimaliPrezzo": gi("decimali_prezzo").filter(|&v| v == 2 || v == 3).unwrap_or(2),
+        "allegaPdfSdi": gi("allega_pdf_sdi").unwrap_or(1) != 0,
     })
 }
 

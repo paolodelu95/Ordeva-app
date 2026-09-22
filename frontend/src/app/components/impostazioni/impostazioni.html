@@ -451,6 +451,12 @@
               <mat-label>{{ 'impostazioni.sdi.apiKey' | t }}</mat-label>
               <input matInput type="password" formControlName="sdiApiKey" autocomplete="new-password">
             </mat-form-field>
+            <mat-slide-toggle formControlName="allegaPdfSdi">
+              {{ 'impostazioni.sdi.allegaPdf' | t }}
+            </mat-slide-toggle>
+            <p style="color:var(--text-tertiary);font-size:12px;margin:6px 0 0">
+              {{ 'impostazioni.sdi.allegaPdfNota' | t }}
+            </p>
           </form>
           <div style="display:flex;justify-content:flex-end;padding:8px 0 0">
             <button mat-flat-button type="button" (click)="save()"><mat-icon>save</mat-icon> {{ 'impostazioni.salva' | t }}</button>

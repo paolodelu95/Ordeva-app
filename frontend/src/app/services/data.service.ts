@@ -416,6 +416,18 @@ export class DataService {
   getTopProdottiCliente(clienteId: number, limit = 5): Observable<{ id: number; codice: string; descrizione?: string; prezzo: number; iva: number; unitaMisura?: string; occorrenze: number; quantitaTotale: number; ultimaVendita: string }[]> {
     return this.api.get(`clienti/${clienteId}/top-prodotti?limit=${limit}`);
   }
+  /**
+   * XML della fattura con dentro la copia di cortesia in PDF. Il PDF lo compone
+   * l'interfaccia (è lì che vive il modello di stampa) e viaggia solo al momento
+   * dell'esportazione: non se ne conserva una copia che invecchierebbe.
+   */
+  fatturaXmlConPdf(id: number, nomeFile: string, pdfBase64: string): Observable<Blob> {
+    return this.api.postBlob(`fattura-xml/${id}`, { nomeFile, pdfBase64 });
+  }
+  notaCreditoXmlConPdf(id: number, nomeFile: string, pdfBase64: string): Observable<Blob> {
+    return this.api.postBlob(`fattura-xml/nota-credito/${id}`, { nomeFile, pdfBase64 });
+  }
+
   validateFatturaXml(id: number): Observable<{ ok: boolean; errors: string[]; warnings: string[]; totaleCalcolato: number }> {
     return this.api.get(`fattura-xml/${id}/validate`);
   }
@@ -629,11 +641,16 @@ export class DataService {
   emettiFatturaRicorrente(id: number): Observable<any> { return this.api.post(`fatture-ricorrenti/${id}/emetti`, {}); }
 
   // SDI
-  inviaFatturaSdi(id: number): Observable<any> { return this.api.post(`fattura-xml/${id}/invia-sdi`, {}); }
+  /** `pdf` = copia di cortesia da allegare al file (vedi Impostazioni → SDI). */
+  inviaFatturaSdi(id: number, pdf?: { nome: string; base64: string }): Observable<any> {
+    return this.api.post(`fattura-xml/${id}/invia-sdi`, pdf ? { nomeFile: pdf.nome, pdfBase64: pdf.base64 } : {});
+  }
   validateNotaXml(id: number): Observable<{ ok: boolean; errors: string[]; warnings: string[]; totaleCalcolato: number }> {
     return this.api.get(`fattura-xml/nota-credito/${id}/validate`);
   }
-  inviaNotaSdi(id: number): Observable<any> { return this.api.post(`fattura-xml/nota-credito/${id}/invia-sdi`, {}); }
+  inviaNotaSdi(id: number, pdf?: { nome: string; base64: string }): Observable<any> {
+    return this.api.post(`fattura-xml/nota-credito/${id}/invia-sdi`, pdf ? { nomeFile: pdf.nome, pdfBase64: pdf.base64 } : {});
+  }
 
   // Note Rapide
   // Lavagna post-it (un blob JSON per tenant)

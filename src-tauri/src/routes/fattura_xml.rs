@@ -16,14 +16,14 @@ use serde_json::{json, Value};
 use crate::db::AppState;
 use crate::error::{ApiError, ApiResult};
 use crate::web::{num, oggi, tenant_conn};
-use crate::xml::{build_fattura_pa_con_allegati, country_code_opt, tipo_fattura, LIMITE_FILE_SDI};
+use crate::xml::{allega_pdf_attivo, build_fattura_pa, build_fattura_pa_con_pdf, country_code_opt, tipo_fattura, LIMITE_FILE_SDI};
 
 pub fn routes() -> Router<AppState> {
     Router::new()
-        .route("/:id", get(get_xml))
+        .route("/:id", get(get_xml).post(get_xml_con_pdf))
         .route("/:id/validate", get(validate))
         .route("/:id/invia-sdi", post(invia_sdi))
-        .route("/nota-credito/:id", get(get_xml_nota))
+        .route("/nota-credito/:id", get(get_xml_nota).post(get_xml_nota_con_pdf))
         .route("/nota-credito/:id/validate", get(validate_nota))
         .route("/nota-credito/:id/invia-sdi", post(invia_sdi_nota))
 }
@@ -43,11 +43,23 @@ fn xml_response(xml: String, filename: String) -> Response {
         .into_response()
 }
 
-/// Cartella dei file allegati (la stessa di `routes/allegati.rs`): serve al
-/// generatore per infilare nel file XML i documenti marcati per la fattura
-/// elettronica.
-fn uploads_dir(state: &AppState) -> std::path::PathBuf {
-    state.data_dir.join("uploads").join(crate::db::DEFAULT_TENANT)
+/// Il PDF che l'interfaccia manda insieme alla richiesta: nome e contenuto in
+/// base64. È la copia di cortesia da infilare nella fattura elettronica; qui non
+/// si conserva niente, il file viaggia e basta.
+fn pdf_dal_corpo(body: &Value) -> Option<(String, Vec<u8>)> {
+    use base64::Engine as _;
+    let b64 = body.get("pdfBase64").and_then(Value::as_str)?;
+    let dati = base64::engine::general_purpose::STANDARD.decode(b64.trim()).ok()?;
+    if dati.is_empty() {
+        return None;
+    }
+    let nome = body
+        .get("nomeFile")
+        .and_then(Value::as_str)
+        .filter(|s| !s.trim().is_empty())
+        .unwrap_or("Documento.pdf")
+        .to_string();
+    Some((nome, dati))
 }
 
 async fn get_xml(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Response> {
@@ -55,8 +67,38 @@ async fn get_xml(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResul
     let conn = conn.lock().unwrap();
     let numero: Option<String> = conn.query_row("SELECT numero FROM fatture WHERE id=?1", [id], |r| r.get(0)).optional()?.flatten();
     let numero = numero.ok_or_else(|| ApiError::not_found("Not found"))?;
-    let xml = build_fattura_pa_con_allegati(&conn, id, false, Some(&uploads_dir(&state))).map_err(ApiError::from)?;
+    let xml = build_fattura_pa(&conn, id, false).map_err(ApiError::from)?;
     Ok(xml_response(xml, format!("FatturaPA_{}.xml", safe_name(&numero))))
+}
+
+/// Come sopra, ma con la copia di cortesia in PDF allegata (se l'impostazione
+/// dell'azienda è accesa). Il PDF lo compone l'interfaccia e arriva nel corpo.
+async fn get_xml_con_pdf(
+    State(state): State<AppState>,
+    Path(id): Path<i64>,
+    Json(body): Json<Value>,
+) -> ApiResult<Response> {
+    let conn = tenant_conn(&state)?;
+    let conn = conn.lock().unwrap();
+    let numero: Option<String> = conn.query_row("SELECT numero FROM fatture WHERE id=?1", [id], |r| r.get(0)).optional()?.flatten();
+    let numero = numero.ok_or_else(|| ApiError::not_found("Not found"))?;
+    let pdf = pdf_dal_corpo(&body);
+    let xml = build_fattura_pa_con_pdf(&conn, id, false, pdf.as_ref().map(|(n, d)| (n.as_str(), d.as_slice())))
+        .map_err(ApiError::from)?;
+    verifica_peso(&xml)?;
+    Ok(xml_response(xml, format!("FatturaPA_{}.xml", safe_name(&numero))))
+}
+
+/// Oltre i 5 MB lo SdI scarta il file (codice 00003): meglio fermarsi qui, con
+/// un messaggio che dice cosa fare, che farsi scartare la fattura.
+fn verifica_peso(xml: &str) -> Result<(), ApiError> {
+    if xml.len() > LIMITE_FILE_SDI {
+        return Err(ApiError::bad_request(format!(
+            "Il file supera i 5 MB ammessi dallo SdI ({:.1} MB): spegni l'allegato PDF in Impostazioni → SDI, o alleggerisci la stampa",
+            xml.len() as f64 / (1024.0 * 1024.0)
+        )));
+    }
+    Ok(())
 }
 
 async fn get_xml_nota(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Response> {
@@ -64,20 +106,37 @@ async fn get_xml_nota(State(state): State<AppState>, Path(id): Path<i64>) -> Api
     let conn = conn.lock().unwrap();
     let numero: Option<String> = conn.query_row("SELECT numero FROM note_credito WHERE id=?1", [id], |r| r.get(0)).optional()?.flatten();
     let numero = numero.ok_or_else(|| ApiError::not_found("Not found"))?;
-    let xml = build_fattura_pa_con_allegati(&conn, id, true, Some(&uploads_dir(&state))).map_err(ApiError::from)?;
+    let xml = build_fattura_pa(&conn, id, true).map_err(ApiError::from)?;
+    Ok(xml_response(xml, format!("NotaCredito_{}.xml", safe_name(&numero))))
+}
+
+/// Nota di credito con la copia di cortesia allegata.
+async fn get_xml_nota_con_pdf(
+    State(state): State<AppState>,
+    Path(id): Path<i64>,
+    Json(body): Json<Value>,
+) -> ApiResult<Response> {
+    let conn = tenant_conn(&state)?;
+    let conn = conn.lock().unwrap();
+    let numero: Option<String> = conn.query_row("SELECT numero FROM note_credito WHERE id=?1", [id], |r| r.get(0)).optional()?.flatten();
+    let numero = numero.ok_or_else(|| ApiError::not_found("Not found"))?;
+    let pdf = pdf_dal_corpo(&body);
+    let xml = build_fattura_pa_con_pdf(&conn, id, true, pdf.as_ref().map(|(n, d)| (n.as_str(), d.as_slice())))
+        .map_err(ApiError::from)?;
+    verifica_peso(&xml)?;
     Ok(xml_response(xml, format!("NotaCredito_{}.xml", safe_name(&numero))))
 }
 
 // ── invio SDI ────────────────────────────────────────────────────────────────
 
-async fn invia_sdi(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
-    invia(state, id, false).await
+async fn invia_sdi(State(state): State<AppState>, Path(id): Path<i64>, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
+    invia(state, id, false, pdf_dal_corpo(&body)).await
 }
-async fn invia_sdi_nota(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
-    invia(state, id, true).await
+async fn invia_sdi_nota(State(state): State<AppState>, Path(id): Path<i64>, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
+    invia(state, id, true, pdf_dal_corpo(&body)).await
 }
 
-async fn invia(state: AppState, id: i64, is_nota: bool) -> ApiResult<Json<Value>> {
+async fn invia(state: AppState, id: i64, is_nota: bool, pdf: Option<(String, Vec<u8>)>) -> ApiResult<Json<Value>> {
     // Config SDI + XML costruiti tenendo la connessione solo il minimo indispensabile.
     let (sdi_url, sdi_key, p_iva, numero, xml) = {
         let conn = tenant_conn(&state)?;
@@ -95,15 +154,9 @@ async fn invia(state: AppState, id: i64, is_nota: bool) -> ApiResult<Json<Value>
         let table = if is_nota { "note_credito" } else { "fatture" };
         let numero: Option<String> = conn.query_row(&format!("SELECT numero FROM {table} WHERE id=?1"), [id], |r| r.get(0)).optional()?.flatten();
         let numero = numero.ok_or_else(|| ApiError::not_found(if is_nota { "Nota di credito non trovata" } else { "Fattura non trovata" }))?;
-        let xml = build_fattura_pa_con_allegati(&conn, id, is_nota, Some(&uploads_dir(&state))).map_err(ApiError::from)?;
-        // Il SdI rifiuta i file oltre 5 MB (scarto 00003): meglio fermarsi qui,
-        // con un messaggio che dice cosa togliere, che farsi scartare la fattura.
-        if xml.len() > LIMITE_FILE_SDI {
-            return Err(ApiError::bad_request(format!(
-                "Il file supera i 5 MB ammessi dallo SdI ({:.1} MB): togli o alleggerisci gli allegati marcati per la fattura elettronica",
-                xml.len() as f64 / (1024.0 * 1024.0)
-            )));
-        }
+        let xml = build_fattura_pa_con_pdf(&conn, id, is_nota, pdf.as_ref().map(|(n, d)| (n.as_str(), d.as_slice())))
+            .map_err(ApiError::from)?;
+        verifica_peso(&xml)?;
         (url, key, piva, numero, xml)
     };
     let p_iva_clean: String = p_iva.strip_prefix("IT").or_else(|| p_iva.strip_prefix("it")).unwrap_or(&p_iva).chars().filter(|c| !c.is_whitespace()).collect();
@@ -496,7 +549,7 @@ async fn validate_doc(state: AppState, id: i64, is_nota: bool) -> ApiResult<Json
     let mut xml_size = 0i64;
     // Si misura il file COMPLETO, allegati inclusi: prima si controllava l'XML
     // senza, e un PDF pesante passava la verifica per farsi scartare dallo SdI.
-    match build_fattura_pa_con_allegati(&conn, id, is_nota, Some(&uploads_dir(&state))) {
+    match build_fattura_pa(&conn, id, is_nota) {
         Ok(xml) => {
             xml_size = xml.len() as i64;
             xml_valido = Value::Bool(true);
@@ -505,6 +558,12 @@ async fn validate_doc(state: AppState, id: i64, is_nota: bool) -> ApiResult<Json
             xml_valido = Value::Bool(false);
             errors.push(format!("Errore generazione/parse XML: {e}"));
         }
+    }
+    // Qui si pesa l'XML senza la copia di cortesia: il PDF lo compone
+    // l'interfaccia al momento dell'invio, e il controllo dei 5 MB si fa lì,
+    // sul file completo (vedi verifica_peso).
+    if allega_pdf_attivo(&conn) {
+        warnings.push("Al file verrà allegata la copia PDF (Impostazioni → SDI): il peso finale sarà maggiore di quello indicato qui.".into());
     }
     // Oltre i 5 MB il SdI scarta (codice 00003): è un errore, non un avviso.
     if xml_size as usize > LIMITE_FILE_SDI {

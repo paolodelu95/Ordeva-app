@@ -21,6 +21,11 @@ export class ApiService {
       } }),
     );
   }
+  /** POST che torna un file (es. l'XML della fattura con dentro il PDF). */
+  postBlob(path: string, body: any): Observable<Blob> {
+    return this.http.post(`${this.base}/${path}`, body, { responseType: 'blob' });
+  }
+
   post<T>(path: string, body: any): Observable<T> {
     return this.http.post<T>(`${this.base}/${path}`, body);
   }

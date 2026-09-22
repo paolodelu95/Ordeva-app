@@ -166,6 +166,8 @@ export interface Azienda {
   cassaIvaDefault?: number;
   /** Cifre decimali per il prezzo unitario su documenti/catalogo (2 o 3). Default 2. */
   decimaliPrezzo?: number;
+  /** Copia di cortesia in PDF dentro la fattura elettronica (Impostazioni → SDI). */
+  allegaPdfSdi?: boolean;
 }
 
 /** Configurazione e stato del backup giornaliero (edizione offline). */

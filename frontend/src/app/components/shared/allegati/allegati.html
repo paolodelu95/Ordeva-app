@@ -17,12 +17,6 @@
       }
       {{ (uploading ? 'allegati.caricamento' : 'allegati.carica') | t }}
     </button>
-    @if (perFatturaElettronica && documentoId) {
-      <button mat-stroked-button type="button" (click)="allegaPdf()" [disabled]="uploading"
-              [title]="'allegati.pdfTitle' | t">
-        <mat-icon>picture_as_pdf</mat-icon> {{ 'allegati.allegaPdf' | t }}
-      </button>
-    }
     <input #fileInput type="file" style="display:none" (change)="onFileSelected($event)">
   </div>
 
@@ -42,12 +36,6 @@
             <span class="file-meta">{{ formatSize(a.dimensione) }} &middot; {{ a.createdAt | date:'dd/MM/yyyy HH:mm' }}</span>
           </div>
           <div class="file-actions">
-            @if (perFatturaElettronica) {
-              <mat-slide-toggle class="in-xml" [checked]="a.inXml" (change)="cambiaInXml(a, $event.checked)"
-                                [title]="'allegati.inXmlTitle' | t">
-                {{ 'allegati.inXml' | t }}
-              </mat-slide-toggle>
-            }
             <button mat-icon-button type="button" (click)="download(a)" [title]="'comune.scarica' | t">
               <mat-icon>download</mat-icon>
             </button>

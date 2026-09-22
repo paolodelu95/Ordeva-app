@@ -939,7 +939,7 @@ export class DdtDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     else { this.searchProdotto(index); }
   }
 
-  /** Sposta il focus al codice della riga successiva; se non esiste, ne crea una nuova. */
+  /** Sposta il focus al codice della riga successiva, se c'è. */
   // Scorciatoia: Ctrl/Cmd+Invio salva il documento da qualunque campo.
   @HostListener('keydown', ['$event'])
   onDialogKeydown(e: KeyboardEvent) {
@@ -972,15 +972,9 @@ export class DdtDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     const inputs = this.codiceInputs?.toArray() ?? [];
     const i = inputs.findIndex(r => r.nativeElement === current);
     const next = i >= 0 ? inputs[i + 1] : undefined;
+    // Se la riga successiva non c'è, il cursore resta dov'è: aggiungere una riga
+    // è una decisione di chi compila, non un effetto collaterale dell'Invio.
     if (next) { setTimeout(() => { next.nativeElement.focus(); next.nativeElement.select(); }, 0); }
-    else {
-      this.addRiga();
-      setTimeout(() => {
-        const arr = this.codiceInputs.toArray();
-        const el = arr[arr.length - 1]?.nativeElement;
-        if (el) { el.focus(); el.select(); }
-      }, 0);
-    }
   }
 
   /** Applica il prezzo di listino del cliente; `poi` gira a listino risolto (o subito se non c'è). */
