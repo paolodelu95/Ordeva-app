@@ -175,9 +175,26 @@ const COMPITI = [
     quante: 'ogni volta che arriva un bonifico',
     async esegui(c, p) {
       await c.vaiA('fatture');
-      await c.clic('tbody tr:first-child td:last-child button');             // menu ⋮
+      await c.clic(MENU_RIGA);                                               // menu ⋮
       const voce = p.locator('.mat-mdc-menu-item', { hasText: /pagat|incass|salda/i }).first();
       if (await voce.count()) await c.clic('.mat-mdc-menu-item:has-text("pagata")').catch(() => {});
+      await c.aggiorna();
+    },
+  },
+  {
+    nome: 'Aprire una fattura per modificarla, partendo dall\'elenco',
+    quante: 'ogni volta che qualcosa va corretto',
+    async esegui(c, p) {
+      await c.vaiA('fatture');
+      // Prima si prova come farebbe chi non conosce il doppio clic: dal menu.
+      const azione = p.locator(MENU_RIGA).first();
+      if (await azione.count()) {
+        await c.clic(MENU_RIGA);
+        const modifica = p.locator('.mat-mdc-menu-item', { hasText: /modific/i }).first();
+        if (await modifica.count()) { c.m.clic++; await modifica.click().catch(() => {}); }
+        else { await p.keyboard.press('Escape'); }
+      }
+      await p.waitForTimeout(500);
       await c.aggiorna();
     },
   },
@@ -216,6 +233,9 @@ const COMPITI = [
 ];
 
 // ── Dove stanno le azioni: visibili o sepolte ────────────────────────────────
+/** Il menu ⋮ di una riga: si riconosce dall'attributo, non da dov'è messo. */
+const MENU_RIGA = 'tbody tr:first-child [aria-haspopup="menu"]';
+
 const LISTE = ['fatture', 'ddt', 'acquisti', 'preventivi', 'ordini', 'note-credito',
                'clienti', 'prodotti', 'pagamenti', 'arrivi-merce'];
 
@@ -242,7 +262,7 @@ async function inventarioAzioni(pagina) {
 
     // Azioni nel menu ⋮ (due clic invece di uno).
     let nelMenu = [];
-    const trigger = pagina.locator('tbody tr:first-child button:has-text("more_vert")').first();
+    const trigger = pagina.locator(MENU_RIGA).first();
     if (await trigger.count()) {
       await trigger.click({ timeout: 5000 }).catch(() => {});
       await pagina.waitForTimeout(400);
