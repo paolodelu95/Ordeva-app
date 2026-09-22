@@ -22,14 +22,18 @@ import { isoOggi } from '../utils/data-locale';
   standalone: true,
   imports: [CommonModule, MatDialogModule, MatButtonModule, MatIconModule, MatSnackBarModule],
   template: `
-    <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid #e2e8f0">
-      <span style="font-size:16px;font-weight:700;color:#1a1a2e">{{ data.filename }}</span>
+    <div mat-dialog-title class="dialog-hero">
+      <div class="dialog-hero-icon"><mat-icon>picture_as_pdf</mat-icon></div>
+      <div class="dialog-hero-text">
+        <span class="dialog-hero-title">{{ data.filename }}</span>
+        <span class="dialog-hero-sub">{{ i18n.t('stampa.anteprima.titolo') }}</span>
+      </div>
       <button mat-icon-button type="button" mat-dialog-close><mat-icon>close</mat-icon></button>
     </div>
     <div style="height:76vh">
       <iframe [src]="safeUrl" style="width:100%;height:100%;border:none" [title]="i18n.t('stampa.anteprima.titolo')"></iframe>
     </div>
-    <div style="display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid #e2e8f0">
+    <div style="display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid var(--border-subtle)">
       <button mat-button type="button" mat-dialog-close>{{ i18n.t('stampa.anteprima.chiudi') }}</button>
       <button mat-stroked-button type="button" (click)="save()">
         <mat-icon>download</mat-icon> {{ i18n.t('stampa.anteprima.salvaPdf') }}

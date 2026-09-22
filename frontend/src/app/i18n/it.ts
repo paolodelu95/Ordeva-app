@@ -2131,6 +2131,7 @@ export const IT: Record<string, string> = {
   'magazzino.rettificaSub': 'Allinea la giacenza alla quantità contata',
   'magazzino.depositiSub': 'Dove tieni la merce',
   'magazzino.trasferimentoSub': 'Sposta quantità da un deposito all\'altro',
+  'magazzino.inventarioScan.sub': 'Inquadra i codici a barre e conta la merce',
 
   // ── Listini ───────────────────────────────────────────────────────────────
   'listini.title': 'Listini',
@@ -4563,6 +4564,7 @@ export const IT: Record<string, string> = {
   'shortcutsDialog.chiudiRicerca': 'Chiudi ricerca o finestra',
   'shortcutsDialog.notePart1': 'Premi',
   'shortcutsDialog.notePart2': 'in qualsiasi momento per riaprire questo elenco.',
+  'shortcutsDialog.sub': 'Quel che si fa senza staccare le mani dalla tastiera',
   'columnPicker.personalizza': 'Personalizza colonne',
   'columnPicker.colonneVisibili': 'Colonne visibili',
 

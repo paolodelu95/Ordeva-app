@@ -40,8 +40,12 @@ interface ConteggioRiga {
     MatFormFieldModule, MatInputModule, MatTooltipModule, MatSnackBarModule, TPipe,
   ],
   template: `
-    <div class="inv-head">
-      <h2>{{ 'magazzino.inventarioScansione' | t }}</h2>
+    <div mat-dialog-title class="dialog-hero">
+      <div class="dialog-hero-icon"><mat-icon>qr_code_scanner</mat-icon></div>
+      <div class="dialog-hero-text">
+        <span class="dialog-hero-title">{{ 'magazzino.inventarioScansione' | t }}</span>
+        <span class="dialog-hero-sub">{{ 'magazzino.inventarioScan.sub' | t }}</span>
+      </div>
       <button mat-icon-button (click)="chiudi()" [attr.aria-label]="'magazzino.inventarioScan.chiudiAria' | t"><mat-icon>close</mat-icon></button>
     </div>
 

@@ -13,7 +13,10 @@
 # docs/UI-UX-QUALITY-WORKFLOW.md §7 per il perché di ogni regola.
 
 set -uo pipefail
-cd "$(dirname "$0")/.."
+# Percorso degli script accessori, preso PRIMA di spostarsi nella radice del repo:
+# dopo il cd, `dirname $0` non punta più dove serve.
+QUI="$(cd "$(dirname "$0")" && pwd)"
+cd "$QUI/.."
 
 FRONTEND=frontend/src/app
 RED='\033[31m'; GREEN='\033[32m'; YELLOW='\033[33m'; DIM='\033[2m'; BOLD='\033[1m'; RESET='\033[0m'
@@ -47,11 +50,33 @@ fi
 titoli_vecchi=$(grep -rn 'mat-dialog-title' "$FRONTEND" --include='*.ts' --include='*.html' 2>/dev/null \
   | grep -v 'dialog-hero')
 n_titoli=$(echo -n "$titoli_vecchi" | grep -c . || true)
-if [ "$n_titoli" -gt 0 ]; then
-  echo -e "${RED}✗ dialog con l'intestazione vecchia (mat-dialog-title fuori da .dialog-hero): $n_titoli${RESET}"
-  echo "$titoli_vecchi" | sed 's/^/    /'
+
+# Cercare `mat-dialog-title` non basta: una finestra può avere un'intestazione fatta
+# a mano senza quella direttiva e sfuggire al controllo — è successo col cheat-sheet
+# delle scorciatoie. Il secondo controllo parte dall'altro capo: chi viene aperto con
+# `dialog.open()` deve avere `.dialog-hero`. Eccezioni dichiarate nello script.
+# Niente `2>/dev/null`: se il controllo non parte deve VEDERSI. Un presidio che
+# tace quando è rotto è peggio di nessun presidio — sembra che vada tutto bene.
+controllo_hero_ok=1
+if ! senza_hero=$(python3 "$QUI/lib/dialoghi-senza-hero.py" "$FRONTEND"); then
+  echo -e "${RED}✗ controllo intestazioni dialog non eseguito (script non avviato)${RESET}"
   fail=1
-else
+  controllo_hero_ok=0
+  senza_hero=""
+fi
+n_senza=$(echo -n "$senza_hero" | grep -c . || true)
+
+if [ "$n_titoli" -gt 0 ] || [ "$n_senza" -gt 0 ]; then
+  if [ "$n_titoli" -gt 0 ]; then
+    echo -e "${RED}✗ dialog con l'intestazione vecchia (mat-dialog-title fuori da .dialog-hero): $n_titoli${RESET}"
+    echo "$titoli_vecchi" | sed 's/^/    /'
+  fi
+  if [ "$n_senza" -gt 0 ]; then
+    echo -e "${RED}✗ dialog senza l'intestazione condivisa (.dialog-hero): $n_senza${RESET}"
+    echo "$senza_hero" | sed 's/^/    /'
+  fi
+  fail=1
+elif [ "$controllo_hero_ok" = 1 ]; then
   echo -e "${GREEN}✓ intestazione dei dialog: tutte .dialog-hero${RESET}"
 fi
 

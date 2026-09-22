@@ -2120,6 +2120,7 @@ export const DE: Record<string, string> = {
   'magazzino.rettificaSub': 'Gleicht den Bestand an die gezählte Menge an',
   'magazzino.depositiSub': 'Wo die Ware liegt',
   'magazzino.trasferimentoSub': 'Verschiebt Menge von einem Lager ins andere',
+  'magazzino.inventarioScan.sub': 'Barcodes scannen und Ware zählen',
 
   // ── Listini (Preislisten) ─────────────────────────────────────────────────
   'listini.title': 'Preislisten',
@@ -4556,6 +4557,7 @@ export const DE: Record<string, string> = {
   'shortcutsDialog.chiudiRicerca': 'Suche oder Fenster schließen',
   'shortcutsDialog.notePart1': 'Drücken Sie jederzeit',
   'shortcutsDialog.notePart2': ', um diese Liste erneut zu öffnen.',
+  'shortcutsDialog.sub': 'Was ohne Maus geht',
   'columnPicker.personalizza': 'Spalten anpassen',
   'columnPicker.colonneVisibili': 'Sichtbare Spalten',
 
