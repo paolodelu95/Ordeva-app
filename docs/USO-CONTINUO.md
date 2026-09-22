@@ -7,8 +7,10 @@ diversi e lascia che siano gli **invarianti** a dire se qualcosa non torna.
 Il giro comprende: anagrafiche (clienti, fornitori, prodotti), fatture immediate con
 righe assortite, pagamenti parziali e totali, note di credito, **DDT con scarico di
 magazzino**, **fatturazione differita** che raggruppa più DDT in una fattura,
-**ordini a fornitore**, **arrivi merce** che caricano il magazzino e **rettifiche di
-giacenza** da inventario.
+**ordini a fornitore**, **arrivi merce** che caricano il magazzino, **rettifiche di
+giacenza** da inventario, la **chiusura di fine mese** che fattura in blocco tutti i
+DDT rimasti raggruppandoli per cliente, e il ritorno su documenti già fatti per
+**modificarli** o **eliminarli**.
 
 I test mirati coprono quello a cui abbiamo pensato. Questo copre il resto.
 
@@ -86,7 +88,9 @@ Un automatismo che clicca a caso trova solo i crash. Quello che trova i difetti 
 | **I5** | ogni fattura emessa produce un XML che il backend stesso dichiara valido | una fattura che lo SdI scarta non è emessa |
 | **I6** | nessuna risposta 5xx, nessun errore JavaScript, nessuna pagina vuota | il minimo sindacale |
 | **I7** | la variazione di giacenza = la somma dei movimenti registrati | il magazzino non deve perdere pezzi per strada |
-| **I8** | una fattura differita contiene le righe dei suoi DDT, i DDT risultano fatturati e il documento è TD24 | fatturare due volte la stessa merce è il danno peggiore |
+| **I8** | una fattura differita contiene le righe dei suoi DDT, i DDT risultano fatturati e il documento è TD24; la chiusura di fine mese non lascia indietro nessun DDT e il totale è la somma dei DDT | fatturare due volte la stessa merce, o non fatturarla, è il danno peggiore |
+| **I9** | modificare una riga cambia il totale esattamente di quanto deve, senza toccare numero e righe | i dati si rovinano in silenzio: chi salva non riguarda |
+| **I10** | un documento eliminato non resta né leggibile, né nell'elenco, né nello scadenzario | gli strascichi sono la causa dei numeri che "non tornano" |
 
 Il giro nel browser (I6) apre le pagine **con i dati appena creati**, non con le
 fixture dell'anteprima: è lì che saltano fuori i casi che i dati finti non hanno.
@@ -154,6 +158,34 @@ Alla prima esecuzione utile, due difetti veri:
    fatturare" usa la tabella giusta), ma l'utente non vedeva dove fosse finita la
    merce. Corretto, con un test che fattura tre DDT insieme e pretende di ritrovarli
    tutti e tre collegati.
+
+## Verificare che gli invarianti sappiano fallire
+
+Un rilevatore rotto dice sempre che va tutto bene, ed è peggio di non averlo. Ogni
+tanto — e sempre dopo aver toccato un invariante — gli si mette davanti un guasto
+finto e si controlla che lo veda.
+
+```rust
+// src-tauri/src/fiscale.rs, in calcola_totali_fiscali: due centesimi di troppo
+let imponibile = round2(imponibile) + 0.02; // GUASTO FINTO — da togliere
+```
+
+```bash
+cargo build && node scripts/uso-continuo.mjs --cicli 3 --seme 1
+#   ✗ [I1] fattura 1: totale 49379.59 ma le righe fanno 49379.57
+#   ✗ [I1] fattura 2: totale 30242.25 ma le righe fanno 30242.23
+```
+
+Poi si rimette com'era e si ricontrolla che torni pulito.
+
+**Attenzione a dove si inietta.** Il primo tentativo l'avevo messo in
+`totale_righe_fattura`, che non è la funzione dietro al totale esposto dall'API:
+il guasto non arrivava in superficie e sembrava che l'invariante fosse cieco. Il
+totale che si legge da `GET /api/fatture/:id` nasce in `calcola_totali_fiscali`
+(`fiscale.rs`), chiamata da `to_dto`. Se la prova non fallisce, prima di dare la
+colpa all'invariante si controlla che il guasto sia davvero arrivato fin lì.
+
+---
 
 ## Aggiungere un'azione o un invariante
 

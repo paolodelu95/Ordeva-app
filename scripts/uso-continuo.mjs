@@ -284,6 +284,62 @@ const fatturaDaDdt = async (ddtIds, clienteId) => {
   return r.dati?.fatture?.[0]?.id ?? null;
 };
 
+/**
+ * Fine mese: si fatturano TUTTI i DDT rimasti, raggruppati per cliente — è quello
+ * che fa il bottone "Genera da documenti di trasporto", ed è il percorso dove un
+ * errore costa di più (merce consegnata e non fatturata, o fatturata due volte).
+ */
+const fatturazioneDiMassa = async () => {
+  const daFare = (await api('GET', 'ddt/non-fatturati')).dati ?? [];
+  if (!Array.isArray(daFare) || daFare.length < 2) return null;
+
+  // Stesso raggruppamento del dialog: un gruppo per cliente.
+  const perCliente = new Map();
+  for (const d of daFare) {
+    const k = d.clienteId ?? 0;
+    if (!perCliente.has(k)) perCliente.set(k, []);
+    perCliente.get(k).push(d);
+  }
+  const items = [...perCliente.entries()].map(([clienteId, ddts]) => ({
+    clienteId: clienteId || null,
+    ddtIds: ddts.map(d => d.id),
+    tipoPagamentoId: null,
+  }));
+  const attesi = new Map(items.map(i => [i.clienteId, i.ddtIds]));
+
+  const r = await api('POST', 'fatture/da-ddt', { items });
+  const generate = r.dati?.fatture ?? [];
+
+  // I8-bis: una fattura per cliente, e nessun DDT deve restare indietro.
+  if (generate.length !== items.length) {
+    segnala('I8', `fatturazione di massa: ${items.length} clienti da fatturare, ${generate.length} fatture generate`);
+  }
+  const rimasti = (await api('GET', 'ddt/non-fatturati')).dati ?? [];
+  if (Array.isArray(rimasti) && rimasti.length) {
+    segnala('I8', `dopo la fatturazione di massa restano ${rimasti.length} DDT da fatturare`,
+      { numeri: rimasti.slice(0, 5).map(d => d.numero) });
+  }
+
+  // I8-ter: il totale della fattura è la somma dei DDT che l'hanno generata.
+  for (const f of generate) {
+    const det = (await api('GET', `fatture/${f.id}`)).dati;
+    if (!det) continue;
+    const ddtIds = attesi.get(det.clienteId) ?? [];
+    let sommaDdt = 0;
+    for (const id of ddtIds) {
+      const d = (await api('GET', `ddt/${id}`)).dati;
+      sommaDdt += Number(d?.totale ?? 0);
+    }
+    if (ddtIds.length && Math.abs(soldi(sommaDdt) - Number(det.totale ?? 0)) > 0.011) {
+      segnala('I8', `fattura di massa ${det.numero}: totale ${det.totale}, i DDT sommano ${soldi(sommaDdt)}`,
+        { ddt: ddtIds.length });
+    }
+    await verificaFattura(f.id);
+    await verificaFatturaDaDdt(f.id, ddtIds);
+  }
+  return generate.length;
+};
+
 /** Ordine al fornitore, poi arrivo della merce: il magazzino si carica. */
 const creaOrdineFornitore = async (fornitori, prodotti) => {
   if (!fornitori.length || !prodotti.length) return null;
@@ -477,6 +533,72 @@ async function verificaFatturaDaDdt(idFattura, ddtIds) {
   }
 }
 
+/**
+ * I9 — modificare non deve rovinare. Si riapre una fattura esistente, si cambia
+ * la quantità di una riga e si risalva: il totale deve cambiare esattamente di
+ * quanto ci si aspetta, il numero non deve cambiare, le righe non devono
+ * sparire. È la strada dove i dati si rovinano in silenzio: chi salva non
+ * riguarda, e l'errore si scopre mesi dopo sul commercialista.
+ */
+async function verificaModifica(id) {
+  const prima = (await api('GET', `fatture/${id}`)).dati;
+  if (!prima?.righe?.length) return;
+  const righe = prima.righe.map(r => ({ ...r }));
+  const i = Math.floor(rnd() * righe.length);
+  const vecchiaQta = Number(righe[i].quantita ?? 0);
+  const nuovaQta = Math.max(1, vecchiaQta + fra(1, 5));
+  righe[i].quantita = nuovaQta;
+
+  const r = await api('PUT', `fatture/${id}`, { ...prima, righe });
+  if (!r.ok && r.stato !== 409) {
+    // 409 = numero in conflitto: è il server che fa il suo mestiere, non un difetto.
+    if (r.stato < 400) segnala('I9', `modifica fattura ${prima.numero} non riuscita`, { stato: r.stato });
+    return;
+  }
+  const dopo = (await api('GET', `fatture/${id}`)).dati;
+  if (!dopo) { segnala('I9', `fattura ${prima.numero} sparita dopo il salvataggio`); return; }
+  if (dopo.numero !== prima.numero) {
+    segnala('I9', `il numero è cambiato salvando: ${prima.numero} → ${dopo.numero}`);
+  }
+  if ((dopo.righe ?? []).length !== righe.length) {
+    segnala('I9', `fattura ${prima.numero}: righe ${righe.length} prima del salvataggio, ${(dopo.righe ?? []).length} dopo`);
+  }
+  const rigaPrima = righe[i];
+  const attesoDelta = (nuovaQta - vecchiaQta) * Number(rigaPrima.prezzo ?? 0)
+    * (1 - Number(rigaPrima.sconto ?? 0) / 100) * (1 + Number(rigaPrima.iva ?? 0) / 100);
+  const deltaVero = Number(dopo.totale ?? 0) - Number(prima.totale ?? 0);
+  if (Math.abs(soldi(attesoDelta) - soldi(deltaVero)) > 0.011) {
+    segnala('I9', `fattura ${prima.numero}: cambiata una quantità, il totale è variato di ${soldi(deltaVero)} invece di ${soldi(attesoDelta)}`,
+      { qta: `${vecchiaQta} → ${nuovaQta}`, prezzo: rigaPrima.prezzo, iva: rigaPrima.iva });
+  }
+}
+
+/**
+ * I10 — cancellare deve pulire. Un documento eliminato non deve restare da
+ * nessuna parte: né leggibile, né nell'elenco, né nello scadenzario. Gli
+ * strascichi sono la causa di quei numeri che "non tornano e non si capisce".
+ */
+async function verificaEliminazione(id) {
+  const f = (await api('GET', `fatture/${id}`)).dati;
+  if (!f) return;
+  const r = await api('DELETE', `fatture/${id}`);
+  if (r.stato >= 400) return;                       // rifiuto legittimo (es. documento bloccato)
+
+  const riletta = await api('GET', `fatture/${id}`);
+  if (riletta.stato !== 404 && riletta.dati) {
+    segnala('I10', `fattura ${f.numero} eliminata ma ancora leggibile`);
+  }
+  const elenco = (await api('GET', 'fatture')).dati ?? [];
+  if (Array.isArray(elenco) && elenco.some(x => x.id === id)) {
+    segnala('I10', `fattura ${f.numero} eliminata ma ancora nell'elenco`);
+  }
+  const scad = (await api('GET', 'scadenzario')).dati ?? [];
+  const voci = Array.isArray(scad) ? scad : (scad.items ?? []);
+  if (voci.some(v => (v.fatturaId ?? v.documentoId) === id)) {
+    segnala('I10', `fattura ${f.numero} eliminata ma ancora nello scadenzario`);
+  }
+}
+
 // ── Il giro nel browser: la faccia dell'app, coi dati appena creati ──────────
 const ROTTE_UI = ['dashboard', 'fatture', 'clienti', 'prodotti', 'scadenzario', 'pagamenti',
                   'note-credito', 'fatture-elettroniche', 'prima-nota', 'report',
@@ -517,7 +639,8 @@ async function main() {
 
   await preparaAzienda();
 
-  const clienti = [], fornitori = [], prodotti = [], fatture = [];
+  const clienti = [], fornitori = [], prodotti = [];
+  let fatture = [];
   let ddtDaFatturare = [];
   const scadenza = MINUTI ? Date.now() + MINUTI * 60000 : 0;
   const finito = (i) => (scadenza ? Date.now() > scadenza : i >= CICLI);
@@ -578,6 +701,11 @@ async function main() {
           ddtDaFatturare = ddtDaFatturare.filter(x => !usati.has(x.id));
         }
       }
+      // Ogni dieci cicli si chiude il mese: tutti i DDT rimasti diventano fatture.
+      if (cicloCorrente % 10 === 0) {
+        const n = await fatturazioneDiMassa();
+        if (n) ddtDaFatturare = [];
+      }
       if (rnd() > 0.7) await creaOrdineFornitore(fornitori, prodotti);
       if (rnd() > 0.55) {
         const prima = await fotografiaMagazzino();
@@ -588,6 +716,14 @@ async function main() {
         const prima = await fotografiaMagazzino();
         await rettificaGiacenza(prodotti);
         confrontaMagazzino(prima, await fotografiaMagazzino(), 'una rettifica di giacenza');
+      }
+
+      // Si torna su un documento già fatto: modificarlo e, più di rado, buttarlo.
+      if (fatture.length && rnd() > 0.5) await verificaModifica(scegli(fatture).id);
+      if (fatture.length > 5 && rnd() > 0.9) {
+        const vittima = scegli(fatture);
+        await verificaEliminazione(vittima.id);
+        fatture = fatture.filter(f => f.id !== vittima.id);
       }
 
       if (cicloCorrente % 5 === 0) { await verificaNumerazione(); await verificaScadenzario(); }
