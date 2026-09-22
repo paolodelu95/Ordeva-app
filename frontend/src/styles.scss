@@ -1555,6 +1555,9 @@ body.dark-mode { --field-fill: #232c41; --field-fill-disabled: #1c2336; }
   .mat-mdc-table { min-width: unset; }
   .page-title { font-size: 16px; margin-bottom: 8px; display: block; }
   .page-header { margin-bottom: 8px; }
+  // Sulla carta il testo va per intero: i puntini servono a video, dove c'è il
+  // tooltip, non in una stampa che nessuno può allargare.
+  td.cella-lunga { max-width: none !important; white-space: normal !important; overflow: visible !important; }
 }
 
 // ── Document righe table ──────────────────────────────────────────────────────
