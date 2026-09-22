@@ -383,6 +383,7 @@ export class GeneraFattureDaDdtDialogComponent implements OnInit {
                   <button mat-flat-button color="primary" type="button" (click)="addRiga()">
                     <mat-icon>add</mat-icon> {{ 'fatture.dialog.aggiungiRiga' | t }}
                   </button>
+                  <span class="suggerimentoRighe">{{ 'documento.righe.suggerimento' | t }}</span>
                   <button mat-stroked-button type="button" (click)="apriCopiaRighe()">
                     <mat-icon>content_copy</mat-icon> {{ 'fatture.dialog.copiaDa' | t }}
                   </button>

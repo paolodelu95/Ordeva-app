@@ -148,6 +148,7 @@ import { isoOggi } from '../../utils/data-locale';
               <button mat-flat-button color="primary" type="button" (click)="addRiga()">
                 <mat-icon>add</mat-icon> {{ 'acquisti.dialog.aggiungiRiga' | t }}
               </button>
+              <span class="suggerimentoRighe">{{ 'documento.righe.suggerimento' | t }}</span>
               <button mat-stroked-button type="button" (click)="apriCopiaRighe()">
                 <mat-icon>content_copy</mat-icon> {{ 'acquisti.dialog.copiaDa' | t }}
               </button>

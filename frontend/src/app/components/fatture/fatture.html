@@ -118,6 +118,7 @@
       <ng-container matColumnDef="azioni">
         <th mat-header-cell *matHeaderCellDef></th>
         <td mat-cell *matCellDef="let f" class="table-actions">
+          <button mat-icon-button type="button" (click)="open(f)" [title]="'fatture.menu.modifica' | t"><mat-icon>edit</mat-icon></button>
           <button mat-icon-button type="button" [title]="'fatture.moreActions' | t" [matMenuTriggerFor]="menuAzioni"><mat-icon>more_vert</mat-icon></button>
           <mat-menu #menuAzioni="matMenu">
             <button mat-menu-item type="button" (click)="info(f)"><mat-icon style="color:#3b82f6">info_outline</mat-icon> {{ 'fatture.menu.scheda' | t }}</button>
@@ -146,9 +147,6 @@
             <mat-divider></mat-divider>
             <button mat-menu-item type="button" (click)="duplicate(f)">
               <mat-icon>content_copy</mat-icon> {{ 'fatture.menu.duplica' | t }}
-            </button>
-            <button mat-menu-item type="button" (click)="open(f)">
-              <mat-icon>edit</mat-icon> {{ 'fatture.menu.modifica' | t }}
             </button>
             <button mat-menu-item type="button" (click)="delete(f)" style="color:#dc2626">
               <mat-icon style="color:#dc2626">delete</mat-icon> {{ 'fatture.menu.elimina' | t }}

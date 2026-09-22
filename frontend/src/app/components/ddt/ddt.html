@@ -120,6 +120,7 @@
       <ng-container matColumnDef="azioni">
         <th mat-header-cell *matHeaderCellDef></th>
         <td mat-cell *matCellDef="let d" class="table-actions">
+          <button mat-icon-button type="button" (click)="open(d)" [title]="'ddt.azioni.modifica' | t"><mat-icon>edit</mat-icon></button>
           <button mat-icon-button type="button" [title]="'ddt.altreAzioni' | t" [matMenuTriggerFor]="menuDdtAz"><mat-icon>more_vert</mat-icon></button>
           <mat-menu #menuDdtAz="matMenu">
             <button mat-menu-item type="button" (click)="info(d)"><mat-icon style="color:#3b82f6">info_outline</mat-icon> {{ 'ddt.azioni.scheda' | t }}</button>
@@ -138,9 +139,6 @@
             }
             <button mat-menu-item type="button" (click)="duplicate(d)">
               <mat-icon>content_copy</mat-icon> {{ 'ddt.azioni.duplica' | t }}
-            </button>
-            <button mat-menu-item type="button" (click)="open(d)">
-              <mat-icon>edit</mat-icon> {{ 'ddt.azioni.modifica' | t }}
             </button>
             <button mat-menu-item type="button" (click)="delete(d)" style="color:#dc2626">
               <mat-icon style="color:#dc2626">delete</mat-icon> {{ 'ddt.azioni.elimina' | t }}

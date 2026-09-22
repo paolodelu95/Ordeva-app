@@ -30,3 +30,4 @@ docs/audit/coerenza/report.json
 # Referti dell'uso continuo: utili sul momento, non da versionare (contengono
 # una copia dell'archivio SQLite di prova).
 docs/audit/uso-continuo/
+docs/audit/attrito/
