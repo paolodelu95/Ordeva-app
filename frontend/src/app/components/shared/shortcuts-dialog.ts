@@ -22,13 +22,16 @@ import { TPipe } from '../../pipes/t.pipe';
       <button mat-icon-button (click)="dialogRef.close()" [attr.aria-label]="'shared.docInfo.chiudi' | t"><mat-icon>close</mat-icon></button>
     </div>
     <div class="sh-body">
-      @for (s of scorciatoie; track s.desc) {
-        <div class="sh-row">
-          <span class="sh-desc">{{ s.desc }}</span>
-          <span class="sh-keys">
-            @for (k of s.keys; track k) { <kbd>{{ k }}</kbd> }
-          </span>
-        </div>
+      @for (sez of sezioni; track sez.titolo) {
+        <div class="sh-sezione">{{ sez.titolo }}</div>
+        @for (s of sez.voci; track s.desc) {
+          <div class="sh-row">
+            <span class="sh-desc">{{ s.desc }}</span>
+            <span class="sh-keys">
+              @for (k of s.keys; track k) { <kbd>{{ k }}</kbd> }
+            </span>
+          </div>
+        }
       }
       <p class="sh-note">{{ 'shortcutsDialog.notePart1' | t }} <kbd>?</kbd> {{ 'shortcutsDialog.notePart2' | t }}</p>
     </div>
@@ -38,6 +41,9 @@ import { TPipe } from '../../pipes/t.pipe';
     // Colori dai token, non scritti a mano: in tema scuro gli esadecimali
     // lasciavano il testo grigio su fondo grigio.
     .sh-body { padding: 4px 22px 18px; }
+    .sh-sezione { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.04em;
+                  color:var(--text-tertiary); margin:14px 0 2px; }
+    .sh-sezione:first-of-type { margin-top:6px; }
     .sh-row { display:flex; align-items:center; justify-content:space-between; gap:16px;
               padding:7px 0; border-bottom:1px solid var(--border-subtle); }
     .sh-row:last-of-type { border-bottom:0; }
@@ -53,6 +59,28 @@ export class ShortcutsDialogComponent {
   private i18n = inject(I18nService);
   readonly isMac = isMacOS();
   private readonly mod = tastoModificatore();
+
+  /**
+   * Le scorciatoie dei documenti esistono da sempre (vedi `risolviCodiceRiga`,
+   * `focusNextCodice`, `onDialogKeydown` nei dialog di fattura, DDT, preventivo,
+   * ordine, nota di credito e acquisto) ma non erano scritte da nessuna parte:
+   * chi non le scopriva per caso tornava al mouse a ogni riga.
+   */
+  get sezioni(): { titolo: string; voci: { desc: string; keys: string[] }[] }[] {
+    return [
+      { titolo: this.i18n.t('shortcutsDialog.sezioneOvunque'), voci: this.scorciatoie },
+      {
+        titolo: this.i18n.t('shortcutsDialog.sezioneDocumento'),
+        voci: [
+          { desc: this.i18n.t('shortcutsDialog.rigaSuccessiva'), keys: [this.i18n.t('shortcutsDialog.invio')] },
+          { desc: this.i18n.t('shortcutsDialog.cercaProdotto'), keys: ['F2'] },
+          { desc: this.i18n.t('shortcutsDialog.muoversiRighe'), keys: ['↑', '↓'] },
+          { desc: this.i18n.t('shortcutsDialog.eliminaRiga'), keys: ['⌫'] },
+          { desc: this.i18n.t('shortcutsDialog.salvaDocumento'), keys: [this.mod, this.i18n.t('shortcutsDialog.invio')] },
+        ],
+      },
+    ];
+  }
 
   get scorciatoie(): { desc: string; keys: string[] }[] {
     return [

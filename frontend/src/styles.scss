@@ -3327,6 +3327,19 @@ html.density-compact .mat-mdc-dialog-container {
   .mat-mdc-dialog-actions { padding: 8px 14px 12px !important; }
 }
 
+// Suggerimento accanto ad "Aggiungi riga": insegna la scorciatoia a chi non aprirà
+// mai il cheat-sheet. È testo, non un bottone: non deve competere con le azioni.
+.suggerimentoRighe {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  align-self: center;
+}
+// Quando lo spazio è poco vincono i bottoni.
+@media (max-width: 1100px) {
+  .suggerimentoRighe { display: none; }
+}
+
 // Chip di avviso della Dashboard: più bassi, così i sette avvisi stanno in una
 // riga sola e non rubano la parte alta della pagina.
 html.density-compact .alert-chip {
