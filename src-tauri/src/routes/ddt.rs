@@ -26,8 +26,15 @@ pub fn routes() -> Router<AppState> {
         .route("/:id/stato", axum::routing::patch(patch_stato))
 }
 
+// La fattura collegata al DDT sta in due posti: la colonna storica `fatture.ddt_id`
+// (un DDT solo, da quando il legame era 1:1) e la tabella `fatture_ddt`, usata dalla
+// fatturazione differita che mette più DDT in una fattura sola. Guardando solo la
+// prima, di tre DDT fatturati insieme ne risultava fatturato uno: gli altri due
+// sembravano ancora da fatturare. Le sottoquery (non JOIN) non moltiplicano le righe.
 const SELECT_LIST: &str = "SELECT d.*, c.ragione_sociale as cliente_nome, fo.ragione_sociale as fornitore_nome, \
-    f.id as fattura_id, f.numero as fattura_numero \
+    COALESCE(f.id, (SELECT fd.fattura_id FROM fatture_ddt fd WHERE fd.ddt_id = d.id LIMIT 1)) as fattura_id, \
+    COALESCE(f.numero, (SELECT fx.numero FROM fatture_ddt fd2 JOIN fatture fx ON fx.id = fd2.fattura_id \
+                        WHERE fd2.ddt_id = d.id LIMIT 1)) as fattura_numero \
     FROM ddt d LEFT JOIN clienti c ON d.cliente_id = c.id \
     LEFT JOIN fornitori fo ON d.fornitore_id = fo.id LEFT JOIN fatture f ON f.ddt_id = d.id";
 
@@ -532,4 +539,52 @@ fn str_or(b: &Value, k: &str, d: &str) -> String {
 }
 fn opt_i64(b: &Value, k: &str) -> Option<i64> {
     b.get(k).and_then(Value::as_i64).filter(|&v| v != 0)
+}
+
+#[cfg(test)]
+mod test_ddt_fatturati {
+    use super::SELECT_LIST;
+    use rusqlite::Connection;
+
+    /// Tre DDT fatturati insieme (fatturazione differita) devono risultare TUTTI
+    /// collegati alla loro fattura. L'elenco guardava solo `fatture.ddt_id`, la
+    /// colonna di quando il legame era uno-a-uno: di tre ne risultava fatturato uno,
+    /// gli altri due sembravano ancora da fatturare.
+    #[test]
+    fn tutti_i_ddt_di_una_fattura_differita_risultano_fatturati() {
+        let c = Connection::open_in_memory().unwrap();
+        c.execute_batch(include_str!("../schema/tenant.sql")).unwrap();
+        c.execute("INSERT INTO clienti (id, ragione_sociale) VALUES (1,'Cliente')", []).unwrap();
+        for n in 1..=3 {
+            c.execute(
+                "INSERT INTO ddt (id, numero, data_emissione, cliente_id, stato) VALUES (?1,?2,'2026-09-01',1,'EMESSO')",
+                rusqlite::params![n, format!("DDT/000{n}")],
+            )
+            .unwrap();
+        }
+        // La fattura differita: la colonna storica punta al primo DDT, il legame
+        // completo sta in fatture_ddt.
+        c.execute(
+            "INSERT INTO fatture (id, numero, data_emissione, cliente_id, stato, ddt_id) VALUES (1,'2026/0001','2026-09-30',1,'EMESSA',1)",
+            [],
+        )
+        .unwrap();
+        for n in 1..=3 {
+            c.execute("INSERT INTO fatture_ddt (fattura_id, ddt_id) VALUES (1,?1)", [n]).unwrap();
+        }
+
+        let mut stmt = c.prepare(&format!("{SELECT_LIST} ORDER BY d.id")).unwrap();
+        let righe: Vec<(String, Option<String>)> = stmt
+            .query_map([], |r| {
+                Ok((r.get::<_, String>("numero")?, r.get::<_, Option<String>>("fattura_numero")?))
+            })
+            .unwrap()
+            .map(|x| x.unwrap())
+            .collect();
+
+        assert_eq!(righe.len(), 3, "l'elenco non deve moltiplicare le righe");
+        for (numero, fattura) in righe {
+            assert_eq!(fattura.as_deref(), Some("2026/0001"), "{numero} risulta non fatturato");
+        }
+    }
 }

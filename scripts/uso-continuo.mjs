@@ -255,6 +255,87 @@ const creaNotaCredito = async (fattura) => {
   });
 };
 
+/** DDT al cliente: la merce esce dal magazzino prima della fattura. */
+const creaDdt = async (clienti, prodotti) => {
+  if (!clienti.length || !prodotti.length) return null;
+  const righe = Array.from({ length: fra(1, 3) }, () => {
+    const p = scegli(prodotti);
+    return {
+      prodottoId: p.id, descrizione: p.descrizione, quantita: fra(1, 10),
+      prezzo: soldi(fra(1, 900) + rnd()), iva: p.iva ?? 22, unitaMisura: 'pz',
+      scaricaMagazzino: true,
+    };
+  });
+  const r = await api('POST', 'ddt', {
+    clienteId: scegli(clienti).id, tipo: 'CLIENTE',
+    numero: await prossimoNumero('ddt'),
+    dataEmissione: dataCasuale(), stato: 'EMESSO',
+    causaleTrasporto: 'Vendita', aspettoBeni: 'Colli', righe,
+  });
+  return r.dati?.id ?? null;
+};
+
+/** Fattura differita: uno o più DDT diventano una fattura sola (TD24). */
+const fatturaDaDdt = async (ddtIds, clienteId) => {
+  if (!ddtIds.length) return null;
+  const r = await api('POST', 'fatture/da-ddt', {
+    items: [{ clienteId, ddtIds, tipoPagamentoId: null }],
+  });
+  return r.dati?.fatture?.[0]?.id ?? null;
+};
+
+/** Ordine al fornitore, poi arrivo della merce: il magazzino si carica. */
+const creaOrdineFornitore = async (fornitori, prodotti) => {
+  if (!fornitori.length || !prodotti.length) return null;
+  const righe = Array.from({ length: fra(1, 3) }, () => {
+    const p = scegli(prodotti);
+    return { prodottoId: p.id, descrizione: p.descrizione, quantita: fra(1, 20),
+             prezzo: soldi(fra(1, 500) + rnd()), iva: p.iva ?? 22, unitaMisura: 'pz' };
+  });
+  const r = await api('POST', 'ordini', {
+    tipo: 'FORNITORE', fornitoreId: scegli(fornitori).id,
+    numero: await prossimoNumero('ordini'),
+    dataOrdine: dataCasuale(), stato: 'APERTO', righe,
+  });
+  return r.dati?.id ?? null;
+};
+
+const creaArrivoMerce = async (fornitori, prodotti) => {
+  if (!fornitori.length || !prodotti.length) return null;
+  const righe = Array.from({ length: fra(1, 3) }, () => {
+    const p = scegli(prodotti);
+    return { prodottoId: p.id, descrizione: p.descrizione, quantita: fra(1, 25),
+             prezzoAcquisto: soldi(fra(1, 400) + rnd()), unitaMisura: 'pz' };
+  });
+  const r = await api('POST', 'arrivi-merce', {
+    fornitoreId: scegli(fornitori).id,
+    numero: await prossimoNumero('arrivi-merce'),
+    data: dataCasuale(), stato: 'CONFERMATO',
+    numeroDocumentoFornitore: `DDT-F/${fra(100, 999)}`, righe,
+  });
+  return r.dati?.id ?? null;
+};
+
+/** Inventario: la quantità contata non coincide con quella a sistema. */
+const rettificaGiacenza = async (prodotti) => {
+  if (!prodotti.length) return;
+  const p = scegli(prodotti);
+  await api('POST', `prodotti/${p.id}/rettifica`, {
+    quantita: fra(0, 300), note: 'Conta di magazzino',
+  });
+};
+
+const creaFornitore = async () => {
+  const citta = scegli([['Milano', 'MI', '20100'], ['Bologna', 'BO', '40100'], ['Bari', 'BA', '70100']]);
+  const r = await api('POST', 'fornitori', {
+    ragioneSociale: `${scegli(COGNOMI)} Forniture ${scegli(FORME)}`,
+    pIva: String(fra(10000000000, 99999999999)),
+    via: `Via ${scegli(COGNOMI)} ${fra(1, 90)}`,
+    cap: citta[2], citta: citta[0], provincia: citta[1], stato: 'Italia',
+  });
+  return r.dati?.id ?? null;
+};
+
 const dataCasuale = () => {
   const oggi = new Date();
   const d = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate() - fra(0, 300));
@@ -281,7 +362,7 @@ async function verificaFattura(id) {
 
 /** I3: due documenti con lo stesso numero nello stesso anno non devono esistere. */
 async function verificaNumerazione() {
-  for (const tipo of ['fatture', 'note-credito', 'ddt', 'preventivi']) {
+  for (const tipo of ['fatture', 'note-credito', 'ddt', 'preventivi', 'ordini', 'arrivi-merce']) {
     const r = await api('GET', tipo);
     const elenco = Array.isArray(r.dati) ? r.dati : (r.dati?.items ?? []);
     const visti = new Map();
@@ -325,9 +406,81 @@ async function verificaXml(id, numero) {
   }
 }
 
+/**
+ * I7: il magazzino non perde pezzi per strada. Non guarda il valore assoluto
+ * (dipende da come è nato il prodotto) ma la VARIAZIONE: quanto è cambiata la
+ * giacenza dev'essere esattamente quanto dicono i movimenti registrati.
+ */
+async function fotografiaMagazzino() {
+  const [pr, mv] = await Promise.all([api('GET', 'prodotti'), api('GET', 'movimenti-magazzino')]);
+  const giacenze = new Map();
+  for (const p of (Array.isArray(pr.dati) ? pr.dati : [])) giacenze.set(p.id, Number(p.quantita ?? 0));
+  const movimenti = new Map();
+  for (const m of (Array.isArray(mv.dati) ? mv.dati : [])) {
+    const segno = String(m.tipo).toUpperCase() === 'CARICO' ? 1 : -1;
+    movimenti.set(m.prodottoId, (movimenti.get(m.prodottoId) ?? 0) + segno * Number(m.quantita ?? 0));
+  }
+  return { giacenze, movimenti };
+}
+
+function confrontaMagazzino(prima, dopo, dopoCosa) {
+  for (const [id, gia] of dopo.giacenze) {
+    const giaPrima = prima.giacenze.get(id);
+    if (giaPrima === undefined) continue;                    // prodotto nato dopo la foto
+    const variazioneGiacenza = soldi(gia - giaPrima);
+    const variazioneMovimenti = soldi((dopo.movimenti.get(id) ?? 0) - (prima.movimenti.get(id) ?? 0));
+    if (Math.abs(variazioneGiacenza - variazioneMovimenti) > 0.001) {
+      segnala('I7', `magazzino disallineato dopo ${dopoCosa} (prodotto ${id})`,
+        { giacenza: `${giaPrima} → ${gia}`, variazioneGiacenza, variazioneMovimenti });
+    }
+  }
+}
+
+/**
+ * I8: la fattura differita deve contenere le righe dei DDT che la generano, i DDT
+ * devono risultare fatturati, e il tipo documento dev'essere TD24 (non TD01):
+ * è la differenza fra "fattura immediata" e "fattura differita da DDT" per lo SdI.
+ */
+async function verificaFatturaDaDdt(idFattura, ddtIds) {
+  const f = (await api('GET', `fatture/${idFattura}`)).dati;
+  if (!f) { segnala('I8', `fattura differita ${idFattura} non rileggibile`); return; }
+  // Il legame fattura↔DDT si legge dall'ELENCO: il dettaglio, per scelta dichiarata
+  // nel codice, non fa la join e restituisce sempre fatturaId nullo.
+  const elenco = (await api('GET', 'ddt')).dati ?? [];
+  const perId = new Map((Array.isArray(elenco) ? elenco : []).map(d => [d.id, d]));
+  let righeAttese = 0;
+  for (const idDdt of ddtIds) {
+    const dettaglio = (await api('GET', `ddt/${idDdt}`)).dati;
+    if (dettaglio) righeAttese += (dettaglio.righe ?? []).length;
+    const inElenco = perId.get(idDdt);
+    if (inElenco && !inElenco.fatturaId) {
+      segnala('I8', `DDT ${inElenco.numero} fatturato ma nell'elenco risulta ancora da fatturare`, { fattura: f.numero });
+    }
+  }
+  // E non deve restare nella lista di quelli da fatturare: sarebbe doppia fatturazione.
+  const daFatturare = (await api('GET', 'ddt/non-fatturati')).dati ?? [];
+  for (const idDdt of ddtIds) {
+    if ((Array.isArray(daFatturare) ? daFatturare : []).some(d => d.id === idDdt)) {
+      segnala('I8', `DDT ${idDdt} già fatturato ma ancora fra quelli da fatturare`, { fattura: f.numero });
+    }
+  }
+  const righeFattura = (f.righe ?? []).length;
+  if (righeFattura < righeAttese) {
+    segnala('I8', `fattura ${f.numero}: ${righeFattura} righe, i DDT ne portavano ${righeAttese}`);
+  }
+  const xml = await api('GET', `fattura-xml/${idFattura}`);
+  if (typeof xml.dati === 'string' && xml.dati.includes('<TipoDocumento>')) {
+    const tipo = xml.dati.match(/<TipoDocumento>(\w+)<\/TipoDocumento>/)?.[1];
+    if (tipo && tipo !== 'TD24') {
+      segnala('I8', `fattura da DDT ${f.numero}: TipoDocumento ${tipo}, atteso TD24`);
+    }
+  }
+}
+
 // ── Il giro nel browser: la faccia dell'app, coi dati appena creati ──────────
 const ROTTE_UI = ['dashboard', 'fatture', 'clienti', 'prodotti', 'scadenzario', 'pagamenti',
-                  'note-credito', 'fatture-elettroniche', 'prima-nota', 'report'];
+                  'note-credito', 'fatture-elettroniche', 'prima-nota', 'report',
+                  'ddt', 'magazzino', 'arrivi-merce', 'ordini-fornitore', 'fornitori'];
 
 async function giroUi(pagina) {
   for (const rotta of ROTTE_UI) {
@@ -364,7 +517,8 @@ async function main() {
 
   await preparaAzienda();
 
-  const clienti = [], prodotti = [], fatture = [];
+  const clienti = [], fornitori = [], prodotti = [], fatture = [];
+  let ddtDaFatturare = [];
   const scadenza = MINUTI ? Date.now() + MINUTI * 60000 : 0;
   const finito = (i) => (scadenza ? Date.now() > scadenza : i >= CICLI);
 
@@ -384,6 +538,11 @@ async function main() {
           if (r.dati) prodotti.push(r.dati);
         }
       }
+      if (fornitori.length < 3 || rnd() > 0.85) {
+        const id = await creaFornitore();
+        if (id) fornitori.push({ id });
+      }
+
       const idFattura = await creaFattura(clienti, prodotti);
       if (idFattura) {
         const f = await verificaFattura(idFattura);
@@ -394,6 +553,43 @@ async function main() {
           if (rnd() > 0.85) await creaNotaCredito(f);
         }
       }
+
+      // ── Merce che entra ed esce: ogni movimento va confrontato col magazzino ──
+      if (rnd() > 0.45) {
+        const prima = await fotografiaMagazzino();
+        const idDdt = await creaDdt(clienti, prodotti);
+        confrontaMagazzino(prima, await fotografiaMagazzino(), 'un DDT');
+        if (idDdt) {
+          const d = (await api('GET', `ddt/${idDdt}`)).dati;
+          ddtDaFatturare.push({ id: idDdt, clienteId: d?.clienteId });
+        }
+      }
+      // Ogni tanto i DDT accumulati diventano una fattura differita.
+      if (ddtDaFatturare.length >= 2 && rnd() > 0.5) {
+        const cliente = ddtDaFatturare[0].clienteId;
+        const gruppo = ddtDaFatturare.filter(x => x.clienteId === cliente).slice(0, 3);
+        if (gruppo.length) {
+          const idFatt = await fatturaDaDdt(gruppo.map(x => x.id), cliente);
+          if (idFatt) {
+            await verificaFattura(idFatt);
+            await verificaFatturaDaDdt(idFatt, gruppo.map(x => x.id));
+          }
+          const usati = new Set(gruppo.map(x => x.id));
+          ddtDaFatturare = ddtDaFatturare.filter(x => !usati.has(x.id));
+        }
+      }
+      if (rnd() > 0.7) await creaOrdineFornitore(fornitori, prodotti);
+      if (rnd() > 0.55) {
+        const prima = await fotografiaMagazzino();
+        await creaArrivoMerce(fornitori, prodotti);
+        confrontaMagazzino(prima, await fotografiaMagazzino(), 'un arrivo merce');
+      }
+      if (rnd() > 0.8) {
+        const prima = await fotografiaMagazzino();
+        await rettificaGiacenza(prodotti);
+        confrontaMagazzino(prima, await fotografiaMagazzino(), 'una rettifica di giacenza');
+      }
+
       if (cicloCorrente % 5 === 0) { await verificaNumerazione(); await verificaScadenzario(); }
       if (cicloCorrente % OGNI_QUANTI_UI === 0) await giroUi(pagina);
     }

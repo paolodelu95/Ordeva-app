@@ -4,6 +4,12 @@ Un automatismo che **usa Ordeva come lo userebbe un'azienda** e controlla che i 
 tornino. Non è un test di regressione sui casi che conosciamo già: crea dati sempre
 diversi e lascia che siano gli **invarianti** a dire se qualcosa non torna.
 
+Il giro comprende: anagrafiche (clienti, fornitori, prodotti), fatture immediate con
+righe assortite, pagamenti parziali e totali, note di credito, **DDT con scarico di
+magazzino**, **fatturazione differita** che raggruppa più DDT in una fattura,
+**ordini a fornitore**, **arrivi merce** che caricano il magazzino e **rettifiche di
+giacenza** da inventario.
+
 I test mirati coprono quello a cui abbiamo pensato. Questo copre il resto.
 
 - Lo strumento: [`scripts/uso-continuo.mjs`](../scripts/uso-continuo.mjs)
@@ -79,9 +85,16 @@ Un automatismo che clicca a caso trova solo i crash. Quello che trova i difetti 
 | **I4** | scadenzario: residuo = totale − pagato | è la base di "chi mi deve dei soldi" |
 | **I5** | ogni fattura emessa produce un XML che il backend stesso dichiara valido | una fattura che lo SdI scarta non è emessa |
 | **I6** | nessuna risposta 5xx, nessun errore JavaScript, nessuna pagina vuota | il minimo sindacale |
+| **I7** | la variazione di giacenza = la somma dei movimenti registrati | il magazzino non deve perdere pezzi per strada |
+| **I8** | una fattura differita contiene le righe dei suoi DDT, i DDT risultano fatturati e il documento è TD24 | fatturare due volte la stessa merce è il danno peggiore |
 
 Il giro nel browser (I6) apre le pagine **con i dati appena creati**, non con le
 fixture dell'anteprima: è lì che saltano fuori i casi che i dati finti non hanno.
+
+I7 non guarda il valore assoluto della giacenza (dipende da com'è nato il prodotto) ma
+la **variazione**: fotografa magazzino e movimenti prima e dopo ogni azione che tocca
+le quantità, e pretende che le due variazioni coincidano. Così l'invariante vale anche
+per prodotti creati con una giacenza iniziale.
 
 ---
 
@@ -132,6 +145,16 @@ Alla prima esecuzione utile, due difetti veri:
 
 ---
 
+3. **Dei DDT fatturati insieme, uno solo risultava fatturato.** Con la fatturazione
+   differita (più DDT in una fattura sola) l'elenco dei documenti di trasporto mostrava
+   il numero della fattura **solo accanto al primo**: gli altri sembravano ancora da
+   fatturare. Il legame sta in due posti — la colonna storica `fatture.ddt_id`, di
+   quando era uno-a-uno, e la tabella `fatture_ddt` usata dalla fatturazione differita
+   — e l'elenco guardava solo la prima. Nessuna doppia fatturazione (l'elenco "da
+   fatturare" usa la tabella giusta), ma l'utente non vedeva dove fosse finita la
+   merce. Corretto, con un test che fattura tre DDT insieme e pretende di ritrovarli
+   tutti e tre collegati.
+
 ## Aggiungere un'azione o un invariante
 
 Le azioni stanno tutte insieme nello script, sotto *"quello che farebbe una persona in
@@ -140,7 +163,7 @@ dell'interfaccia. Per aggiungerne una (un DDT, un ordine fornitore, una rettific
 magazzino) basta scrivere la funzione e chiamarla nel ciclo.
 
 Gli invarianti stanno sotto *"il giudice"*. Uno nuovo è una funzione che, quando trova
-qualcosa che non torna, chiama `segnala('I7', 'cosa non torna', { dettagli })`.
+qualcosa che non torna, chiama `segnala('I9', 'cosa non torna', { dettagli })`.
 
 **Regola:** un invariante deve poter fallire solo per colpa del software. Se può
 fallire perché l'automatismo non ha preparato bene i dati (l'azienda senza P.IVA, un
