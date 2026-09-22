@@ -1,6 +1,6 @@
 # Audit di coerenza delle schermate
 
-Generato da `scripts/coerenza-audit.mjs` il 2026-09-22 06:18 — 38 rotte, desktop 1280/1440/1920, chiaro e scuro, dati pieni e vuoti.
+Generato da `scripts/coerenza-audit.mjs` il 2026-09-22 06:28 — 38 rotte, desktop 1280/1440/1920, chiaro e scuro, dati pieni e vuoti.
 
 ## Standard e deviazioni
 
@@ -15,8 +15,8 @@ Generato da `scripts/coerenza-audit.mjs` il 2026-09-22 06:18 — 38 rotte, deskt
 | Raggio card | `"8px"` | 35/35 | — |
 | Tabella: Material | `true` | 17/28 | /agenti `false`, /fatture-elettroniche `false`, /scadenze-fiscali `false`, /vendita-banco `false`, /listini `false`, /storico `false` … (+5) |
 | Tabella: intestazione colonne (font/peso/maiusc.) | `"11px/600/MAIUSC"` | 28/28 | — |
-| Tabella: altezza intestazione | `34` | 25/28 | /prodotti `41`, /arrivi-merce `41`, /fatture-ricorrenti `41` |
-| Tabella: altezza riga | `34` | 26/28 | /listini `46`, /fatture-ricorrenti `41` |
+| Tabella: altezza intestazione | `34` | 28/28 | — |
+| Tabella: altezza riga | `34` | 28/28 | — |
 | Tabella: font celle | `13` | 28/28 | — |
 | Campi: aspetto Material | `"outline"` | 26/26 | — |
 | Font: famiglia unica | `"Inter"` | 36/38 | /sdi-passive `"Inter+monospace"`, /aiuto `"Inter+SF Mono"` |
@@ -36,7 +36,7 @@ Una variante coerente ha **una** combinazione (due al massimo: normale e compatt
 - **testo** — 2 combinazioni: `30px r4px 12px/600` (1 schermate) · `32px r9999px 13px/500` (1 schermate)
 - **icona** — 1 combinazioni: `32px r9999px 24px/400` (28 schermate)
 - **toggle** — 2 combinazioni: `40px r0px 14px/500` (1 schermate) · `30px r0px 14px/500` (1 schermate)
-- **custom** — 10 combinazioni: `20px r0px 11px/600 MAIUSC` (16 schermate) · `14px r0px 11px/600 MAIUSC` (4 schermate) · `40px r0px 11px/600 MAIUSC` (2 schermate) · `32px r0px 13.3px/400` (2 schermate) · `28px r4px 12px/400` (1 schermate) · `80px r6px 12px/700` (1 schermate) · `32px r9px 14px/600` (1 schermate) · `32px r9px 14px/400` (1 schermate)
+- **custom** — 9 combinazioni: `20px r0px 11px/600 MAIUSC` (16 schermate) · `14px r0px 11px/600 MAIUSC` (4 schermate) · `32px r0px 13.3px/400` (2 schermate) · `28px r4px 12px/400` (1 schermate) · `80px r6px 12px/700` (1 schermate) · `32px r9px 14px/600` (1 schermate) · `32px r9px 14px/400` (1 schermate) · `64px r10px 16px/500` (1 schermate)
 
 **Bottoni fuori da Material** (stile fatto a mano): 3 schermate — /fatture-elettroniche (5), /vendita-banco (5), /impostazioni (14)
 
@@ -92,7 +92,7 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 | Schermata | Contrasto basso (chiaro / scuro) | Bersagli < 24px | Testo < 12px | Testo tagliato | Overflow 1280 | Stato vuoto | Importi non a destra |
 |---|---|---|---|---|---|---|---|
 | /dashboard | 11 / 0 | 0 | 37 | 0 | — | sì | — |
-| /prodotti | 1 / 1 | 4 | 8 | 0 | — | sì | — |
+| /prodotti | 1 / 1 | 6 | 8 | 0 | — | sì | — |
 | /clienti | 0 / 0 | 4 | 4 | 0 | — | sì | — |
 | /fornitori | 0 / 0 | 4 | 4 | 0 | — | sì | — |
 | /agenti | 0 / 0 | 4 | 6 | 0 | — | sì | — |
@@ -115,7 +115,7 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 | /archivi | 1 / 0 | 0 | 2 | 0 | — | **no** | — |
 | /listini | 0 / 0 | 0 | 27 | 0 | — | sì | — |
 | /prima-nota | 0 / 0 | 3 | 33 | 0 | — | sì | — |
-| /fatture-ricorrenti | 0 / 0 | 4 | 29 | 0 | — | sì | — |
+| /fatture-ricorrenti | 0 / 0 | 5 | 29 | 0 | — | sì | — |
 | /storico | 20 / 20 | 4 | 45 | 0 | — | sì | — |
 | /compliance | 0 / 0 | 0 | 9 | 0 | — | **no** | — |
 | /riconciliazione | 0 / 0 | 0 | 0 | 0 | — | **no** | — |
@@ -150,7 +150,7 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 
 ### Dettaglio bersagli piccoli e testo tagliato
 
-- /prodotti: "CODICE" 73×20, "DESCRIZIONE" 489×20, "CATEGORIA" 82×20, "QTÀ" 40×20
+- /prodotti: "CODICE" 123×20, "DESCRIZIONE" 151×20, "CATEGORIA" 136×20, "PREZZO (NETTO)" 180×20, "QTÀ" 73×20 … (+1)
 - /clienti: "RAGIONE SOCIALE" 529×20, "P. IVA" 156×20, "TELEFONO" 135×20, "CITTÀ" 194×20
 - /fornitori: "RAGIONE SOCIALE" 529×20, "P. IVA" 156×20, "TELEFONO" 135×20, "CITTÀ" 194×20
 - /agenti: "NOME" 289×14, "CONTATTI" 348×14, "BASE" 204×14, "% DEFAULT" 141×14
@@ -164,9 +164,9 @@ Colori calcolati che non corrispondono a nessuna variabile di `:root` (per tema)
 - /pagamenti: "DATA" 79×20, "IMPORTO" 72×20, "CLIENTE / FORNITORE" 463×20, "NUMERO" 75×20, "EMISSIONE" 79×20 … (+3)
 - /scadenzario: "TIPO" 116×20, "NUMERO" 102×20, "DATA SCADENZA" 148×20, "CONTROPARTE" 261×20, "IMPORTO" 99×20 … (+2)
 - /magazzino: "DATA" 120×20, "PRODOTTO" 120×20, "QUANTITÀ" 115×20
-- /arrivi-merce: "NUMERO" 67×20, "DATA" 79×20, "FORNITORE" 586×20, "VALORE" 61×20, "STATO" 90×20
+- /arrivi-merce: "NUMERO" 139×20, "DATA" 162×20, "FORNITORE" 164×20, "VALORE" 129×20, "STATO" 182×20
 - /prima-nota: "DATA" 137×20, "CAUSALE" 224×20, "IMPORTO" 125×20
-- /fatture-ricorrenti: "CLIENTE" 561×20, "DESCRIZIONE" 172×20, "FREQUENZA" 85×20, "ATTIVA" 58×20
+- /fatture-ricorrenti: "CLIENTE" 151×20, "DESCRIZIONE" 207×20, "FREQUENZA" 193×20, "PROSSIMA EMISSIONE" 304×20, "ATTIVA" 138×20
 - /storico: "QUANDO" 213×14, "ENTITÀ" 129×14, "ID" 76×14, "AZIONE" 133×14
 - /autofatture: "NUMERO" 115×14, "DATA" 89×14, "TIPO DOCUMENTO" 142×14, "FORNITORE ESTERO" 184×14, "FATTURA ESTERA" 136×14 … (+2)
 - /rubrica: "NOME" 202×14, "REPARTO" 116×14, "TELEFONO" 79×14, "COLLEGATO A" 617×14, tagliato "people"

@@ -108,7 +108,7 @@
       </ng-container>
       <ng-container matColumnDef="descrizione">
         <th mat-header-cell *matHeaderCellDef mat-sort-header class="hide-mobile">{{ 'prodotti.field.descrizione' | t }}</th>
-        <td mat-cell *matCellDef="let p" class="hide-mobile">{{ p.descrizione }}</td>
+        <td mat-cell *matCellDef="let p" class="hide-mobile cella-lunga" [title]="p.descrizione || ''">{{ p.descrizione }}</td>
       </ng-container>
       <ng-container matColumnDef="categoria">
         <th mat-header-cell *matHeaderCellDef mat-sort-header class="hide-mobile">{{ 'prodotti.col.categoria' | t }}</th>

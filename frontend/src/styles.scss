@@ -3239,6 +3239,17 @@ html.density-compact {
     th { height: 34px; padding: 0 10px; border-bottom: 1px solid var(--border-strong); }
     td { height: 34px; padding: 0 10px; }
   }
+
+  // Colonna di testo libero (descrizione, ragione sociale): una riga sola, il
+  // resto nel tooltip. Senza, un nome lungo manda la riga a capo e la tabella
+  // passa da 34 a 41 px perdendo il passo delle altre.
+  .mat-mdc-table td.cella-lunga,
+  .card table:not(.mat-mdc-table) td.cella-lunga {
+    max-width: 1px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
 // ── Stati: punto + testo, non pillole piene ─────────────────────────────────

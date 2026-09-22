@@ -43,7 +43,7 @@
 
       <ng-container matColumnDef="fornitoreNome">
         <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'arriviMerce.col.fornitore' | t }}</th>
-        <td mat-cell *matCellDef="let a">{{ a.fornitoreNome || '—' }}</td>
+        <td mat-cell *matCellDef="let a" class="cella-lunga" [title]="a.fornitoreNome || ''">{{ a.fornitoreNome || '—' }}</td>
       </ng-container>
 
       <ng-container matColumnDef="numeroDocumentoFornitore">

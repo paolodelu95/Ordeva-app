@@ -360,6 +360,12 @@ tr.cdk-drag-placeholder { opacity: 0.3; }
 // ── Modalità compatta desktop (toggle Impostazioni → Aspetto) ───────────────
 :host-context(html.density-compact) {
   .lst-table th, .lst-table td { padding: 6px 8px; }
+}
+
+// Densità da gestionale: senza il padding verticale la riga torna a 34 px come
+// nelle altre tabelle (34 + 6 + 6 faceva 46).
+:host-context(html.density-compact) {
+  .lst-table th, .lst-table td { padding: 0 8px; }
   .ed-anagrafica { gap: 10px; }
   .ed-toolbar { gap: 8px; }
   .ed-hint { padding: 8px 12px; }

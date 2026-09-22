@@ -310,9 +310,15 @@ Dopo il giro sulle liste, tre punti rimasti indietro:
   aggiunto ai sette dialog che ne erano senza (P8 vuole icona + titolo +
   sottotitolo).
 
-Restano aperte, note e non regressive: tre tabelle con riga a 41 px (Prodotti,
-Arrivi merce, Ricorrenti) e Listini a 46 — non è il contenuto delle celle, la riga
-resta alta anche svuotandola, quindi va cercata nella struttura della tabella.
+**Le righe a 41 px: risolte.** Non era la regola di altezza (applicata e giusta),
+né la checkbox, né uno zoom: in Prodotti, Arrivi merce e Ricorrenti una colonna di
+testo libero (descrizione, ragione sociale) andava **a capo**, e due righe da 20 px
+fanno 41. Con `nowrap` la riga tornava esatta a 34: da qui la classe condivisa
+`.cella-lunga` (una riga sola, i puntini, il testo intero nel `title`). Listini era
+un caso a parte: `padding: 6px 8px` sulle celle, cioè 34 + 6 + 6 = 46; sotto
+`html.density-compact` il padding verticale va a zero.
+
+Risultato: **altezza riga 34 su 28 tabelle su 28**, intestazioni idem.
 
 ### Dialog: il conto vero (22/09, secondo giro)
 

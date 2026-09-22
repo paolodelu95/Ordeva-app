@@ -20,12 +20,12 @@
 
       <ng-container matColumnDef="cliente">
         <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'fattureRicorrenti.col.cliente' | t }}</th>
-        <td mat-cell *matCellDef="let r"><b>{{ r.clienteNome || '—' }}</b></td>
+        <td mat-cell *matCellDef="let r" class="cella-lunga" [title]="r.clienteNome || ''"><b>{{ r.clienteNome || '—' }}</b></td>
       </ng-container>
 
       <ng-container matColumnDef="descrizione">
         <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'fattureRicorrenti.col.descrizione' | t }}</th>
-        <td mat-cell *matCellDef="let r">{{ r.descrizione }}</td>
+        <td mat-cell *matCellDef="let r" class="cella-lunga" [title]="r.descrizione || ''">{{ r.descrizione }}</td>
       </ng-container>
 
       <ng-container matColumnDef="frequenza">
