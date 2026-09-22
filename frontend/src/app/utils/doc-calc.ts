@@ -26,6 +26,24 @@ export function docRigaTotale(riga: RigaDocumento, showNetto: boolean): number {
   return showNetto ? netto : netto * (1 + num(riga.iva) / 100);
 }
 
+/**
+ * Totale del documento (IVA inclusa) delle sole righe.
+ *
+ * Si somma il lordo di ogni riga e si arrotonda UNA volta. Sommare invece
+ * imponibile e IVA già arrotondati faceva comparire un centesimo dal nulla su
+ * circa un documento su cinquecento: il totale non tornava con la somma delle
+ * righe che si leggono a video, e non c'era modo di spiegarselo. Gli elementi
+ * fiscali (cassa, bollo) restano a parte perché sono importi loro, già
+ * arrotondati al centesimo.
+ */
+export function totaleRighe(righe: RigaDocumento[]): number {
+  const esatto = (righe ?? []).reduce((s, r) => {
+    const base = num(r.quantita) * num(r.prezzo) * (1 - num(r.sconto) / 100);
+    return s + base * (1 + num(r.iva) / 100);
+  }, 0);
+  return Math.round(esatto * 100) / 100;
+}
+
 /** Imponibile del documento: somma delle righe al netto degli sconti. */
 export function imponibileRighe(righe: RigaDocumento[]): number {
   return (righe ?? []).reduce(

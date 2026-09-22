@@ -38,7 +38,7 @@ import { scrollFocusLastRiga } from '../../utils/scroll';
 import { numeroUnivocoValidator, setNumeriEsistenti } from '../../utils/numero-univoco';
 import { consumePrefill } from '../../utils/nav-prefill';
 import { ViewStateService } from '../../services/view-state.service';
-import { docRigaTotale, prezzoNettoDaInput, imponibileRighe, num, prezzoPerInput } from '../../utils/doc-calc';
+import { docRigaTotale, prezzoNettoDaInput, imponibileRighe, totaleRighe, num, prezzoPerInput } from '../../utils/doc-calc';
 import { ProdottoPickerComponent, ProdottoPick } from '../shared/prodotto-picker';
 import { creaProdottoDaRiga } from '../../utils/crea-prodotto-da-riga';
 import { AllegatiComponent } from '../shared/allegati/allegati';
@@ -1059,7 +1059,13 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
   get ivaTotal() { return this.r2(this.ivaRighe + this.ivaCassa); }
   get ritenutaImporto() { return this.fisc.ritenutaAliquota ? this.r2(this.imponibile * this.fisc.ritenutaAliquota / 100) : 0; }
   get bolloImporto() { return this.fisc.bollo ? 2 : 0; }
-  get totale() { return this.r2(this.imponibile + this.cassaImporto + this.ivaTotal + this.bolloImporto); }
+  /**
+   * Il totale nasce dalla somma dei lordi di riga, arrotondata una volta sola:
+   * sommare imponibile e IVA già arrotondati faceva comparire un centesimo dal
+   * nulla (vedi totaleRighe in doc-calc.ts). Cassa e bollo sono importi loro,
+   * già al centesimo, e si aggiungono dopo.
+   */
+  get totale() { return this.r2(totaleRighe(this.righe) + this.cassaImporto + this.ivaCassa + this.bolloImporto); }
   get nettoAPagare() { return this.r2(this.totale - this.ritenutaImporto); }
   get hasFiscaleAttivo() { return this.ritenutaImporto > 0 || this.cassaImporto > 0 || this.bolloImporto > 0; }
 

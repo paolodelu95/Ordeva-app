@@ -36,11 +36,19 @@ pub struct Totali {
 pub fn calcola_totali_fiscali(righe: &[(f64, f64, f64, f64)], fisc: &Fisc) -> Totali {
     let mut imponibile = 0.0;
     let mut iva_righe = 0.0;
+    // Lordo esatto delle righe: serve al TOTALE, che va arrotondato una volta
+    // sola. Sommare imponibile e IVA già arrotondati faceva comparire un
+    // centesimo dal nulla su circa un documento su cinquecento — il totale non
+    // tornava con la somma delle righe e non c'era modo di spiegarselo.
+    let mut lordo_righe = 0.0;
     for &(q, p, sc, iva) in righe {
         let base = q * p * (1.0 - sc / 100.0);
         imponibile += base;
         iva_righe += base * iva / 100.0;
+        lordo_righe += base * (1.0 + iva / 100.0);
     }
+    // Imponibile e IVA restano arrotondati: sono i valori del riepilogo per
+    // aliquota della fattura elettronica, che lo SdI controlla come tali.
     let imponibile = round2(imponibile);
     let iva_righe = round2(iva_righe);
 
@@ -64,7 +72,7 @@ pub fn calcola_totali_fiscali(righe: &[(f64, f64, f64, f64)], fisc: &Fisc) -> To
     };
 
     let bollo_importo = if fisc.bollo { 2.0 } else { 0.0 };
-    let totale = round2(imponibile + cassa_importo + iva + bollo_importo);
+    let totale = round2(lordo_righe + cassa_importo + iva_cassa + bollo_importo);
     let netto_a_pagare = round2(totale - ritenuta_importo);
 
     Totali {
@@ -127,3 +135,80 @@ pub const FISC_COLS: [&str; 8] = [
     "cassa_iva",
     "bollo",
 ];
+
+#[cfg(test)]
+mod test_centesimo {
+    use super::*;
+
+    fn senza_fiscali() -> Fisc {
+        Fisc {
+            ritenuta_aliquota: 0.0,
+            ritenuta_causale: String::new(),
+            ritenuta_tipo: String::new(),
+            ritenuta_su_cassa: false,
+            cassa_tipo: String::new(),
+            cassa_aliquota: 0.0,
+            cassa_iva: 0.0,
+            bollo: false,
+        }
+    }
+
+    /// Righe scritte col prezzo IVA inclusa: il netto è lo scorporo a 6 decimali,
+    /// e il totale deve tornare alla somma dei prezzi ivati — quello che il
+    /// cliente paga e che chiunque rifà con la calcolatrice.
+    fn da_ivati(casi: &[(f64, f64, f64)]) -> (Vec<(f64, f64, f64, f64)>, f64) {
+        let righe: Vec<_> = casi
+            .iter()
+            .map(|&(q, ivato, aliq)| {
+                let netto = (ivato / (1.0 + aliq / 100.0) * 1_000_000.0).round() / 1_000_000.0;
+                (q, netto, 0.0, aliq)
+            })
+            .collect();
+        let atteso = round2(casi.iter().map(|&(q, ivato, _)| q * ivato).sum());
+        (righe, atteso)
+    }
+
+    /// Il caso raccontato da chi lo usa: 15 pezzi a 65 € ivati e 10 a 75 € ivati
+    /// fanno 1.725,00, non 1.725,08.
+    #[test]
+    fn quindici_a_sessantacinque_e_dieci_a_settantacinque() {
+        let (righe, atteso) = da_ivati(&[(15.0, 65.0, 22.0), (10.0, 75.0, 22.0)]);
+        let t = calcola_totali_fiscali(&righe, &senza_fiscali());
+        assert_eq!(atteso, 1725.0);
+        assert_eq!(t.totale, atteso);
+    }
+
+    /// Nove righe con tre aliquote diverse: prima il totale usciva un centesimo
+    /// sotto, perché imponibile e IVA venivano arrotondati separatamente e poi
+    /// sommati. Capitava su circa un documento su cinquecento.
+    #[test]
+    fn nove_righe_con_aliquote_diverse_non_perdono_un_centesimo() {
+        let (righe, atteso) = da_ivati(&[
+            (20.0, 137.08, 4.0),
+            (6.0, 239.20, 4.0),
+            (12.0, 173.81, 22.0),
+            (1.0, 181.25, 22.0),
+            (28.0, 47.87, 4.0),
+            (5.0, 167.23, 4.0),
+            (26.0, 68.72, 22.0),
+            (9.0, 246.11, 10.0),
+            (18.0, 154.74, 10.0),
+        ]);
+        let t = calcola_totali_fiscali(&righe, &senza_fiscali());
+        assert_eq!(atteso, 15407.31);
+        assert_eq!(t.totale, atteso, "il totale non torna con la somma dei prezzi ivati");
+    }
+
+    /// Anche con bollo e cassa il totale resta la somma delle righe più quegli
+    /// importi, che sono già al centesimo.
+    #[test]
+    fn con_bollo_e_cassa_il_conto_resta_quadrato() {
+        let (righe, atteso_righe) = da_ivati(&[(15.0, 65.0, 22.0), (10.0, 75.0, 22.0)]);
+        let mut f = senza_fiscali();
+        f.bollo = true;
+        f.cassa_aliquota = 4.0;
+        f.cassa_iva = 22.0;
+        let t = calcola_totali_fiscali(&righe, &f);
+        assert_eq!(t.totale, round2(atteso_righe + t.cassa_importo + t.iva_cassa + 2.0));
+    }
+}
