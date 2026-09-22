@@ -45,6 +45,20 @@ use db::AppState;
 fn main() {
     tracing_subscriber::fmt().init();
 
+    // ── Modalità diagnostica HTTP (solo per i test automatici) ──────────────────
+    // Con ORDEVA_DIAG_PORT il processo non apre nessuna finestra e non avvia Tauri:
+    // mette lo STESSO Router axum dell'app (API + SPA) in ascolto su 127.0.0.1, così
+    // uno script può guidare l'applicazione vera — Rust, SQLite e interfaccia — da un
+    // browser normale. Nell'uso quotidiano non c'è nessuna porta aperta: le richieste
+    // passano dal protocollo `ordeva://` dentro la WebView (vedi server.rs).
+    //
+    // Due paletti perché non possa mai toccare i dati di chi lavora:
+    // DATA_DIR è obbligatorio (cartella usa e getta) e l'ascolto è solo su loopback.
+    if let Some(porta) = std::env::var_os("ORDEVA_DIAG_PORT") {
+        diagnostica_http(porta.to_string_lossy().trim().to_string());
+        return;
+    }
+
     // In diagnostica (ORDEVA_SELFTEST) l'istanza singola va tolta di mezzo: serve
     // proprio poter aprire una seconda istanza accanto a quella dell'utente, che
     // resta intatta — con DATA_DIR su una cartella separata non si toccano dati.
@@ -286,6 +300,69 @@ struct LockedCtx {
 
 /// Avvia l'app vera e propria: apre il DB, avvia thread/scheduler, costruisce e registra
 /// il Router, la tray e il menu. Chiamata sia all'avvio normale sia dopo lo sblocco.
+/// Server HTTP di diagnostica: l'app vera senza finestra, su una porta di loopback.
+/// Vedi il commento in `main()`. Non avvia heartbeat, backup automatico e scheduler:
+/// in un test servono risultati ripetibili, non lavori che partono da soli.
+#[tokio::main(flavor = "current_thread")]
+async fn diagnostica_http(porta: String) {
+    let Ok(data_dir) = std::env::var("DATA_DIR") else {
+        eprintln!("diagnostica: serve DATA_DIR, una cartella usa e getta separata dai tuoi dati");
+        std::process::exit(2);
+    };
+    let porta: u16 = match porta.parse() {
+        Ok(p) => p,
+        Err(_) => {
+            eprintln!("diagnostica: ORDEVA_DIAG_PORT dev'essere un numero di porta");
+            std::process::exit(2);
+        }
+    };
+    let data_dir = std::path::PathBuf::from(data_dir);
+    let config_path = data_dir.join("ordeva.json");
+    if let Err(e) = std::fs::create_dir_all(&data_dir) {
+        eprintln!("diagnostica: cartella dati non creata: {e:#}");
+        std::process::exit(2);
+    }
+    if let Err(e) = archivi::migra_da_singolo(&data_dir) {
+        eprintln!("diagnostica: migrazione archivi non riuscita: {e:#}");
+        std::process::exit(2);
+    }
+    // Primo avvio su una cartella vuota: si crea l'archivio, come farebbe il selettore.
+    let slug = match archivi::list(&data_dir).into_iter().next() {
+        Some(a) => a.slug,
+        None => match archivi::crea(&data_dir, "Diagnostica") {
+            Ok(a) => a.slug,
+            Err(e) => {
+                eprintln!("diagnostica: archivio non creato: {e:#}");
+                std::process::exit(2);
+            }
+        },
+    };
+    let _ = archivi::set_corrente(&data_dir, &slug);
+    let adir = archivi::archivio_dir(&data_dir, &slug);
+
+    let state = match AppState::init(adir, config_path) {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("diagnostica: apertura archivio non riuscita: {e:#}");
+            std::process::exit(2);
+        }
+    };
+    let router = server::build_router(state);
+    let listener = match tokio::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, porta)).await {
+        Ok(l) => l,
+        Err(e) => {
+            eprintln!("diagnostica: porta {porta} non disponibile: {e:#}");
+            std::process::exit(2);
+        }
+    };
+    // Riga attesa dallo script che avvia il processo: non cambiarla senza aggiornarlo.
+    println!("DIAGNOSTICA PRONTA http://127.0.0.1:{porta}");
+    if let Err(e) = axum::serve(listener, router).await {
+        eprintln!("diagnostica: server terminato: {e:#}");
+        std::process::exit(1);
+    }
+}
+
 fn bring_up(
     app: &tauri::AppHandle,
     data_dir: std::path::PathBuf,

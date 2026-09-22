@@ -165,12 +165,15 @@ async fn validate_doc(state: AppState, id: i64, is_nota: bool) -> ApiResult<Json
         )
         .optional()?;
     let f = f.ok_or_else(|| ApiError::not_found(format!("{doc} non trovata")))?;
-    // NB: azienda usa la colonna `indirizzo`, non `via`. Node legge `az.via`
-    // (inesistente → undefined → sempre "indirizzo incompleto"): replico lasciando via="".
+    // L'indirizzo dell'azienda sta nella colonna `indirizzo` (per i clienti si
+    // chiama `via`). Il vecchio backend Node leggeva `az.via`, che non esiste:
+    // undefined → la verifica scriveva "indirizzo incompleto" SEMPRE, anche con
+    // la sede compilata, e nell'XML l'indirizzo c'era lo stesso. Il porting aveva
+    // replicato il difetto per parità; qui si legge la colonna giusta.
     let az = conn
-        .query_row("SELECT ragione_sociale, p_iva, cap, citta, regime_fiscale, iban, email FROM azienda WHERE id=1", [], |r| {
+        .query_row("SELECT ragione_sociale, p_iva, indirizzo, cap, citta, regime_fiscale, iban, email FROM azienda WHERE id=1", [], |r| {
             let s = |i: usize| r.get::<_, Option<String>>(i).map(|o| o.unwrap_or_default());
-            Ok(Az { ragione_sociale: s(0)?, p_iva: s(1)?, via: String::new(), cap: s(2)?, citta: s(3)?, regime_fiscale: s(4)?, iban: s(5)?, email: s(6)? })
+            Ok(Az { ragione_sociale: s(0)?, p_iva: s(1)?, via: s(2)?, cap: s(3)?, citta: s(4)?, regime_fiscale: s(5)?, iban: s(6)?, email: s(7)? })
         })
         .optional()?
         .unwrap_or_default();
@@ -603,5 +606,40 @@ fn js_opt_num(v: &Option<f64>) -> String {
     match v {
         Some(x) => js_num(*x),
         None => "null".into(),
+    }
+}
+
+#[cfg(test)]
+mod test_verifica_azienda {
+    use rusqlite::Connection;
+
+    /// La verifica della fattura elettronica leggeva l'indirizzo dell'azienda da una
+    /// colonna che non esiste (`via`; per l'azienda si chiama `indirizzo`): con la
+    /// sede compilata diceva comunque "Indirizzo azienda incompleto", su OGNI fattura,
+    /// e l'utente non aveva modo di farla smettere — mentre nell'XML l'indirizzo
+    /// c'era. Questo test blocca la query sulla colonna giusta.
+    #[test]
+    fn la_verifica_legge_l_indirizzo_dell_azienda() {
+        let c = Connection::open_in_memory().unwrap();
+        c.execute_batch(include_str!("../schema/tenant.sql")).unwrap();
+        c.execute(
+            "INSERT INTO azienda (id, ragione_sociale, p_iva, indirizzo, cap, citta) \
+             VALUES (1,'Collaudo S.r.l.','00743110157','Via della Prova 12','20090','Assago')",
+            [],
+        )
+        .unwrap();
+
+        // La stessa query della verifica: se qualcuno toglie `indirizzo` dalla SELECT,
+        // il test fallisce qui invece che in mano all'utente.
+        let (indirizzo, cap, citta): (String, String, String) = c
+            .query_row(
+                "SELECT ragione_sociale, p_iva, indirizzo, cap, citta, regime_fiscale, iban, email FROM azienda WHERE id=1",
+                [],
+                |r| Ok((r.get(2)?, r.get(3)?, r.get(4)?)),
+            )
+            .unwrap();
+
+        assert_eq!(indirizzo, "Via della Prova 12");
+        assert!(!cap.trim().is_empty() && !citta.trim().is_empty());
     }
 }

@@ -53,6 +53,13 @@ async fn create(State(state): State<AppState>, Json(n): Json<Value>) -> ApiResul
         return Err(ApiError::bad_request(e));
     }
     let numero = n.get("numero").and_then(Value::as_str).unwrap_or("");
+    // Un documento senza numero non è un documento: non si può esportare in XML
+    // (lo SdI lo rifiuta) e blocca tutti i successivi, perché il controllo di
+    // unicità trova "" già usato. Dall'interfaccia non succede — il numero è
+    // sempre precompilato — ma l'API lo accettava.
+    if numero.trim().is_empty() {
+        return Err(ApiError::bad_request("Il numero del documento è obbligatorio"));
+    }
     let arc = tenant_conn(&state)?;
     let mut guard = arc.lock().unwrap();
     if guard.query_row("SELECT id FROM note_credito WHERE numero=?1", [numero], |_| Ok(())).optional()?.is_some() {
@@ -73,6 +80,13 @@ async fn update(
         return Err(ApiError::bad_request(e));
     }
     let numero = n.get("numero").and_then(Value::as_str).unwrap_or("");
+    // Un documento senza numero non è un documento: non si può esportare in XML
+    // (lo SdI lo rifiuta) e blocca tutti i successivi, perché il controllo di
+    // unicità trova "" già usato. Dall'interfaccia non succede — il numero è
+    // sempre precompilato — ma l'API lo accettava.
+    if numero.trim().is_empty() {
+        return Err(ApiError::bad_request("Il numero del documento è obbligatorio"));
+    }
     let arc = tenant_conn(&state)?;
     let mut guard = arc.lock().unwrap();
     if guard.query_row("SELECT id FROM note_credito WHERE numero=?1 AND id!=?2", params![numero, id], |_| Ok(())).optional()?.is_some() {

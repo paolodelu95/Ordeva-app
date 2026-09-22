@@ -1,0 +1,83 @@
+# Uso continuo: ogni notte il software viene usato davvero (backend Rust, SQLite e
+# interfaccia vera) con dati sempre diversi, e gli invarianti fanno da giudice.
+# Vedi docs/USO-CONTINUO.md e scripts/uso-continuo.mjs.
+#
+# Non blocca le release: è una rete che pesca difetti che i test mirati non vedono,
+# e quando pesca qualcosa lascia il seme per ripetere il caso identico.
+name: uso continuo
+
+on:
+  schedule:
+    - cron: '0 2 * * *'      # ogni notte alle 02:00 UTC
+  workflow_dispatch:
+    inputs:
+      cicli:
+        description: "Quanti cicli di lavoro"
+        default: '150'
+      seme:
+        description: "Seme per ripetere un caso già visto (vuoto = casuale)"
+        default: ''
+
+concurrency:
+  group: uso-continuo-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  giro:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # WebKitGTK serve a compilare il binario Tauri anche se la modalità
+      # diagnostica non apre nessuna finestra; xmllint alla validazione XSD.
+      - name: Dipendenze di sistema
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev \
+            patchelf build-essential file libxml2-utils
+
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npx ng build --configuration offline
+
+      - name: Build backend
+        working-directory: src-tauri
+        run: cargo build --locked
+
+      - name: Playwright
+        working-directory: scripts
+        run: |
+          npm ci || npm install
+          npx playwright install --with-deps chromium
+
+      - name: Giro di uso continuo
+        working-directory: scripts
+        run: |
+          node uso-continuo.mjs \
+            --cicli "${{ github.event.inputs.cicli || '150' }}" \
+            ${{ github.event.inputs.seme && format('--seme {0}', github.event.inputs.seme) || '' }}
+
+      # Quando trova qualcosa il referto contiene il seme, le chiamate fatte e una
+      # copia dell'archivio SQLite: basta per ripetere il caso in locale.
+      - name: Referto
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: uso-continuo-referto
+          path: docs/audit/uso-continuo/
+          retention-days: 30
