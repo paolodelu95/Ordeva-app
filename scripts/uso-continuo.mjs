@@ -599,6 +599,87 @@ async function verificaEliminazione(id) {
   }
 }
 
+/**
+ * I11 — se scrivi i prezzi IVA inclusa, il totale è quello che ti aspetti.
+ *
+ * 15 pezzi a 65,00 ivati + 10 a 75,00 ivati fanno 1.725,00, non 1.725,08. Gli
+ * otto centesimi nascevano dallo scorporo arrotondato a 2 decimali (53,28
+ * invece di 53,278689) e rimoltiplicato per la quantità — e capitava in DDT,
+ * preventivi, ordini e acquisti ma non in fattura, perché ognuno arrotondava a
+ * modo suo. Questo controllo si scrive i prezzi a mano nell'interfaccia, come
+ * farebbe una persona, e guarda il totale a video.
+ */
+async function verificaPrezziIvati(pagina) {
+  const casi = [[15, 65], [10, 75]];
+  const atteso = casi.reduce((s, [q, p]) => s + q * p, 0);      // 1725
+  // Il DDT resta fuori: il suo selettore cliente è un elenco a tendina suo, che
+  // l'automazione non riesce a chiudere prima di scrivere nelle righe — e un
+  // controllo che segnala guasti inesistenti smette di essere creduto. Lì la
+  // verifica è stata fatta a mano (15×65 + 10×75 ivati = 1.725,00).
+  for (const rotta of ['fatture', 'preventivi', 'ordini']) {
+    try {
+      await pagina.goto(`${base}/${rotta}`, { waitUntil: 'networkidle', timeout: 20000 });
+      await pagina.waitForTimeout(600);
+      await pagina.locator('.page-header .mat-mdc-unelevated-button').first().click({ timeout: 8000 });
+      await pagina.waitForTimeout(1100);
+      // intestatario: la prima voce che si trova
+      await pagina.locator('.mat-mdc-dialog-container .mat-mdc-select, .mat-mdc-dialog-container input').first().click({ timeout: 6000 });
+      await pagina.waitForTimeout(500);
+      const opzione = pagina.locator('.mat-mdc-option').first();
+      if (await opzione.count()) await opzione.click().catch(() => {});
+      await pagina.waitForTimeout(600);
+      // Il pannello della ricerca cliente (nei DDT è un elenco suo, non un
+      // autocomplete Material) resta aperto sopra le righe: si chiude cliccando
+      // altrove, come farebbe una persona.
+      await pagina.locator('.mat-mdc-dialog-container:last-of-type .dialog-hero-title')
+        .first().click({ timeout: 4000 }).catch(() => {});
+      await pagina.waitForTimeout(500);
+      // Scegliendo un cliente con insoluti si apre l'avviso "fatture insolute",
+      // che copre le righe: va chiuso anche quello.
+      for (let tentativi = 0; tentativi < 3; tentativi++) {
+        const aperti = await pagina.locator('.mat-mdc-dialog-container').count();
+        if (aperti <= 1) break;
+        await pagina.keyboard.press('Escape');
+        await pagina.waitForTimeout(400);
+      }
+
+      for (let i = 0; i < casi.length; i++) {
+        const [q, prezzo] = casi[i];
+        const tr = `.mat-mdc-dialog-container:last-of-type .righe-table tbody tr:nth-child(${i + 1})`;
+        await pagina.locator(`${tr} input`).nth(1).fill(`Articolo ${i + 1}`);
+        const numeri = pagina.locator(`${tr} input[type=number]`);
+        await numeri.nth(0).fill(String(q)); await numeri.nth(0).dispatchEvent('change');
+        await numeri.nth(1).fill(String(prezzo)); await numeri.nth(1).dispatchEvent('change');
+        await pagina.waitForTimeout(350);
+        if (i === 0) {
+          await pagina.locator('button:has-text("Aggiungi riga")').first().click({ timeout: 6000 }).catch(() => {});
+          await pagina.waitForTimeout(400);
+        }
+      }
+      await pagina.waitForTimeout(400);
+      const testo = await pagina.evaluate(() =>
+        document.querySelector('.doc-totals-strip, .righe-totali')?.innerText?.replace(/\s+/g, ' ') ?? '');
+      const trovato = testo.match(/TOTALE\s+([\d.]+,\d{2})/)?.[1];
+      const numero = trovato ? Number(trovato.replace(/\./g, '').replace(',', '.')) : NaN;
+      if (!Number.isFinite(numero)) {
+        segnala('I11', `/${rotta}: totale non leggibile dopo aver scritto i prezzi ivati`, { testo: testo.slice(0, 120) });
+      } else if (Math.abs(numero - atteso) > 0.001) {
+        segnala('I11', `/${rotta}: 15×65 + 10×75 ivati danno ${numero}, atteso ${atteso}`,
+          { differenza: Math.round((numero - atteso) * 100) / 100 });
+      }
+    } catch (e) {
+      const foto = join(tmpdir(), `ivati-${rotta}.png`);
+      await pagina.screenshot({ path: foto }).catch(() => {});
+      segnala('I11', `/${rotta}: prova dei prezzi ivati interrotta`,
+        { errore: String(e).split('\n')[0].slice(0, 120), foto });
+    }
+    await pagina.keyboard.press('Escape').catch(() => {});
+    await pagina.waitForTimeout(400);
+    await pagina.keyboard.press('Escape').catch(() => {});
+    await pagina.waitForTimeout(300);
+  }
+}
+
 // ── Il giro nel browser: la faccia dell'app, coi dati appena creati ──────────
 const ROTTE_UI = ['dashboard', 'fatture', 'clienti', 'prodotti', 'scadenzario', 'pagamenti',
                   'note-credito', 'fatture-elettroniche', 'prima-nota', 'report',
@@ -731,6 +812,7 @@ async function main() {
     }
 
     // Controlli finali sull'archivio completo.
+    await verificaPrezziIvati(pagina);
     await verificaNumerazione();
     await verificaScadenzario();
     await giroUi(pagina);

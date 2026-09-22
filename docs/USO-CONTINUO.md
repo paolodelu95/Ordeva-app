@@ -91,6 +91,7 @@ Un automatismo che clicca a caso trova solo i crash. Quello che trova i difetti 
 | **I8** | una fattura differita contiene le righe dei suoi DDT, i DDT risultano fatturati e il documento è TD24; la chiusura di fine mese non lascia indietro nessun DDT e il totale è la somma dei DDT | fatturare due volte la stessa merce, o non fatturarla, è il danno peggiore |
 | **I9** | modificare una riga cambia il totale esattamente di quanto deve, senza toccare numero e righe | i dati si rovinano in silenzio: chi salva non riguarda |
 | **I10** | un documento eliminato non resta né leggibile, né nell'elenco, né nello scadenzario | gli strascichi sono la causa dei numeri che "non tornano" |
+| **I11** | scrivendo i prezzi IVA inclusa il totale è quello che ti aspetti (15×65 + 10×75 ivati = 1.725,00) | lo scorporo arrotondato faceva comparire centesimi dal nulla |
 
 Il giro nel browser (I6) apre le pagine **con i dati appena creati**, non con le
 fixture dell'anteprima: è lì che saltano fuori i casi che i dati finti non hanno.

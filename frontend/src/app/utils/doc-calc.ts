@@ -38,16 +38,26 @@ export function imponibileRighe(righe: RigaDocumento[]): number {
  * Converte il valore digitato nel campo prezzo in prezzo unitario NETTO.
  * In modalità "lordo" (showNetto = false) scorpora l'IVA. Mai negativo.
  *
- * `decimali`, se passato, arrotonda il risultato a quel numero di cifre
- * decimali (2 o 3, da Impostazioni → Avanzate). Omesso o `undefined`:
- * comportamento invariato — usato dai documenti fiscali (Fatture, Note di
- * Credito) che restano sempre a 2 decimali indipendentemente dall'impostazione.
+ * **Un prezzo scorporato non si arrotonda a 2 decimali.** 65,00 ivato al 22%
+ * fa 53,278689 netti: arrotondarlo a 53,28 e poi rimoltiplicarlo per la
+ * quantità riporta a 65,0016 l'uno — su 15 pezzi sono 2 centesimi, su una
+ * fattura con due righe diventano 8, e chi l'ha scritta non capisce da dove
+ * escono. Il netto resta quindi a 6 decimali (lo XML della fattura elettronica
+ * ne ammette fino a 8); a video si continuano a mostrare 2 o 3 cifre.
+ *
+ * `decimali` vale solo quando è l'utente a digitare il NETTO: quello è il suo
+ * numero e si rispetta com'è. Prima veniva applicato anche allo scorporo, e
+ * DDT, preventivi, ordini e acquisti sbagliavano il totale mentre fatture e
+ * note di credito — che non lo passano — lo azzeccavano: lo stesso gesto dava
+ * due risultati diversi a seconda del documento.
  */
 export function prezzoNettoDaInput(value: number, iva: number, showNetto: boolean, decimali?: number): number {
-  const raw = showNetto ? num(value) : num(value) / (1 + num(iva) / 100);
-  if (decimali == null) {
-    return Math.max(0, showNetto ? raw : +raw.toFixed(6));
+  if (!showNetto) {
+    const scorporato = num(value) / (1 + num(iva) / 100);
+    return Math.max(0, +scorporato.toFixed(6));
   }
+  const raw = num(value);
+  if (decimali == null) return Math.max(0, raw);
   const f = 10 ** decimali;
   return Math.max(0, Math.round(raw * f) / f);
 }

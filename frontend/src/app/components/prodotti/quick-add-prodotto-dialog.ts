@@ -288,7 +288,8 @@ export class QuickAddProdottoDialogComponent implements OnInit, AfterViewInit {
     if (isNaN(val)) { this.p.prezzo = 0; return; }
     const iva = +(this.p.iva ?? 0);
     const net = this.prezzoMode === 'ivato' ? val / (1 + iva / 100) : val;
-    this.p.prezzo = +net.toFixed(this.prezzoMode === 'ivato' ? 4 : this.prezzoFmt.decimali());
+    // Scorporato a 6 decimali: arrotondarlo prima falsa i totali dei documenti.
+    this.p.prezzo = +net.toFixed(this.prezzoMode === 'ivato' ? 6 : this.prezzoFmt.decimali());
   }
 
   onPrezzoModeChange(mode: 'netto' | 'ivato') {

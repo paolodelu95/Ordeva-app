@@ -532,7 +532,9 @@ export class ProdottoDialogComponent implements OnInit {
     }
     const iva = +(this.form.get('iva')?.value ?? 0);
     const net = this.prezzoMode === 'ivato' ? +val / (1 + iva / 100) : +val;
-    this.form.get(field)?.setValue(+net.toFixed(this.prezzoMode === 'ivato' ? 4 : this.prezzoFmt.decimali()));
+    // Scorporato: 6 decimali (lo XML ne ammette 8). Digitato netto: i decimali
+    // scelti in Impostazioni, perché quello è il numero dell'utente.
+    this.form.get(field)?.setValue(+net.toFixed(this.prezzoMode === 'ivato' ? 6 : this.prezzoFmt.decimali()));
   }
 
   onPrezzoModeChange(mode: 'netto' | 'ivato') {
@@ -1168,8 +1170,11 @@ export class ProdottiComponent implements OnInit, AfterViewInit {
         // della riga. Vendita e acquisto sono indipendenti.
         const venditaIvato  = !!result.priceVat?.['prezzo'];
         const acquistoIvato = !!result.priceVat?.['prezzoAcquisto'];
+        // Sei decimali, non due: 65,00 ivato al 22% fa 53,278689 netti, e
+        // arrotondarlo qui si porta dietro l'errore su ogni riga del documento
+        // in cui il prodotto finirà (vedi prezzoNettoDaInput in doc-calc.ts).
         const aNetto = (lordo: number, ivaPerc: number, ivato: boolean) =>
-          ivato && ivaPerc > 0 ? Math.round((lordo / (1 + ivaPerc / 100)) * 100) / 100 : lordo;
+          ivato && ivaPerc > 0 ? +(lordo / (1 + ivaPerc / 100)).toFixed(6) : lordo;
         const records = rows.map(r => {
           const iva = toNum(v('iva', r)) || 22;
           const prezzo = toNum(v('prezzo', r));
