@@ -245,7 +245,7 @@ CREATE TABLE IF NOT EXISTS allegati (
       dimensione INTEGER DEFAULT 0,
       mime_type TEXT DEFAULT '',
       created_at TEXT DEFAULT (datetime('now'))
-    );
+    , in_xml INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS note_rapide (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       testo TEXT NOT NULL,

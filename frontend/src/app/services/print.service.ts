@@ -333,6 +333,19 @@ export class PrintService {
 
   // ── Public print methods (firme invariate: i consumer chiamano printXxx(id)) ─
 
+  /**
+   * Il PDF della fattura come file, senza aprire l'anteprima: serve ad allegarlo
+   * alla fattura elettronica (blocco <Allegati> del tracciato FatturaPA).
+   */
+  async fileFattura(id: number): Promise<File> {
+    const { doc, az } = await firstValueFrom(
+      forkJoin({ doc: this.ds.getFatturaPrint(id), az: this.ds.getAzienda() }),
+    );
+    const pdf = await this.buildFattura(doc, az);
+    const blob = pdf.output('blob') as Blob;
+    return new File([blob], `Fattura_${String(doc.numero ?? id).replace(/[\/\\:]/g, '-')}.pdf`, { type: 'application/pdf' });
+  }
+
   printFattura(id: number) {
     forkJoin({ doc: this.ds.getFatturaPrint(id), az: this.ds.getAzienda() }).subscribe(async ({ doc, az }) => {
       const pdf = await this.buildFattura(doc, az);

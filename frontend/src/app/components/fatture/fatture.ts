@@ -885,8 +885,14 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
   onLockedClick(ev: MouseEvent) {
     if (!this.locked) return;
     const target = ev.target as HTMLElement;
+    // Cambiare scheda è permesso anche a documento bloccato: avvisare che è
+    // "bloccato" quando non si è bloccato nulla fa sembrare rotto ciò che funziona.
+    if (target.closest('.mat-mdc-tab, [role="tab"], .mat-mdc-tab-header')) return;
     // Lascia passare i click sul pulsante del lucchetto (vive nell'hero, fuori dal wrapper)
     if (target.closest('.dialog-lock-btn')) return;
+    // E quelli sugli allegati: non fanno parte del documento, si possono
+    // aggiungere anche a documento bloccato (vedi .doc-locked-content).
+    if (target.closest('app-allegati')) return;
     ev.preventDefault();
     ev.stopPropagation();
     this.snack.open(this.i18n.t('fatture.dialog.msgDocBloccato'), 'OK', { duration: 2600 });

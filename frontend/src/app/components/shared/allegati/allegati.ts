@@ -6,8 +6,10 @@ import { HttpClient } from '@angular/common/http';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { DataService } from '../../../services/data.service';
+import { PrintService } from '../../../services/print.service';
 import { I18nService } from '../../../services/i18n.service';
 import { TPipe } from '../../../pipes/t.pipe';
 import { environment } from '../../../../environments/environment';
@@ -20,6 +22,7 @@ import { environment } from '../../../../environments/environment';
     MatButtonModule,
     MatIconModule,
     MatProgressSpinnerModule,
+    MatSlideToggleModule,
     MatSnackBarModule,
     EmptyStateComponent,
     TPipe,
@@ -32,6 +35,13 @@ export class AllegatiComponent implements OnInit, OnChanges {
   private i18n = inject(I18nService);
   @Input() documentoTipo!: string;
   @Input() documentoId!: number | null;
+  /**
+   * Documenti che diventano una fattura elettronica: solo lì ha senso scegliere
+   * cosa viaggia dentro il file XML (blocco <Allegati> del tracciato FatturaPA).
+   */
+  get perFatturaElettronica(): boolean {
+    return this.documentoTipo === 'fattura' || this.documentoTipo === 'notaCredito';
+  }
 
   @ViewChild('fileInput') fileInput!: ElementRef<HTMLInputElement>;
 
@@ -42,6 +52,7 @@ export class AllegatiComponent implements OnInit, OnChanges {
     private ds: DataService,
     private http: HttpClient,
     private snack: MatSnackBar,
+    private stampa: PrintService,
   ) {}
 
   ngOnInit(): void {
@@ -92,6 +103,50 @@ export class AllegatiComponent implements OnInit, OnChanges {
         this.snack.open(this.i18n.t('allegati.msg.erroreUpload', { errore: e.error?.error || e.message }), '', { duration: 4000 });
       },
     });
+  }
+
+  /**
+   * Accende/spegne l'allegato nel file della fattura elettronica. Lo SdI ammette
+   * 5 MB per file: la verifica della fattura lo ricontrolla e blocca l'invio se
+   * si sfora, così non ci si accorge dello scarto il giorno dopo.
+   */
+  cambiaInXml(allegato: any, inXml: boolean): void {
+    this.http.patch(`${environment.apiUrl}/allegati/${allegato.id}/in-xml`, { inXml }).subscribe({
+      next: () => { allegato.inXml = inXml; },
+      error: e => this.snack.open(this.i18n.t('allegati.msg.erroreUpload', { errore: e.error?.error || e.message }), '', { duration: 4000 }),
+    });
+  }
+
+  /**
+   * Genera il PDF del documento e lo allega, già marcato per la fattura
+   * elettronica: è il gesto che serve nove volte su dieci, e farlo a mano
+   * vorrebbe dire stampare, salvare sul disco e ricaricare il file.
+   */
+  allegaPdf(): void {
+    if (!this.documentoId) return;
+    this.uploading = true;
+    this.stampa.fileFattura(this.documentoId)
+      .then(file => {
+        const dati = new FormData();
+        dati.append('file', file);
+        const url = `${environment.apiUrl}/allegati?tipo=${this.documentoTipo}&id=${this.documentoId}`;
+        this.http.post<any>(url, dati).subscribe({
+          next: creato => {
+            this.http.patch(`${environment.apiUrl}/allegati/${creato.id}/in-xml`, { inXml: true }).subscribe({
+              next: () => { this.uploading = false; this.load(); this.snack.open(this.i18n.t('allegati.msg.pdfAllegato'), '', { duration: 2500 }); },
+              error: () => { this.uploading = false; this.load(); },
+            });
+          },
+          error: e => {
+            this.uploading = false;
+            this.snack.open(this.i18n.t('allegati.msg.erroreUpload', { errore: e.error?.error || e.message }), '', { duration: 4000 });
+          },
+        });
+      })
+      .catch(e => {
+        this.uploading = false;
+        this.snack.open(this.i18n.t('allegati.msg.erroreUpload', { errore: String(e) }), '', { duration: 4000 });
+      });
   }
 
   download(allegato: any): void {

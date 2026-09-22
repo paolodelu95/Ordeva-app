@@ -324,7 +324,88 @@ macro_rules! incompleto {
 }
 
 /// Genera l'XML. `is_nota` → TD04 da note_credito; altrimenti TD01/TD24 da fatture.
+/// Limite del Sistema di Interscambio: 5 MB per file fattura (specifiche tecniche
+/// SdI, controllo di scarto 00003 "Le dimensioni del file superano quelle ammesse").
+/// Il base64 gonfia di circa un terzo, quindi il margine è già scontato qui.
+pub const LIMITE_FILE_SDI: usize = 5 * 1024 * 1024;
+
+/// Blocco `<Allegati>` del corpo fattura (tracciato FatturaPA, §2.2.13).
+///
+/// Ci finiscono gli allegati del documento marcati `in_xml`: tipicamente il PDF
+/// di cortesia, che il cliente si ritrova dentro la fattura elettronica invece
+/// che in una mail a parte. Lo schema vuole, in quest'ordine: NomeAttachment
+/// (obbligatorio, max 60), AlgoritmoCompressione (max 10), FormatoAttachment
+/// (max 10), DescrizioneAttachment (max 100), Attachment (base64). I campi
+/// facoltativi si omettono se vuoti, e le lunghezze si tagliano qui: uno
+/// scarto per un nome di 61 caratteri sarebbe una beffa.
+pub fn allegati_xml(
+    conn: &Connection,
+    uploads: Option<&std::path::Path>,
+    documento_tipo: &str,
+    documento_id: i64,
+) -> anyhow::Result<String> {
+    use base64::Engine as _;
+    let Some(uploads) = uploads else { return Ok(String::new()) };
+
+    let mut stmt = conn.prepare(
+        "SELECT nome_file, percorso FROM allegati \
+         WHERE documento_tipo=?1 AND documento_id=?2 AND COALESCE(in_xml,0)=1 ORDER BY id",
+    )?;
+    let righe: Vec<(String, String)> = stmt
+        .query_map(rusqlite::params![documento_tipo, documento_id], |r| {
+            Ok((r.get::<_, Option<String>>(0)?.unwrap_or_default(), r.get::<_, Option<String>>(1)?.unwrap_or_default()))
+        })?
+        .filter_map(Result::ok)
+        .collect();
+
+    let mut blocchi = String::new();
+    for (nome, percorso) in righe {
+        if percorso.is_empty() {
+            continue;
+        }
+        // Nessun percorso che esca dalla cartella degli allegati.
+        let file = uploads.join(&percorso);
+        if !file.starts_with(uploads) || !file.exists() {
+            continue;
+        }
+        let Ok(dati) = std::fs::read(&file) else { continue };
+        let formato = std::path::Path::new(&nome)
+            .extension()
+            .and_then(|e| e.to_str())
+            .map(|e| e.to_uppercase())
+            .unwrap_or_default();
+        let formato_block = if formato.is_empty() {
+            String::new()
+        } else {
+            format!("\n      <FormatoAttachment>{}</FormatoAttachment>", esc(&taglia(&formato, 10)))
+        };
+        blocchi.push_str(&format!(
+            "\n    <Allegati>\n      <NomeAttachment>{}</NomeAttachment>{}\n      <Attachment>{}</Attachment>\n    </Allegati>",
+            esc(&taglia(&nome, 60)),
+            formato_block,
+            base64::engine::general_purpose::STANDARD.encode(&dati),
+        ));
+    }
+    Ok(blocchi)
+}
+
+/// Taglia a `max` caratteri (non byte): i campi del tracciato contano caratteri.
+fn taglia(s: &str, max: usize) -> String {
+    s.chars().take(max).collect()
+}
+
 pub fn build_fattura_pa(conn: &Connection, id: i64, is_nota: bool) -> anyhow::Result<String> {
+    build_fattura_pa_con_allegati(conn, id, is_nota, None)
+}
+
+/// Come sopra, ma con la cartella degli allegati: serve a includere nel file i
+/// documenti marcati per la fattura elettronica (il PDF, di solito).
+pub fn build_fattura_pa_con_allegati(
+    conn: &Connection,
+    id: i64,
+    is_nota: bool,
+    uploads: Option<&std::path::Path>,
+) -> anyhow::Result<String> {
     // azienda
     let az = conn
         .query_row("SELECT * FROM azienda WHERE id=1", [], |r| {
@@ -616,6 +697,16 @@ pub fn build_fattura_pa(conn: &Connection, id: i64, is_nota: bool) -> anyhow::Re
         String::new()
     };
 
+    // Allegati marcati per la fattura elettronica (di norma il PDF di cortesia).
+    // Il tipo documento è lo stesso usato dall'interfaccia negli allegati.
+    let allegati_block = allegati_xml(
+        conn,
+        uploads,
+        if is_nota { "notaCredito" } else { "fattura" },
+        id,
+    )
+    .unwrap_or_default();
+
     let pec_block = if has_pec { format!("\n      <PECDestinatario>{}</PECDestinatario>", esc(&doc.c_pec)) } else { String::new() };
 
     // riferimenti PA
@@ -679,7 +770,7 @@ pub fn build_fattura_pa(conn: &Connection, id: i64, is_nota: bool) -> anyhow::Re
     <DatiBeniServizi>
 {dettaglio_linee}
 {dati_riepilogo}
-    </DatiBeniServizi>{pagamento_block}
+    </DatiBeniServizi>{pagamento_block}{allegati_block}
   </FatturaElettronicaBody>
 </p:FatturaElettronica>
 "#,
@@ -1486,3 +1577,112 @@ mod test_tipo_e_natura {
 #[cfg(test)]
 #[path = "xml_corpus_tests.rs"]
 mod corpus;
+
+#[cfg(test)]
+mod test_allegati {
+    use super::*;
+    use std::process::Command;
+
+    /// Fattura minima ma completa (azienda e cliente con i dati che lo SdI vuole),
+    /// così l'XML si può validare davvero contro lo schema ufficiale.
+    fn db() -> Connection {
+        let c = Connection::open_in_memory().unwrap();
+        c.execute_batch(include_str!("schema/tenant.sql")).unwrap();
+        c.execute(
+            "INSERT INTO azienda (id, ragione_sociale, p_iva, indirizzo, cap, citta, provincia, stato, regime_fiscale) \
+             VALUES (1,'Collaudo S.r.l.','00743110157','Via della Prova 12','20090','Assago','MI','IT','RF01')",
+            [],
+        )
+        .unwrap();
+        c.execute(
+            "INSERT INTO clienti (id, ragione_sociale, p_iva, via, cap, citta, provincia, stato, sdi) \
+             VALUES (1,'Rossi Impianti S.r.l.','12345678901','Via Roma 1','20100','Milano','MI','IT','M5UXCR1')",
+            [],
+        )
+        .unwrap();
+        c.execute(
+            "INSERT INTO fatture (id, numero, data_emissione, cliente_id, stato) VALUES (1,'2026/1','2026-09-30',1,'EMESSA')",
+            [],
+        )
+        .unwrap();
+        c.execute(
+            "INSERT INTO fatture_righe (fattura_id, descrizione, quantita, prezzo, iva) VALUES (1,'Consulenza',1,100,22)",
+            [],
+        )
+        .unwrap();
+        c
+    }
+
+    /// Registra un allegato con un file vero sul disco, in una cartella usa e getta.
+    fn allega(c: &Connection, cartella: &std::path::Path, nome: &str, contenuto: &[u8], in_xml: bool) {
+        let archiviato = format!("file-{}", nome);
+        std::fs::write(cartella.join(&archiviato), contenuto).unwrap();
+        c.execute(
+            "INSERT INTO allegati (documento_tipo, documento_id, nome_file, percorso, dimensione, mime_type, in_xml) \
+             VALUES ('fattura',1,?1,?2,?3,'application/pdf',?4)",
+            rusqlite::params![nome, archiviato, contenuto.len() as i64, i64::from(in_xml)],
+        )
+        .unwrap();
+    }
+
+    fn cartella_prova(nome: &str) -> std::path::PathBuf {
+        let d = std::env::temp_dir().join(format!("ordeva-allegati-{}-{nome}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    /// Il PDF marcato finisce nel file; quello non marcato resta in archivio.
+    /// Non tutti gli allegati devono partire per lo SdI: un appunto interno no.
+    #[test]
+    fn solo_gli_allegati_marcati_entrano_nel_file() {
+        let c = db();
+        let dir = cartella_prova("marcati");
+        allega(&c, &dir, "Fattura_2026-1.pdf", b"%PDF-1.4 finta", true);
+        allega(&c, &dir, "Appunti interni.txt", b"non deve uscire", false);
+
+        let xml = build_fattura_pa_con_allegati(&c, 1, false, Some(&dir)).unwrap();
+        assert!(xml.contains("<NomeAttachment>Fattura_2026-1.pdf</NomeAttachment>"), "manca il PDF marcato");
+        assert!(xml.contains("<FormatoAttachment>PDF</FormatoAttachment>"), "manca il formato");
+        assert!(!xml.contains("Appunti interni"), "l'allegato non marcato non deve uscire");
+        // base64 di "%PDF-1.4 finta"
+        assert!(xml.contains("<Attachment>JVBERi0xLjQgZmludGE=</Attachment>"), "contenuto non codificato in base64");
+    }
+
+    /// Senza la cartella degli allegati (test, corpus) l'XML resta quello di prima.
+    #[test]
+    fn senza_cartella_nessun_allegato() {
+        let c = db();
+        let xml = build_fattura_pa(&c, 1, false).unwrap();
+        assert!(!xml.contains("<Allegati>"));
+    }
+
+    /// Lo schema vuole `Allegati` ALLA FINE del corpo, dopo DatiPagamento: in
+    /// mezzo, il file è formalmente sbagliato e lo SdI lo scarta.
+    #[test]
+    fn il_blocco_sta_in_fondo_al_corpo_e_passa_lo_schema() {
+        let c = db();
+        let dir = cartella_prova("posizione");
+        allega(&c, &dir, "Fattura.pdf", b"%PDF-1.4 finta", true);
+        let xml = build_fattura_pa_con_allegati(&c, 1, false, Some(&dir)).unwrap();
+
+        let allegati = xml.find("<Allegati>").expect("blocco Allegati assente");
+        let beni = xml.find("</DatiBeniServizi>").unwrap();
+        let fine = xml.find("</FatturaElettronicaBody>").unwrap();
+        assert!(beni < allegati && allegati < fine, "il blocco Allegati è fuori posto");
+
+        // Validazione contro lo schema ufficiale (come il corpus: in CI è obbligatoria).
+        let xmllint = Command::new("xmllint").arg("--version").output().map(|o| o.status.success()).unwrap_or(false);
+        if !xmllint {
+            assert!(std::env::var_os("CI").is_none(), "xmllint non trovato: in CI la validazione XSD è obbligatoria");
+            eprintln!("ATTENZIONE: xmllint non trovato, validazione XSD saltata");
+            return;
+        }
+        let file = std::env::temp_dir().join(format!("ordeva-allegati-{}.xml", std::process::id()));
+        std::fs::write(&file, &xml).unwrap();
+        let xsd = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("xsd").join("FatturaPA.xsd");
+        let out = Command::new("xmllint").args(["--noout", "--nonet", "--schema"]).arg(&xsd).arg(&file).output().unwrap();
+        let _ = std::fs::remove_file(&file);
+        assert!(out.status.success(), "XSD: {}", String::from_utf8_lossy(&out.stderr));
+    }
+}

@@ -2916,6 +2916,7 @@ dependencies = [
  "aes-gcm",
  "anyhow",
  "axum",
+ "base64 0.22.1",
  "bcrypt",
  "fancy-regex",
  "getrandom 0.2.17",

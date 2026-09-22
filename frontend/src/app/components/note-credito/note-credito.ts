@@ -357,6 +357,9 @@ export class NotaCreditoDialogComponent implements OnInit, AfterViewInit, OnDest
   onLockedClick(ev: MouseEvent) {
     if (!this.locked) return;
     const target = ev.target as HTMLElement;
+    // Cambiare scheda è permesso anche a documento bloccato: avvisare che è
+    // "bloccato" quando non si è bloccato nulla fa sembrare rotto ciò che funziona.
+    if (target.closest('.mat-mdc-tab, [role="tab"], .mat-mdc-tab-header')) return;
     if (target.closest('.dialog-lock-btn')) return;
     ev.preventDefault();
     ev.stopPropagation();

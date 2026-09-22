@@ -987,6 +987,17 @@ mat-dialog-content .mat-mdc-form-field.mat-form-field-disabled {
     pointer-events: none;
   }
 
+  // Gli allegati non sono il documento: aggiungere il PDF di cortesia a una
+  // fattura emessa non ne cambia numeri, date né righe. Restano quindi usabili
+  // col lucchetto chiuso — altrimenti per allegare un file bisognerebbe
+  // sbloccare una fattura già emessa, e sbloccare invita a modificare.
+  app-allegati,
+  app-allegati * {
+    pointer-events: auto;
+    user-select: auto;
+    cursor: auto;
+  }
+
   // Sbiadisco leggermente i controlli per mostrare che sono read-only.
   .mat-mdc-form-field,
   .mat-mdc-button,

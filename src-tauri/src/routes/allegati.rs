@@ -40,7 +40,26 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/", get(list).post(upload))
         .route("/:id", axum::routing::delete(remove))
+        .route("/:id/in-xml", axum::routing::patch(set_in_xml))
         .route("/:id/download", get(download))
+}
+
+/// PATCH /api/allegati/:id/in-xml — decide se il file viaggia dentro la fattura
+/// elettronica. Non tutti gli allegati devono partire per lo SdI: un appunto
+/// interno resta in archivio, il PDF di cortesia invece va allegato.
+async fn set_in_xml(
+    State(state): State<AppState>,
+    AxPath(id): AxPath<i64>,
+    Json(body): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    let attivo = body.get("inXml").and_then(Value::as_bool).unwrap_or(false);
+    let conn = tenant_conn(&state)?;
+    let conn = conn.lock().unwrap();
+    let n = conn.execute("UPDATE allegati SET in_xml=?1 WHERE id=?2", params![i64::from(attivo), id])?;
+    if n == 0 {
+        return Err(ApiError::not_found("Allegato non trovato"));
+    }
+    Ok(Json(json!({ "id": id, "inXml": attivo })))
 }
 
 fn upload_dir(state: &AppState) -> PathBuf {
@@ -87,7 +106,7 @@ async fn list(
     let conn = tenant_conn(&state)?;
     let conn = conn.lock().unwrap();
     let mut stmt = conn.prepare(
-        "SELECT id, nome_file, percorso, dimensione, mime_type, created_at
+        "SELECT id, nome_file, percorso, dimensione, mime_type, created_at, COALESCE(in_xml,0)
          FROM allegati WHERE documento_tipo=? AND documento_id=? ORDER BY created_at DESC",
     )?;
     let rows = stmt
@@ -99,6 +118,9 @@ async fn list(
                 "dimensione": r.get::<_, Option<i64>>(3)?,
                 "mimeType": r.get::<_, Option<String>>(4)?,
                 "createdAt": r.get::<_, Option<String>>(5)?,
+                // Se true, il file viene infilato nel blocco <Allegati> della
+                // fattura elettronica (tracciato FatturaPA §2.2.13).
+                "inXml": r.get::<_, i64>(6)? != 0,
             }))
         })?
         .collect::<Result<Vec<_>, _>>()?;

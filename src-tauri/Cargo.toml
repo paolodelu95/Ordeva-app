@@ -59,6 +59,9 @@ sha2 = "0.10"
 regex = "1"
 fancy-regex = "0.13"
 roxmltree = "0.20"
+# Allegati nella fattura elettronica: il blocco <Attachment> del tracciato
+# FatturaPA vuole il file in base64 (vedi xml.rs, allegati_xml).
+base64 = "0.22"
 unicode-normalization = "0.1"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
 # Invio email SMTP (parità con nodemailer di routes/email.js)
