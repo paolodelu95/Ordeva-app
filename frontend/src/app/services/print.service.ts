@@ -1265,12 +1265,18 @@ export class PrintService {
     const fs = this.resolved.fontScale;
     const righe = docData?.righe || [];
     const ivaMap = new Map<number, { imp: number; iva: number }>();
-    let imponibile = 0, ivaRighe = 0;
+    // Lordo esatto (imponibile + IVA) di ogni riga, MAI arrotondato prima del
+    // totale finale: è la stessa correzione di doc-calc.ts/fiscale.rs. Il PDF
+    // stampato — e quello allegato alla fattura elettronica — sommava
+    // imponibile e IVA già arrotondati, e su documenti con molte righe usciva
+    // un centesimo diverso dal totale mostrato nel dialog e salvato a sistema:
+    // due file della stessa fattura, due totali.
+    let imponibile = 0, ivaRighe = 0, lordoRighe = 0;
     for (const r of righe) {
       if (r.tipo === 'NOTA') continue;
       const imp = (r.quantita || 0) * (r.prezzo || 0) * (1 - (r.sconto || 0) / 100);
       const ivaAmt = imp * ((r.iva || 0) / 100);
-      imponibile += imp; ivaRighe += ivaAmt;
+      imponibile += imp; ivaRighe += ivaAmt; lordoRighe += imp + ivaAmt;
       const ex = ivaMap.get(r.iva) || { imp: 0, iva: 0 };
       ivaMap.set(r.iva, { imp: ex.imp + imp, iva: ex.iva + ivaAmt });
     }
@@ -1284,7 +1290,10 @@ export class PrintService {
     const ritAliq = Number(docData?.ritenutaAliquota) || 0;
     const ritenuta = ritAliq ? r2(imponibile * ritAliq / 100) : 0;
     const bollo = docData?.bollo ? 2 : 0;
-    const totaleDoc = r2(imponibile + cassaImporto + ivaTotal + bollo);
+    // Il totale nasce dal lordo esatto delle righe, arrotondato una volta sola;
+    // imponibile e IVA restano arrotondati separatamente solo per le RIGHE del
+    // riepilogo qui sotto (dove servono per aliquota), non per il totale.
+    const totaleDoc = r2(lordoRighe + cassaImporto + ivaCassa + bollo);
     const netto = r2(totaleDoc - ritenuta);
 
     if (ivaMap.size > 1) {
