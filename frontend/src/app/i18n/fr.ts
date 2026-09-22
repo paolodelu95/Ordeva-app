@@ -138,6 +138,7 @@ export const FR: Record<string, string> = {
   'etichette.errore': 'Impossible de générer les étiquettes',
   'etichette.generate.one': '1 étiquette générée',
   'etichette.generate.other': '{{n}} étiquettes générées',
+  'etichette.sub': 'Étiquettes à imprimer pour les articles choisis',
   'nav.movimenti': 'Mouvements de stock',
   'nav.contabilita': 'Comptabilité',
   'nav.pagamenti': 'Paiements',
@@ -915,6 +916,8 @@ export const FR: Record<string, string> = {
   'prodotti.listino.msg.saltati.one': '{{n}} ignoré',
   'prodotti.listino.msg.saltati.other': '{{n}} ignorés',
   'prodotti.listino.msg.erroreAbbinamento': "Erreur lors de l'association",
+  'prodotti.rettifica.sub': 'Aligne le stock sur la quantité comptée',
+  'prodotti.listino.sub': 'Prix du fournisseur à importer',
 
   'fatture.new': 'Nouvelle facture',
   'fatture.selected.one': '{{n}} sélectionnée',
@@ -1383,6 +1386,8 @@ export const FR: Record<string, string> = {
   'acquisti.registra.msg.importoMaggioreZero': 'Saisissez un montant supérieur à zéro.',
   'acquisti.registra.msg.erroreArrivoMerce': "Impossible de charger la marchandise en stock.",
   'acquisti.registra.msg.errorePagamento': "Impossible d'enregistrer le paiement.",
+  'acquisti.magazzino.sub': 'Charge en magasin les lignes de la facture',
+  'acquisti.registra.sub': 'Paiement et entrée en stock en une fois',
 
   // ── Shared: doc-info-dialog ──────────────────────────────────────────────
   'shared.docInfo.controparte': 'CONTREPARTIE',
@@ -1690,6 +1695,7 @@ export const FR: Record<string, string> = {
   'ordiniFornitore.collegaFattura.fornitoreDefault': 'ce fournisseur',
   'ordiniFornitore.collegaFattura.nessunaTrovata': 'Aucune facture d\'achat trouvée pour ce fournisseur. Les factures reçues via SDI apparaissent dans « Achats ».',
   'ordiniFornitore.collegaFattura.collega': 'Associer',
+  'ordiniFornitore.collegaFattura.sub': 'Relie la commande à la facture du fournisseur',
 
   // ── Shared: fatture-insolute-dialog ──────────────────────────────────────
   'shared.fattureInsolute.title': 'Factures ouvertes',
@@ -2112,6 +2118,8 @@ export const FR: Record<string, string> = {
   'magazzino.inventarioScan.msgNessunConteggioValido': 'Aucun comptage valide à appliquer',
   'magazzino.inventarioScan.msgErroreSalvataggio': "Erreur lors de l'enregistrement de l'inventaire",
   'magazzino.rettificaSub': 'Aligne le stock sur la quantité comptée',
+  'magazzino.depositiSub': 'Où tu stockes la marchandise',
+  'magazzino.trasferimentoSub': 'Déplace des quantités d\'un dépôt à l\'autre',
 
   // ── Listini (Tarifs) ──────────────────────────────────────────────────────
   'listini.title': 'Tarifs',
@@ -2296,6 +2304,8 @@ export const FR: Record<string, string> = {
   'listini.tema.sabbia': 'Sable',
   'listini.tema.carta': 'Papier',
   'listini.dialog.sub': 'Prix et remises à appliquer aux documents',
+  'listini.colDialog.sub': 'Colonnes supplémentaires du tarif',
+  'listini.selDialog.sub': 'Choisis le tarif à appliquer',
 
   // ── Paiements ─────────────────────────────────────────────────────────────
   'pagamenti.title': 'Paiements',
@@ -2389,6 +2399,8 @@ export const FR: Record<string, string> = {
   'pagamenti.print.entrateTitle': 'Recettes',
   'pagamenti.print.usciteTitle': 'Dépenses',
   'pagamenti.dialog.sub': 'Encaissement ou paiement à enregistrer en caisse ou en banque',
+  'pagamenti.saldaDialog.sub': 'Enregistre l\'encaissement ou le paiement',
+  'pagamenti.saldaMultiploDialog.sub': 'Enregistre plusieurs documents d\'un coup',
 
   // ── Échéancier ────────────────────────────────────────────────────────────
   'scadenzario.title': 'Échéancier',
@@ -2926,6 +2938,8 @@ export const FR: Record<string, string> = {
   'arriviMerce.dialog.note': 'Notes',
   'arriviMerce.dialog.salvaAttesa': 'Enregistrer en attente',
   'arriviMerce.dialog.sub': 'Marchandise reçue à charger en magasin',
+  'arriviMerce.selAcquisto.sub': 'Pars d\'une facture d\'achat déjà enregistrée',
+  'arriviMerce.quickProdotto.sub': 'Crée à la volée un article manquant',
 
   // ── OCR Factures ──────────────────────────────────────────────────────────
   'ocrFatture.title': 'Lecture des factures fournisseur',
@@ -3273,6 +3287,8 @@ export const FR: Record<string, string> = {
   'agenda.msg.confermaElimina': 'Supprimer « {{titolo}} » ?',
   'agenda.msg.erroreExportIcs': 'Erreur d\'export ICS : {{err}}',
   'agenda.dialog.sub': 'Un engagement à noter sur le calendrier',
+  'agenda.todoDialog.sub': 'Ce qu\'il y a à faire, et pour quand',
+  'agenda.sync.sub': 'Ajoute ce calendrier à ton compte',
 
   // ── Lavagna ───────────────────────────────────────────────────────────────
   'lavagna.title': 'Tableau',
@@ -3332,6 +3348,8 @@ export const FR: Record<string, string> = {
   'portachiavi.entryDialog.categoria': 'Catégorie',
   'portachiavi.entryDialog.password': 'Mot de passe',
   'portachiavi.entryDialog.note': 'Notes',
+  'portachiavi.entryDialog.sub': 'Identifiant chiffré, seulement sur cet ordinateur',
+  'portachiavi.dialog.sub': 'Mot de passe qui protège le trousseau',
 
   // ── Shared: Confirm/Prompt dialog ───────────────────────────────────────────
   'shared.confirmDialog.conferma': 'Confirmer',
@@ -3661,6 +3679,7 @@ export const FR: Record<string, string> = {
   'marketplaceAbbina.pronte.other': '{{n}} prêtes',
   'marketplaceAbbina.confermaN': 'Confirmer ({{n}})',
   'marketplaceAbbina.conferma': 'Confirmer',
+  'marketplaceAbbina.sub': 'Relie l\'article de la place de marché à un produit',
   'impostazioni.salva': 'Enregistrer',
   'impostazioni.azioni': 'Actions',
   'impostazioni.modifica': 'Modifier',
@@ -4061,6 +4080,10 @@ export const FR: Record<string, string> = {
   'shared.comune.localita': 'localité',
   'shared.comune.scegliCap': 'Choisissez le code postal',
   'shared.comune.fonte': 'Communes : ISTAT · Codes postaux et localités : GeoNames (CC BY 4.0)',
+  'shared.citySearch.sub': 'Cherche par commune ou code postal',
+  'shared.email.sub': 'Le message et son destinataire',
+  'shared.copiaRighe.sub': 'Reprend les lignes d\'un autre document',
+  'shared.prodottoPicker.sub': 'Cherche par code ou description',
   'app.ripristino.fatto': 'Sauvegarde restaurée.',
   'app.ripristino.fattoConAllegati.one': 'Sauvegarde restaurée, 1 pièce jointe comprise.',
   'app.ripristino.fattoConAllegati.other': 'Sauvegarde restaurée, {{n}} pièces jointes comprises.',
@@ -4075,6 +4098,13 @@ export const FR: Record<string, string> = {
   'impostazioni.msg.spostareCartella': 'Déplacer les données vers « {{dir}} » ? Ordeva y copiera les données et redémarrera. Le dossier actuel reste comme copie de sécurité.',
   'impostazioni.msg.cartellaAggiornata': 'Dossier mis à jour. Redémarrage…',
   'impostazioni.msg.spostamentoNonRiuscito': 'Échec du déplacement',
+  'impostazioni.dialog.tipoPagamento.sub': 'Conditions de calcul de l\'échéance',
+  'impostazioni.dialog.categoria.sub': 'Comment les produits sont regroupés',
+  'impostazioni.dialog.unita.sub': 'Unité de mesure utilisée dans les lignes',
+  'impostazioni.dialog.aliquota.sub': 'Taux et nature pour la facture électronique',
+  'impostazioni.dialog.notaRapida.sub': 'Texte prêt à insérer dans les documents',
+  'impostazioni.dialog.causale.sub': 'Libellé pour les écritures de caisse',
+  'impostazioni.dialog.prefisso.sub': 'Le préfixe change la numérotation des documents',
   // ── Aiuto ────────────────────────────────────────────────────────────────
   'aiuto.title': 'Aide',
   'aiuto.subtitle': 'Tout ce qu\'il faut savoir pour bien utiliser Ordeva. Choisissez un sujet ci-dessous.',
@@ -4434,12 +4464,14 @@ export const FR: Record<string, string> = {
   'bugReport.inviaSegnalazione': 'Envoyer le signalement',
   'bugReport.msg.inviata': 'Signalement envoyé, merci !',
   'bugReport.msg.errore': 'Erreur lors de l\'envoi',
+  'bugReport.sub': 'Ce qui s\'est passé et ce que tu faisais',
   'barcodeScanner.title': 'Scanner un code-barres',
   'barcodeScanner.hint': 'Cadrez le code-barres dans le cadre',
   'barcodeScanner.errore.nonSupportato': 'Votre navigateur ne prend pas en charge le scanner de codes-barres. Utilisez une version récente de Chrome, Edge ou Safari sur Android/iOS.',
   'barcodeScanner.errore.formatoNonSupportato': 'Format de code-barres non pris en charge par le navigateur.',
   'barcodeScanner.errore.permessoNegato': 'Autorisation caméra refusée ({motivo})',
   'barcodeScanner.errore.genericoLabel': 'erreur',
+  'barcodeScanner.sub': 'Vise le code-barres avec la caméra',
   'importMapping.title': 'Mapper les colonnes — {entity}',
   'importMapping.intro1': 'Associez les colonnes de votre fichier aux champs du système.',
   'importMapping.intro2a': 'Les champs marqués',
@@ -4455,6 +4487,7 @@ export const FR: Record<string, string> = {
   'importMapping.campiMancanti': 'Champs obligatoires manquants : {campi}',
   'importMapping.ricordaMapping': 'Mémoriser ce mappage pour le prochain import',
   'importMapping.importa': 'Importer',
+  'importMapping.sub': 'Associe les colonnes du fichier aux champs',
   'onboarding.nascondi': 'Masquer',
   'onboarding.title': 'Premiers pas avec Ordeva',
   'onboarding.sub': '{completati} sur {totale} terminées — quelques minutes suffisent pour être opérationnel.',

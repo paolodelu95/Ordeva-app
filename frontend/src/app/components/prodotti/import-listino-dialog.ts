@@ -41,14 +41,17 @@ interface RigaMatchVM {
   imports: [CommonModule, FormsModule, MatDialogModule, MatButtonModule, MatIconModule,
             MatFormFieldModule, MatInputModule, MatSelectModule, MatRadioModule, MatProgressSpinnerModule, TPipe, TnPipe],
   template: `
-    <h2 mat-dialog-title style="display:flex;align-items:center;gap:8px">
+    <div mat-dialog-title class="dialog-hero">
       @if (fase === 'rivedi') {
-        <button mat-icon-button type="button" (click)="tornaEsito()" style="margin-right:2px"><mat-icon>arrow_back</mat-icon></button>
-        {{ 'prodotti.listino.rivediAbbinamenti' | t }}
+        <button mat-icon-button type="button" (click)="tornaEsito()" [title]="'prodotti.listino.title' | t"><mat-icon>arrow_back</mat-icon></button>
       } @else {
-        {{ 'prodotti.listino.title' | t }}
+        <div class="dialog-hero-icon"><mat-icon>price_change</mat-icon></div>
       }
-    </h2>
+      <div class="dialog-hero-text">
+        <span class="dialog-hero-title">{{ (fase === 'rivedi' ? 'prodotti.listino.rivediAbbinamenti' : 'prodotti.listino.title') | t }}</span>
+        <span class="dialog-hero-sub">{{ 'prodotti.listino.sub' | t }}</span>
+      </div>
+    </div>
 
     <mat-dialog-content [style.minWidth.px]="fase === 'rivedi' ? 560 : 460" style="max-width:760px">
 

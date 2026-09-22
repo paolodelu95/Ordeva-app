@@ -874,18 +874,37 @@ td.mat-mdc-cell.warn     { color: var(--danger-on) !important; font-weight: 600;
   margin-bottom: 2px;
   border-bottom: 1px solid var(--border-subtle);
 
+  // Quando l'intestazione È il titolo del dialog (`mat-dialog-title`), Material
+  // ci mette del suo: un ::before alto 40 px e il padding del titolo. Senza
+  // toglierli l'icona finisce sopra il testo invece che accanto.
+  &.mat-mdc-dialog-title {
+    // `display: flex` va ripetuto qui: `.mdc-dialog__title` di Material vale
+    // quanto `.dialog-hero` ma arriva dopo, e rimetterebbe `display: block`.
+    display: flex;
+    padding: 14px 24px 10px;
+    margin: 0 0 4px;
+    letter-spacing: normal;
+    &::before { display: none; }
+  }
+
+  // Quadretto piatto col colore tenue del tema: il gradiente e l'alone azzurro
+  // erano l'ultima decorazione rimasta, e in cima a ogni finestra si notava.
   .dialog-hero-icon {
-    width: 34px;
-    height: 34px;
-    border-radius: var(--radius-md);
-    background: linear-gradient(135deg, var(--primary) 0%, var(--brand-teal) 100%);
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-sm);
+    background: var(--primary-soft);
     display: flex;
     align-items: center;
     justify-content: center;
-    color: white;
+    color: var(--primary);
     flex-shrink: 0;
-    box-shadow: 0 4px 12px -2px rgba(17, 118, 155, 0.35);
-    mat-icon { font-size: 19px; width: 19px; height: 19px; color: white; }
+    mat-icon { font-size: 17px; width: 17px; height: 17px; color: inherit; }
+
+    // Varianti per finestre che non sono "crea/modifica": avviso e distruttivo.
+    &.is-danger  { background: var(--danger-soft);  color: var(--danger-on); }
+    &.is-warning { background: var(--warning-soft); color: var(--warning-on); }
+    &.is-info    { background: var(--info-soft);    color: var(--info-on); }
   }
 
   .dialog-hero-text {

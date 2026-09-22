@@ -51,10 +51,13 @@ interface DocItem {
   ],
   template: `
     @if (step === 1) {
-      <h2 mat-dialog-title style="display:flex;align-items:center;gap:8px;margin:0;padding:20px 24px 0">
-        <mat-icon style="color:#0ea5e9">content_copy</mat-icon>
-        {{ 'shared.copiaRighe.title' | t }}
-      </h2>
+      <div mat-dialog-title class="dialog-hero">
+        <div class="dialog-hero-icon"><mat-icon>content_copy</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ 'shared.copiaRighe.title' | t }}</span>
+          <span class="dialog-hero-sub">{{ 'shared.copiaRighe.sub' | t }}</span>
+        </div>
+      </div>
       <mat-dialog-content style="width:640px;min-height:400px;padding:16px 24px 8px">
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px">
           @for (t of tipiDoc; track t.tipo) {
@@ -128,17 +131,17 @@ interface DocItem {
     }
 
     @if (step === 2) {
-      <h2 mat-dialog-title style="display:flex;align-items:center;gap:4px;margin:0;padding:20px 24px 0">
-        <button mat-icon-button type="button" (click)="tornaSelezione()" style="margin-right:4px">
+      <div mat-dialog-title class="dialog-hero">
+        <button mat-icon-button type="button" (click)="tornaSelezione()" [title]="'shared.copiaRighe.title' | t">
           <mat-icon>arrow_back</mat-icon>
         </button>
-        <span style="font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
-          {{ selectedDoc?.label }}
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ selectedDoc?.label }}</span>
           @if (selectedDoc?.entityNome) {
-            <span style="font-weight:400;color:#64748b;font-size:13px"> — {{ selectedDoc?.entityNome }}</span>
+            <span class="dialog-hero-sub">{{ selectedDoc?.entityNome }}</span>
           }
-        </span>
-      </h2>
+        </div>
+      </div>
       <mat-dialog-content style="width:640px;min-height:300px;padding:16px 24px 8px">
         @if (loadingRighe) {
           <div style="text-align:center;padding:48px 0">

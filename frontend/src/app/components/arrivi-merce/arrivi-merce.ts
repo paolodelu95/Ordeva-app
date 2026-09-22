@@ -39,6 +39,7 @@ import { isoOggi } from '../../utils/data-locale';
         <div class="dialog-hero-icon"><mat-icon>move_to_inbox</mat-icon></div>
         <div class="dialog-hero-text">
           <span class="dialog-hero-title">{{ 'arriviMerce.selAcquisto.title' | t }}</span>
+          <span class="dialog-hero-sub">{{ 'arriviMerce.selAcquisto.sub' | t }}</span>
         </div>
       </div>
       <mat-form-field style="width:100%" subscriptSizing="dynamic">
@@ -139,6 +140,7 @@ const STYLES = `
         <div class="dialog-hero-icon"><mat-icon>move_to_inbox</mat-icon></div>
         <div class="dialog-hero-text">
           <span class="dialog-hero-title">{{ 'arriviMerce.quickProdotto.title' | t }}</span>
+          <span class="dialog-hero-sub">{{ 'arriviMerce.quickProdotto.sub' | t }}</span>
         </div>
       </div>
       <form [formGroup]="form" class="dialog-form" style="display:flex;flex-direction:column;gap:12px;min-width:340px;padding-top:8px">

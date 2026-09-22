@@ -40,6 +40,7 @@ interface SaldaData { entry: ScadenzarioEntry; tipiPagamento: TipoPagamento[]; }
         <div class="dialog-hero-icon"><mat-icon>payments</mat-icon></div>
         <div class="dialog-hero-text">
           <span class="dialog-hero-title">{{ i18n.t('pagamenti.saldaDialog.title', { numero: data.entry.numero }) }}</span>
+          <span class="dialog-hero-sub">{{ 'pagamenti.saldaDialog.sub' | t }}</span>
         </div>
       </div>
       <form [formGroup]="form" class="dialog-form" (keydown.enter)="save()">
@@ -96,6 +97,7 @@ interface SaldaMultiploData { entries: ScadenzarioEntry[]; tipiPagamento: TipoPa
         <div class="dialog-hero-icon"><mat-icon>payments</mat-icon></div>
         <div class="dialog-hero-text">
           <span class="dialog-hero-title">{{ i18n.t('pagamenti.saldaMultiploDialog.title', { n: data.entries.length }) }}</span>
+          <span class="dialog-hero-sub">{{ 'pagamenti.saldaMultiploDialog.sub' | t }}</span>
         </div>
       </div>
       <p style="margin:0 0 16px;color:var(--text-secondary)">

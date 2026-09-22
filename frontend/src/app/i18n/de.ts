@@ -138,6 +138,7 @@ export const DE: Record<string, string> = {
   'etichette.errore': 'Etiketten konnten nicht erzeugt werden',
   'etichette.generate.one': '1 Etikett erzeugt',
   'etichette.generate.other': '{{n}} Etiketten erzeugt',
+  'etichette.sub': 'Etiketten für die gewählten Artikel',
   'nav.movimenti': 'Lagerbewegungen',
   'nav.contabilita': 'Buchhaltung',
   'nav.pagamenti': 'Zahlungen',
@@ -915,6 +916,8 @@ export const DE: Record<string, string> = {
   'prodotti.listino.msg.saltati.one': '{{n}} übersprungen',
   'prodotti.listino.msg.saltati.other': '{{n}} übersprungen',
   'prodotti.listino.msg.erroreAbbinamento': 'Fehler bei der Zuordnung',
+  'prodotti.rettifica.sub': 'Gleicht den Bestand an die gezählte Menge an',
+  'prodotti.listino.sub': 'Lieferantenpreise zum Importieren',
 
   'fatture.new': 'Neue Rechnung',
   'fatture.selected.one': '{{n}} ausgewählt',
@@ -1383,6 +1386,8 @@ export const DE: Record<string, string> = {
   'acquisti.registra.msg.importoMaggioreZero': 'Geben Sie einen Betrag größer als null ein.',
   'acquisti.registra.msg.erroreArrivoMerce': 'Die Ware konnte nicht ins Lager eingebucht werden.',
   'acquisti.registra.msg.errorePagamento': 'Die Zahlung konnte nicht erfasst werden.',
+  'acquisti.magazzino.sub': 'Bucht die Rechnungszeilen ins Lager',
+  'acquisti.registra.sub': 'Zahlung und Lagerzugang in einem Schritt',
 
   // ── Shared: doc-info-dialog ──────────────────────────────────────────────
   'shared.docInfo.controparte': 'GEGENPARTEI',
@@ -1690,6 +1695,7 @@ export const DE: Record<string, string> = {
   'ordiniFornitore.collegaFattura.fornitoreDefault': 'diesen Lieferanten',
   'ordiniFornitore.collegaFattura.nessunaTrovata': 'Keine Einkaufsrechnung für diesen Lieferanten gefunden. Über SDI erhaltene Rechnungen erscheinen unter „Einkäufe".',
   'ordiniFornitore.collegaFattura.collega': 'Verknüpfen',
+  'ordiniFornitore.collegaFattura.sub': 'Verbindet die Bestellung mit der Lieferantenrechnung',
 
   // ── Shared: fatture-insolute-dialog ──────────────────────────────────────
   'shared.fattureInsolute.title': 'Offene Rechnungen',
@@ -2112,6 +2118,8 @@ export const DE: Record<string, string> = {
   'magazzino.inventarioScan.msgNessunConteggioValido': 'Keine gültige Zählung zum Anwenden',
   'magazzino.inventarioScan.msgErroreSalvataggio': 'Fehler beim Speichern der Inventur',
   'magazzino.rettificaSub': 'Gleicht den Bestand an die gezählte Menge an',
+  'magazzino.depositiSub': 'Wo die Ware liegt',
+  'magazzino.trasferimentoSub': 'Verschiebt Menge von einem Lager ins andere',
 
   // ── Listini (Preislisten) ─────────────────────────────────────────────────
   'listini.title': 'Preislisten',
@@ -2296,6 +2304,8 @@ export const DE: Record<string, string> = {
   'listini.tema.sabbia': 'Sand',
   'listini.tema.carta': 'Papier',
   'listini.dialog.sub': 'Preise und Rabatte für die Belege',
+  'listini.colDialog.sub': 'Zusätzliche Spalten der Preisliste',
+  'listini.selDialog.sub': 'Wähle die anzuwendende Preisliste',
 
   // ── Zahlungen ─────────────────────────────────────────────────────────────
   'pagamenti.title': 'Zahlungen',
@@ -2389,6 +2399,8 @@ export const DE: Record<string, string> = {
   'pagamenti.print.entrateTitle': 'Einnahmen',
   'pagamenti.print.usciteTitle': 'Ausgaben',
   'pagamenti.dialog.sub': 'Ein- oder Auszahlung, in Kasse oder Bank verbucht',
+  'pagamenti.saldaDialog.sub': 'Bucht Zahlung oder Eingang des Belegs',
+  'pagamenti.saldaMultiploDialog.sub': 'Bucht mehrere Belege auf einmal',
 
   // ── Fälligkeiten ──────────────────────────────────────────────────────────
   'scadenzario.title': 'Fälligkeiten',
@@ -2926,6 +2938,8 @@ export const DE: Record<string, string> = {
   'arriviMerce.dialog.note': 'Notizen',
   'arriviMerce.dialog.salvaAttesa': 'Als ausstehend speichern',
   'arriviMerce.dialog.sub': 'Erhaltene Ware, die ins Lager gebucht wird',
+  'arriviMerce.selAcquisto.sub': 'Beginnt mit einer erfassten Eingangsrechnung',
+  'arriviMerce.quickProdotto.sub': 'Legt einen fehlenden Artikel sofort an',
 
   // ── Rechnungs-OCR ─────────────────────────────────────────────────────────
   'ocrFatture.title': 'Eingangsrechnungen einlesen',
@@ -3273,6 +3287,8 @@ export const DE: Record<string, string> = {
   'agenda.msg.confermaElimina': '„{{titolo}}" löschen?',
   'agenda.msg.erroreExportIcs': 'Fehler beim ICS-Export: {{err}}',
   'agenda.dialog.sub': 'Ein Termin für den Kalender',
+  'agenda.todoDialog.sub': 'Was zu tun ist und bis wann',
+  'agenda.sync.sub': 'Füge diesen Kalender deinem Konto hinzu',
 
   // ── Lavagna ───────────────────────────────────────────────────────────────
   'lavagna.title': 'Pinnwand',
@@ -3332,6 +3348,8 @@ export const DE: Record<string, string> = {
   'portachiavi.entryDialog.categoria': 'Kategorie',
   'portachiavi.entryDialog.password': 'Passwort',
   'portachiavi.entryDialog.note': 'Notizen',
+  'portachiavi.entryDialog.sub': 'Verschlüsselte Zugangsdaten, nur auf diesem Rechner',
+  'portachiavi.dialog.sub': 'Passwort, das den Schlüsselbund schützt',
 
   // ── Shared: Confirm/Prompt dialog ───────────────────────────────────────────
   'shared.confirmDialog.conferma': 'Bestätigen',
@@ -3661,6 +3679,7 @@ export const DE: Record<string, string> = {
   'marketplaceAbbina.pronte.other': '{{n}} bereit',
   'marketplaceAbbina.confermaN': 'Bestätigen ({{n}})',
   'marketplaceAbbina.conferma': 'Bestätigen',
+  'marketplaceAbbina.sub': 'Verbindet den Marktplatz-Artikel mit einem Produkt',
   'impostazioni.salva': 'Speichern',
   'impostazioni.azioni': 'Aktionen',
   'impostazioni.modifica': 'Bearbeiten',
@@ -4061,6 +4080,10 @@ export const DE: Record<string, string> = {
   'shared.comune.localita': 'Ortsteil',
   'shared.comune.scegliCap': 'PLZ wählen',
   'shared.comune.fonte': 'Gemeinden: ISTAT · PLZ und Ortsteile: GeoNames (CC BY 4.0)',
+  'shared.citySearch.sub': 'Suche nach Ort oder PLZ',
+  'shared.email.sub': 'Text und Empfänger der Nachricht',
+  'shared.copiaRighe.sub': 'Übernimmt die Zeilen eines anderen Belegs',
+  'shared.prodottoPicker.sub': 'Suche nach Code oder Beschreibung',
   'app.ripristino.fatto': 'Sicherung wiederhergestellt.',
   'app.ripristino.fattoConAllegati.one': 'Sicherung wiederhergestellt, einschließlich 1 Anhang.',
   'app.ripristino.fattoConAllegati.other': 'Sicherung wiederhergestellt, einschließlich {{n}} Anhängen.',
@@ -4075,6 +4098,13 @@ export const DE: Record<string, string> = {
   'impostazioni.msg.spostareCartella': 'Daten nach „{{dir}}" verschieben? Ordeva kopiert die Daten dorthin und startet neu. Der aktuelle Ordner bleibt als Sicherheitskopie erhalten.',
   'impostazioni.msg.cartellaAggiornata': 'Ordner aktualisiert. Wird neu gestartet…',
   'impostazioni.msg.spostamentoNonRiuscito': 'Verschieben fehlgeschlagen',
+  'impostazioni.dialog.tipoPagamento.sub': 'Bedingungen für die Fälligkeit',
+  'impostazioni.dialog.categoria.sub': 'Wie Produkte gruppiert werden',
+  'impostazioni.dialog.unita.sub': 'Maßeinheit für die Belegzeilen',
+  'impostazioni.dialog.aliquota.sub': 'Satz und Natur für die E-Rechnung',
+  'impostazioni.dialog.notaRapida.sub': 'Fertiger Text für Belege',
+  'impostazioni.dialog.causale.sub': 'Buchungstext für Kassenbewegungen',
+  'impostazioni.dialog.prefisso.sub': 'Das Präfix ändert die Belegnummerierung',
   // ── Aiuto ────────────────────────────────────────────────────────────────
   'aiuto.title': 'Hilfe',
   'aiuto.subtitle': 'Alles, was Sie wissen müssen, um Ordeva optimal zu nutzen. Wählen Sie unten ein Thema.',
@@ -4434,12 +4464,14 @@ export const DE: Record<string, string> = {
   'bugReport.inviaSegnalazione': 'Meldung senden',
   'bugReport.msg.inviata': 'Meldung gesendet, danke!',
   'bugReport.msg.errore': 'Fehler beim Senden',
+  'bugReport.sub': 'Was passiert ist und was du gerade getan hast',
   'barcodeScanner.title': 'Barcode scannen',
   'barcodeScanner.hint': 'Barcode im Rahmen positionieren',
   'barcodeScanner.errore.nonSupportato': 'Ihr Browser unterstützt den Barcode-Scanner nicht. Verwenden Sie eine aktuelle Version von Chrome, Edge oder Safari unter Android/iOS.',
   'barcodeScanner.errore.formatoNonSupportato': 'Barcode-Format vom Browser nicht unterstützt.',
   'barcodeScanner.errore.permessoNegato': 'Kamerazugriff verweigert ({motivo})',
   'barcodeScanner.errore.genericoLabel': 'Fehler',
+  'barcodeScanner.sub': 'Richte die Kamera auf den Barcode',
   'importMapping.title': 'Spalten zuordnen — {entity}',
   'importMapping.intro1': 'Ordnen Sie die Spalten Ihrer Datei den Systemfeldern zu.',
   'importMapping.intro2a': 'Felder mit',
@@ -4455,6 +4487,7 @@ export const DE: Record<string, string> = {
   'importMapping.campiMancanti': 'Fehlende Pflichtfelder: {campi}',
   'importMapping.ricordaMapping': 'Zuordnung für den nächsten Import merken',
   'importMapping.importa': 'Importieren',
+  'importMapping.sub': 'Ordnet die Dateispalten den Feldern zu',
   'onboarding.nascondi': 'Ausblenden',
   'onboarding.title': 'Erste Schritte mit Ordeva',
   'onboarding.sub': '{completati} von {totale} abgeschlossen — nur wenige Minuten bis zum Start.',

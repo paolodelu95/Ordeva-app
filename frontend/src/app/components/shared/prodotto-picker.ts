@@ -24,16 +24,23 @@ export interface ProdottoPick {
   imports: [CommonModule, FormsModule, MatDialogModule, MatButtonModule, MatIconModule,
             MatInputModule, MatFormFieldModule, TPipe],
   template: `
-    <h2 mat-dialog-title style="display:flex;align-items:center;gap:8px">
+    <div mat-dialog-title class="dialog-hero">
       @if (selectedProdotto) {
-        <button mat-icon-button type="button" (click)="backToList()" style="margin-right:4px">
+        <button mat-icon-button type="button" (click)="backToList()" [title]="'shared.prodottoPicker.titleSeleziona' | t">
           <mat-icon>arrow_back</mat-icon>
         </button>
-        {{ i18n.t('shared.prodottoPicker.titleVarianti', { nome: selectedProdotto.codice }) }}
       } @else {
-        {{ 'shared.prodottoPicker.titleSeleziona' | t }}
+        <div class="dialog-hero-icon"><mat-icon>inventory_2</mat-icon></div>
       }
-    </h2>
+      <div class="dialog-hero-text">
+        <span class="dialog-hero-title">
+          {{ selectedProdotto
+             ? i18n.t('shared.prodottoPicker.titleVarianti', { nome: selectedProdotto.codice })
+             : ('shared.prodottoPicker.titleSeleziona' | t) }}
+        </span>
+        <span class="dialog-hero-sub">{{ 'shared.prodottoPicker.sub' | t }}</span>
+      </div>
+    </div>
     <mat-dialog-content style="width:640px; max-width:100%; min-height:420px">
       @if (!selectedProdotto) {
         <mat-form-field style="width:100%; margin-bottom:8px">

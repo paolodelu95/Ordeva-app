@@ -314,6 +314,32 @@ Restano aperte, note e non regressive: tre tabelle con riga a 41 px (Prodotti,
 Arrivi merce, Ricorrenti) e Listini a 46 — non è il contenuto delle celle, la riga
 resta alta anche svuotandola, quindi va cercata nella struttura della tabella.
 
+### Dialog: il conto vero (22/09, secondo giro)
+
+L'audit diceva 19/19 perché apre solo i dialog "Nuovo…" raggiungibili dal
+bottone primario. Contandoli nel codice sono **46 intestazioni**, e 14 usavano
+ancora `mat-dialog-title` con icona colorata a mano, titolo da 16-18 px e
+colori esadecimali nel template (conferma, email, info, copia righe, selettore
+prodotto, scanner scontrino, registra acquisto, carico a magazzino, import
+listino, scadenzario, bug report, fatture insolute, prefisso numerazione,
+sincronizza calendario).
+
+Fatto:
+- tutte portate a `.dialog-hero` (icona + titolo 14 px + sottotitolo);
+- l'icona del blocco non è più un quadretto con gradiente e alone azzurro ma un
+  quadretto piatto col colore tenue del tema, con le varianti `is-danger`,
+  `is-warning`, `is-info`;
+- quando l'intestazione è anche `mat-dialog-title`, Material rimetteva
+  `display: block` e uno pseudo-elemento alto 40 px: la regola condivisa ora li
+  neutralizza (l'icona finiva sopra il testo);
+- 33 sottotitoli nuovi nelle cinque lingue, così nessuna finestra resta col solo
+  titolo — tranne le conferme, dove il messaggio È il contenuto;
+- "Annulla" è sempre un bottone di testo, l'azione piena sempre ultima.
+
+Non convertito di proposito: il dialog utenti di Impostazioni (residuo della
+vecchia edizione SaaS, vedi decisione C23) e `doc-info-dialog`, che non è una
+finestra di lavoro ma una scheda di sola lettura con una fascia sua.
+
 ---
 
 ## 4-bis. Dove siamo (21 settembre 2026)

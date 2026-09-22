@@ -100,6 +100,7 @@ function autoMap(headers: string[], field: FieldDef): string {
         <div class="dialog-hero-icon"><mat-icon>info</mat-icon></div>
         <div class="dialog-hero-text">
           <span class="dialog-hero-title">{{ i18n.t('importMapping.title', { entity: data.entityLabel }) }}</span>
+          <span class="dialog-hero-sub">{{ 'importMapping.sub' | t }}</span>
         </div>
       </div>
       <p style="font-size:13px;margin:0 0 14px;color:var(--mat-sys-on-surface-variant,#666)">

@@ -106,6 +106,7 @@ export class NuovoListinoDialogComponent {
         <div class="dialog-hero-icon"><mat-icon>sell</mat-icon></div>
         <div class="dialog-hero-text">
           <span class="dialog-hero-title">{{ 'listini.colDialog.title' | t }}</span>
+          <span class="dialog-hero-sub">{{ 'listini.colDialog.sub' | t }}</span>
         </div>
       </div>
       <p class="col-help">
@@ -322,6 +323,7 @@ export class ColonneListinoDialogComponent {
         <div class="dialog-hero-icon"><mat-icon>sell</mat-icon></div>
         <div class="dialog-hero-text">
           <span class="dialog-hero-title">{{ 'listini.selDialog.title' | t }}</span>
+          <span class="dialog-hero-sub">{{ 'listini.selDialog.sub' | t }}</span>
         </div>
       </div>
       <div class="sp-filters">

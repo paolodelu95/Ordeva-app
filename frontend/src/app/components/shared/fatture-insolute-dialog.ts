@@ -38,13 +38,13 @@ export type SceltaAvvisoInsoluti = 'continua' | 'cliente' | 'tutti';
   standalone: true,
   imports: [CommonModule, MatDialogModule, MatButtonModule, MatIconModule, MatMenuModule, TPipe, TnPipe],
   template: `
-    <div class="fi-head">
-      <div class="fi-icona" [class.fi-icona--scaduta]="scaduto > 0">
+    <div mat-dialog-title class="dialog-hero">
+      <div class="dialog-hero-icon" [class.is-danger]="scaduto > 0" [class.is-warning]="scaduto === 0">
         <mat-icon>{{ scaduto > 0 ? 'error_outline' : 'warning_amber' }}</mat-icon>
       </div>
-      <div class="fi-titoli">
-        <h2 mat-dialog-title class="fi-titolo">{{ 'shared.fattureInsolute.titleScadute' | t }}</h2>
-        <p class="fi-cliente">{{ data.clienteNome }}</p>
+      <div class="dialog-hero-text">
+        <span class="dialog-hero-title">{{ 'shared.fattureInsolute.titleScadute' | t }}</span>
+        <span class="dialog-hero-sub">{{ data.clienteNome }}</span>
       </div>
     </div>
 
@@ -116,16 +116,6 @@ export type SceltaAvvisoInsoluti = 'continua' | 'cliente' | 'tutti';
     </mat-dialog-actions>
   `,
   styles: [`
-    .fi-head { display: flex; align-items: center; gap: 12px; padding: 20px 24px 0; }
-    .fi-icona {
-      width: 44px; height: 44px; border-radius: 10px; flex-shrink: 0;
-      display: flex; align-items: center; justify-content: center;
-      background: var(--warning-soft); color: var(--warning-on);
-    }
-    .fi-icona--scaduta { background: var(--danger-soft); color: var(--danger-on); }
-    .fi-icona mat-icon { font-size: 24px; width: 24px; height: 24px; }
-    .fi-titolo { margin: 0; padding: 0; font-size: 16px; font-weight: 600; }
-    .fi-cliente { margin: 2px 0 0; font-size: 13px; color: var(--text-secondary); }
 
     .fi-corpo { min-width: 480px; max-width: 640px; padding: 16px 24px; }
     .fi-intro { margin: 0 0 14px; font-size: 13px; color: var(--text-primary); }

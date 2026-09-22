@@ -21,10 +21,13 @@ import { TPipe } from '../../pipes/t.pipe';
     MatButtonModule, MatIconModule, MatSnackBarModule, TPipe,
   ],
   template: `
-    <h2 mat-dialog-title style="display:flex;align-items:center;gap:8px">
-      <mat-icon style="color:#dc2626">bug_report</mat-icon>
-      {{ 'bugReport.title' | t }}
-    </h2>
+    <div mat-dialog-title class="dialog-hero">
+      <div class="dialog-hero-icon is-danger"><mat-icon>bug_report</mat-icon></div>
+      <div class="dialog-hero-text">
+        <span class="dialog-hero-title">{{ 'bugReport.title' | t }}</span>
+        <span class="dialog-hero-sub">{{ 'bugReport.sub' | t }}</span>
+      </div>
+    </div>
     <mat-dialog-content style="min-width:480px;padding-top:8px">
       <div style="display:flex;flex-direction:column;gap:12px">
         <mat-form-field style="width:100%">

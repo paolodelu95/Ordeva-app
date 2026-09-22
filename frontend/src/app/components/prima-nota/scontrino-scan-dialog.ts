@@ -31,11 +31,11 @@ import { isoOggi } from '../../utils/data-locale';
     MatFormFieldModule, MatInputModule, MatSelectModule, MatProgressSpinnerModule, MatSnackBarModule, MatTooltipModule, TPipe,
   ],
   template: `
-    <div class="sc-head">
-      <div class="sc-hero-icon"><mat-icon>receipt_long</mat-icon></div>
-      <div>
-        <div class="sc-title">{{ 'primaNota.scansionaScontrino' | t }}</div>
-        <div class="sc-sub">{{ 'primaNota.scontrino.subtitle' | t }}</div>
+    <div mat-dialog-title class="dialog-hero">
+      <div class="dialog-hero-icon"><mat-icon>receipt_long</mat-icon></div>
+      <div class="dialog-hero-text">
+        <span class="dialog-hero-title">{{ 'primaNota.scansionaScontrino' | t }}</span>
+        <span class="dialog-hero-sub">{{ 'primaNota.scontrino.subtitle' | t }}</span>
       </div>
     </div>
 
@@ -116,10 +116,6 @@ import { isoOggi } from '../../utils/data-locale';
     </mat-dialog-actions>
   `,
   styles: [`
-    .sc-head { display: flex; align-items: center; gap: 12px; padding: 16px 20px 4px; }
-    .sc-hero-icon { width: 42px; height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #fff; background: linear-gradient(135deg,#0f766e 0%,#14b8a6 100%); }
-    .sc-title { font-weight: 700; font-size: 16px; color: var(--text-primary); }
-    .sc-sub { font-size: 12px; color: var(--text-tertiary); }
     .sc-body { min-width: 520px; max-width: 560px; }
     .sc-pick { display: flex; gap: 12px; padding: 16px 0 6px; }
     .sc-pick-btn { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 24px 12px; border: 2px dashed var(--border-strong); border-radius: 12px; cursor: pointer; color: var(--text-secondary); transition: border-color .15s, background .15s; }

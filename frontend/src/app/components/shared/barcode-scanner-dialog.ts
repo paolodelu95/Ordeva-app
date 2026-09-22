@@ -18,6 +18,7 @@ declare const BarcodeDetector: any;
         <div class="dialog-hero-icon"><mat-icon>info</mat-icon></div>
         <div class="dialog-hero-text">
           <span class="dialog-hero-title">{{ 'barcodeScanner.title' | t }}</span>
+          <span class="dialog-hero-sub">{{ 'barcodeScanner.sub' | t }}</span>
         </div>
       </div>
       @if (errorMsg) {

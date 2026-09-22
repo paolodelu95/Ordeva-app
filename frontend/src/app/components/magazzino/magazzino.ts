@@ -427,6 +427,7 @@ export class MagazzinoComponent implements OnInit, AfterViewInit {
         <div class="dialog-hero-icon"><mat-icon>inventory</mat-icon></div>
         <div class="dialog-hero-text">
           <span class="dialog-hero-title">{{ 'magazzino.tab.depositi' | t }}</span>
+          <span class="dialog-hero-sub">{{ 'magazzino.depositiSub' | t }}</span>
         </div>
       </div>
       @for (m of lista; track m.id) {
@@ -496,6 +497,7 @@ export class DepositiDialogComponent {
         <div class="dialog-hero-icon"><mat-icon>inventory</mat-icon></div>
         <div class="dialog-hero-text">
           <span class="dialog-hero-title">{{ 'magazzino.trasferimentoDialog.title' | t }}</span>
+          <span class="dialog-hero-sub">{{ 'magazzino.trasferimentoSub' | t }}</span>
         </div>
       </div>
       <mat-form-field appearance="outline" style="width:100%">

@@ -33,6 +33,7 @@ import { ordinaPer } from '../../utils/ordina';
         <div class="dialog-hero-icon"><mat-icon>assignment</mat-icon></div>
         <div class="dialog-hero-text">
           <span class="dialog-hero-title">{{ 'ordiniFornitore.collegaFattura.title' | t }}</span>
+          <span class="dialog-hero-sub">{{ 'ordiniFornitore.collegaFattura.sub' | t }}</span>
         </div>
       </div>
       @if (acquisti.length) {

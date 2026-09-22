@@ -29,13 +29,13 @@ export interface InfoDialogData {
   standalone: true,
   imports: [CommonModule, MatDialogModule, MatButtonModule, MatIconModule, TPipe],
   template: `
-    <div mat-dialog-title style="display:flex;align-items:center;gap:10px;padding-bottom:4px">
-      <mat-icon style="color:#3b82f6;font-size:20px;width:22px;height:22px;flex-shrink:0">info</mat-icon>
-      <span style="font-size:16px;font-weight:700;color:#0f172a;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ data.title }}</span>
+    <div mat-dialog-title class="dialog-hero">
+      <div class="dialog-hero-icon is-info"><mat-icon>info</mat-icon></div>
+      <div class="dialog-hero-text">
+        <span class="dialog-hero-title">{{ data.title }}</span>
+        @if (data.subtitle) { <span class="dialog-hero-sub">{{ data.subtitle }}</span> }
+      </div>
     </div>
-    @if (data.subtitle) {
-      <div style="padding:0 24px 8px;font-size:12px;color:#64748b;margin-top:-8px">{{ data.subtitle }}</div>
-    }
     <mat-dialog-content style="min-width:340px;max-width:480px">
       @for (section of data.sections; track $index) {
         @if (section.title) {

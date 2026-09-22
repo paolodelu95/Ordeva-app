@@ -46,33 +46,27 @@ export interface ConfirmOptions {
   standalone: true,
   imports: [CommonModule, MatDialogModule, MatButtonModule, MatIconModule],
   template: `
-    <div mat-dialog-title class="cd-head">
-      <span class="cd-icon" [class.danger]="data.danger"><mat-icon>{{ icon }}</mat-icon></span>
-      <span class="cd-title">{{ title }}</span>
+    <div mat-dialog-title class="dialog-hero">
+      <div class="dialog-hero-icon" [class.is-danger]="data.danger"><mat-icon>{{ icon }}</mat-icon></div>
+      <div class="dialog-hero-text">
+        <span class="dialog-hero-title">{{ title }}</span>
+      </div>
     </div>
     <mat-dialog-content>
       <p class="cd-message">{{ data.message }}</p>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       @if (!data.hideCancel) {
-        <button mat-stroked-button [mat-dialog-close]="false">{{ cancelText }}</button>
+        <button mat-button [mat-dialog-close]="false">{{ cancelText }}</button>
       }
       <button mat-flat-button [color]="data.danger ? 'warn' : 'primary'"
               [mat-dialog-close]="true" cdkFocusInitial>{{ confirmText }}</button>
     </mat-dialog-actions>`,
   styles: [`
-    .cd-head { display: flex; align-items: center; gap: 12px; padding-bottom: 4px; }
-    .cd-icon {
-      width: 40px; height: 40px; border-radius: var(--radius-md);
-      display: flex; align-items: center; justify-content: center;
-      background: var(--primary-soft); color: var(--primary); flex-shrink: 0;
-    }
-    .cd-icon mat-icon { font-size: 20px; width: 22px; height: 22px; }
-    .cd-icon.danger { background: var(--danger-soft); color: var(--danger-on); }
-    .cd-title { font-size: 18px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.01em; }
+    // Intestazione: la stessa .dialog-hero di tutte le altre finestre.
     .cd-message {
-      font-size: 14px; line-height: 1.55; color: var(--text-secondary);
-      margin: 4px 0 0; white-space: pre-line;
+      font-size: 13px; line-height: 1.5; color: var(--text-secondary);
+      margin: 8px 0 0; white-space: pre-line;
     }
   `],
 })
@@ -105,9 +99,11 @@ export interface TypedConfirmOptions extends ConfirmOptions {
   imports: [CommonModule, FormsModule, MatDialogModule, MatButtonModule, MatIconModule,
             MatFormFieldModule, MatInputModule, TPipe],
   template: `
-    <div mat-dialog-title class="cd-head">
-      <span class="cd-icon danger"><mat-icon>{{ data.icon || 'delete_forever' }}</mat-icon></span>
-      <span class="cd-title">{{ data.title || ('shared.confirmDialog.confermiAzione' | t) }}</span>
+    <div mat-dialog-title class="dialog-hero">
+      <div class="dialog-hero-icon is-danger"><mat-icon>{{ data.icon || 'delete_forever' }}</mat-icon></div>
+      <div class="dialog-hero-text">
+        <span class="dialog-hero-title">{{ data.title || ('shared.confirmDialog.confermiAzione' | t) }}</span>
+      </div>
     </div>
     <mat-dialog-content>
       <p class="cd-message">{{ data.message }}</p>
@@ -169,9 +165,11 @@ export interface PromptOptions {
   imports: [CommonModule, FormsModule, MatDialogModule, MatButtonModule, MatIconModule,
             MatFormFieldModule, MatInputModule, TPipe],
   template: `
-    <div mat-dialog-title class="cd-head">
-      <span class="cd-icon"><mat-icon>{{ data.icon || 'edit' }}</mat-icon></span>
-      <span class="cd-title">{{ data.title || ('shared.confirmDialog.conferma' | t) }}</span>
+    <div mat-dialog-title class="dialog-hero">
+      <div class="dialog-hero-icon"><mat-icon>{{ data.icon || 'edit' }}</mat-icon></div>
+      <div class="dialog-hero-text">
+        <span class="dialog-hero-title">{{ data.title || ('shared.confirmDialog.conferma' | t) }}</span>
+      </div>
     </div>
     <mat-dialog-content>
       <p class="cd-message">{{ data.message }}</p>

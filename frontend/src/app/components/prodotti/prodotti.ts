@@ -745,6 +745,7 @@ export class ProdottoDialogComponent implements OnInit {
         <div class="dialog-hero-icon"><mat-icon>category</mat-icon></div>
         <div class="dialog-hero-text">
           <span class="dialog-hero-title">{{ 'prodotti.rettifica.title' | t }}</span>
+          <span class="dialog-hero-sub">{{ 'prodotti.rettifica.sub' | t }}</span>
         </div>
       </div>
       <p style="margin:0 0 4px;font-weight:600">{{ data.prodotto.codice }}</p>

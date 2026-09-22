@@ -63,6 +63,7 @@ import { pIvaValidator, codiceFiscaleValidator, ibanValidator } from '../../vali
         <div class="dialog-hero-icon"><mat-icon>settings</mat-icon></div>
         <div class="dialog-hero-text">
           <span class="dialog-hero-title">{{ (data?.id ? 'impostazioni.dialog.tipoPagamento.modifica' : 'impostazioni.dialog.tipoPagamento.nuovo') | t }}</span>
+          <span class="dialog-hero-sub">{{ 'impostazioni.dialog.tipoPagamento.sub' | t }}</span>
         </div>
       </div>
       <div class="dialog-form">
@@ -125,6 +126,7 @@ export class TipoPagamentoDialogComponent {
         <div class="dialog-hero-icon"><mat-icon>settings</mat-icon></div>
         <div class="dialog-hero-text">
           <span class="dialog-hero-title">{{ (data?.id ? 'impostazioni.dialog.categoria.modifica' : 'impostazioni.dialog.categoria.nuova') | t }}</span>
+          <span class="dialog-hero-sub">{{ 'impostazioni.dialog.categoria.sub' | t }}</span>
         </div>
       </div>
       <mat-form-field style="width:100%; margin-top:8px">
@@ -176,6 +178,7 @@ export class CategoriaProdottoDialogComponent implements OnInit {
         <div class="dialog-hero-icon"><mat-icon>settings</mat-icon></div>
         <div class="dialog-hero-text">
           <span class="dialog-hero-title">{{ (data?.id ? 'impostazioni.dialog.unita.modifica' : 'impostazioni.dialog.unita.nuova') | t }}</span>
+          <span class="dialog-hero-sub">{{ 'impostazioni.dialog.unita.sub' | t }}</span>
         </div>
       </div>
       <div class="dialog-form" style="padding-top:8px">
@@ -219,6 +222,7 @@ export class UnitaMisuraDialogComponent {
         <div class="dialog-hero-icon"><mat-icon>settings</mat-icon></div>
         <div class="dialog-hero-text">
           <span class="dialog-hero-title">{{ (data?.id ? 'impostazioni.dialog.aliquota.modifica' : 'impostazioni.dialog.aliquota.nuova') | t }}</span>
+          <span class="dialog-hero-sub">{{ 'impostazioni.dialog.aliquota.sub' | t }}</span>
         </div>
       </div>
       <div class="dialog-form" style="padding-top:8px">
@@ -335,6 +339,7 @@ export class UtenteDialogComponent {
         <div class="dialog-hero-icon"><mat-icon>settings</mat-icon></div>
         <div class="dialog-hero-text">
           <span class="dialog-hero-title">{{ (data?.id ? 'impostazioni.dialog.notaRapida.modifica' : 'impostazioni.dialog.notaRapida.nuova') | t }}</span>
+          <span class="dialog-hero-sub">{{ 'impostazioni.dialog.notaRapida.sub' | t }}</span>
         </div>
       </div>
       <mat-form-field style="width:100%; margin-top:8px">
@@ -372,6 +377,7 @@ export class NotaRapidaDialogComponent {
         <div class="dialog-hero-icon"><mat-icon>settings</mat-icon></div>
         <div class="dialog-hero-text">
           <span class="dialog-hero-title">{{ (data?.id ? 'impostazioni.dialog.causale.modifica' : 'impostazioni.dialog.causale.nuova') | t }}</span>
+          <span class="dialog-hero-sub">{{ 'impostazioni.dialog.causale.sub' | t }}</span>
         </div>
       </div>
       <mat-form-field style="width:100%; margin-top:8px">
@@ -402,9 +408,13 @@ interface PrefissoCambiato { documento: string; da: string; a: string; }
   standalone: true,
   imports: [CommonModule, MatDialogModule, MatButtonModule, MatIconModule, TPipe],
   template: `
-    <h2 mat-dialog-title style="display:flex;align-items:center;gap:8px">
-      <mat-icon style="color:#f59e0b">warning</mat-icon> {{ 'impostazioni.dialog.prefisso.title' | t }}
-    </h2>
+    <div mat-dialog-title class="dialog-hero">
+      <div class="dialog-hero-icon is-warning"><mat-icon>warning</mat-icon></div>
+      <div class="dialog-hero-text">
+        <span class="dialog-hero-title">{{ 'impostazioni.dialog.prefisso.title' | t }}</span>
+        <span class="dialog-hero-sub">{{ 'impostazioni.dialog.prefisso.sub' | t }}</span>
+      </div>
+    </div>
     <mat-dialog-content style="min-width:420px;max-width:560px">
       <p style="margin:0 0 12px">
         {{ 'impostazioni.dialog.prefisso.intro' | t }}

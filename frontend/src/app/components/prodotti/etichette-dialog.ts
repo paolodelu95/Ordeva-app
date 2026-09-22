@@ -39,6 +39,7 @@ import type { Prodotto } from '../../models';
         <div class="dialog-hero-icon"><mat-icon>category</mat-icon></div>
         <div class="dialog-hero-text">
           <span class="dialog-hero-title">{{ 'etichette.titolo' | t }}</span>
+          <span class="dialog-hero-sub">{{ 'etichette.sub' | t }}</span>
         </div>
       </div>
       <p class="nota">{{ 'etichette.nota' | t }}</p>

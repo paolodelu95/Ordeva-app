@@ -39,6 +39,7 @@ import { OpzioneComuneComponent } from './opzione-comune';
         <div class="dialog-hero-icon"><mat-icon>info</mat-icon></div>
         <div class="dialog-hero-text">
           <span class="dialog-hero-title">{{ 'shared.citySearch.title' | t }}</span>
+          <span class="dialog-hero-sub">{{ 'shared.citySearch.sub' | t }}</span>
         </div>
       </div>
       <mat-form-field style="width:100%">

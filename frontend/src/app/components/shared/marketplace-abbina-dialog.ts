@@ -29,6 +29,7 @@ interface RigaAbbinaVM extends MarketplaceRigaDaAbbinare {
         <div class="dialog-hero-icon"><mat-icon>info</mat-icon></div>
         <div class="dialog-hero-text">
           <span class="dialog-hero-title">{{ 'marketplaceAbbina.title' | t }}</span>
+          <span class="dialog-hero-sub">{{ 'marketplaceAbbina.sub' | t }}</span>
         </div>
       </div>
       <p style="font-size:13px;color:var(--text-tertiary);margin:0 0 14px">

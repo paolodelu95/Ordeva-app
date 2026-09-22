@@ -54,10 +54,13 @@ interface Analisi {
     MatCheckboxModule, MatTooltipModule, MatFormFieldModule, MatInputModule, MatSelectModule, TPipe,
   ],
   template: `
-    <h2 mat-dialog-title style="display:flex;align-items:center;gap:10px">
-      <mat-icon style="color:#11769b">task_alt</mat-icon>
-      {{ 'acquisti.registra.title' | t }}
-    </h2>
+    <div mat-dialog-title class="dialog-hero">
+      <div class="dialog-hero-icon"><mat-icon>task_alt</mat-icon></div>
+      <div class="dialog-hero-text">
+        <span class="dialog-hero-title">{{ 'acquisti.registra.title' | t }}</span>
+        <span class="dialog-hero-sub">{{ 'acquisti.registra.sub' | t }}</span>
+      </div>
+    </div>
 
     <mat-dialog-content style="min-width:min(620px,92vw);max-width:820px">
       @if (loading) {

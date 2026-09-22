@@ -44,10 +44,13 @@ interface Analisi {
     MatButtonModule, MatCheckboxModule, MatTooltipModule, TPipe,
   ],
   template: `
-    <h2 mat-dialog-title style="display:flex;align-items:center;gap:10px">
-      <mat-icon style="color:#11769b">move_to_inbox</mat-icon>
-      {{ 'acquisti.magazzino.title' | t }}
-    </h2>
+    <div mat-dialog-title class="dialog-hero">
+      <div class="dialog-hero-icon"><mat-icon>move_to_inbox</mat-icon></div>
+      <div class="dialog-hero-text">
+        <span class="dialog-hero-title">{{ 'acquisti.magazzino.title' | t }}</span>
+        <span class="dialog-hero-sub">{{ 'acquisti.magazzino.sub' | t }}</span>
+      </div>
+    </div>
 
     <mat-dialog-content style="min-width:560px;max-width:800px">
       @if (loading) {

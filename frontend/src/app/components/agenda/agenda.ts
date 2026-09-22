@@ -303,10 +303,13 @@ export class AppuntamentoDialogComponent {
   standalone: true,
   imports: [CommonModule, MatDialogModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, TPipe],
   template: `
-    <h2 mat-dialog-title>
-      <mat-icon style="vertical-align:middle;color:#11769b">sync</mat-icon>
-      {{ 'agenda.sync.title' | t }}
-    </h2>
+    <div mat-dialog-title class="dialog-hero">
+      <div class="dialog-hero-icon"><mat-icon>sync</mat-icon></div>
+      <div class="dialog-hero-text">
+        <span class="dialog-hero-title">{{ 'agenda.sync.title' | t }}</span>
+        <span class="dialog-hero-sub">{{ 'agenda.sync.sub' | t }}</span>
+      </div>
+    </div>
     <mat-dialog-content style="min-width:520px;max-width:600px">
       <p style="font-size:13px;color:#475569;line-height:1.5">
         {{ 'agenda.sync.intro' | t }}
@@ -398,6 +401,7 @@ export class SyncDialogComponent {
         <div class="dialog-hero-icon"><mat-icon>event</mat-icon></div>
         <div class="dialog-hero-text">
           <span class="dialog-hero-title">{{ (data.t.id ? 'agenda.todoDialog.modificaTitle' : 'agenda.todoDialog.nuovaTitle') | t }}</span>
+          <span class="dialog-hero-sub">{{ 'agenda.todoDialog.sub' | t }}</span>
         </div>
       </div>
       <mat-form-field style="width:100%"><mat-label>{{ 'agenda.todoDialog.titolo' | t }}</mat-label>

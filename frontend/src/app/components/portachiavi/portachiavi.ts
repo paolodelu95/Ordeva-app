@@ -28,6 +28,7 @@ import { TPipe } from '../../pipes/t.pipe';
         <div class="dialog-hero-icon"><mat-icon>vpn_key</mat-icon></div>
         <div class="dialog-hero-text">
           <span class="dialog-hero-title">{{ (data.entry ? 'portachiavi.entryDialog.modificaTitle' : 'portachiavi.entryDialog.nuovoTitle') | t }}</span>
+          <span class="dialog-hero-sub">{{ 'portachiavi.entryDialog.sub' | t }}</span>
         </div>
       </div>
       <mat-form-field appearance="outline" style="width:100%"><mat-label>{{ 'portachiavi.entryDialog.titolo' | t }}</mat-label>
@@ -98,6 +99,7 @@ export class KeychainEntryDialogComponent {
         <div class="dialog-hero-icon"><mat-icon>vpn_key</mat-icon></div>
         <div class="dialog-hero-text">
           <span class="dialog-hero-title">{{ (data.mode === 'imposta' ? 'portachiavi.dialog.impostaTitle' : 'portachiavi.dialog.cambiaTitle') | t }}</span>
+          <span class="dialog-hero-sub">{{ 'portachiavi.dialog.sub' | t }}</span>
         </div>
       </div>
       @if (data.mode === 'imposta') {

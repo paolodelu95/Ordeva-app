@@ -46,15 +46,11 @@ interface ScadenzarioItem {
   imports: [CommonModule, FormsModule, MatDialogModule, MatButtonModule, MatIconModule,
             MatFormFieldModule, MatInputModule, MatSelectModule, MatProgressSpinnerModule, TPipe, TnPipe],
   template: `
-    <div style="display:flex;align-items:center;gap:12px;padding:20px 24px 0">
-      <div style="width:44px;height:44px;background:linear-gradient(135deg,#11769b,#0891b2);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 4px 10px -2px rgba(21, 164, 162,.35)">
-        <mat-icon style="color:#fff;font-size:20px;width:22px;height:22px">payments</mat-icon>
-      </div>
-      <div>
-        <h2 mat-dialog-title style="margin:0;padding:0;font-size:16px;font-weight:600">{{ 'scadenzario.dialog.title' | t }}</h2>
-        <p style="margin:2px 0 0;font-size:13px;color:#64748b">
-          {{ data.items.length | tn:'scadenzario.dialog.docSelezionato' }}
-        </p>
+    <div mat-dialog-title class="dialog-hero">
+      <div class="dialog-hero-icon"><mat-icon>payments</mat-icon></div>
+      <div class="dialog-hero-text">
+        <span class="dialog-hero-title">{{ 'scadenzario.dialog.title' | t }}</span>
+        <span class="dialog-hero-sub">{{ data.items.length | tn:'scadenzario.dialog.docSelezionato' }}</span>
       </div>
     </div>
 
