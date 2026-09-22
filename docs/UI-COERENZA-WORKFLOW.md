@@ -385,6 +385,9 @@ Uniformare non basta: senza un presidio ogni schermata nuova riparte da zero.
 - Quando un pattern arriva al 100%, la sua regola passa in `ui-guard.sh` se è verificabile
   sul codice (es. "nessun `mat-dialog-title` fuori da `.dialog-hero`", "nessun esadecimale
   negli SCSS dei componenti").
+- **Fatto il 22/09/2026:** l'intestazione dei dialog è al 100% (63 su 63) ed è passata in
+  `ui-guard.sh` come controllo bloccante — gira in CI prima di ogni release, quindi una
+  finestra con l'intestazione vecchia non arriva a essere pubblicata.
 
 ---
 

@@ -38,6 +38,23 @@ else
   echo -e "${GREEN}✓ popup nativi: 0${RESET}"
 fi
 
+# ── 1-bis. Intestazione dei dialog — BLOCCANTE (deve essere 0) ─────────────────
+# Tutte le finestre usano lo stesso blocco `.dialog-hero` (icona + titolo +
+# sottotitolo): vedi P8 del workflow di coerenza. Il modello vecchio era
+# `mat-dialog-title` con icona e colori scritti a mano nel template — sbagliati
+# in tema scuro. Al 22/09/2026 sono 63 su 63; questa regola impedisce che ne
+# rientri uno di nascosto.
+titoli_vecchi=$(grep -rn 'mat-dialog-title' "$FRONTEND" --include='*.ts' --include='*.html' 2>/dev/null \
+  | grep -v 'dialog-hero')
+n_titoli=$(echo -n "$titoli_vecchi" | grep -c . || true)
+if [ "$n_titoli" -gt 0 ]; then
+  echo -e "${RED}✗ dialog con l'intestazione vecchia (mat-dialog-title fuori da .dialog-hero): $n_titoli${RESET}"
+  echo "$titoli_vecchi" | sed 's/^/    /'
+  fail=1
+else
+  echo -e "${GREEN}✓ intestazione dei dialog: tutte .dialog-hero${RESET}"
+fi
+
 # ── 2. Bottoni-icona senza aria-label o title — informativo ─────────────────────
 # Il grep sovrastima: `title` è un nome accessibile valido quanto `aria-label`, e
 # l'attributo può stare su una riga diversa da `mat-icon-button`. La misura vera si
