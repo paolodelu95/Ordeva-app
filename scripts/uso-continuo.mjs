@@ -505,9 +505,20 @@ async function verificaFatturaDaDdt(idFattura, ddtIds) {
   const elenco = (await api('GET', 'ddt')).dati ?? [];
   const perId = new Map((Array.isArray(elenco) ? elenco : []).map(d => [d.id, d]));
   let righeAttese = 0;
+  let ddtPrecedente = false;
   for (const idDdt of ddtIds) {
     const dettaglio = (await api('GET', `ddt/${idDdt}`)).dati;
-    if (dettaglio) righeAttese += (dettaglio.righe ?? []).length;
+    if (dettaglio) {
+      righeAttese += (dettaglio.righe ?? []).length;
+      // Stessa regola del prodotto (xml.rs, tipo_documento_fattura): TD24 solo
+      // se il DDT precede la data della fattura. Un DDT datato lo stesso
+      // giorno della fattura (capita: la data del DDT nel giro è casuale fino
+      // a 300 giorni fa, e può uscire "oggi") non è un differimento vero, ed
+      // è fiscalmente corretto che resti TD01.
+      if (dettaglio.dataEmissione && f.dataEmissione && dettaglio.dataEmissione < f.dataEmissione) {
+        ddtPrecedente = true;
+      }
+    }
     const inElenco = perId.get(idDdt);
     if (inElenco && !inElenco.fatturaId) {
       segnala('I8', `DDT ${inElenco.numero} fatturato ma nell'elenco risulta ancora da fatturare`, { fattura: f.numero });
@@ -524,11 +535,13 @@ async function verificaFatturaDaDdt(idFattura, ddtIds) {
   if (righeFattura < righeAttese) {
     segnala('I8', `fattura ${f.numero}: ${righeFattura} righe, i DDT ne portavano ${righeAttese}`);
   }
+  const atteso = ddtPrecedente ? 'TD24' : 'TD01';
   const xml = await api('GET', `fattura-xml/${idFattura}`);
   if (typeof xml.dati === 'string' && xml.dati.includes('<TipoDocumento>')) {
     const tipo = xml.dati.match(/<TipoDocumento>(\w+)<\/TipoDocumento>/)?.[1];
-    if (tipo && tipo !== 'TD24') {
-      segnala('I8', `fattura da DDT ${f.numero}: TipoDocumento ${tipo}, atteso TD24`);
+    if (tipo && tipo !== atteso) {
+      segnala('I8', `fattura da DDT ${f.numero}: TipoDocumento ${tipo}, atteso ${atteso}`,
+        { dataFattura: f.dataEmissione, ddtPrecedente });
     }
   }
 }

@@ -1197,7 +1197,7 @@ export class ProdottiComponent implements OnInit, AfterViewInit {
           this.snack.open(this.i18n.t('prodotti.msg.nessunProdottoValido'), '', { duration: 5000 });
           return;
         }
-        this.ds.importProdotti(records).subscribe({
+        this.ds.importProdotti(records, result.sovrascriviPrezzi ?? false).subscribe({
           next: (res: any) => {
             this.load();
             this.snack.open(this.i18n.t('prodotti.msg.importResult', { created: res.created, updated: res.updated, skipped: res.skipped }), '', { duration: 5000 });

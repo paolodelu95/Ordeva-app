@@ -113,7 +113,11 @@ export class DataService {
   updateProdotto(p: Prodotto): Observable<any> { return this.api.put(`prodotti/${p.id}`, p); }
   deleteProdotto(id: number): Observable<any> { return this.api.delete(`prodotti/${id}`); }
 
-  importProdotti(records: any[]): Observable<any> { return this.api.post('prodotti/import', records); }
+  /** `sovrascriviPrezzi`: i prezzi del file rimpiazzano quelli già impostati sui
+   *  prodotti esistenti (di norma l'import non li tocca, vedi import-mapping-dialog). */
+  importProdotti(records: any[], sovrascriviPrezzi = false): Observable<any> {
+    return this.api.post('prodotti/import', { records, sovrascriviPrezzi });
+  }
 
   // Varianti prodotto
   getProdottoVarianti(prodottoId: number): Observable<ProdottoVariante[]> { return this.api.get(`prodotto-varianti/${prodottoId}`); }

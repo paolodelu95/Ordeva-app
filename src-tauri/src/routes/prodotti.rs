@@ -428,7 +428,15 @@ fn applica_rettifica(
 // ── import prodotti (CSV merge) ──────────────────────────────────────────────
 
 async fn import(State(state): State<AppState>, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
-    let records = body.as_array().cloned().unwrap_or_default();
+    // Forma nuova: { records: [...], sovrascriviPrezzi: bool }. Accetta anche
+    // il semplice array di prima (compatibilità), col comportamento di sempre.
+    let (records, sovrascrivi_prezzi) = match body.get("records") {
+        Some(r) => (
+            r.as_array().cloned().unwrap_or_default(),
+            body.get("sovrascriviPrezzi").and_then(Value::as_bool).unwrap_or(false),
+        ),
+        None => (body.as_array().cloned().unwrap_or_default(), false),
+    };
     let (mut created, mut updated, mut skipped) = (0i64, 0i64, 0i64);
     let conn = tenant_conn(&state)?;
     let conn = conn.lock().unwrap();
@@ -497,17 +505,21 @@ async fn import(State(state): State<AppState>, Json(body): Json<Value>) -> ApiRe
                 patch_str("codice", &codice, &mut sets, &mut binds)?;
                 patch_str("codice_fornitore", &codice_fornitore, &mut sets, &mut binds)?;
                 patch_str("barcode", &barcode, &mut sets, &mut binds)?;
-                // prezzo: !existing.prezzo && prezzo
+                // Di norma non si tocca un prezzo già impostato (per non cancellare
+                // una scelta manuale). Con `sovrascriviPrezzi` si forza l'aggiornamento:
+                // serve a correggere prodotti importati con un file vecchio, il cui netto
+                // era stato calcolato con meno decimali (vedi CHANGELOG 1.3.30) — altrimenti
+                // quel prezzo resta sbagliato per sempre, perché "c'è già".
                 if prezzo != 0.0 {
                     let cur: Option<f64> = conn.query_row("SELECT prezzo FROM prodotti WHERE id=?1", [id], |r| r.get(0))?;
-                    if cur.unwrap_or(0.0) == 0.0 {
+                    if sovrascrivi_prezzi || cur.unwrap_or(0.0) == 0.0 {
                         sets.push("prezzo=?".into());
                         binds.push(SqlValue::Real(prezzo));
                     }
                 }
                 if let Some(pa) = prezzo_acquisto {
                     let cur: Option<f64> = conn.query_row("SELECT prezzo_acquisto FROM prodotti WHERE id=?1", [id], |r| r.get(0))?;
-                    if cur.unwrap_or(0.0) == 0.0 {
+                    if sovrascrivi_prezzi || cur.unwrap_or(0.0) == 0.0 {
                         sets.push("prezzo_acquisto=?".into());
                         binds.push(SqlValue::Real(pa));
                     }

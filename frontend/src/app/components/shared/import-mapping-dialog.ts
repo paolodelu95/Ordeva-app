@@ -35,6 +35,14 @@ export interface MappingResult {
   mapping: Record<string, string>;
   /** Per ciascuna chiave prezzo: true se nel file è IVA inclusa (da convertire in netto). */
   priceVat?: Record<string, boolean>;
+  /**
+   * Se true, i prezzi del file sostituiscono quelli già presenti sui prodotti
+   * esistenti. Di norma l'import NON tocca un prezzo già impostato (per non
+   * cancellare un prezzo scelto a mano) — ma è proprio questo che tiene in
+   * vita un prezzo importato con un file vecchio, calcolato con meno decimali:
+   * ri-mportare lo stesso file non lo corregge mai, perché il prezzo "c'è già".
+   */
+  sovrascriviPrezzi?: boolean;
 }
 
 const STORAGE_KEY = 'import_mapping_';
@@ -122,6 +130,12 @@ function autoMap(headers: string[], field: FieldDef): string {
           <p style="font-size:12px;color:var(--mat-sys-on-surface-variant,#888);margin:8px 0 0">
             {{ 'importMapping.ivaHint' | t }}
           </p>
+          <mat-checkbox [(ngModel)]="sovrascriviPrezzi" style="display:block;margin-top:12px;font-size:13px">
+            {{ 'importMapping.sovrascriviPrezzi' | t }}
+          </mat-checkbox>
+          <p style="font-size:12px;color:var(--mat-sys-on-surface-variant,#888);margin:4px 0 0 32px">
+            {{ 'importMapping.sovrascriviPrezziHint' | t }}
+          </p>
         </div>
       }
 
@@ -172,6 +186,7 @@ export class ImportMappingDialogComponent {
   saveMapping = false;
   /** Per ciascun campo prezzo: true = nel file è IVA inclusa. */
   priceVat: Record<string, boolean> = {};
+  sovrascriviPrezzi = false;
   private firstRow: Record<string, string> = {};
 
   constructor(
@@ -215,7 +230,7 @@ export class ImportMappingDialogComponent {
     if (this.saveMapping) {
       localStorage.setItem(STORAGE_KEY + this.data.entityType, JSON.stringify(this.mapping));
     }
-    this.dialogRef.close({ mapping: { ...this.mapping }, priceVat: { ...this.priceVat } } satisfies MappingResult);
+    this.dialogRef.close({ mapping: { ...this.mapping }, priceVat: { ...this.priceVat }, sovrascriviPrezzi: this.sovrascriviPrezzi } satisfies MappingResult);
   }
 
   private loadSaved(): Record<string, string> {
