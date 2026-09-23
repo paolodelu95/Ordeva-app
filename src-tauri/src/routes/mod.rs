@@ -12,6 +12,7 @@ mod audit;
 mod autofatture;
 mod azienda;
 mod backup;
+pub(crate) mod buoni;
 mod bug_reports;
 mod categorie_prodotto;
 mod causali;
@@ -109,6 +110,7 @@ pub fn api_router() -> Router<AppState> {
         .nest("/acquisti", acquisti::routes())
         .nest("/autofatture", autofatture::routes())
         .nest("/vendite-banco", vendite_banco::routes())
+        .nest("/buoni", buoni::routes())
         .nest("/fatture", fatture::routes())
         .nest("/note-credito", note_credito::routes())
         .nest("/fattura-xml", fattura_xml::routes())

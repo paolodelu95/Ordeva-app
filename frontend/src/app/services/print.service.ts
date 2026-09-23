@@ -13,7 +13,7 @@ import { environment } from '../../environments/environment';
 import { DataService } from './data.service';
 import { DesktopService } from './desktop.service';
 import { I18nService } from './i18n.service';
-import { Azienda, TemplateConfig, DocType, SectionKey, ColumnKey, TableColumnConfig, Listino, ListinoPrezzo, ListinoSezione, ListinoColonnaStdKey, LISTINI_TEMI, mergeColonneCfg } from '../models';
+import { Azienda, TemplateConfig, DocType, SectionKey, ColumnKey, TableColumnConfig, Listino, ListinoPrezzo, ListinoSezione, ListinoColonnaStdKey, LISTINI_TEMI, mergeColonneCfg, Buono } from '../models';
 import { SAMPLE_AZIENDA, SAMPLE_FATTURA } from './print-sample-data';
 import { isoOggi } from '../utils/data-locale';
 
@@ -388,6 +388,21 @@ export class PrintService {
     });
   }
 
+  /** Il PDF del buono come file, senza aprire l'anteprima: serve per allegarlo all'email. */
+  async fileBuono(id: number): Promise<File> {
+    const { doc, az } = await firstValueFrom(forkJoin({ doc: this.ds.getBuonoPrint(id), az: this.ds.getAzienda() }));
+    const pdf = await this.buildBuono(doc, az);
+    const blob = pdf.output('blob') as Blob;
+    return new File([blob], `Buono_${String(doc.codice ?? id).replace(/[\/\\:]/g, '-')}.pdf`, { type: 'application/pdf' });
+  }
+
+  printBuono(id: number) {
+    forkJoin({ doc: this.ds.getBuonoPrint(id), az: this.ds.getAzienda() }).subscribe(async ({ doc, az }) => {
+      const pdf = await this.buildBuono(doc, az);
+      this.showPreview(pdf, `Buono_${doc.codice}.pdf`);
+    });
+  }
+
   printDocumentale(id: number) {
     forkJoin({ doc: this.ds.getVenditaBancoPrint(id), az: this.ds.getAzienda() }).subscribe(async ({ doc, az }) => {
       const pdf = await this.buildDocumentale(doc, az);
@@ -588,6 +603,58 @@ export class PrintService {
       totali: (yy) => this.totals(pdf, yy, doc),
       note: (yy) => doc.note ? this.noteBox(pdf, yy, doc.note) : yy,
     });
+    this.footer(pdf, az);
+    return pdf;
+  }
+
+  /**
+   * Il buono non è un documento a righe/totali: niente `runSections`, il corpo
+   * si disegna a mano (importo in grande, eventuale intestatario/nota, barcode
+   * Code128 del codice + il codice stesso in chiaro grande per l'inserimento
+   * manuale in cassa). Riusa la config "documentoCommerciale" (colori/logo/
+   * stile) perché è il tipo più vicino: uno scontrino semplice, non fatturale.
+   */
+  private async buildBuono(doc: Buono, az: Azienda): Promise<jsPDF> {
+    this.resolved = this.normalizeConfig(this.getTemplateConfig(az), 'documentoCommerciale');
+    const logo = await this.logoFor(az);
+    const pdf = new jsPDF('p', 'mm', 'a4');
+    const C = this.resolved.colors;
+    let y = this.doHdr(pdf, az, this.i18n.t('stampa.tipo.buono'), '', doc.codice || '', doc.dataEmissione || '', logo);
+
+    y += 10;
+    const boxH = 26;
+    pdf.setFillColor(...C.lightBg); pdf.setDrawColor(...C.accent); pdf.setLineWidth(0.4);
+    pdf.roundedRect(this.ML, y, this.CW, boxH, 3, 3, 'FD');
+    this.F(pdf, 11, 'normal'); pdf.setTextColor(...C.muted);
+    pdf.text(this.i18n.t('buono.stampa.valore'), PW / 2, y + 9, { align: 'center' });
+    this.F(pdf, 24, 'bold'); pdf.setTextColor(...C.text);
+    const importoFmt = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(doc.importo || 0);
+    pdf.text(importoFmt, PW / 2, y + 20, { align: 'center' });
+    y += boxH + 10;
+
+    if (doc.clienteNome) {
+      this.F(pdf, 10, 'normal'); pdf.setTextColor(...C.text);
+      pdf.text(`${this.i18n.t('buono.stampa.intestatoA')} ${doc.clienteNome}`, this.ML, y);
+      y += 8;
+    }
+    if (doc.note) {
+      y = this.noteBox(pdf, y, doc.note);
+    }
+
+    let barcodeY = y + 8;
+    try {
+      const JsBarcode = await import('jsbarcode').then((m) => (m as any).default ?? m);
+      const canvas = document.createElement('canvas');
+      JsBarcode(canvas, doc.codice || '', { format: 'CODE128', width: 2, height: 50, displayValue: false, margin: 0 });
+      const png = canvas.toDataURL('image/png');
+      const bw = 90, bh = 22;
+      pdf.addImage(png, 'PNG', (PW - bw) / 2, barcodeY, bw, bh);
+      barcodeY += bh + 6;
+    } catch { /* codice non rappresentabile come barcode: resta comunque il testo sotto */ }
+
+    this.F(pdf, 14, 'bold'); pdf.setTextColor(...C.text);
+    pdf.text(doc.codice || '', PW / 2, barcodeY, { align: 'center' });
+
     this.footer(pdf, az);
     return pdf;
   }

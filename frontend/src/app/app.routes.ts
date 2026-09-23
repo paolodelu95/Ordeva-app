@@ -35,6 +35,7 @@ export const routes: Routes = [
   { path: 'magazzino',      loadComponent: () => import('./components/magazzino/magazzino').then(m => m.MagazzinoComponent) },
   { path: 'arrivi-merce',   loadComponent: () => import('./components/arrivi-merce/arrivi-merce').then(m => m.ArriviMerceComponent) },
   { path: 'vendita-banco',  loadComponent: () => import('./components/vendita-banco/vendita-banco').then(m => m.VenditaBancoComponent) },
+  { path: 'buoni',          loadComponent: () => import('./components/buoni/buoni').then(m => m.BuoniComponent) },
   { path: 'report',       loadComponent: () => import('./components/report/report').then(m => m.ReportComponent) },
   { path: 'impostazioni', loadComponent: () => import('./components/impostazioni/impostazioni').then(m => m.ImpostazioniComponent) },
   { path: 'archivi',      loadComponent: () => import('./components/archivi/archivi').then(m => m.ArchiviComponent) },

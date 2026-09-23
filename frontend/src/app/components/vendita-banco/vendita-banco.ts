@@ -20,7 +20,7 @@ import { CitySearchDialogComponent } from '../shared/city-search-dialog';
 import { CompilatoreComune } from '../../services/compilatore-comune';
 import { OpzioneComuneComponent } from '../shared/opzione-comune';
 import { PrintService } from '../../services/print.service';
-import { VenditaBanco, Prodotto, ProdottoVariante, RigaDocumento, AliquotaIva, UnitaMisura, Cliente } from '../../models';
+import { VenditaBanco, Prodotto, ProdottoVariante, RigaDocumento, AliquotaIva, UnitaMisura, Cliente, Buono } from '../../models';
 import { normalizePiva } from '../../validators/italian-validators';
 import { DocInfoDialogComponent, DocInfoData } from '../shared/doc-info-dialog';
 import { BarcodeScannerDialogComponent } from '../shared/barcode-scanner-dialog';
@@ -245,6 +245,52 @@ export class VenditaBancoComponent implements OnInit, AfterViewInit {
   }
   get totale(): number { return this.imponibile + this.ivaTotal; }
 
+  // ── Buono acquisto ────────────────────────────────────────────────────────
+  buonoCodiceInput = '';
+  buonoApplicato: Buono | null = null;
+
+  /** Quanto del totale copre il buono applicato (mai più del totale stesso:
+   *  l'eccedenza diventa un buono residuo, non uno sconto sulla vendita). */
+  get buonoCoperto(): number {
+    return this.buonoApplicato ? Math.min(this.buonoApplicato.importo, this.totale) : 0;
+  }
+
+  scannerBuono() {
+    const ref = this.dialog.open(BarcodeScannerDialogComponent, { width: '480px', maxWidth: '95vw' });
+    ref.afterClosed().subscribe((code: string | null | undefined) => {
+      if (!code) return;
+      this.buonoCodiceInput = code;
+      this.applicaBuonoManuale();
+    });
+  }
+
+  onBuonoKeydown(event: KeyboardEvent) {
+    if (event.key !== 'Enter') return;
+    this.applicaBuonoManuale();
+  }
+
+  applicaBuonoManuale() {
+    const codice = this.buonoCodiceInput.trim();
+    if (!codice) return;
+    this.ds.verificaBuono(codice).subscribe({
+      next: b => {
+        this.buonoApplicato = b;
+        this.buonoCodiceInput = '';
+        if (b.importo < this.totale - 0.01) {
+          if (!this.pagamentoMisto) this.enablePagamentoMisto();
+        } else {
+          this.disablePagamentoMisto();
+        }
+        this.snack.open(this.i18n.t('venditaBanco.buono.msgApplicato', { codice: b.codice ?? '' }), '', { duration: 2500 });
+      },
+      error: () => this.snack.open(this.i18n.t('venditaBanco.buono.msgNonValido'), '', { duration: 3500, panelClass: 'snack-error' }),
+    });
+  }
+
+  rimuoviBuono() {
+    this.buonoApplicato = null;
+  }
+
   // ── Pagamento misto ───────────────────────────────────────────────────────
   pagamentoMisto = false;
   pagamentiMisti: { metodo: string; importo: number | null }[] = [];
@@ -253,7 +299,7 @@ export class VenditaBancoComponent implements OnInit, AfterViewInit {
     return this.pagamentiMisti.reduce((s, p) => s + (p.importo ?? 0), 0);
   }
   get rimanenteAllocare(): number {
-    return Math.round((this.totale - this.totalePagamentiMisti) * 100) / 100;
+    return Math.round((this.totale - this.buonoCoperto - this.totalePagamentiMisti) * 100) / 100;
   }
   get pagamentiMistiValidi(): boolean {
     return this.pagamentiMisti.length > 0 &&
@@ -597,11 +643,16 @@ export class VenditaBancoComponent implements OnInit, AfterViewInit {
       ...(this.pagamentoMisto ? {
         pagamenti: this.pagamentiMisti.map(p => ({ metodo: p.metodo, importo: p.importo! }))
       } : {}),
+      ...(this.buonoApplicato ? { buono: { codice: this.buonoApplicato.codice! } } : {}),
     };
 
     this.ds.createVenditaBanco(payload).subscribe({
       next: res => {
         this.printSvc.printDocumentale(res.id);
+        if (res.buonoResiduo) {
+          this.snack.open(this.i18n.t('venditaBanco.buono.msgResiduo', { codice: res.buonoResiduo.codice, importo: res.buonoResiduo.importo }), this.i18n.t('venditaBanco.buono.stampa'), { duration: 8000 })
+            .onAction().subscribe(() => this.printSvc.printBuono(res.buonoResiduo.id));
+        }
         if (this.vuoleFattura && clienteId) {
           this.ds.generaFatturaFromVendita(res.id, clienteId).subscribe({
             next: fat => {
@@ -634,6 +685,8 @@ export class VenditaBancoComponent implements OnInit, AfterViewInit {
     this.vuoleFattura = false;
     this.pagamentoMisto = false;
     this.pagamentiMisti = [];
+    this.buonoCodiceInput = '';
+    this.buonoApplicato = null;
     this.resetClienteFattura();
     this.vendita = { numero: '', data: this.today, metodoPagamento: 'CONTANTI' };
     this.loadNextNumber();

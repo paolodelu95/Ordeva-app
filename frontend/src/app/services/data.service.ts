@@ -10,7 +10,7 @@ import {
   Pagamento, ScadenzarioEntry, TipoPagamento, Acquisto,
   CategoriaProdotto, CausalePagamento, PropostaRiordino, UnitaMisura, AliquotaIva, Listino, ListinoPrezzo, ListinoSezione, ListinoCellaStile, PrezzoRisolto,
   ListinoRigaNonTrovata, ListinoMatchRisultato, CodiceAlias, VariazionePrezzo,
-  MovimentoMagazzino, GiacenzaStorica, VenditaBanco, MarketplaceCanale, MarketplaceRigaDaAbbinare, MarketplaceStatistica,
+  MovimentoMagazzino, GiacenzaStorica, VenditaBanco, Buono, BuonoStorico, MarketplaceCanale, MarketplaceRigaDaAbbinare, MarketplaceStatistica,
   GoogleSyncConfig, GoogleSyncResult,
   KeychainStato, KeychainEntry, KeychainEntryInput, KeychainEntryReveal,
   Magazzino, Giacenza, ScadenzaLotto,
@@ -363,6 +363,18 @@ export class DataService {
   getNextNumberVenditaBanco(): Observable<{ numero: number }> { return this.api.get('next-number/vendite-banco'); }
   generaFatturaFromVendita(venditaId: number, clienteId: number): Observable<{ id: number; numero: string }> {
     return this.api.post(`vendite-banco/${venditaId}/genera-fattura`, { clienteId });
+  }
+
+  // Buoni
+  emettiBuono(b: Buono): Observable<Buono> { return this.api.post('buoni', b); }
+  getBuoni(): Observable<Buono[]> { return this.api.get('buoni'); }
+  getBuono(id: number): Observable<Buono> { return this.api.get(`buoni/${id}`); }
+  verificaBuono(codice: string): Observable<Buono> { return this.api.get(`buoni/verifica/${encodeURIComponent(codice)}`); }
+  annullaBuono(id: number): Observable<any> { return this.api.delete(`buoni/${id}`); }
+  getBuonoPrint(id: number): Observable<Buono> { return this.api.get(`buoni/${id}/print`); }
+  getBuoniStorico(): Observable<BuonoStorico[]> { return this.api.get('buoni/storico'); }
+  sendBuonoEmail(id: number, to: string, pdfBase64: string, nomeFile: string, note?: string): Observable<any> {
+    return this.api.post(`buoni/${id}/email`, { to, note, pdfBase64, nomeFile });
   }
 
   // Arrivi Merce

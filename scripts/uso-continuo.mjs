@@ -392,6 +392,31 @@ const creaFornitore = async () => {
   return r.dati?.id ?? null;
 };
 
+/** Emette un buono acquisto con importo casuale, libero (senza incasso). */
+const emettiBuono = async () => {
+  const r = await api('POST', 'buoni', { importo: soldi(fra(5, 300) + rnd()) });
+  return r.dati?.codice ? r.dati : null;
+};
+
+/**
+ * Riscuote un buono in una nuova vendita al banco: a volte la spesa è minore
+ * del valore del buono (deve nascere un buono residuo), a volte è maggiore
+ * (il resto va pagato con un altro metodo, pagamento misto).
+ */
+const riscuotiBuono = async (buono) => {
+  const copreTuttoESupera = rnd() > 0.5;
+  const prezzoRiga = copreTuttoESupera
+    ? soldi(buono.importo * (0.3 + rnd() * 0.6))     // spesa minore del buono: residuo atteso
+    : soldi(buono.importo + fra(1, 50) + rnd());      // spesa maggiore: serve un altro metodo
+  const righe = [{ descrizione: 'Riscossione buono', quantita: 1, prezzo: prezzoRiga, sconto: 0, iva: 0, unitaMisura: 'pz' }];
+  const body = { numero: await prossimoNumero('vendite-banco'), data: dataCasuale(), righe, buono: { codice: buono.codice } };
+  if (!copreTuttoESupera) {
+    body.pagamenti = [{ metodo: 'CONTANTI', importo: soldi(prezzoRiga - buono.importo) }];
+  }
+  const r = await api('POST', 'vendite-banco', body);
+  return { ok: r.ok, residuoAtteso: copreTuttoESupera, buonoResiduo: r.dati?.buonoResiduo };
+};
+
 const dataCasuale = () => {
   const oggi = new Date();
   const d = new Date(oggi.getFullYear(), oggi.getMonth(), oggi.getDate() - fra(0, 300));
@@ -693,6 +718,31 @@ async function verificaPrezziIvati(pagina) {
   }
 }
 
+/**
+ * I12 — un buono riscosso sparisce dagli attivi e finisce nello storico con
+ * l'esito giusto (con o senza buono residuo), e il codice consumato non deve
+ * mai più risultare fra i buoni attivi (nessuna doppia spesa).
+ */
+async function verificaBuono(buono, esito) {
+  const attivi = (await api('GET', 'buoni')).dati ?? [];
+  if ((Array.isArray(attivi) ? attivi : []).some(b => b.codice === buono.codice)) {
+    segnala('I12', `buono ${buono.codice} riscosso ma ancora fra gli attivi`);
+  }
+  const storico = (await api('GET', 'buoni/storico')).dati ?? [];
+  const voce = (Array.isArray(storico) ? storico : []).find(s => s.codice === buono.codice);
+  if (!voce) {
+    segnala('I12', `buono ${buono.codice} riscosso ma non compare nello storico`);
+    return;
+  }
+  if (esito.residuoAtteso) {
+    if (voce.esito !== 'REDENTO_CON_RESIDUO' || !voce.buonoResiduoCodice) {
+      segnala('I12', `buono ${buono.codice}: atteso un residuo, esito ${voce.esito}`, { buonoResiduo: esito.buonoResiduo });
+    }
+  } else if (voce.esito !== 'REDENTO') {
+    segnala('I12', `buono ${buono.codice}: esito ${voce.esito}, atteso REDENTO`);
+  }
+}
+
 // ── Il giro nel browser: la faccia dell'app, coi dati appena creati ──────────
 const ROTTE_UI = ['dashboard', 'fatture', 'clienti', 'prodotti', 'scadenzario', 'pagamenti',
                   'note-credito', 'fatture-elettroniche', 'prima-nota', 'report',
@@ -736,6 +786,7 @@ async function main() {
   const clienti = [], fornitori = [], prodotti = [];
   let fatture = [];
   let ddtDaFatturare = [];
+  let buoniAttivi = [];
   const scadenza = MINUTI ? Date.now() + MINUTI * 60000 : 0;
   const finito = (i) => (scadenza ? Date.now() > scadenza : i >= CICLI);
 
@@ -810,6 +861,18 @@ async function main() {
         const prima = await fotografiaMagazzino();
         await rettificaGiacenza(prodotti);
         confrontaMagazzino(prima, await fotografiaMagazzino(), 'una rettifica di giacenza');
+      }
+
+      // Buoni acquisto: emessi liberamente, poi riscossi in una vendita successiva.
+      if (rnd() > 0.85) {
+        const b = await emettiBuono();
+        if (b) buoniAttivi.push(b);
+      }
+      if (buoniAttivi.length && rnd() > 0.7) {
+        const buono = buoniAttivi.shift();
+        const esito = await riscuotiBuono(buono);
+        if (esito.ok) await verificaBuono(buono, esito);
+        else segnala('I12', `riscossione buono ${buono.codice} fallita`, { risposta: esito });
       }
 
       // Si torna su un documento già fatto: modificarlo e, più di rado, buttarlo.

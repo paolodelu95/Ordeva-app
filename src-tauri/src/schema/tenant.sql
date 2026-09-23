@@ -621,6 +621,31 @@ CREATE TABLE IF NOT EXISTS vendite_banco_righe (
         FOREIGN KEY (vendita_id)  REFERENCES vendite_banco(id) ON DELETE CASCADE,
         FOREIGN KEY (prodotto_id) REFERENCES prodotti(id)
       );
+CREATE TABLE IF NOT EXISTS buoni (
+        id                INTEGER PRIMARY KEY AUTOINCREMENT,
+        codice            TEXT NOT NULL,
+        importo           REAL NOT NULL,
+        data_emissione    TEXT NOT NULL,
+        cliente_nome      TEXT DEFAULT '',
+        cliente_email     TEXT DEFAULT '',
+        note              TEXT DEFAULT '',
+        stato             TEXT DEFAULT 'ATTIVO' CHECK(stato IN ('ATTIVO','ANNULLATO')),
+        origine           TEXT DEFAULT 'EMISSIONE' CHECK(origine IN ('EMISSIONE','RESIDUO'))
+      );
+CREATE TABLE IF NOT EXISTS buoni_storico (
+        id                    INTEGER PRIMARY KEY AUTOINCREMENT,
+        codice                TEXT NOT NULL,
+        importo               REAL NOT NULL,
+        cliente_nome          TEXT DEFAULT '',
+        cliente_email         TEXT DEFAULT '',
+        note                  TEXT DEFAULT '',
+        data_emissione        TEXT NOT NULL,
+        data_utilizzo         TEXT,
+        esito                 TEXT NOT NULL CHECK(esito IN ('REDENTO','REDENTO_CON_RESIDUO','ANNULLATO')),
+        vendita_banco_id      INTEGER,
+        buono_residuo_codice  TEXT,
+        importo_residuo       REAL
+      );
 CREATE TABLE IF NOT EXISTS movimenti_magazzino (
         id               INTEGER PRIMARY KEY AUTOINCREMENT,
         data             TEXT NOT NULL,
@@ -736,6 +761,9 @@ CREATE INDEX IF NOT EXISTS idx_fddt_fattura     ON fatture_ddt(fattura_id);
 CREATE INDEX IF NOT EXISTS idx_fddt_ddt         ON fatture_ddt(ddt_id);
 CREATE INDEX IF NOT EXISTS idx_arr_acquisto     ON arrivi_merce(acquisto_id);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_pag_stripe_ref ON pagamenti(stripe_ref) WHERE stripe_ref IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS idx_buoni_codice ON buoni(codice);
+CREATE INDEX IF NOT EXISTS idx_buoni_stato ON buoni(stato);
+CREATE INDEX IF NOT EXISTS idx_buoni_storico_vendita ON buoni_storico(vendita_banco_id);
 CREATE TABLE IF NOT EXISTS audit_log (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         entity_type TEXT NOT NULL,

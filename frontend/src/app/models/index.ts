@@ -914,6 +914,36 @@ export interface VenditaBanco {
   totale?: number;
   righe?: RigaDocumento[];
   pagamenti?: { metodo: string; importo: number }[];
+  /** Codice del buono usato per pagare (in tutto o in parte) questa vendita. */
+  buono?: { codice: string };
+}
+
+/** Buono acquisto (gift voucher): emesso liberamente, riscuotibile in una
+ *  vendita al banco. Una volta riscosso/annullato non compare più qui — resta
+ *  traccia in `BuonoStorico`. */
+export interface Buono {
+  id?: number;
+  codice?: string;
+  importo: number;
+  dataEmissione?: string;
+  clienteNome?: string;
+  clienteEmail?: string;
+  note?: string;
+  stato?: 'ATTIVO' | 'ANNULLATO';
+  origine?: 'EMISSIONE' | 'RESIDUO';
+}
+
+export interface BuonoStorico {
+  id: number;
+  codice: string;
+  importo: number;
+  clienteNome?: string;
+  dataEmissione: string;
+  dataUtilizzo?: string;
+  esito: 'REDENTO' | 'REDENTO_CON_RESIDUO' | 'ANNULLATO';
+  venditaBancoId?: number;
+  buonoResiduoCodice?: string;
+  importoResiduo?: number;
 }
 
 /** Stato di un canale marketplace collegato (eBay, poi Amazon). */

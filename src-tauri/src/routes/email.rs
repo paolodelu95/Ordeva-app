@@ -170,7 +170,23 @@ fn smtp_send(c: &Connection, to: &Value, subject: &str, html: &str) -> Result<()
 /// Invio email generico via SMTP dalla config azienda. `is_html` sceglie il content-type.
 /// Riusato dallo scheduler (solleciti automatici). Err(msg) come i throw di Node.
 pub(crate) fn send_mail(c: &Connection, to: &Value, subject: &str, body: &str, is_html: bool) -> Result<(), String> {
-    use lettre::message::header::ContentType;
+    send_mail_with_attachment(c, to, subject, body, is_html, None)
+}
+
+/// Come `send_mail`, con un allegato opzionale (nome file + bytes). Con
+/// `allegato: None` il comportamento è identico a `send_mail` (infatti
+/// `send_mail` è un wrapper di questa funzione): nessuna regressione per i
+/// chiamanti esistenti (fatture/ddt/preventivi/... via `doc_send`, che non
+/// allegano mai nulla).
+pub(crate) fn send_mail_with_attachment(
+    c: &Connection,
+    to: &Value,
+    subject: &str,
+    body: &str,
+    is_html: bool,
+    allegato: Option<(&str, &[u8])>,
+) -> Result<(), String> {
+    use lettre::message::{header::ContentType, Attachment, MultiPart, SinglePart};
     use lettre::transport::smtp::authentication::Credentials;
     use lettre::{Message, SmtpTransport, Transport};
 
@@ -192,7 +208,17 @@ pub(crate) fn send_mail(c: &Connection, to: &Value, subject: &str, body: &str, i
         builder = builder.to(r.parse().map_err(|_| format!("Indirizzo email non valido: {r}"))?);
     }
     let ctype = if is_html { ContentType::TEXT_HTML } else { ContentType::TEXT_PLAIN };
-    let email = builder.header(ctype).body(body.to_string()).map_err(|e| e.to_string())?;
+    let email = match allegato {
+        None => builder.header(ctype).body(body.to_string()).map_err(|e| e.to_string())?,
+        Some((nome, bytes)) => {
+            let corpo = SinglePart::builder().header(ctype).body(body.to_string());
+            let parte_allegato = Attachment::new(nome.to_string())
+                .body(bytes.to_vec(), ContentType::parse("application/pdf").unwrap());
+            builder
+                .multipart(MultiPart::mixed().singlepart(corpo).singlepart(parte_allegato))
+                .map_err(|e| e.to_string())?
+        }
+    };
 
     let creds = Credentials::new(cfg.user.clone(), cfg.pass.clone());
     let tport = if cfg.secure {

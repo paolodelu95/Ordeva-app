@@ -86,6 +86,70 @@ async fn create(State(state): State<AppState>, Json(v): Json<Value>) -> ApiResul
     };
 
     let tx = guard.transaction().map_err(ApiError::from)?;
+
+    // ── Buono: validazione PRIMA di toccare stock/pagamenti (righe:id,importo,
+    // cliente_nome,cliente_email,codice,data_emissione) — se il codice non è
+    // valido, niente viene scaricato dal magazzino e la transazione fa
+    // rollback pulito al drop di `tx`.
+    let buono_codice = v.get("buono").and_then(|b| b.get("codice")).and_then(Value::as_str).map(str::to_string);
+    let buono_attivo: Option<(i64, f64, String, String, String, String)> = match &buono_codice {
+        Some(codice) => {
+            let norm = crate::routes::buoni::normalizza_codice(codice);
+            let row = tx
+                .query_row(
+                    "SELECT id, importo, cliente_nome, cliente_email, codice, data_emissione FROM buoni WHERE codice=?1 AND stato='ATTIVO'",
+                    [&norm],
+                    |r| {
+                        Ok((
+                            r.get::<_, i64>(0)?,
+                            r.get::<_, f64>(1)?,
+                            r.get::<_, Option<String>>(2)?.unwrap_or_default(),
+                            r.get::<_, Option<String>>(3)?.unwrap_or_default(),
+                            r.get::<_, String>(4)?,
+                            r.get::<_, String>(5)?,
+                        ))
+                    },
+                )
+                .optional()
+                .map_err(ApiError::from)?;
+            Some(row.ok_or_else(|| ApiError::Status(axum::http::StatusCode::BAD_REQUEST, "Buono non trovato, già utilizzato o annullato".into()))?)
+        }
+        None => None,
+    };
+    // Quanto del totale copre il buono (mai più del totale stesso — l'eccedenza
+    // diventa un buono residuo, non uno sconto) e quanto resta da pagare con gli
+    // altri metodi. Il frontend non mette mai una riga 'BUONO' dentro `pagamenti`
+    // (non è un metodo scelto a mano, non ha senso in quel `<select>`): è il
+    // backend a dedurla e ad aggiungerla da sé, così non c'è nulla da fidarsi
+    // sull'importo dichiarato dal client per quella componente.
+    let coperto_dal_buono = buono_attivo.as_ref().map(|(_, importo, ..)| {
+        let righe_slice: &[Value] = v.get("righe").and_then(Value::as_array).map(Vec::as_slice).unwrap_or(&[]);
+        importo.min(calcola_totale_da_righe(righe_slice))
+    });
+    if let Some(coperto) = coperto_dal_buono {
+        let righe_slice: &[Value] = v.get("righe").and_then(Value::as_array).map(Vec::as_slice).unwrap_or(&[]);
+        let restante_atteso = crate::fiscale::round2(calcola_totale_da_righe(righe_slice) - coperto).max(0.0);
+        match &pagamenti_misti {
+            None => {
+                if restante_atteso > 0.01 {
+                    return Err(ApiError::Status(
+                        axum::http::StatusCode::BAD_REQUEST,
+                        "Il buono non copre l'intero totale: aggiungi un altro metodo di pagamento per la differenza".into(),
+                    ));
+                }
+            }
+            Some(ps) => {
+                let sum_altri: f64 = ps.iter().filter_map(|p| p.get("importo").and_then(Value::as_f64)).sum();
+                if (sum_altri - restante_atteso).abs() > 0.01 {
+                    return Err(ApiError::Status(
+                        axum::http::StatusCode::BAD_REQUEST,
+                        "Gli altri metodi di pagamento non coprono l'importo residuo dopo il buono".into(),
+                    ));
+                }
+            }
+        }
+    }
+
     // Come il try/catch di venditeBanco.js: un errore SQL diventa 400 col messaggio.
     let inner = || -> rusqlite::Result<i64> {
         let righe_slice: &[Value] = v.get("righe").and_then(Value::as_array).map(Vec::as_slice).unwrap_or(&[]);
@@ -100,20 +164,71 @@ async fn create(State(state): State<AppState>, Json(v): Json<Value>) -> ApiResul
                         params![data, p.get("importo").and_then(Value::as_f64), metodo, conto, vendita_id, note_base],
                     )?;
                 }
+                if let Some(coperto) = coperto_dal_buono {
+                    tx.execute(
+                        "INSERT INTO pagamenti (data_pagamento, importo, metodo, tipo, conto, vendita_banco_id, note) VALUES (?1,?2,'BUONO','ENTRATA','BUONO',?3,?4)",
+                        params![data, coperto, vendita_id, note_base],
+                    )?;
+                }
             }
             None => {
                 let totale = calcola_totale(&tx, vendita_id)?;
+                let (metodo, conto): (&str, &str) = if coperto_dal_buono.is_some() { ("BUONO", "BUONO") } else { (&metodo_singolo, conto_singolo) };
                 tx.execute(
                     "INSERT INTO pagamenti (data_pagamento, importo, metodo, tipo, conto, vendita_banco_id, note) VALUES (?1,?2,?3,'ENTRATA',?4,?5,?6)",
-                    params![data, totale, metodo_singolo, conto_singolo, vendita_id, note_base],
+                    params![data, totale, metodo, conto, vendita_id, note_base],
                 )?;
             }
         }
         Ok(vendita_id)
     };
     let vendita_id = inner().map_err(sql_400)?;
+
+    // ── Consumo del buono: storico + eventuale buono residuo ────────────────
+    let mut buono_residuo_resp: Option<Value> = None;
+    if let Some((buono_id, importo_buono, cli_nome, cli_email, codice_buono, data_emissione_buono)) = buono_attivo {
+        let coperto = coperto_dal_buono.unwrap_or(0.0);
+        let residuo = crate::fiscale::round2(importo_buono - coperto).max(0.0);
+        let esito = if residuo > 0.01 { "REDENTO_CON_RESIDUO" } else { "REDENTO" };
+        let mut buono_residuo_codice: Option<String> = None;
+        if residuo > 0.01 {
+            let nuovo = crate::routes::buoni::codice_libero(&tx)?;
+            tx.execute(
+                "INSERT INTO buoni (codice, importo, data_emissione, cliente_nome, cliente_email, note, stato, origine) \
+                 VALUES (?1,?2,?3,?4,?5,'','ATTIVO','RESIDUO')",
+                params![nuovo, residuo, data, cli_nome, cli_email],
+            )
+            .map_err(ApiError::from)?;
+            let nuovo_id = tx.last_insert_rowid();
+            buono_residuo_resp = Some(json!({ "id": nuovo_id, "codice": nuovo, "importo": residuo }));
+            buono_residuo_codice = Some(nuovo);
+        }
+        tx.execute(
+            "INSERT INTO buoni_storico (codice, importo, cliente_nome, cliente_email, note, data_emissione, data_utilizzo, esito, vendita_banco_id, buono_residuo_codice, importo_residuo) \
+             VALUES (?1,?2,?3,?4,'',?5,?6,?7,?8,?9,?10)",
+            params![
+                codice_buono,
+                importo_buono,
+                cli_nome,
+                cli_email,
+                data_emissione_buono,
+                data,
+                esito,
+                vendita_id,
+                buono_residuo_codice,
+                if residuo > 0.01 { Some(residuo) } else { None },
+            ],
+        )
+        .map_err(ApiError::from)?;
+        tx.execute("DELETE FROM buoni WHERE id=?1", [buono_id]).map_err(ApiError::from)?;
+    }
+
     tx.commit().map_err(ApiError::from)?;
-    Ok(Json(json!({ "id": vendita_id })))
+    let mut resp = json!({ "id": vendita_id });
+    if let Some(br) = buono_residuo_resp {
+        resp["buonoResiduo"] = br;
+    }
+    Ok(Json(resp))
 }
 
 async fn genera_fattura(
@@ -290,6 +405,22 @@ fn sql_400(e: rusqlite::Error) -> ApiError {
     ApiError::Status(axum::http::StatusCode::BAD_REQUEST, msg)
 }
 
+/// Stessa formula di `calcola_totale`, ma sulle righe del payload prima ancora
+/// di salvarle — serve per validare un buono usato da solo PRIMA di scaricare
+/// lo stock (vedi `create()`).
+fn calcola_totale_da_righe(righe: &[Value]) -> f64 {
+    righe
+        .iter()
+        .map(|r| {
+            let q = r.get("quantita").and_then(Value::as_f64).unwrap_or(0.0);
+            let p = r.get("prezzo").and_then(Value::as_f64).unwrap_or(0.0);
+            let sc = r.get("sconto").and_then(Value::as_f64).unwrap_or(0.0);
+            let iva = r.get("iva").and_then(Value::as_f64).unwrap_or(0.0);
+            q * p * (1.0 - sc / 100.0) * (1.0 + iva / 100.0)
+        })
+        .sum()
+}
+
 fn calcola_totale(conn: &Connection, vendita_id: i64) -> rusqlite::Result<f64> {
     conn.query_row(
         "SELECT COALESCE(SUM(quantita * prezzo * (1 - COALESCE(sconto,0)/100) * (1 + iva/100)), 0) FROM vendite_banco_righe WHERE vendita_id=?1",
@@ -311,4 +442,85 @@ fn to_dto(conn: &Connection, r: &Row) -> rusqlite::Result<Value> {
         "stato": r.get::<_, Option<String>>("stato")?,
         "totale": num(totale),
     }))
+}
+
+#[cfg(test)]
+mod test_buoni_redenzione {
+    use super::*;
+
+    fn conn_di_prova() -> Connection {
+        let c = Connection::open_in_memory().unwrap();
+        c.execute_batch(include_str!("../schema/tenant.sql")).unwrap();
+        c
+    }
+
+    /// `calcola_totale_da_righe` deve dare lo stesso risultato di `calcola_totale`
+    /// (che legge dalla tabella) sulle STESSE righe — è quello che permette di
+    /// validare un buono usato da solo PRIMA di salvare la vendita.
+    #[test]
+    fn calcola_totale_da_righe_coincide_con_quello_salvato() {
+        let conn = conn_di_prova();
+        let righe = vec![
+            json!({ "descrizione": "Articolo A", "quantita": 3.0, "prezzo": 19.9, "sconto": 10.0, "iva": 22.0 }),
+            json!({ "descrizione": "Articolo B", "quantita": 1.0, "prezzo": 150.0, "sconto": 0.0, "iva": 4.0 }),
+        ];
+        let atteso = calcola_totale_da_righe(&righe);
+
+        conn.execute("INSERT INTO vendite_banco (numero, data, stato) VALUES ('T1','2026-01-01','EMESSA')", []).unwrap();
+        let vendita_id = conn.last_insert_rowid();
+        save_righe(&conn, vendita_id, &righe).unwrap();
+        let salvato = calcola_totale(&conn, vendita_id).unwrap();
+
+        assert!((atteso - salvato).abs() < 1e-9, "atteso {atteso}, salvato {salvato}");
+    }
+
+    /// Simula la stessa sequenza SQL di `create()` quando un buono copre l'intero
+    /// totale e ne avanza una parte: deve nascere un nuovo buono ATTIVO col
+    /// residuo esatto, il buono originale deve sparire da `buoni` e comparire in
+    /// `buoni_storico` con l'esito giusto.
+    #[test]
+    fn redenzione_con_residuo_genera_un_nuovo_buono_attivo() {
+        let conn = conn_di_prova();
+        conn.execute(
+            "INSERT INTO buoni (codice, importo, data_emissione, cliente_nome, cliente_email, stato, origine) \
+             VALUES ('CCCC-CCCC-CCCC', 50.0, '2026-01-01', 'Mario Rossi', 'mario@test.it', 'ATTIVO', 'EMISSIONE')",
+            [],
+        )
+        .unwrap();
+        let buono_id = conn.last_insert_rowid();
+
+        let righe = vec![json!({ "descrizione": "Articolo", "quantita": 1.0, "prezzo": 30.0, "sconto": 0.0, "iva": 0.0 })];
+        let vendita_id = inserisci_vendita(&conn, "T2", Some("2026-01-02"), "", "BUONO", "", "BANCO", None, &righe).unwrap();
+        let totale = calcola_totale(&conn, vendita_id).unwrap();
+        assert!((totale - 30.0).abs() < 1e-9);
+
+        let residuo = crate::fiscale::round2(50.0 - totale);
+        assert!((residuo - 20.0).abs() < 1e-9);
+
+        conn.execute(
+            "INSERT INTO buoni (codice, importo, data_emissione, cliente_nome, cliente_email, note, stato, origine) \
+             VALUES ('DDDD-DDDD-DDDD', ?1, '2026-01-02', 'Mario Rossi', 'mario@test.it', '', 'ATTIVO', 'RESIDUO')",
+            [residuo],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO buoni_storico (codice, importo, cliente_nome, cliente_email, note, data_emissione, data_utilizzo, esito, vendita_banco_id, buono_residuo_codice, importo_residuo) \
+             VALUES ('CCCC-CCCC-CCCC', 50.0, 'Mario Rossi', 'mario@test.it', '', '2026-01-01', '2026-01-02', 'REDENTO_CON_RESIDUO', ?1, 'DDDD-DDDD-DDDD', ?2)",
+            params![vendita_id, residuo],
+        )
+        .unwrap();
+        conn.execute("DELETE FROM buoni WHERE id=?1", [buono_id]).unwrap();
+
+        let originale_attivo: bool =
+            conn.query_row("SELECT 1 FROM buoni WHERE codice='CCCC-CCCC-CCCC'", [], |_| Ok(true)).optional().unwrap().unwrap_or(false);
+        assert!(!originale_attivo, "il buono originale non deve restare attivo dopo la redenzione");
+
+        let (importo_nuovo, stato_nuovo): (f64, String) =
+            conn.query_row("SELECT importo, stato FROM buoni WHERE codice='DDDD-DDDD-DDDD'", [], |r| Ok((r.get(0)?, r.get(1)?))).unwrap();
+        assert!((importo_nuovo - 20.0).abs() < 1e-9);
+        assert_eq!(stato_nuovo, "ATTIVO");
+
+        let esito: String = conn.query_row("SELECT esito FROM buoni_storico WHERE codice='CCCC-CCCC-CCCC'", [], |r| r.get(0)).unwrap();
+        assert_eq!(esito, "REDENTO_CON_RESIDUO");
+    }
 }

@@ -1001,6 +1001,7 @@ export class App implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
         { label: 'nav.noteCredito',    icon: 'note_alt',        route: '/note-credito' },
         { label: 'nav.ricorrenti',     icon: 'autorenew',       route: '/fatture-ricorrenti' },
         { label: 'nav.venditaBanco',   icon: 'point_of_sale',   route: '/vendita-banco' },
+        { label: 'nav.buoni',          icon: 'card_giftcard',   route: '/buoni' },
         { label: 'nav.marketplace',    icon: 'storefront',      route: '/marketplace' },
         { label: 'nav.listini',        icon: 'sell',            route: '/listini' },
         { label: 'nav.agenti',         icon: 'support_agent',   route: '/agenti' },

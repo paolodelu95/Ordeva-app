@@ -25,11 +25,39 @@
             </div>
           </div>
 
+          <!-- Buono acquisto -->
+          <div class="form-section">
+            <div class="form-section-header"><mat-icon>card_giftcard</mat-icon><span>{{ 'venditaBanco.buono.titolo' | t }}</span></div>
+            @if (!buonoApplicato) {
+              <div class="pm-row">
+                <input type="text" class="pm-select" style="flex:1" [(ngModel)]="buonoCodiceInput"
+                       [placeholder]="'venditaBanco.buono.placeholder' | t"
+                       (keydown)="onBuonoKeydown($event)">
+                <button mat-stroked-button type="button" (click)="scannerBuono()" [title]="'venditaBanco.scansionaTooltip' | t">
+                  <mat-icon>qr_code_scanner</mat-icon>
+                </button>
+                <button mat-stroked-button type="button" (click)="applicaBuonoManuale()" [disabled]="!buonoCodiceInput.trim()">
+                  {{ 'venditaBanco.buono.verifica' | t }}
+                </button>
+              </div>
+            } @else {
+              <div class="pm-summary pm-ok">
+                <mat-icon>check_circle</mat-icon>
+                {{ i18n.t('venditaBanco.buono.applicato', { codice: buonoApplicato.codice ?? '', importo: (buonoCoperto | currency:'EUR':'symbol':'1.2-2':'it') ?? '' }) }}
+                <button mat-icon-button type="button" (click)="rimuoviBuono()" [title]="'venditaBanco.buono.rimuovi' | t">
+                  <mat-icon>close</mat-icon>
+                </button>
+              </div>
+            }
+          </div>
+
           <!-- Metodi di pagamento -->
           <div class="form-section">
             <div class="form-section-header"><mat-icon>payment</mat-icon><span>{{ 'venditaBanco.metodoPagamento' | t }}</span></div>
 
-            @if (!pagamentoMisto) {
+            @if (buonoApplicato && buonoCoperto >= totale - 0.01) {
+              <p style="margin:0;padding:8px 0;color:var(--text-tertiary);font-size:13px">{{ 'venditaBanco.buono.copreTutto' | t }}</p>
+            } @else if (!pagamentoMisto) {
               <!-- Singolo metodo -->
               <div class="metodi-grid">
                 @for (m of metodiPagamento; track m.valore) {
@@ -224,7 +252,7 @@
           }
 
           <!-- Calcolatrice resto (solo contanti singolo) -->
-          @if (righe.length && vendita.metodoPagamento === 'CONTANTI' && !pagamentoMisto) {
+          @if (righe.length && vendita.metodoPagamento === 'CONTANTI' && !pagamentoMisto && !(buonoApplicato && buonoCoperto >= totale - 0.01)) {
             <div class="form-section">
               <div class="form-section-header"><mat-icon>payments</mat-icon><span>{{ 'venditaBanco.calcolatriceResto' | t }}</span></div>
               <div class="resto-grid">
