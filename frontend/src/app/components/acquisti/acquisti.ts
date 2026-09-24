@@ -96,13 +96,17 @@ import { isoOggi } from '../../utils/data-locale';
             <mat-form-field>
               <mat-label>{{ 'acquisti.dialog.fornitore' | t }}</mat-label>
               <input matInput [matAutocomplete]="autoFornitore" [formControl]="fornitoreCtrl"
-                     (keyup.enter)="autoSelectFornitore()" [placeholder]="'acquisti.dialog.fornitorePh' | t">
+                     (keyup.enter)="autoSelectFornitore()" [placeholder]="'acquisti.dialog.fornitorePh' | t"
+                     [class.input-error]="submitted && !hasFornitore">
               <mat-icon matSuffix>search</mat-icon>
               <mat-autocomplete #autoFornitore="matAutocomplete" [displayWith]="displayFornitore">
                 @for (f of filteredFornitori; track f.id) {
                   <mat-option [value]="f">{{ f.ragioneSociale }}</mat-option>
                 }
               </mat-autocomplete>
+              @if (submitted && !hasFornitore) {
+                <mat-error>{{ 'ordini.dialog.selezionaFornitore' | t }}</mat-error>
+              }
             </mat-form-field>
             <mat-form-field>
               <mat-label>{{ 'acquisti.dialog.tipoPagamento' | t }}</mat-label>
@@ -139,6 +143,9 @@ import { isoOggi } from '../../utils/data-locale';
           <div class="righe-header">
             <div class="righe-header-title">
               <span>{{ 'acquisti.dialog.righe' | t }}</span>
+              @if (submitted && !hasRighe) {
+                <span class="righe-error"><mat-icon>error_outline</mat-icon> {{ 'fatture.dialog.aggiungiRigaAlmeno' | t }}</span>
+              }
             </div>
             <div class="righe-actions">
               <mat-button-toggle-group [(ngModel)]="showNetto" [hideSingleSelectionIndicator]="true">
@@ -317,6 +324,20 @@ export class AcquistoDialogComponent implements OnInit, AfterViewInit, OnDestroy
   unitaMisura: UnitaMisura[] = [];
 
   showNetto = false;
+
+  submitted = false;
+  get hasFornitore(): boolean { const v = this.fornitoreCtrl.value; return !!(v && typeof v !== 'string'); }
+  get hasRighe(): boolean { return this.righe.length > 0 && this.righe.some(r => r.descrizione?.trim()); }
+  get canSave(): boolean { return this.form.valid && this.hasFornitore && this.hasRighe; }
+
+  /** Mostra cosa manca quando il salvataggio è bloccato. */
+  private segnalaCampiMancanti() {
+    const mancano: string[] = [];
+    if (!this.hasFornitore) mancano.push(this.i18n.t('ordini.dialog.selezionaFornitore'));
+    if (!this.hasRighe) mancano.push(this.i18n.t('fatture.dialog.aggiungiRigaAlmeno'));
+    if (mancano.length) this.snack.open(mancano.join(' — '), '', { duration: 4000 });
+  }
+
   /** Esposto al template: il campo prezzo mostra sempre i decimali del documento. */
   readonly prezzoPerInput = prezzoPerInput;
   get imponibile() { return imponibileRighe(this.righe); }
@@ -519,7 +540,8 @@ export class AcquistoDialogComponent implements OnInit, AfterViewInit, OnDestroy
   }
 
   save() {
-    if (!this.form.valid) return;
+    this.submitted = true;
+    if (!this.canSave) { this.segnalaCampiMancanti(); return; }
     const v = this.fornitoreCtrl.value;
     const fornitoreId = v && typeof v !== 'string' ? (v as Fornitore).id ?? null : null;
     this.draft.clear(this.draftTipo);

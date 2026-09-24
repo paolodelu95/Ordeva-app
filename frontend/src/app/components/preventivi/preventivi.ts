@@ -417,6 +417,15 @@ export class PreventivoDialogComponent implements OnInit, AfterViewInit, OnDestr
   get hasRighe(): boolean { return this.righe.length > 0 && this.righe.some(r => r.descrizione?.trim()); }
   get canSave(): boolean { return this.form.valid && this.hasCliente && this.hasRighe; }
 
+  /** Mostra cosa manca quando il salvataggio è bloccato (gli errori inline ci
+   *  sono già, ma se il campo non è a vista un riquadro rosso passa inosservato). */
+  private segnalaCampiMancanti() {
+    const mancano: string[] = [];
+    if (!this.hasCliente) mancano.push(this.i18n.t('fatture.dialog.selezionaCliente'));
+    if (!this.hasRighe) mancano.push(this.i18n.t('fatture.dialog.aggiungiRigaAlmeno'));
+    if (mancano.length) this.snack.open(mancano.join(' — '), '', { duration: 4000 });
+  }
+
   get clienteId(): number | null {
     const v = this.clienteCtrl.value;
     return v && typeof v !== 'string' ? (v as Cliente).id ?? null : null;
@@ -718,7 +727,7 @@ export class PreventivoDialogComponent implements OnInit, AfterViewInit, OnDestr
 
   save() {
     this.submitted = true;
-    if (!this.canSave) return;
+    if (!this.canSave) { this.segnalaCampiMancanti(); return; }
     const v = this.clienteCtrl.value;
     const clienteId = v && typeof v !== 'string' ? (v as Cliente).id ?? null : null;
     this.draft.clear(this.draftTipo);

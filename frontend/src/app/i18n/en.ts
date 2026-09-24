@@ -1640,6 +1640,7 @@ export const EN: Record<string, string> = {
   'ordini.dialog.cliente': 'Customer',
   'ordini.dialog.cercaClientePh': 'Search customer...',
   'ordini.dialog.fornitore': 'Supplier',
+  'ordini.dialog.selezionaFornitore': 'Select a supplier',
   'ordini.dialog.cercaFornitorePh': 'Search supplier...',
   'ordini.dialog.dataOrdine': 'Order date',
   'ordini.dialog.righe': 'Lines',

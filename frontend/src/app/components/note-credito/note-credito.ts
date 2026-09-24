@@ -93,13 +93,17 @@ import { isoOggi } from '../../utils/data-locale';
             <mat-form-field>
               <mat-label>{{ 'ordini.dialog.cliente' | t }}</mat-label>
               <input matInput [matAutocomplete]="autoCliente" [formControl]="clienteCtrl"
-                     (keyup.enter)="autoSelectCliente()" [placeholder]="'preventivi.dialog.cercaClientePh' | t">
+                     (keyup.enter)="autoSelectCliente()" [placeholder]="'preventivi.dialog.cercaClientePh' | t"
+                     [class.input-error]="submitted && !hasCliente">
               <mat-icon matSuffix>search</mat-icon>
               <mat-autocomplete #autoCliente="matAutocomplete" [displayWith]="displayCliente">
                 @for (c of filteredClienti; track c.id) {
                   <mat-option [value]="c">{{ c.ragioneSociale }}</mat-option>
                 }
               </mat-autocomplete>
+              @if (submitted && !hasCliente) {
+                <mat-error>{{ 'fatture.dialog.selezionaCliente' | t }}</mat-error>
+              }
             </mat-form-field>
             <mat-form-field>
               <mat-label>{{ 'noteCredito.dialog.fatturaDaStornare' | t }}</mat-label>
@@ -139,6 +143,9 @@ import { isoOggi } from '../../utils/data-locale';
           <div class="righe-header">
             <div class="righe-header-title">
               <span>{{ 'fatture.dialog.righe' | t }}</span>
+              @if (submitted && !hasRighe) {
+                <span class="righe-error"><mat-icon>error_outline</mat-icon> {{ 'fatture.dialog.aggiungiRigaAlmeno' | t }}</span>
+              }
             </div>
             <div class="righe-actions">
               <mat-button-toggle-group [(ngModel)]="showNetto" [hideSingleSelectionIndicator]="true">
@@ -388,6 +395,19 @@ export class NotaCreditoDialogComponent implements OnInit, AfterViewInit, OnDest
   get selectedClienteId(): number | null {
     const v = this.clienteCtrl.value;
     return v && typeof v !== 'string' ? (v as Cliente).id ?? null : null;
+  }
+
+  submitted = false;
+  get hasCliente(): boolean { const v = this.clienteCtrl.value; return !!(v && typeof v !== 'string'); }
+  get hasRighe(): boolean { return this.righe.length > 0 && this.righe.some(r => r.descrizione?.trim()); }
+  get canSave(): boolean { return this.form.valid && this.hasCliente && this.hasRighe; }
+
+  /** Mostra cosa manca quando il salvataggio è bloccato. */
+  private segnalaCampiMancanti() {
+    const mancano: string[] = [];
+    if (!this.hasCliente) mancano.push(this.i18n.t('fatture.dialog.selezionaCliente'));
+    if (!this.hasRighe) mancano.push(this.i18n.t('fatture.dialog.aggiungiRigaAlmeno'));
+    if (mancano.length) this.snack.open(mancano.join(' — '), '', { duration: 4000 });
   }
 
   /**
@@ -719,7 +739,8 @@ export class NotaCreditoDialogComponent implements OnInit, AfterViewInit, OnDest
   printFromDialog() { if (this.data?.id) this.printSvcDialog.printNotaCredito(this.data.id); }
 
   save() {
-    if (!this.form.valid) return;
+    this.submitted = true;
+    if (!this.canSave) { this.segnalaCampiMancanti(); return; }
     const v = this.clienteCtrl.value;
     const clienteId = v && typeof v !== 'string' ? (v as Cliente).id ?? null : null;
     const fatturaId = this.form.value.fatturaId;

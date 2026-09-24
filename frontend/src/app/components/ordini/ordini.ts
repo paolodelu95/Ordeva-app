@@ -97,26 +97,34 @@ import { isoOggi } from '../../utils/data-locale';
               <mat-form-field>
                 <mat-label>{{ 'ordini.dialog.cliente' | t }}</mat-label>
                 <input matInput [matAutocomplete]="autoCliente" [formControl]="clienteCtrl"
-                       (keyup.enter)="autoSelectCliente()" [placeholder]="'ordini.dialog.cercaClientePh' | t">
+                       (keyup.enter)="autoSelectCliente()" [placeholder]="'ordini.dialog.cercaClientePh' | t"
+                       [class.input-error]="submitted && !hasCliente">
                 <mat-icon matSuffix>search</mat-icon>
                 <mat-autocomplete #autoCliente="matAutocomplete" [displayWith]="displayCliente">
                   @for (c of filteredClienti; track c.id) {
                     <mat-option [value]="c">{{ c.ragioneSociale }}</mat-option>
                   }
                 </mat-autocomplete>
+                @if (submitted && !hasCliente) {
+                  <mat-error>{{ 'fatture.dialog.selezionaCliente' | t }}</mat-error>
+                }
               </mat-form-field>
             }
             @if (isFornitore) {
               <mat-form-field>
                 <mat-label>{{ 'ordini.dialog.fornitore' | t }}</mat-label>
                 <input matInput [matAutocomplete]="autoFornitore" [formControl]="fornitoreCtrl"
-                       (keyup.enter)="autoSelectFornitore()" [placeholder]="'ordini.dialog.cercaFornitorePh' | t">
+                       (keyup.enter)="autoSelectFornitore()" [placeholder]="'ordini.dialog.cercaFornitorePh' | t"
+                       [class.input-error]="submitted && !hasFornitore">
                 <mat-icon matSuffix>search</mat-icon>
                 <mat-autocomplete #autoFornitore="matAutocomplete" [displayWith]="displayFornitore">
                   @for (f of filteredFornitori; track f.id) {
                     <mat-option [value]="f">{{ f.ragioneSociale }}</mat-option>
                   }
                 </mat-autocomplete>
+                @if (submitted && !hasFornitore) {
+                  <mat-error>{{ 'ordini.dialog.selezionaFornitore' | t }}</mat-error>
+                }
               </mat-form-field>
             }
             <mat-form-field>
@@ -137,6 +145,9 @@ import { isoOggi } from '../../utils/data-locale';
         <div class="righe-header">
           <div class="righe-header-title">
             <span>{{ 'ordini.dialog.righe' | t }}</span>
+            @if (submitted && !hasRighe) {
+              <span class="righe-error"><mat-icon>error_outline</mat-icon> {{ 'fatture.dialog.aggiungiRigaAlmeno' | t }}</span>
+            }
           </div>
           <div class="righe-actions">
             @if (!isFornitore) {
@@ -376,6 +387,21 @@ export class OrdineDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   get fornitoreSelezionatoId(): number | null {
     const fv = this.fornitoreCtrl.value;
     return fv && typeof fv !== 'string' ? ((fv as Fornitore).id ?? null) : null;
+  }
+
+  submitted = false;
+  get hasCliente(): boolean { const v = this.clienteCtrl.value; return !!(v && typeof v !== 'string'); }
+  get hasFornitore(): boolean { const v = this.fornitoreCtrl.value; return !!(v && typeof v !== 'string'); }
+  get hasControparte(): boolean { return this.isFornitore ? this.hasFornitore : this.hasCliente; }
+  get hasRighe(): boolean { return this.righe.length > 0 && this.righe.some(r => r.descrizione?.trim()); }
+  get canSave(): boolean { return this.form.valid && this.hasControparte && this.hasRighe; }
+
+  /** Mostra cosa manca quando il salvataggio è bloccato. */
+  private segnalaCampiMancanti() {
+    const mancano: string[] = [];
+    if (!this.hasControparte) mancano.push(this.i18n.t(this.isFornitore ? 'ordini.dialog.selezionaFornitore' : 'fatture.dialog.selezionaCliente'));
+    if (!this.hasRighe) mancano.push(this.i18n.t('fatture.dialog.aggiungiRigaAlmeno'));
+    if (mancano.length) this.snack.open(mancano.join(' — '), '', { duration: 4000 });
   }
   /** Ricarica il codice (e prezzo) del fornitore dell'ordine per tutte le righe già inserite. */
   private refreshCodiciFornitore() {
@@ -691,7 +717,8 @@ export class OrdineDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   save() {
-    if (!this.form.valid) return;
+    this.submitted = true;
+    if (!this.canSave) { this.segnalaCampiMancanti(); return; }
     const cv = this.clienteCtrl.value;
     const fv = this.fornitoreCtrl.value;
     const clienteId = cv && typeof cv !== 'string' ? (cv as Cliente).id ?? null : null;
