@@ -295,6 +295,23 @@ release in bozza, carica gli artefatti dell'updater (`latest.json` e `.sig`) e l
 
 Richiede *Settings → Actions → General → Workflow permissions* = **Read and write**.
 
+### Dove escono le release
+
+Questo repository è **privato**, l'aggiornamento automatico no: l'app installata
+chiede `latest.json` senza credenziali e su un repository privato GitHub risponde
+404, che l'updater riporta come *"could not fetch valid json"*. Le release vengono
+quindi pubblicate in un **repository pubblico che contiene solo quelle**
+(`paolodelu95/Ordeva`, impostato in `REPO_RELEASE` dentro il workflow): stesso
+indirizzo di sempre, quindi anche le versioni già installate continuano ad
+aggiornarsi da sole.
+
+Serve un secret `RELEASES_TOKEN`: un token con permesso di **scrittura sui
+contenuti del solo repository pubblico**. Il `GITHUB_TOKEN` automatico non basta,
+perché vale solo per il repository in cui gira il workflow.
+
+Gli installatori restano firmati con la chiave minisign: chi li scarica dal
+repository pubblico non può sostituirli con qualcosa di manomesso.
+
 ---
 
 ## Dove sono i dati

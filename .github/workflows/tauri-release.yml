@@ -13,6 +13,16 @@ on:
 permissions:
   contents: write
 
+# Il codice sta in un repository PRIVATO, gli aggiornamenti automatici no: l'app
+# installata chiede latest.json senza credenziali, e su un repo privato GitHub
+# risponde 404 ("could not fetch valid json"). Le release vengono quindi
+# pubblicate in un repository pubblico che contiene solo quelle — stesso indirizzo
+# di sempre, così le versioni già installate continuano ad aggiornarsi da sole.
+# Serve il secret RELEASES_TOKEN: un token con permesso di scrittura sui contenuti
+# del SOLO repository qui sotto.
+env:
+  REPO_RELEASE: paolodelu95/Ordeva
+
 jobs:
   # Presidio veloce (§7 di docs/UI-UX-QUALITY-WORKFLOW.md): un solo job, prima di
   # tutto il resto, così un popup nativo rientrato blocca la release invece di
@@ -33,35 +43,41 @@ jobs:
   # questo, i job partivano in parallelo e provavano a crearla tutti insieme: i
   # due job macOS (stesso runner, avvio simultaneo) andavano in race e a turno
   # uno falliva con "already_exists" nello step di release. Creandola qui e
-  # passando releaseId ai job, questi si limitano a CARICARE i bundle: niente race.
+  # caricando poi i bundle in questa, niente race.
+  #
+  # La release nasce nel repository pubblico (REPO_RELEASE), dove il tag non
+  # esiste: lo crea `gh` sul commit più recente di quel repo. È solo un'etichetta
+  # per la release — la storia vera resta qui.
   create-release:
     needs: [ui-guard, tests]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
-    outputs:
-      release_id: ${{ steps.create.outputs.result }}
     steps:
-      - name: Crea (o riusa) la release in bozza
-        id: create
-        uses: actions/github-script@v7
+      # Serve la storia completa per comporre le note dai commit dall'ultima versione.
+      - uses: actions/checkout@v4
         with:
-          script: |
-            const tag = context.ref.replace('refs/tags/', '');
-            const version = tag.replace(/^v/, '');
-            const { owner, repo } = context.repo;
-            // Cerca una release esistente per questo tag (anche bozza, es. su re-run).
-            const all = await github.rest.repos.listReleases({ owner, repo, per_page: 100 });
-            const existing = all.data.find(r => r.tag_name === tag);
-            if (existing) return existing.id;
-            const created = await github.rest.repos.createRelease({
-              owner, repo,
-              tag_name: tag,
-              name: `Ordeva ${version}`,
-              draft: true,
-              prerelease: false,
-              generate_release_notes: true,
-            });
-            return created.data.id;
+          fetch-depth: 0
+
+      - name: Crea (o riusa) la release in bozza
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --repo "$REPO_RELEASE" >/dev/null 2>&1; then
+            echo "Release $TAG già presente in $REPO_RELEASE: la riuso."
+            exit 0
+          fi
+          # Note: i titoli dei commit dall'ultimo tag, saltati quelli di servizio.
+          precedente=$(git describe --tags --abbrev=0 "$TAG^" 2>/dev/null || true)
+          if [ -n "$precedente" ]; then
+            note=$(git log --no-merges --pretty='- %s' "$precedente..$TAG" | grep -v '^- chore: versione' || true)
+          fi
+          gh release create "$TAG" \
+            --repo "$REPO_RELEASE" \
+            --title "Ordeva ${TAG#v}" \
+            --notes "${note:-Aggiornamento di manutenzione.}" \
+            --draft
 
   build:
     needs: [ui-guard, tests, create-release]
@@ -115,16 +131,14 @@ jobs:
           npx ng build --configuration offline
 
       # NOTA (20/09/2026): i quattro job della matrice caricano ciascuno i propri
-      # bundle E aggiornano lo STESSO latest.json. Se due finiscono insieme, uno
-      # può trovarsi l'asset sostituito sotto i piedi e fallire con
-      # "Not Found - update-a-release-asset" (successo il build, fallito l'upload).
-      # In quel caso la release resta in bozza e latest.json è incompleto: basta
-      # rilanciare il job fallito (`gh run rerun <id> --failed`) e verificare che
+      # bundle. Ognuno carica solo i suoi file e latest.json lo scrive un job
+      # solo a build finite, quindi non si pestano i piedi; se un upload fallisce
+      # basta rilanciare il job (`gh run rerun <id> --failed`) e controllare che
       # latest.json contenga tutte le piattaforme prima di pubblicare.
-      # tauri-action compila il backend Rust + finestra, impacchetta e — su tag —
-      # CARICA i bundle nella release in bozza creata da create-release (releaseId).
-      # Su run manuale releaseId è vuoto: builda soltanto, senza pubblicare.
+      # tauri-action compila il backend Rust + finestra e impacchetta; il
+      # caricamento nella release lo fa lo step dopo.
       - name: Build & release (Tauri)
+        id: tauri
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -158,7 +172,9 @@ jobs:
         with:
           projectPath: src-tauri
           args: ${{ matrix.target != '' && format('--target {0}', matrix.target) || '' }}
-          releaseId: ${{ needs.create-release.outputs.release_id }}
+          # Nessun releaseId: tauri-action caricherebbe nella release di QUESTO
+          # repository, che è privato. Builda e basta; i bundle li carichiamo noi
+          # nello step dopo, nel repository pubblico delle release.
           # latest.json lo scrive il job updater-json, uno solo, a build finite.
           # Quando lo scrivevano tutti e quattro i job (ognuno aggiungendo le
           # proprie piattaforme), due che finivano insieme si sovrascrivevano
@@ -166,6 +182,34 @@ jobs:
           # v1.3.20 e nella v1.3.22, lasciando la release in bozza e Windows
           # fuori dall'aggiornamento automatico.
           includeUpdaterJson: false
+
+      # I bundle di QUESTA piattaforma nella release pubblica, con accanto la
+      # firma .sig che serve a comporre latest.json. `--clobber` perché un job
+      # rilanciato deve poter sostituire il proprio file.
+      - name: Carica i bundle nella release pubblica
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          PERCORSI: ${{ steps.tauri.outputs.artifactPaths }}
+        run: |
+          set -euo pipefail
+          file=()
+          # I percorsi arrivano come JSON; su Windows con le barre rovesciate,
+          # che qui dentro è bash: si girano, altrimenti nemmeno `test -f` le vede.
+          while IFS= read -r p; do
+            p=${p//\\//}
+            [ -f "$p" ] || continue
+            file+=("$p")
+            [ -f "$p.sig" ] && file+=("$p.sig")
+          done < <(node -e 'process.stdout.write(JSON.parse(process.env.PERCORSI).join("\n"))')
+          if [ ${#file[@]} -eq 0 ]; then
+            echo "Nessun bundle da caricare: build senza artefatti." >&2
+            exit 1
+          fi
+          printf 'carico: %s\n' "${file[@]}"
+          gh release upload "$TAG" "${file[@]}" --repo "$REPO_RELEASE" --clobber
 
       # Run manuale (workflow_dispatch, senza tag): i bundle restano come artifact
       # scaricabili dalla pagina del run.
@@ -193,9 +237,11 @@ jobs:
     steps:
       - name: Compone e carica latest.json
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
           TAG: ${{ github.ref_name }}
-          REPO: ${{ github.repository }}
+          # Gli indirizzi dentro latest.json puntano al repository pubblico: è
+          # quello che l'app installata riesce a scaricare senza credenziali.
+          REPO: ${{ env.REPO_RELEASE }}
         run: |
           set -euo pipefail
           mkdir -p sigs && cd sigs
@@ -255,5 +301,5 @@ jobs:
     steps:
       - name: Pubblica la release (toglie lo stato bozza)
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release edit "${{ github.ref_name }}" --repo "${{ github.repository }}" --draft=false --latest
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: gh release edit "${{ github.ref_name }}" --repo "$REPO_RELEASE" --draft=false --latest
