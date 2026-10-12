@@ -196,11 +196,31 @@ jobs:
         run: |
           set -euo pipefail
           file=()
+          # I due job macOS producono entrambi "Ordeva.app.tar.gz": caricati con
+          # lo stesso nome, il --clobber dell'uno cancellava l'asset dell'altro a
+          # metà caricamento (HTTP 404). Si rinomina con l'architettura, come
+          # faceva tauri-action (Ordeva_aarch64 / Ordeva_x64): sono i suffissi che
+          # cerca updater-json.
+          case "${{ matrix.target }}" in
+            aarch64-apple-darwin) arch=aarch64 ;;
+            x86_64-apple-darwin)  arch=x64 ;;
+            *)                    arch= ;;
+          esac
           # I percorsi arrivano come JSON; su Windows con le barre rovesciate,
           # che qui dentro è bash: si girano, altrimenti nemmeno `test -f` le vede.
+          # artifactPaths elenca già anche i .sig: si saltano qui e si aggiungono
+          # accanto al proprio bundle, altrimenti lo stesso file finiva due volte
+          # nello stesso upload e il secondo --clobber faceva 404 sul primo.
           while IFS= read -r p; do
             p=${p//\\//}
+            case "$p" in *.sig) continue ;; esac
             [ -f "$p" ] || continue
+            if [ -n "$arch" ] && [[ "$p" == */Ordeva.app.tar.gz ]]; then
+              nuovo="$(dirname "$p")/Ordeva_${arch}.app.tar.gz"
+              cp "$p" "$nuovo"
+              [ -f "$p.sig" ] && cp "$p.sig" "$nuovo.sig"
+              p=$nuovo
+            fi
             file+=("$p")
             [ -f "$p.sig" ] && file+=("$p.sig")
           done < <(node -e 'process.stdout.write(JSON.parse(process.env.PERCORSI).join("\n"))')
