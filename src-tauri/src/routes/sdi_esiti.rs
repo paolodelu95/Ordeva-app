@@ -117,7 +117,17 @@ async fn importa(State(state): State<AppState>, body: Bytes) -> ApiResult<Json<V
         ));
     }
 
-    let doc = roxmltree::Document::parse(&xml)
+    let arc = tenant_conn(&state)?;
+    let conn = arc.lock().unwrap();
+    Ok(Json(registra_notifica(&conn, &xml, &nome_caricato)?))
+}
+
+/// Legge una notifica SdI, la conserva e aggiorna lo stato del documento a cui
+/// si riferisce. È il cuore dell'import manuale, e lo usa anche la lettura
+/// automatica della casella PEC (`crate::sdi_pec`).
+pub(crate) fn registra_notifica(conn: &Connection, xml: &str, nome_caricato: &str) -> ApiResult<Value> {
+    let nome_caricato = nome_caricato.to_string();
+    let doc = roxmltree::Document::parse(xml)
         .map_err(|e| ApiError::bad_request(format!("XML non leggibile: {e}")))?;
     let radice = doc.root_element().tag_name().name().to_string();
     let Some(tipo) = tipo_da_radice(&radice) else {
@@ -172,9 +182,7 @@ async fn importa(State(state): State<AppState>, body: Bytes) -> ApiResult<Json<V
             .join(" · ")
     };
 
-    let arc = tenant_conn(&state)?;
-    let conn = arc.lock().unwrap();
-    let trovato = collega(&conn, &identificativo, &nome_file)?;
+    let trovato = collega(conn, &identificativo, &nome_file)?;
 
     conn.execute(
         "INSERT OR REPLACE INTO sdi_notifiche \
@@ -209,7 +217,7 @@ async fn importa(State(state): State<AppState>, body: Bytes) -> ApiResult<Json<V
         }
     }
 
-    Ok(Json(json!({
+    Ok(json!({
         "tipo": tipo,
         "stato": stato,
         "identificativoSdi": identificativo,
@@ -222,7 +230,7 @@ async fn importa(State(state): State<AppState>, body: Bytes) -> ApiResult<Json<V
         // Notifica valida ma non abbinata: l'utente deve sapere che lo stato del
         // documento NON è stato aggiornato, altrimenti crede sia tutto a posto.
         "collegata": trovato.is_some(),
-    })))
+    }))
 }
 
 /// Trova il documento a cui la notifica si riferisce. Prima per identificativo
@@ -239,6 +247,23 @@ fn collega(
                 .query_row(
                     &format!("SELECT id FROM \"{tab}\" WHERE id_trasmissione_sdi=?1"),
                     [identificativo],
+                    |r| r.get(0),
+                )
+                .optional()?;
+            if let Some(id) = trovato {
+                return Ok(Some((tipo, id)));
+            }
+        }
+    }
+    // Inviato via PEC: il nome del file ha un progressivo, non il numero del
+    // documento, ed è registrato così com'è al momento dell'invio.
+    let nome_base = nome_file.rsplit(['/', '\\']).next().unwrap_or(nome_file).trim();
+    if !nome_base.is_empty() {
+        for (tipo, tab) in DOCUMENTI {
+            let trovato: Option<i64> = conn
+                .query_row(
+                    &format!("SELECT id FROM \"{tab}\" WHERE LOWER(COALESCE(sdi_nome_file,''))=LOWER(?1)"),
+                    [nome_base],
                     |r| r.get(0),
                 )
                 .optional()?;

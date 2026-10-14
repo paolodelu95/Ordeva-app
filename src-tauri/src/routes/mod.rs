@@ -54,8 +54,9 @@ mod reports;
 mod riconciliazione;
 mod riordino;
 mod scadenzario;
-mod sdi_esiti;
+pub(crate) mod sdi_esiti;
 mod sdi_passive;
+mod sdi_pec;
 mod scadenze_fiscali;
 mod setup;
 mod sistema;
@@ -144,6 +145,7 @@ pub fn api_router() -> Router<AppState> {
         .nest("/timesheet", timesheet::routes())
         .nest("/sdi-passive", sdi_passive::routes())
         .nest("/sdi-esiti", sdi_esiti::routes())
+        .nest("/sdi-pec", sdi_pec::routes())
         // Lettura documenti (ex OCR Mindee, ora tutta locale)
         .nest("/ocr", ocr::routes())
         .nest("/comandi", comandi::routes())

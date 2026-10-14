@@ -66,6 +66,15 @@ unicode-normalization = "0.1"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
 # Invio email SMTP (parità con nodemailer di routes/email.js)
 lettre = { version = "0.11", default-features = false, features = ["smtp-transport", "rustls-tls", "builder"] }
+# Canale PEC verso lo SdI: lettura notifiche via IMAP e parsing delle buste PEC.
+# rustls/tokio-rustls senza default: il default è aws-lc-rs (CMake + NASM su Windows);
+# usiamo ring, già nel grafo tramite reqwest e lettre.
+async-imap = { version = "0.11", default-features = false, features = ["runtime-tokio"] }
+mail-parser = "0.11"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12", "logging"] }
+webpki-roots = "1"
+futures-util = "0.3"
 tracing = "0.1"
 tracing-subscriber = "0.3"
 

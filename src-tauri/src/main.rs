@@ -23,6 +23,7 @@ mod moduli;
 mod numerazione;
 mod ocr_parse;
 mod routes;
+mod sdi_pec;
 mod server;
 mod stock;
 mod web;
@@ -382,6 +383,8 @@ fn bring_up(
     let bk_state = state.clone();
     std::thread::spawn(move || backup::run_if_due(&bk_state));
     jobs::spawn_scheduler(state.clone());
+    // Esiti SdI dei documenti inviati via PEC (nessun accesso alla casella se nulla è in attesa).
+    sdi_pec::spawn_watcher(state.clone());
 
     let router = server::build_router(state.clone());
     app.manage(server::SharedRouter(router));

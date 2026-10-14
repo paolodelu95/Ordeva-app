@@ -137,6 +137,27 @@ async fn invia_sdi_nota(State(state): State<AppState>, Path(id): Path<i64>, Json
 }
 
 async fn invia(state: AppState, id: i64, is_nota: bool, pdf: Option<(String, Vec<u8>)>) -> ApiResult<Json<Value>> {
+    // Canale PEC diretto verso lo SdI, senza intermediario.
+    let provider: String = {
+        let conn = tenant_conn(&state)?;
+        let conn = conn.lock().unwrap();
+        conn.query_row("SELECT COALESCE(sdi_provider,'') FROM azienda WHERE id=1", [], |r| r.get(0))
+            .optional()?
+            .unwrap_or_default()
+    };
+    if provider == "PEC" {
+        let xml = {
+            let conn = tenant_conn(&state)?;
+            let conn = conn.lock().unwrap();
+            let xml = build_fattura_pa_con_pdf(&conn, id, is_nota, pdf.as_ref().map(|(n, d)| (n.as_str(), d.as_slice())))
+                .map_err(ApiError::from)?;
+            verifica_peso(&xml)?;
+            xml
+        };
+        let doc = if is_nota { crate::sdi_pec::Documento::NotaCredito(id) } else { crate::sdi_pec::Documento::Fattura(id) };
+        return crate::sdi_pec::invia_xml(&state, doc, xml).await.map(Json);
+    }
+
     // Config SDI + XML costruiti tenendo la connessione solo il minimo indispensabile.
     let (sdi_url, sdi_key, p_iva, numero, xml) = {
         let conn = tenant_conn(&state)?;
@@ -359,6 +380,20 @@ async fn validate_doc(state: AppState, id: i64, is_nota: bool) -> ApiResult<Json
         warnings.push(format!("Email azienda \"{}\" non valida.", az.email));
     }
 
+    // CANALE PEC
+    let provider: String = conn
+        .query_row("SELECT COALESCE(sdi_provider,'') FROM azienda WHERE id=1", [], |r| r.get(0))
+        .optional()?
+        .unwrap_or_default();
+    if provider == "PEC" {
+        if let Err(e) = crate::sdi_pec::leggi_config(&conn) {
+            errors.push(e);
+        }
+        if tipo_sogg == "PA" {
+            errors.push("Cliente PA: la fattura verso la Pubblica Amministrazione richiede la firma digitale, che l'invio via PEC non applica. Usa un intermediario per questo cliente.".into());
+        }
+    }
+
     // INTESTAZIONE
     if f.numero.trim().is_empty() {
         errors.push("Numero documento mancante.".into());
@@ -542,6 +577,9 @@ async fn validate_doc(state: AppState, id: i64, is_nota: bool) -> ApiResult<Json
     }
     if f.stato_sdi == "INVIATA" {
         warnings.push(format!("{doc} gia inviata a SDI in precedenza."));
+    }
+    if crate::sdi_pec::gia_emessa(&f.stato_sdi) {
+        errors.push(format!("{doc} gia emessa: lo SDI l'ha accettata. Non va reinviata; per correggerla emetti una nota di credito."));
     }
 
     // XML

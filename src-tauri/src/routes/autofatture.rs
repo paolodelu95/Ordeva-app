@@ -346,7 +346,8 @@ async fn remove(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult
 /// sostituito l'esterometro. Si trasmette solo ciò che è stato confermato,
 /// cioè che ha superato tutte le verifiche.
 async fn invia_sdi(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
-    let (url, key, p_iva, numero, xml_doc) = {
+    // `api` è None quando il canale configurato è la PEC diretta.
+    let (api, numero, xml_doc) = {
         let conn = tenant_conn(&state)?;
         let conn = conn.lock().unwrap();
         let (numero, stato, stato_sdi): (String, String, String) = conn
@@ -367,24 +368,35 @@ async fn invia_sdi(State(state): State<AppState>, Path(id): Path<i64>) -> ApiRes
         if stato_sdi == "INVIATA" {
             return Err(ApiError::bad_request("Questa autofattura è già stata trasmessa allo SdI."));
         }
-        let (url, key, piva) = conn.query_row(
-            "SELECT sdi_api_url, sdi_api_key, p_iva FROM azienda WHERE id=1",
+        let (provider, url, key, piva) = conn.query_row(
+            "SELECT sdi_provider, sdi_api_url, sdi_api_key, p_iva FROM azienda WHERE id=1",
             [],
             |r| {
                 Ok((
                     r.get::<_, Option<String>>(0)?.unwrap_or_default(),
                     r.get::<_, Option<String>>(1)?.unwrap_or_default(),
                     r.get::<_, Option<String>>(2)?.unwrap_or_default(),
+                    r.get::<_, Option<String>>(3)?.unwrap_or_default(),
                 ))
             },
         )?;
-        if url.is_empty() || key.is_empty() {
+        let api = if provider == "PEC" {
+            None
+        } else if url.is_empty() || key.is_empty() {
             return Err(ApiError::bad_request(
                 "API SDI non configurata. Vai in Impostazioni → SDI.",
             ));
-        }
+        } else {
+            Some((url, key, piva))
+        };
         let xml_doc = build_autofattura_pa(&conn, id).map_err(ApiError::from)?;
-        (url, key, piva, numero, xml_doc)
+        (api, numero, xml_doc)
+    };
+    // Canale PEC diretto: lo spedisce sdi_pec, a lock già rilasciato.
+    let Some((url, key, p_iva)) = api else {
+        return crate::sdi_pec::invia_xml(&state, crate::sdi_pec::Documento::Autofattura(id), xml_doc)
+            .await
+            .map(Json);
     };
 
     let piva_pulita: String = p_iva

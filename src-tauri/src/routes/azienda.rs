@@ -60,18 +60,19 @@ async fn put_azienda(
     // Il GET restituisce i segreti mascherati e il form li rimanda indietro così
     // come sono: se arriva la maschera si tiene il valore salvato, altrimenti al
     // primo "Salva" la password vera verrebbe sostituita da "••••••••".
-    let (smtp_pass_db, sdi_key_db): (String, String) = conn
+    let (smtp_pass_db, sdi_key_db, pec_pass_db): (String, String, String) = conn
         .query_row(
-            "SELECT COALESCE(smtp_pass,''), COALESCE(sdi_api_key,'') FROM azienda WHERE id=1",
+            "SELECT COALESCE(smtp_pass,''), COALESCE(sdi_api_key,''), COALESCE(pec_pass,'') FROM azienda WHERE id=1",
             [],
-            |r| Ok((r.get(0)?, r.get(1)?)),
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
         )
         .optional()?
         .unwrap_or_default();
     let smtp_pass = secret(&a, "smtpPass", smtp_pass_db);
     let sdi_api_key = secret(&a, "sdiApiKey", sdi_key_db);
+    let pec_pass = secret(&a, "pecPass", pec_pass_db);
 
-    let sdi_provider = pick(&a, "sdiProvider", &["FIC", "ARUBA", "GENERICO"], "GENERICO");
+    let sdi_provider = pick(&a, "sdiProvider", SDI_PROVIDERS, "GENERICO");
     let email_mode = pick(
         &a,
         "emailMode",
@@ -90,7 +91,9 @@ async fn put_azienda(
          lock_documenti_default=?33, \
          regime_fiscale=?34, ritenuta_aliquota_default=?35, ritenuta_causale_default=?36, ritenuta_tipo_default=?37, \
          cassa_tipo_default=?38, cassa_aliquota_default=?39, cassa_iva_default=?40, \
-         decimali_prezzo=?41, allega_pdf_sdi=?42 \
+         decimali_prezzo=?41, allega_pdf_sdi=?42, \
+         pec_user=?43, pec_pass=?44, pec_smtp_host=?45, pec_smtp_port=?46, pec_imap_host=?47, pec_imap_port=?48, \
+         sdi_pec_destinatario=?49 \
          WHERE id=1",
         params![
             raw_str(&a, "ragioneSociale"),
@@ -137,6 +140,13 @@ async fn put_azienda(
             // Copia di cortesia in PDF dentro la fattura elettronica: accesa di
             // serie, perché è quasi sempre quello che si vuole.
             i64::from(a.get("allegaPdfSdi").and_then(Value::as_bool).unwrap_or(true)),
+            str_or_empty(&a, "pecUser").trim().to_string(),
+            pec_pass,
+            str_or_empty(&a, "pecSmtpHost").trim().to_string(),
+            int_or(&a, "pecSmtpPort", 465),
+            str_or_empty(&a, "pecImapHost").trim().to_string(),
+            int_or(&a, "pecImapPort", 993),
+            str_or_empty(&a, "sdiPecDestinatario").trim().to_lowercase(),
         ],
     )?;
     Ok(Json(json!({ "success": true })))
@@ -153,8 +163,10 @@ fn to_dto(r: &Row) -> Value {
     let sdi_api_key = g("sdi_api_key").unwrap_or_default();
     let masked_pass = if smtp_pass.is_empty() { "" } else { MASK };
     let masked_key = if sdi_api_key.is_empty() { "" } else { MASK };
+    let pec_pass = g("pec_pass").unwrap_or_default();
+    let masked_pec = if pec_pass.is_empty() { "" } else { MASK };
 
-    json!({
+    let mut dto = json!({
         "id": gi("id"),
         "ragioneSociale": g("ragione_sociale"),
         "indirizzo": g("indirizzo"),
@@ -170,7 +182,7 @@ fn to_dto(r: &Row) -> Value {
         "smtpSecure": gi("smtp_secure") == Some(1),
         "sdiApiUrl": g("sdi_api_url").unwrap_or_default(),
         "sdiApiKey": masked_key,
-        "sdiProvider": valid_in(g("sdi_provider"), &["FIC", "ARUBA", "GENERICO"], "GENERICO"),
+        "sdiProvider": valid_in(g("sdi_provider"), SDI_PROVIDERS, "GENERICO"),
         "riordinoAutomatico": gi("riordino_automatico") == Some(1),
         "multiUtenteAttivo": gi("multi_utente_attivo") == Some(1),
         "numerazioneAnnuale": gi("numerazione_annuale").unwrap_or(1) != 0,
@@ -189,13 +201,31 @@ fn to_dto(r: &Row) -> Value {
         "cassaIvaDefault": num(gf("cassa_iva_default").unwrap_or(0.0)),
         "decimaliPrezzo": gi("decimali_prezzo").filter(|&v| v == 2 || v == 3).unwrap_or(2),
         "allegaPdfSdi": gi("allega_pdf_sdi").unwrap_or(1) != 0,
-    })
+    });
+    // Canale PEC verso lo SdI: oggetto separato perché un unico json! con tutti i
+    // campi supera il limite di ricorsione della macro.
+    let pec = json!({
+        "pecUser": g("pec_user").unwrap_or_default(),
+        "pecPass": masked_pec,
+        "pecSmtpHost": g("pec_smtp_host").unwrap_or_default(),
+        "pecSmtpPort": gi("pec_smtp_port").filter(|&v| v != 0).unwrap_or(465),
+        "pecImapHost": g("pec_imap_host").unwrap_or_default(),
+        "pecImapPort": gi("pec_imap_port").filter(|&v| v != 0).unwrap_or(993),
+        "sdiPecDestinatario": g("sdi_pec_destinatario").unwrap_or_default(),
+        "pecUltimoControllo": g("pec_ultimo_controllo").unwrap_or_default(),
+    });
+    if let (Some(o), Value::Object(p)) = (dto.as_object_mut(), pec) {
+        o.extend(p);
+    }
+    dto
 }
 
 // ── helper di binding/lettura specifici di azienda ───────────────────────────
 
 /// Come il GET mostra un segreto già salvato.
 const MASK: &str = "••••••••";
+/// Canali di invio allo SdI: intermediari via API, oppure PEC diretta.
+const SDI_PROVIDERS: &[&str] = &["FIC", "ARUBA", "GENERICO", "PEC"];
 
 /// Segreto dal body: se assente o uguale alla maschera del GET tiene quello salvato.
 fn secret(a: &Value, key: &str, attuale: String) -> String {
