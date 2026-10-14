@@ -27,6 +27,9 @@ export class DataService {
   getAzienda(): Observable<Azienda> { return this.api.get('azienda'); }
   updateAzienda(a: Azienda): Observable<any> { return this.api.put('azienda', a); }
   saveAzienda(a: Azienda): Observable<any> { return this.api.put('azienda', a); }
+  // Canale PEC verso lo SdI: prova della casella (non spedisce nulla) e lettura esiti.
+  testPecSdi(): Observable<{ ok: boolean; smtp: string; imap: string; destinatario: string }> { return this.api.post('sdi-pec/test', {}); }
+  controllaEsitiPec(): Observable<{ ok: boolean; aggiornati: any[]; inAttesa?: number; inCorso?: boolean }> { return this.api.post('sdi-pec/controlla', {}); }
 
   // Setup primo avvio (solo edizione offline desktop)
   getSetupStatus(): Observable<{ aziendaConfigurata: boolean; hasDati: boolean }> { return this.api.get('setup/status'); }

@@ -408,9 +408,9 @@
         <div class="card" style="max-width:700px">
           <h3 class="section-title">{{ 'impostazioni.sdi.title' | t }}</h3>
           <p style="color:#64748b;font-size:13px;margin-bottom:16px">
-            {{ 'impostazioni.sdi.intro' | t }}
+            {{ (canalePec ? 'impostazioni.sdi.introPec' : 'impostazioni.sdi.intro') | t }}
           </p>
-          @if (!sdiConfigured) {
+          @if (!sdiConfigured && !canalePec) {
             <div class="sdi-guide">
               <div class="sdi-guide-title"><mat-icon>info</mat-icon> {{ 'impostazioni.sdi.comeFunziona' | t }}</div>
               <p>
@@ -436,6 +436,7 @@
                 <mat-option value="FIC">Fatture in Cloud</mat-option>
                 <mat-option value="ARUBA">Aruba</mat-option>
                 <mat-option value="GENERICO">{{ 'impostazioni.sdi.altroIntermediario' | t }}</mat-option>
+                <mat-option value="PEC">{{ 'impostazioni.sdi.pecDiretta' | t }}</mat-option>
               </mat-select>
             </mat-form-field>
             @if (form.get('sdiProvider')?.value === 'FIC') {
@@ -443,14 +444,80 @@
                 {{ 'impostazioni.sdi.ficNote' | t }}
               </p>
             }
-            <mat-form-field style="width:100%">
-              <mat-label>{{ 'impostazioni.sdi.urlApi' | t }}</mat-label>
-              <input matInput formControlName="sdiApiUrl" placeholder="https://api.intermediario.it/v1/fatture">
-            </mat-form-field>
-            <mat-form-field style="width:100%">
-              <mat-label>{{ 'impostazioni.sdi.apiKey' | t }}</mat-label>
-              <input matInput type="password" formControlName="sdiApiKey" autocomplete="new-password">
-            </mat-form-field>
+            @if (canalePec) {
+              <div class="sdi-guide pec-info">
+                <div class="sdi-guide-title"><mat-icon>verified_user</mat-icon> {{ 'impostazioni.sdi.pecComeFunziona' | t }}</div>
+                <p>{{ 'impostazioni.sdi.pecSpiegazione' | t }}</p>
+                <p class="pec-no-pa"><mat-icon>account_balance</mat-icon> <span>{{ 'impostazioni.sdi.pecNoPa' | t }}</span></p>
+              </div>
+              <p class="pec-mittente">
+                {{ 'impostazioni.sdi.pecMittente' | t }}:
+                @if (form.get('pec')?.value) { <b>{{ form.get('pec')?.value }}</b> }
+                @else { <span class="pec-mancante">{{ 'impostazioni.sdi.pecMittenteMancante' | t }}</span> }
+              </p>
+              <div class="pec-preset">
+                <span>{{ 'impostazioni.sdi.pecPreset' | t }}</span>
+                @for (p of PEC_PRESET; track p.id) {
+                  <button mat-stroked-button type="button" [class.preset-on]="pecPresetSelezionato === p.id" (click)="applicaPresetPec(p)">{{ p.nome }}</button>
+                }
+              </div>
+              @if (pecNotaPreset) { <p class="pec-nota">{{ pecNotaPreset | t }}</p> }
+              <div class="form-row">
+                <mat-form-field style="flex:2">
+                  <mat-label>{{ 'impostazioni.sdi.pecSmtpHost' | t }}</mat-label>
+                  <input matInput formControlName="pecSmtpHost" placeholder="smtps.pec.aruba.it">
+                </mat-form-field>
+                <mat-form-field style="max-width:120px">
+                  <mat-label>{{ 'impostazioni.sdi.porta' | t }}</mat-label>
+                  <input matInput type="number" formControlName="pecSmtpPort">
+                </mat-form-field>
+              </div>
+              <div class="form-row">
+                <mat-form-field style="flex:2">
+                  <mat-label>{{ 'impostazioni.sdi.pecImapHost' | t }}</mat-label>
+                  <input matInput formControlName="pecImapHost" placeholder="imaps.pec.aruba.it">
+                </mat-form-field>
+                <mat-form-field style="max-width:120px">
+                  <mat-label>{{ 'impostazioni.sdi.porta' | t }}</mat-label>
+                  <input matInput type="number" formControlName="pecImapPort">
+                </mat-form-field>
+              </div>
+              <div class="form-row">
+                <mat-form-field>
+                  <mat-label>{{ 'impostazioni.sdi.pecUser' | t }}</mat-label>
+                  <input matInput formControlName="pecUser" autocomplete="off" [placeholder]="form.get('pec')?.value || ''">
+                  <mat-hint>{{ 'impostazioni.sdi.pecUserHint' | t }}</mat-hint>
+                </mat-form-field>
+                <mat-form-field>
+                  <mat-label>{{ 'impostazioni.sdi.pecPass' | t }}</mat-label>
+                  <input matInput type="password" formControlName="pecPass" autocomplete="new-password">
+                </mat-form-field>
+              </div>
+              <mat-form-field style="width:100%">
+                <mat-label>{{ 'impostazioni.sdi.pecDestinatario' | t }}</mat-label>
+                <input matInput formControlName="sdiPecDestinatario" placeholder="sdi01@pec.fatturapa.it">
+                <mat-hint>{{ 'impostazioni.sdi.pecDestinatarioHint' | t }}</mat-hint>
+              </mat-form-field>
+              @if (pecProva) {
+                <div class="pec-esito" [class.ok]="pecProva.ok" role="status">
+                  @if (pecProva.ok) {
+                    <div><mat-icon>check_circle</mat-icon> {{ 'impostazioni.sdi.pecProvaOk' | t }}</div>
+                  } @else {
+                    <div [class.riga-ok]="!pecProva.smtp"><mat-icon>{{ pecProva.smtp ? 'error' : 'check_circle' }}</mat-icon> <span><b>{{ 'impostazioni.sdi.pecInvio' | t }}:</b> {{ pecProva.smtp || ('impostazioni.sdi.pecRiuscito' | t) }}</span></div>
+                    <div [class.riga-ok]="!pecProva.imap"><mat-icon>{{ pecProva.imap ? 'error' : 'check_circle' }}</mat-icon> <span><b>{{ 'impostazioni.sdi.pecRicezione' | t }}:</b> {{ pecProva.imap || ('impostazioni.sdi.pecRiuscito' | t) }}</span></div>
+                  }
+                </div>
+              }
+            } @else {
+              <mat-form-field style="width:100%">
+                <mat-label>{{ 'impostazioni.sdi.urlApi' | t }}</mat-label>
+                <input matInput formControlName="sdiApiUrl" placeholder="https://api.intermediario.it/v1/fatture">
+              </mat-form-field>
+              <mat-form-field style="width:100%">
+                <mat-label>{{ 'impostazioni.sdi.apiKey' | t }}</mat-label>
+                <input matInput type="password" formControlName="sdiApiKey" autocomplete="new-password">
+              </mat-form-field>
+            }
             <mat-slide-toggle formControlName="allegaPdfSdi">
               {{ 'impostazioni.sdi.allegaPdf' | t }}
             </mat-slide-toggle>
@@ -458,7 +525,13 @@
               {{ 'impostazioni.sdi.allegaPdfNota' | t }}
             </p>
           </form>
-          <div style="display:flex;justify-content:flex-end;padding:8px 0 0">
+          <div style="display:flex;gap:12px;justify-content:flex-end;padding:8px 0 0">
+            @if (canalePec) {
+              <button mat-stroked-button type="button" (click)="provaPec()" [disabled]="pecProvaInCorso" [matTooltip]="'impostazioni.sdi.pecProvaHint' | t">
+                @if (pecProvaInCorso) { <mat-spinner diameter="16" style="display:inline-block;margin-right:6px"></mat-spinner> }
+                <mat-icon>wifi</mat-icon> {{ 'impostazioni.sdi.pecProva' | t }}
+              </button>
+            }
             <button mat-flat-button type="button" (click)="save()"><mat-icon>save</mat-icon> {{ 'impostazioni.salva' | t }}</button>
           </div>
         </div>

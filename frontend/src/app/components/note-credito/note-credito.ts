@@ -1020,7 +1020,7 @@ export class NoteCreditoComponent implements OnInit, AfterViewInit {
           : '';
         if (!await this.confirm.ask(`${prefix}${this.i18n.t('noteCredito.msg.confermaInvioSdi', { numero: n.numero })}`)) return;
         this.ds.inviaNotaSdi(n.id!).subscribe({
-          next: r => { this.load(); this.snack.open(this.i18n.t('noteCredito.msg.inviataSdi', { id: r.idTrasmissione }), '', { duration: 4000, panelClass: 'snack-ok' }); },
+          next: r => { this.load(); this.snack.open(this.i18n.t(r.canale === 'PEC' ? 'noteCredito.msg.inviataSdiPec' : 'noteCredito.msg.inviataSdi', { id: r.idTrasmissione }), '', { duration: r.canale === 'PEC' ? 7000 : 4000, panelClass: 'snack-ok' }); },
           error: e => {
             const msg = e.error?.error || e.message || '';
             if (msg.includes('SDI non configurata')) {

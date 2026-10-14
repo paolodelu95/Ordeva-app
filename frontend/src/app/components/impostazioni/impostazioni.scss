@@ -70,6 +70,66 @@
   }
 }
 
+// ── Canale PEC verso lo SdI ──────────────────────────────────────────────────
+.pec-info {
+  .pec-no-pa {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    margin: 0;
+
+    mat-icon { font-size: 16px; width: 16px; height: 16px; color: var(--warning, #b45309); flex-shrink: 0; margin-top: 2px; }
+  }
+}
+
+.pec-mittente {
+  font-size: 13px;
+  color: var(--text-secondary, #475569);
+  margin: 0 0 12px;
+
+  .pec-mancante { color: var(--danger-on, #b91c1c); }
+}
+
+.pec-preset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  color: var(--text-secondary, #475569);
+
+  // Selezionato: fondo tenue + bordo pieno, in entrambi i temi (cambiare solo
+  // il colore del testo in scuro lo rendeva MENO visibile degli altri).
+  .preset-on { background: var(--primary-soft, rgba(17, 118, 155, 0.1)); border-color: var(--primary, #11769b); }
+}
+
+.pec-nota {
+  font-size: 12px;
+  color: var(--text-tertiary, #5f6b7a);
+  margin: -6px 0 12px;
+}
+
+.pec-esito {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 12px 0 4px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.45;
+  background: var(--danger-soft, #fef2f2);
+  color: var(--danger-on, #7f1d1d);
+
+  &.ok { background: var(--success-soft, #f0fdf4); color: var(--success-on, #14532d); }
+
+  div { display: flex; gap: 6px; align-items: flex-start; word-break: break-word; }
+  // Nella prova fallita, la metà che ha funzionato resta verde.
+  .riga-ok { color: var(--success-on, #14532d); }
+  mat-icon { font-size: 16px; width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px; }
+}
+
 // ── Layout impostazioni: menu laterale a gruppi + contenuto ──────────────────
 .settings-layout {
   display: grid;

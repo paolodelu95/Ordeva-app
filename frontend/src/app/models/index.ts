@@ -142,8 +142,19 @@ export interface Azienda {
   emailMode?: 'SMTP' | 'MAILTO' | 'WEBMAIL_GMAIL' | 'WEBMAIL_OUTLOOK';
   sdiApiUrl?: string;
   sdiApiKey?: string;
-  /** Provider per invio/ricezione e-fatture SDI: Fatture in Cloud, Aruba o intermediario generico. */
-  sdiProvider?: 'FIC' | 'ARUBA' | 'GENERICO';
+  /** Canale per invio/ricezione e-fatture SDI: Fatture in Cloud, Aruba, intermediario generico o PEC diretta. */
+  sdiProvider?: 'FIC' | 'ARUBA' | 'GENERICO' | 'PEC';
+  /** Casella PEC per il canale diretto verso lo SdI (il mittente è `pec`). */
+  pecUser?: string;
+  pecPass?: string;
+  pecSmtpHost?: string;
+  pecSmtpPort?: number;
+  pecImapHost?: string;
+  pecImapPort?: number;
+  /** Indirizzo assegnato dallo SdI dopo il primo invio (vuoto = sdi01@pec.fatturapa.it). */
+  sdiPecDestinatario?: string;
+  /** Ultima lettura degli esiti dalla casella (sola lettura). */
+  pecUltimoControllo?: string;
   riordinoAutomatico?: boolean;
   multiUtenteAttivo?: boolean;
   numerazioneAnnuale?: boolean;

@@ -60,6 +60,11 @@ const STATI: StatoMeta[] = [
       <div class="page-header">
         <h1 class="page-title">{{ 'fattureElettroniche.title' | t }}</h1>
         <div class="header-actions">
+          @if (canalePec) {
+            <button mat-stroked-button type="button" (click)="controllaEsitiPec()" [disabled]="controlloPec" [matTooltip]="'fattureElettroniche.controllaPecTip' | t">
+              <mat-icon>mark_email_unread</mat-icon> {{ (controlloPec ? 'fattureElettroniche.controlloPecInCorso' : 'fattureElettroniche.controllaPec') | t }}
+            </button>
+          }
           <button mat-flat-button type="button" (click)="notificaInput.click()">
             <mat-icon>rule_folder</mat-icon> {{ 'fattureElettroniche.importaNotifiche' | t }}
           </button>
@@ -289,6 +294,38 @@ export class FattureElettronicheComponent implements OnInit {
     this.load();
   }
 
+  /** Canale PEC diretto: gli esiti si leggono dalla casella invece che dai file. */
+  canalePec = false;
+  controlloPec = false;
+
+  /**
+   * Legge dalla casella PEC le notifiche arrivate dallo SdI. `silenzioso` è il
+   * controllo all'apertura della pagina: parla solo se qualcosa è cambiato.
+   */
+  controllaEsitiPec(silenzioso = false) {
+    if (this.controlloPec) return;
+    this.controlloPec = true;
+    this.ds.controllaEsitiPec().subscribe({
+      next: r => {
+        this.controlloPec = false;
+        const n = r?.aggiornati?.length ?? 0;
+        if (n > 0) this.load();
+        if (silenzioso && n === 0) return;
+        const scartate = (r?.aggiornati ?? []).some((a: any) => this.daSistemareStati.has(a?.stato));
+        this.snack.open(
+          n > 0 ? this.i18n.t('fattureElettroniche.pecAggiornate', { n }) : this.i18n.t('fattureElettroniche.pecNessunEsito'),
+          '', { duration: scartate ? 8000 : 4000, panelClass: scartate ? 'snack-error' : 'snack-ok' },
+        );
+      },
+      error: e => {
+        this.controlloPec = false;
+        if (!silenzioso) {
+          this.snack.open(this.i18n.t('fattureElettroniche.pecErrore', { msg: e?.error?.error || e?.message || '' }), '', { duration: 6000, panelClass: 'snack-error' });
+        }
+      },
+    });
+  }
+
   mostraSoloDaSistemare() {
     this.search = '';
     this.filtroAnno = null;
@@ -296,7 +333,18 @@ export class FattureElettronicheComponent implements OnInit {
     this.filtered = [...this.daSistemare];
   }
 
-  ngOnInit() { this.load(); }
+  ngOnInit() {
+    this.load();
+    this.ds.getAzienda().subscribe({
+      next: a => {
+        this.canalePec = a?.sdiProvider === 'PEC';
+        // All'apertura, se c'è qualcosa in attesa di esito, si guarda subito la
+        // casella (il backend non la apre nemmeno se non c'è niente da cercare).
+        if (this.canalePec) this.controllaEsitiPec(true);
+      },
+      error: () => { this.canalePec = false; },
+    });
+  }
 
   load() {
     this.loading = true;

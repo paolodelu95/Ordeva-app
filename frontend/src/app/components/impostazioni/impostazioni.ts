@@ -696,6 +696,10 @@ export class ImpostazioniComponent implements OnInit, OnDestroy {
       emailCorpoDocumento: [''],
       emailMode: ['SMTP'],
       sdiProvider: ['GENERICO'], sdiApiUrl: [''], sdiApiKey: [''], allegaPdfSdi: [true],
+      pecUser: [''], pecPass: [''],
+      pecSmtpHost: [''], pecSmtpPort: [465, [Validators.min(1), Validators.max(65535)]],
+      pecImapHost: [''], pecImapPort: [993, [Validators.min(1), Validators.max(65535)]],
+      sdiPecDestinatario: [''],
       riordinoAutomatico: [false], multiUtenteAttivo: [false],
       numerazioneAnnuale: [true],
       lockDocumentiDefault: [true],
@@ -952,17 +956,55 @@ export class ImpostazioniComponent implements OnInit, OnDestroy {
     return !!url && !!key;
   }
 
+  get canalePec(): boolean { return this.form.get('sdiProvider')?.value === 'PEC'; }
+
+  /** Server dei gestori PEC più diffusi: si precompilano con un clic. */
+  readonly PEC_PRESET = [
+    { id: 'aruba', nome: 'Aruba PEC', smtp: 'smtps.pec.aruba.it', imap: 'imaps.pec.aruba.it', nota: '' },
+    { id: 'legalmail', nome: 'Legalmail (InfoCert)', smtp: 'sendm.cert.legalmail.it', imap: 'mbox.cert.legalmail.it', nota: 'impostazioni.sdi.pecLegalmailNota' },
+  ];
+  pecPresetSelezionato = '';
+  /** Esito dell'ultima "Prova connessione": null finché non la si lancia. */
+  pecProva: { ok: boolean; smtp: string; imap: string } | null = null;
+  pecProvaInCorso = false;
+
+  applicaPresetPec(p: { id: string; smtp: string; imap: string }) {
+    this.pecPresetSelezionato = p.id;
+    this.form.patchValue({ pecSmtpHost: p.smtp, pecSmtpPort: 465, pecImapHost: p.imap, pecImapPort: 993 });
+    this.form.markAsDirty();
+  }
+
+  get pecNotaPreset(): string {
+    return this.PEC_PRESET.find(p => p.id === this.pecPresetSelezionato)?.nota || '';
+  }
+
+  /** Salva (la prova usa i dati salvati) e verifica login SMTP e IMAP, senza spedire nulla. */
+  provaPec() {
+    this.pecProva = null;
+    this.pecProvaInCorso = true;
+    this.save(() => {
+      this.ds.testPecSdi().subscribe({
+        next: r => { this.pecProvaInCorso = false; this.pecProva = r; },
+        error: e => {
+          this.pecProvaInCorso = false;
+          this.snack.open(this.i18n.t('impostazioni.sdi.pecProvaErrore', { msg: e.error?.error || e.message }), '', { duration: 6000 });
+        },
+      });
+    }, () => { this.pecProvaInCorso = false; });
+  }
+
   /** Al cambio provider, precompila l'URL noto se il campo è vuoto o standard. */
   onSdiProviderChange(provider: string) {
     const known = Object.values(this.SDI_ENDPOINT);
     const cur = (this.form.get('sdiApiUrl')?.value || '').trim();
-    if (provider === 'GENERICO') return;            // URL libero: non tocco
+    if (provider === 'GENERICO' || provider === 'PEC') return;   // URL libero / nessun URL: non tocco
     if (!cur || known.includes(cur)) {
       this.form.patchValue({ sdiApiUrl: this.SDI_ENDPOINT[provider] || '' });
     }
   }
 
-  save() {
+  /** `dopo`/`annullato`: per chi deve proseguire solo a salvataggio avvenuto (es. prova PEC). */
+  save(dopo?: () => void, annullato?: () => void) {
     const v = this.form.value;
     const cambiati: PrefissoCambiato[] = this.PREFISSI_MAP
       .filter(({ field }) => (this.prefissiOriginali[field] ?? '') !== (v[field] || ''))
@@ -976,17 +1018,18 @@ export class ImpostazioniComponent implements OnInit, OnDestroy {
       const ref = this.dialog.open(PrefissoConfermaDialogComponent, { data: cambiati, width: '560px' });
       ref.afterClosed().subscribe(confirmed => {
         if (confirmed) {
-          this.doSave();
+          this.doSave(dopo, annullato);
         } else {
           this.form.patchValue(this.prefissiOriginali, { emitEvent: false });
+          annullato?.();
         }
       });
     } else {
-      this.doSave();
+      this.doSave(dopo, annullato);
     }
   }
 
-  private doSave() {
+  private doSave(dopo?: () => void, fallito?: () => void) {
     const v = this.form.value;
     const numeroPrefissi = {
       ddt: v.prefissoDdt || '', fatture: v.prefissoFatture || '',
@@ -1009,8 +1052,9 @@ export class ImpostazioniComponent implements OnInit, OnDestroy {
         this.docLockSvc.setEnabled(v.lockDocumentiDefault !== false);
         this.loadNextNumeri();   // prefissi/annuale cambiati → aggiorna l'anteprima
         this.snack.open(this.i18n.t('impostazioni.msg.datiSalvati'), '', { duration: 2000 });
+        dopo?.();
       },
-      error: e => this.snack.open(e.message, '', { duration: 3000 }),
+      error: e => { this.snack.open(e.message, '', { duration: 3000 }); fallito?.(); },
     });
   }
 

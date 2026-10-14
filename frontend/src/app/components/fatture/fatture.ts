@@ -2197,7 +2197,7 @@ export class FattureComponent implements OnInit, AfterViewInit {
         if (!await this.confirm.ask(`${prefix}${this.i18n.t('fatture.msg.confermaInvioSdi', { numero: f.numero! })}`)) return;
         const pdf = await this.pdfPerSdi(f);
         this.ds.inviaFatturaSdi(f.id!, pdf ?? undefined).subscribe({
-          next: r => { this.load(); this.snack.open(this.i18n.t('fatture.msg.inviataSdi', { id: r.idTrasmissione }), '', { duration: 4000, panelClass: 'snack-ok' }); },
+          next: r => { this.load(); this.snack.open(this.i18n.t(r.canale === 'PEC' ? 'fatture.msg.inviataSdiPec' : 'fatture.msg.inviataSdi', { id: r.idTrasmissione }), '', { duration: r.canale === 'PEC' ? 7000 : 4000, panelClass: 'snack-ok' }); },
           error: e => {
             const msg = e.error?.error || e.message || '';
             if (msg.includes('SDI non configurata')) {

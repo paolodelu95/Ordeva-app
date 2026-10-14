@@ -994,6 +994,9 @@ export function risolvi(method: string, url: string, body: any, state: PreviewSt
       if (c) c.avvisoInsoluti = body?.attivo === true;
       return { success: true, avvisoInsoluti: body?.attivo === true };
     }
+    // Canale PEC: la prova riesce, il controllo non trova esiti nuovi.
+    if (path === 'sdi-pec/test') return { ok: true, smtp: '', imap: '', destinatario: 'sdi01@pec.fatturapa.it' };
+    if (path === 'sdi-pec/controlla') return { ok: true, messaggiLetti: 0, aggiornati: [], inAttesa: 0 };
     if (path.endsWith('/print') || path.includes('xml')) return { ok: true };
     // Lettura documenti: l'eco generico non basta, la schermata si aspetta i
     // campi riconosciuti. Qui si finge un documento letto bene.
