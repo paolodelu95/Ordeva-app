@@ -66,11 +66,14 @@ fn stato_da_tipo(tipo: &str, esito_committente: &str) -> &'static str {
 
 /// Da quale radice XML si riconosce il tipo di notifica. Il nome del file
 /// (`..._RC_001.xml`) è solo un aiuto: l'XML è la fonte attendibile.
+/// Lo schema attuale dello SdI (MessaggiTypes, specifiche v1.9) chiama scarto e
+/// mancata consegna `RicevutaScarto` e `RicevutaImpossibilitaRecapito`; i nomi
+/// `Notifica…` sono quelli delle versioni precedenti e restano riconosciuti.
 fn tipo_da_radice(radice: &str) -> Option<&'static str> {
     match radice {
         "RicevutaConsegna" => Some("RC"),
-        "NotificaScarto" => Some("NS"),
-        "NotificaMancataConsegna" => Some("MC"),
+        "RicevutaScarto" | "NotificaScarto" => Some("NS"),
+        "RicevutaImpossibilitaRecapito" | "NotificaMancataConsegna" => Some("MC"),
         "NotificaEsito" => Some("NE"),
         "NotificaDecorrenzaTermini" => Some("DT"),
         "AttestazioneTrasmissioneFattura" => Some("AT"),
@@ -134,7 +137,9 @@ async fn importa(State(state): State<AppState>, body: Bytes) -> ApiResult<Json<V
         let d = [
             testo(root, "DataOraConsegna"),
             testo(root, "DataOraRicezione"),
-            testo(root, "DataOraMessaAdisposizione"),
+            // Così nello schema SdI (era cercato come "DataOraMessaAdisposizione",
+            // che non esiste: la data della mancata consegna restava vuota).
+            testo(root, "DataMessaADisposizione"),
         ]
         .into_iter()
         .find(|s| !s.is_empty())
@@ -515,6 +520,37 @@ mod tests {
         let storia: Value = serde_json::from_slice(&b).unwrap();
         assert_eq!(storia.as_array().unwrap().len(), 1);
         assert_eq!(storia[0]["errori"][0]["suggerimento"], "Verificare il codice destinatario del cliente");
+    }
+
+    /// Le notifiche come le manda oggi lo SdI: radice `RicevutaScarto` /
+    /// `RicevutaImpossibilitaRecapito`, con prefisso di namespace.
+    #[tokio::test]
+    async fn riconosce_i_nomi_attuali_dello_schema_sdi() {
+        let p = prepara();
+        let ns = r#"<?xml version="1.0" encoding="UTF-8"?>
+<ns3:RicevutaScarto xmlns:ns3="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fattura/messaggi/v1.0" versione="1.0">
+  <IdentificativoSdI>7654321</IdentificativoSdI>
+  <NomeFile>IT01234567890_2026_0001.xml</NomeFile>
+  <DataOraRicezione>2026-09-01T10:15:00.000+02:00</DataOraRicezione>
+  <ListaErrori><Errore><Codice>00404</Codice><Descrizione>Fattura duplicata</Descrizione></Errore></ListaErrori>
+</ns3:RicevutaScarto>"#;
+        let (stato, r) = posta(&p.state, ns).await;
+        assert!(stato.is_success(), "{r}");
+        assert_eq!(r["tipo"], "NS");
+        assert_eq!(stato_fattura(&p), "SCARTATA");
+
+        let p = prepara();
+        let mc = r#"<types:RicevutaImpossibilitaRecapito xmlns:types="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fattura/messaggi/v1.0" versione="1.0">
+  <IdentificativoSdI>7654321</IdentificativoSdI>
+  <NomeFile>IT01234567890_2026_0001.xml</NomeFile>
+  <DataOraRicezione>2026-09-01T10:15:00.000+02:00</DataOraRicezione>
+  <DataMessaADisposizione>2026-09-03T09:00:00.000+02:00</DataMessaADisposizione>
+</types:RicevutaImpossibilitaRecapito>"#;
+        let (stato, r) = posta(&p.state, mc).await;
+        assert!(stato.is_success(), "{r}");
+        assert_eq!(r["tipo"], "MC");
+        assert_eq!(r["data"], "2026-09-01", "senza consegna vale la data di ricezione");
+        assert_eq!(stato_fattura(&p), "MANCATA_CONSEGNA");
     }
 
     /// L'esito del committente (solo PA) distingue accettazione e rifiuto.
