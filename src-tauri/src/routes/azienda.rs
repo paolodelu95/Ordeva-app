@@ -57,6 +57,20 @@ async fn put_azienda(
     let conn = tenant_conn(&state)?;
     let conn = conn.lock().unwrap();
 
+    // Il GET restituisce i segreti mascherati e il form li rimanda indietro così
+    // come sono: se arriva la maschera si tiene il valore salvato, altrimenti al
+    // primo "Salva" la password vera verrebbe sostituita da "••••••••".
+    let (smtp_pass_db, sdi_key_db): (String, String) = conn
+        .query_row(
+            "SELECT COALESCE(smtp_pass,''), COALESCE(sdi_api_key,'') FROM azienda WHERE id=1",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()?
+        .unwrap_or_default();
+    let smtp_pass = secret(&a, "smtpPass", smtp_pass_db);
+    let sdi_api_key = secret(&a, "sdiApiKey", sdi_key_db);
+
     let sdi_provider = pick(&a, "sdiProvider", &["FIC", "ARUBA", "GENERICO"], "GENERICO");
     let email_mode = pick(
         &a,
@@ -97,11 +111,11 @@ async fn put_azienda(
             str_or_empty(&a, "smtpHost"),
             int_or(&a, "smtpPort", 587),
             str_or_empty(&a, "smtpUser"),
-            str_or_empty(&a, "smtpPass"),
+            smtp_pass,
             str_or_empty(&a, "smtpFrom"),
             flag(&a, "smtpSecure"),
             str_or_empty(&a, "sdiApiUrl"),
-            str_or_empty(&a, "sdiApiKey"),
+            sdi_api_key,
             sdi_provider,
             flag(&a, "riordinoAutomatico"),
             flag(&a, "multiUtenteAttivo"),
@@ -137,8 +151,8 @@ fn to_dto(r: &Row) -> Value {
 
     let smtp_pass = g("smtp_pass").unwrap_or_default();
     let sdi_api_key = g("sdi_api_key").unwrap_or_default();
-    let masked_pass = if smtp_pass.is_empty() { "" } else { "••••••••" };
-    let masked_key = if sdi_api_key.is_empty() { "" } else { "••••••••" };
+    let masked_pass = if smtp_pass.is_empty() { "" } else { MASK };
+    let masked_key = if sdi_api_key.is_empty() { "" } else { MASK };
 
     json!({
         "id": gi("id"),
@@ -179,6 +193,17 @@ fn to_dto(r: &Row) -> Value {
 }
 
 // ── helper di binding/lettura specifici di azienda ───────────────────────────
+
+/// Come il GET mostra un segreto già salvato.
+const MASK: &str = "••••••••";
+
+/// Segreto dal body: se assente o uguale alla maschera del GET tiene quello salvato.
+fn secret(a: &Value, key: &str, attuale: String) -> String {
+    match a.get(key).and_then(Value::as_str) {
+        Some(v) if v != MASK => v.to_string(),
+        _ => attuale,
+    }
+}
 
 /// Stringa grezza (anche null) — come `a.campo` passato direttamente a better-sqlite3.
 fn raw_str(a: &Value, key: &str) -> Option<String> {
@@ -271,5 +296,67 @@ fn parse_json(s: Option<String>, default: Value) -> Value {
     match s {
         Some(s) if !s.is_empty() => serde_json::from_str(&s).unwrap_or(default),
         _ => default,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::body::Body;
+    use axum::http::Request;
+    use tower::ServiceExt;
+
+    async fn chiama(state: &AppState, method: &str, body: Option<Value>) -> Value {
+        let router = crate::server::build_router(state.clone());
+        let req = Request::builder()
+            .method(method)
+            .uri("/api/azienda")
+            .header("content-type", "application/json")
+            .body(body.map(|b| Body::from(b.to_string())).unwrap_or_else(Body::empty))
+            .unwrap();
+        let res = router.oneshot(req).await.unwrap();
+        let b = axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap();
+        serde_json::from_slice(&b).unwrap_or(Value::Null)
+    }
+
+    fn segreti(state: &AppState) -> (String, String) {
+        let conn = tenant_conn(state).unwrap();
+        let conn = conn.lock().unwrap();
+        conn.query_row("SELECT smtp_pass, sdi_api_key FROM azienda WHERE id=1", [], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap()
+    }
+
+    /// Il form rimanda i segreti mascherati com'erano nel GET: salvare di nuovo
+    /// non deve sostituire la password vera con la maschera.
+    #[tokio::test]
+    async fn risalvare_con_i_segreti_mascherati_li_conserva() {
+        let dir = std::env::temp_dir().join(format!(
+            "ordeva-azienda-{}-{:?}",
+            std::process::id(),
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        let state = AppState::init(dir.clone(), dir.join("ordeva.json")).unwrap();
+
+        let mut a = chiama(&state, "GET", None).await;
+        a["smtpPass"] = json!("smtp-vera");
+        a["sdiApiKey"] = json!("chiave-vera");
+        chiama(&state, "PUT", Some(a)).await;
+        assert_eq!(segreti(&state), ("smtp-vera".into(), "chiave-vera".into()));
+
+        // Come fa la schermata Impostazioni: GET, modifica di un altro campo, PUT di tutto.
+        let mut a = chiama(&state, "GET", None).await;
+        assert_eq!(a["smtpPass"], MASK);
+        a["ragioneSociale"] = json!("Altra Srl");
+        chiama(&state, "PUT", Some(a)).await;
+        assert_eq!(segreti(&state), ("smtp-vera".into(), "chiave-vera".into()));
+
+        // Svuotare il campo resta possibile.
+        let mut a = chiama(&state, "GET", None).await;
+        a["smtpPass"] = json!("");
+        chiama(&state, "PUT", Some(a)).await;
+        assert_eq!(segreti(&state).0, "");
+
+        drop(state);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
