@@ -20,6 +20,7 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/", get(list).post(create))
         .route("/non-fatturati", get(non_fatturati))
+        .route("/conto-vendita", get(conto_vendita))
         .route("/:id", get(detail).put(update).delete(remove))
         .route("/:id/print", get(print))
         .route("/:id/to-fattura", axum::routing::post(to_fattura))
@@ -69,6 +70,184 @@ async fn non_fatturati(State(state): State<AppState>) -> ApiResult<Json<Value>> 
         })?
         .collect::<Result<Vec<_>, _>>()?;
     Ok(Json(Value::Array(rows)))
+}
+
+/// Causali con cui la merce esce dal magazzino ma resta del mittente finché il
+/// cliente non la vende (conto vendita) o non decide se tenerla (conto visione).
+const CAUSALI_CONTO_VENDITA: &str = "'C/Conto vendita','C/Conto visione'";
+
+/// Stessa merce in documenti diversi: lo stesso prodotto (e variante) se la riga
+/// viene dal catalogo, altrimenti la descrizione, senza maiuscole né spazi in più.
+const CHIAVE_RIGA: &str = "CASE WHEN r.prodotto_id IS NOT NULL \
+    THEN 'p' || r.prodotto_id || '-' || COALESCE(r.variante_id, 0) \
+    ELSE 'd' || lower(trim(COALESCE(r.descrizione, ''))) END";
+
+#[derive(Default)]
+struct VoceContoVendita {
+    cliente_id: i64,
+    cliente_nome: String,
+    prodotto_id: Option<i64>,
+    codice: String,
+    descrizione: String,
+    variante: String,
+    unita_misura: String,
+    uscita: f64,
+    fatturata: f64,
+    rientrata: f64,
+    valore_uscito: f64,
+    prima_data: String,
+    ddt: Vec<Value>,
+}
+
+/// GET /api/ddt/conto-vendita — la merce che è dai clienti in conto vendita (o
+/// conto visione) e non è ancora tornata indietro né stata fatturata, per
+/// cliente e prodotto. Per ogni coppia:
+///   fuori = uscita con i DDT in conto vendita
+///         − fatturata nelle fatture che nascono da quei DDT
+///         − rientrata con i DDT di reso dello stesso cliente.
+/// Restano fuori le righe-nota e i documenti annullati; le coppie già chiuse
+/// (fuori a zero) non si elencano.
+async fn conto_vendita(State(state): State<AppState>) -> ApiResult<Json<Value>> {
+    let conn = tenant_conn(&state)?;
+    let conn = conn.lock().unwrap();
+    let voci = calcola_conto_vendita(&conn)?;
+    Ok(Json(Value::Array(voci)))
+}
+
+fn calcola_conto_vendita(conn: &Connection) -> rusqlite::Result<Vec<Value>> {
+    use std::collections::HashMap;
+    let mut voci: HashMap<(i64, String), VoceContoVendita> = HashMap::new();
+    let cv = format!(
+        "SELECT id FROM ddt WHERE COALESCE(tipo,'CLIENTE')='CLIENTE' AND stato != 'ANNULLATO' \
+         AND causale IN ({CAUSALI_CONTO_VENDITA})"
+    );
+
+    // Uscite: le righe dei DDT in conto vendita.
+    let mut stmt = conn.prepare(&format!(
+        "SELECT d.id AS ddt_id, d.numero, d.data_emissione, d.cliente_id, c.ragione_sociale, \
+                r.prodotto_id, COALESCE(NULLIF(r.codice_prodotto,''), p.codice) AS codice, \
+                r.descrizione, r.variante_taglia, r.variante_colore, r.unita_misura, \
+                r.quantita, r.prezzo, r.sconto, {CHIAVE_RIGA} AS chiave \
+         FROM ddt_righe r JOIN ddt d ON d.id = r.ddt_id \
+         LEFT JOIN clienti c ON c.id = d.cliente_id LEFT JOIN prodotti p ON p.id = r.prodotto_id \
+         WHERE d.id IN ({cv}) AND d.cliente_id IS NOT NULL AND COALESCE(r.tipo,'PRODOTTO') != 'NOTA' \
+         ORDER BY d.data_emissione, d.id"
+    ))?;
+    let mut rows = stmt.query([])?;
+    while let Some(r) = rows.next()? {
+        let cliente_id: i64 = r.get("cliente_id")?;
+        let chiave: String = r.get("chiave")?;
+        let q = r.get::<_, Option<f64>>("quantita")?.unwrap_or(0.0);
+        let prezzo = r.get::<_, Option<f64>>("prezzo")?.unwrap_or(0.0);
+        let sconto = r.get::<_, Option<f64>>("sconto")?.unwrap_or(0.0);
+        let data: String = r.get::<_, Option<String>>("data_emissione")?.unwrap_or_default();
+        let v = voci.entry((cliente_id, chiave)).or_insert_with(|| VoceContoVendita {
+            cliente_id,
+            prima_data: data.clone(),
+            ..Default::default()
+        });
+        if v.descrizione.is_empty() {
+            v.cliente_nome = r.get::<_, Option<String>>("ragione_sociale")?.unwrap_or_default();
+            v.prodotto_id = r.get("prodotto_id")?;
+            v.codice = r.get::<_, Option<String>>("codice")?.unwrap_or_default();
+            v.descrizione = r.get::<_, Option<String>>("descrizione")?.unwrap_or_default();
+            v.variante = [r.get::<_, Option<String>>("variante_taglia")?, r.get::<_, Option<String>>("variante_colore")?]
+                .into_iter()
+                .flatten()
+                .filter(|s| !s.trim().is_empty())
+                .collect::<Vec<_>>()
+                .join(" / ");
+            v.unita_misura = r.get::<_, Option<String>>("unita_misura")?.unwrap_or_default();
+        }
+        v.uscita += q;
+        v.valore_uscito += q * prezzo * (1.0 - sconto / 100.0);
+        let ddt_id: i64 = r.get("ddt_id")?;
+        if !v.ddt.iter().any(|d| d["id"] == json!(ddt_id)) {
+            v.ddt.push(json!({
+                "id": ddt_id,
+                "numero": r.get::<_, Option<String>>("numero")?,
+                "dataEmissione": data,
+            }));
+        }
+    }
+    drop(rows);
+    drop(stmt);
+    if voci.is_empty() {
+        return Ok(vec![]);
+    }
+
+    // Fatturata: righe delle fatture nate da quei DDT. La riga porta il suo DDT
+    // quando la fattura ne raccoglie più d'uno (differita); altrimenti vale il
+    // legame della fattura (colonna storica ddt_id o tabella fatture_ddt).
+    let mut stmt = conn.prepare(&format!(
+        "SELECT f.cliente_id, {CHIAVE_RIGA} AS chiave, SUM(COALESCE(r.quantita,0)) AS q \
+         FROM fatture_righe r JOIN fatture f ON f.id = r.fattura_id \
+         WHERE f.stato != 'ANNULLATA' AND COALESCE(r.tipo,'PRODOTTO') != 'NOTA' AND f.cliente_id IS NOT NULL \
+           AND (r.ddt_id IN ({cv}) \
+                OR (r.ddt_id IS NULL AND (f.ddt_id IN ({cv}) \
+                    OR EXISTS (SELECT 1 FROM fatture_ddt fd WHERE fd.fattura_id = f.id AND fd.ddt_id IN ({cv}))))) \
+         GROUP BY f.cliente_id, chiave"
+    ))?;
+    let fatturate = stmt
+        .query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, f64>(2)?)))?
+        .collect::<Result<Vec<_>, _>>()?;
+    for (cid, chiave, q) in fatturate {
+        if let Some(v) = voci.get_mut(&(cid, chiave)) {
+            v.fatturata += q;
+        }
+    }
+
+    // Rientrata: i DDT di reso dello stesso cliente.
+    let mut stmt = conn.prepare(&format!(
+        "SELECT d.cliente_id, {CHIAVE_RIGA} AS chiave, SUM(COALESCE(r.quantita,0)) AS q \
+         FROM ddt_righe r JOIN ddt d ON d.id = r.ddt_id \
+         WHERE COALESCE(d.tipo,'CLIENTE')='CLIENTE' AND d.stato != 'ANNULLATO' AND d.cliente_id IS NOT NULL \
+           AND d.causale LIKE 'Reso%' AND COALESCE(r.tipo,'PRODOTTO') != 'NOTA' \
+         GROUP BY d.cliente_id, chiave"
+    ))?;
+    let rientrate = stmt
+        .query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?, r.get::<_, f64>(2)?)))?
+        .collect::<Result<Vec<_>, _>>()?;
+    for (cid, chiave, q) in rientrate {
+        if let Some(v) = voci.get_mut(&(cid, chiave)) {
+            v.rientrata += q;
+        }
+    }
+
+    let mut out: Vec<VoceContoVendita> = voci
+        .into_values()
+        .filter(|v| v.uscita - v.fatturata - v.rientrata > 1e-6)
+        .collect();
+    out.sort_by(|a, b| {
+        a.cliente_nome
+            .to_lowercase()
+            .cmp(&b.cliente_nome.to_lowercase())
+            .then(a.descrizione.to_lowercase().cmp(&b.descrizione.to_lowercase()))
+    });
+    Ok(out
+        .into_iter()
+        .map(|v| {
+            let fuori = v.uscita - v.fatturata - v.rientrata;
+            // Valore della merce ancora fuori al prezzo medio d'uscita (scontato, senza IVA).
+            let prezzo_medio = if v.uscita > 0.0 { v.valore_uscito / v.uscita } else { 0.0 };
+            json!({
+                "clienteId": v.cliente_id,
+                "clienteNome": v.cliente_nome,
+                "prodottoId": v.prodotto_id,
+                "codice": v.codice,
+                "descrizione": v.descrizione,
+                "variante": v.variante,
+                "unitaMisura": v.unita_misura,
+                "uscita": num(v.uscita),
+                "fatturata": num(v.fatturata),
+                "rientrata": num(v.rientrata),
+                "fuori": num(fuori),
+                "valore": num(fuori * prezzo_medio),
+                "primaData": v.prima_data,
+                "ddt": v.ddt,
+            })
+        })
+        .collect())
 }
 
 async fn detail(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
@@ -325,7 +504,7 @@ async fn print(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<
         .query_row(
             "SELECT d.*, c.ragione_sociale as c_nome, c.via as c_via, c.cap as c_cap, c.citta as c_citta, \
                     c.provincia as c_provincia, c.stato as c_stato, c.p_iva as c_p_iva, c.codice_fiscale as c_cod_fiscale, \
-                    c.email as c_email, c.telefono as c_telefono, \
+                    c.email as c_email, c.telefono as c_telefono, c.ddt_prezzi as c_ddt_prezzi, \
                     fo.ragione_sociale as f_nome, fo.via as f_via, fo.cap as f_cap, fo.citta as f_citta, \
                     fo.provincia as f_provincia, fo.stato as f_stato, fo.p_iva as f_p_iva, fo.email as f_email, fo.telefono as f_telefono \
              FROM ddt d LEFT JOIN clienti c ON d.cliente_id = c.id LEFT JOIN fornitori fo ON d.fornitore_id = fo.id WHERE d.id=?1",
@@ -349,6 +528,11 @@ async fn print(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<
                     })
                 };
                 dto["cliente"] = cliente;
+                // Scelta del cliente sui prezzi in stampa (null = segue l'azienda):
+                // vale quando si stampa dalla lista senza indicarla.
+                dto["clienteDdtPrezzi"] = json!(if is_forn { None } else {
+                    r.get::<_, Option<i64>>("c_ddt_prezzi").ok().flatten().map(|v| v != 0)
+                });
                 Ok(dto)
             },
         )
@@ -586,5 +770,63 @@ mod test_ddt_fatturati {
         for (numero, fattura) in righe {
             assert_eq!(fattura.as_deref(), Some("2026/0001"), "{numero} risulta non fatturato");
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn db() -> Connection {
+        let c = Connection::open_in_memory().unwrap();
+        c.execute_batch(include_str!("../schema/tenant.sql")).unwrap();
+        c.execute_batch(
+            "INSERT INTO clienti (id, ragione_sociale) VALUES (1, 'Bottega Rossi'), (2, 'Negozio Bianchi');
+             INSERT INTO prodotti (id, codice, descrizione) VALUES (10, 'VAS-1', 'Vaso grande'), (11, 'PIA-1', 'Piatto');
+             -- Conto vendita a Rossi: 10 vasi + 4 piatti; e 2 vasi a Bianchi.
+             INSERT INTO ddt (id, numero, data_emissione, cliente_id, causale, stato) VALUES
+               (1, '1', '2026-09-01', 1, 'C/Conto vendita', 'EMESSO'),
+               (2, '2', '2026-09-05', 2, 'C/Conto visione', 'EMESSO'),
+               (3, '3', '2026-09-10', 1, 'Vendita', 'EMESSO'),
+               (4, '4', '2026-09-20', 1, 'Reso', 'EMESSO'),
+               (5, '5', '2026-09-21', 1, 'C/Conto vendita', 'ANNULLATO');
+             INSERT INTO ddt_righe (ddt_id, prodotto_id, descrizione, quantita, prezzo) VALUES
+               (1, 10, 'Vaso grande', 10, 20), (1, 11, 'Piatto', 4, 5),
+               (2, 10, 'Vaso grande', 2, 20),
+               (3, 10, 'Vaso grande', 7, 20),
+               (4, 10, 'Vaso grande', 1, 20),
+               (5, 10, 'Vaso grande', 99, 20);
+             -- Rossi ne vende 3 (fattura dal DDT 1) e 4 piatti; una fattura annullata non conta.
+             INSERT INTO fatture (id, numero, data_emissione, cliente_id, ddt_id, stato) VALUES
+               (1, '1', '2026-09-30', 1, 1, 'EMESSA'),
+               (2, '2', '2026-09-30', 1, 1, 'ANNULLATA');
+             INSERT INTO fatture_righe (fattura_id, prodotto_id, descrizione, quantita, prezzo, tipo) VALUES
+               (1, NULL, 'Riferimento DDT', 0, 0, 'NOTA'),
+               (1, 10, 'Vaso grande', 3, 20, 'PRODOTTO'),
+               (1, 11, 'Piatto', 4, 5, 'PRODOTTO'),
+               (2, 10, 'Vaso grande', 5, 20, 'PRODOTTO');",
+        )
+        .unwrap();
+        c
+    }
+
+    #[test]
+    fn conto_vendita_scala_fatturato_e_resi() {
+        let voci = calcola_conto_vendita(&db()).unwrap();
+        // I piatti sono tutti venduti: non compaiono. La vendita normale (DDT 3)
+        // e il DDT annullato non toccano il conto vendita.
+        assert_eq!(voci.len(), 2, "{voci:#?}");
+        let rossi = &voci[0];
+        assert_eq!(rossi["clienteNome"], "Bottega Rossi");
+        assert_eq!(rossi["uscita"], json!(10));
+        assert_eq!(rossi["fatturata"], json!(3));
+        assert_eq!(rossi["rientrata"], json!(1));
+        assert_eq!(rossi["fuori"], json!(6));
+        assert_eq!(rossi["valore"], json!(120));
+        assert_eq!(rossi["codice"], "VAS-1");
+        let bianchi = &voci[1];
+        assert_eq!(bianchi["clienteNome"], "Negozio Bianchi");
+        assert_eq!(bianchi["fuori"], json!(2));
+        assert_eq!(bianchi["ddt"][0]["numero"], "2");
     }
 }

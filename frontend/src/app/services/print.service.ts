@@ -360,7 +360,8 @@ export class PrintService {
    */
   printDdt(id: number, conPrezzi?: boolean) {
     forkJoin({ doc: this.ds.getDdtPrint(id), az: this.ds.getAzienda() }).subscribe(async ({ doc, az }) => {
-      const pdf = await this.buildDdt(doc, az, conPrezzi ?? (az.templateConfig?.ddtPrezzi !== false));
+      // Senza indicazione: la scelta del cliente, poi quella dell'azienda.
+      const pdf = await this.buildDdt(doc, az, conPrezzi ?? (doc as any).clienteDdtPrezzi ?? (az.templateConfig?.ddtPrezzi !== false));
       this.showPreview(pdf, `DDT_${doc.numero}.pdf`);
     });
   }

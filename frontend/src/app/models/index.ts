@@ -341,6 +341,40 @@ export interface Cliente {
    * Assente o true = acceso; lo spegne solo un false esplicito.
    */
   avvisoInsoluti?: boolean;
+  /**
+   * Prezzi nella stampa dei DDT per QUESTO cliente. null/assente = segue
+   * l'impostazione dell'azienda (Grafica documenti); true/false = scelta del
+   * cliente, che il DDT ricorda quando si cambia la spunta "Prezzi in stampa".
+   */
+  ddtPrezzi?: boolean | null;
+}
+
+/** Riga di un documento in breve, per l'elenco sotto ai documenti filtrati per cliente. */
+export interface RigaSintesi {
+  descrizione: string;
+  codice: string;
+  quantita: number;
+  unitaMisura: string;
+  variante: string;
+}
+
+/** Merce di un cliente in conto vendita/visione non ancora fatturata né rientrata. */
+export interface VoceContoVendita {
+  clienteId: number;
+  clienteNome: string;
+  prodottoId: number | null;
+  codice: string;
+  descrizione: string;
+  variante: string;
+  unitaMisura: string;
+  uscita: number;
+  fatturata: number;
+  rientrata: number;
+  fuori: number;
+  /** Valore della merce fuori al prezzo medio d'uscita, scontato e senza IVA. */
+  valore: number;
+  primaData: string;
+  ddt: { id: number; numero: string; dataEmissione: string }[];
 }
 
 /** Fattura non ancora saldata, come la restituisce /clienti/:id/fatture-insolute. */

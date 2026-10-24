@@ -22,6 +22,7 @@ export const routes: Routes = [
   { path: 'fornitori',    loadComponent: () => import('./components/fornitori/fornitori').then(m => m.FornitoriComponent) },
   { path: 'agenti',       loadComponent: () => import('./components/agenti/agenti').then(m => m.AgentiComponent) },
   { path: 'ddt',          loadComponent: () => import('./components/ddt/ddt').then(m => m.DdtComponent) },
+  { path: 'conto-vendita', loadComponent: () => import('./components/conto-vendita/conto-vendita').then(m => m.ContoVenditaComponent) },
   { path: 'fatture',      loadComponent: () => import('./components/fatture/fatture').then(m => m.FattureComponent) },
   { path: 'fatture-elettroniche', loadComponent: () => import('./components/fatture-elettroniche/fatture-elettroniche').then(m => m.FattureElettronicheComponent) },
   { path: 'note-credito', loadComponent: () => import('./components/note-credito/note-credito').then(m => m.NoteCreditoComponent) },

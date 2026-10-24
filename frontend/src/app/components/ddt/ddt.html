@@ -88,6 +88,7 @@
             <span class="stato-chip annullato" style="margin-right:6px" [title]="'ddt.resoTooltip' | t">{{ 'ddt.reso' | t }}</span>
           }
           {{ d.controparteNome || d.clienteNome || '—' }}
+          @if (filtroClienti.length) { <app-righe-sintesi [righe]="righeDoc.di(d.id)" /> }
         </td>
       </ng-container>
 
@@ -125,9 +126,9 @@
           <mat-menu #menuDdtAz="matMenu">
             <button mat-menu-item type="button" (click)="info(d)"><mat-icon style="color:#3b82f6">info_outline</mat-icon> {{ 'ddt.azioni.scheda' | t }}</button>
             <button mat-menu-item type="button" (click)="printDoc(d)"><mat-icon>print</mat-icon> {{ 'ddt.stampa' | t }}</button>
-            <button mat-menu-item type="button" (click)="printDoc(d, !prezziPredefiniti)">
-              <mat-icon>{{ prezziPredefiniti ? 'money_off' : 'sell' }}</mat-icon>
-              {{ (prezziPredefiniti ? 'ddt.stampaSenzaPrezzi' : 'ddt.stampaConPrezzi') | t }}
+            <button mat-menu-item type="button" (click)="printDoc(d, !prezziPredefiniti(d))">
+              <mat-icon>{{ prezziPredefiniti(d) ? 'money_off' : 'sell' }}</mat-icon>
+              {{ (prezziPredefiniti(d) ? 'ddt.stampaSenzaPrezzi' : 'ddt.stampaConPrezzi') | t }}
             </button>
             <button mat-menu-item type="button" (click)="inviaEmail(d)">
               <mat-icon>mail</mat-icon> {{ 'ddt.azioni.inviaEmail' | t }}

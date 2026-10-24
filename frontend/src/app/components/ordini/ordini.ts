@@ -48,6 +48,7 @@ import { TnPipe } from '../../pipes/tn.pipe';
 import { selezionabili } from '../../utils/anagrafiche';
 import { righeDaSalvare } from '../../utils/righe-documento';
 import { isoOggi } from '../../utils/data-locale';
+import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
 
 @Component({
   selector: 'app-ordine-dialog',
@@ -769,7 +770,7 @@ export class OrdineDialogComponent implements OnInit, AfterViewInit, OnDestroy {
 @Component({
   selector: 'app-ordini',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatTableModule, MatButtonModule, MatIconModule,
+  imports: [RigheSintesiComponent, CommonModule, FormsModule, MatTableModule, MatButtonModule, MatIconModule,
             MatDialogModule, MatSnackBarModule, MatCheckboxModule, MatMenuModule,
             MatSortModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatPaginatorModule, EmptyStateComponent,
             TableKeyboardNavDirective, ExportMenuComponent, TPipe, TnPipe],
@@ -789,6 +790,14 @@ export class OrdiniComponent implements OnInit, AfterViewInit {
   filtroAnni: number[] = [];
   filtroMesi: number[] = [];
   filtroTipi: string[] = [];
+  filtroClienti: number[] = [];
+  get clientiList() {
+    const map = new Map<number, string>();
+    this.allOrdini.forEach(o => { if (o.clienteId) map.set(o.clienteId, o.clienteNome ?? ''); });
+    return [...map.entries()].map(([id, nome]) => ({ id, nome })).sort((a, b) => a.nome.localeCompare(b.nome));
+  }
+  /** Prodotti dentro i documenti, mostrati sotto al cliente quando si filtra per cliente. */
+  righeDoc = new RigheDocumenti(inject(DataService), 'ordini');
 
   get anni() { return [...new Set(this.allOrdini.map(o => +o.dataOrdine.substring(0, 4)))].sort().reverse(); }
   get ordini() { return this.dataSource.data; }
@@ -807,6 +816,7 @@ export class OrdiniComponent implements OnInit, AfterViewInit {
       if (Array.isArray(vs.filtroAnni)) this.filtroAnni = vs.filtroAnni;
       if (Array.isArray(vs.filtroMesi)) this.filtroMesi = vs.filtroMesi;
       if (Array.isArray(vs.filtroTipi)) this.filtroTipi = vs.filtroTipi;
+      if (Array.isArray(vs.filtroClienti)) this.filtroClienti = vs.filtroClienti;
     }
     this.load();
   }
@@ -817,6 +827,7 @@ export class OrdiniComponent implements OnInit, AfterViewInit {
       filtroAnni: this.filtroAnni,
       filtroMesi: this.filtroMesi,
       filtroTipi: this.filtroTipi,
+      filtroClienti: this.filtroClienti,
       sortActive: this.sort?.active ?? null,
       sortDir: this.sort?.direction ?? null,
     });
@@ -869,7 +880,7 @@ export class OrdiniComponent implements OnInit, AfterViewInit {
   load() {
     this.ds.getOrdini().subscribe(o => {
       this.allOrdini = o.filter(x => x.tipo === 'CLIENTE');
-      this.applyFilters();
+      this.righeDoc.invalida(); this.applyFilters();
       this.selection.clear();
     });
   }
@@ -879,13 +890,15 @@ export class OrdiniComponent implements OnInit, AfterViewInit {
     if (this.filtroAnni.length) data = data.filter(o => this.filtroAnni.includes(+o.dataOrdine.substring(0, 4)));
     if (this.filtroMesi.length) data = data.filter(o => this.filtroMesi.includes(+o.dataOrdine.substring(5, 7)));
     if (this.filtroTipi.length) data = data.filter(o => this.filtroTipi.includes(o.tipo));
+    if (this.filtroClienti.length) data = data.filter(o => o.clienteId != null && this.filtroClienti.includes(o.clienteId));
     this.dataSource.data = data;
     if (this.paginator) this.dataSource.paginator = this.paginator;
+    this.righeDoc.aggiorna(this.filtroClienti);
     this.saveViewState();
   }
 
   resetFiltri() {
-    this.filtroAnni = []; this.filtroMesi = []; this.filtroTipi = [];
+    this.filtroAnni = []; this.filtroMesi = []; this.filtroTipi = []; this.filtroClienti = [];
     this.dataSource.filter = ''; this.applyFilters();
     this.saveViewState();
   }

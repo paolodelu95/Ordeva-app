@@ -56,6 +56,7 @@ import { selezionabili } from '../../utils/anagrafiche';
 import { righeDaSalvare } from '../../utils/righe-documento';
 import { gestitoAScorta, quantitaScaricate, avvisoScorta, AvvisoScorta } from '../../utils/scorta';
 import { isoOggi, isoOraLocale } from '../../utils/data-locale';
+import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
 
 @Component({
   selector: 'app-ddt-dialog',
@@ -370,6 +371,7 @@ import { isoOggi, isoOraLocale } from '../../utils/data-locale';
                       <mat-option value="Reso">{{ 'ddt.dialog.causaleOpt.reso' | t }}</mat-option>
                       <mat-option value="C/Riparazione">{{ 'ddt.dialog.causaleOpt.cRiparazione' | t }}</mat-option>
                       <mat-option value="C/Conto lavoro">{{ 'ddt.dialog.causaleOpt.cContoLavoro' | t }}</mat-option>
+                      <mat-option value="C/Conto vendita">{{ 'ddt.dialog.causaleOpt.cContoVendita' | t }}</mat-option>
                       <mat-option value="C/Conto visione">{{ 'ddt.dialog.causaleOpt.cContoVisione' | t }}</mat-option>
                       <mat-option value="Omaggio">{{ 'ddt.dialog.causaleOpt.omaggio' | t }}</mat-option>
                       <mat-option value="Campioni">{{ 'ddt.dialog.causaleOpt.campioni' | t }}</mat-option>
@@ -477,7 +479,7 @@ import { isoOggi, isoOraLocale } from '../../utils/data-locale';
       </div>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <mat-checkbox class="ddt-prezzi-check" [(ngModel)]="conPrezzi" [ngModelOptions]="{ standalone: true }"
+      <mat-checkbox class="ddt-prezzi-check" [(ngModel)]="conPrezzi" (ngModelChange)="conPrezziToccato = true" [ngModelOptions]="{ standalone: true }"
                     [matTooltip]="'ddt.prezziInStampaTooltip' | t">
         {{ 'ddt.prezziInStampa' | t }}
       </mat-checkbox>
@@ -524,6 +526,10 @@ export class DdtDialogComponent implements OnInit, AfterViewInit, OnDestroy {
    * che è il momento in cui ci si accorge di volerlo non valorizzato.
    */
   conPrezzi = true;
+  /** Impostazione dell'azienda, che vale per i clienti senza una scelta loro. */
+  private aziendaConPrezzi = true;
+  /** Spunta cambiata a mano in questo documento: cambiare cliente non la ribalta più. */
+  conPrezziToccato = false;
   salvandoEStampando = false;
   toggleLock() { this.locked = !this.locked; }
   onLockedClick(ev: MouseEvent) {
@@ -742,7 +748,8 @@ export class DdtDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   ngOnInit() {
     this.setupBozza();
     this.ds.getAzienda().subscribe(a => {
-      this.conPrezzi = a.templateConfig?.ddtPrezzi !== false;
+      this.aziendaConPrezzi = a.templateConfig?.ddtPrezzi !== false;
+      this.prezziDalCliente();
     });
     this.clienteCtrl.valueChanges.subscribe(v => {
       const q = typeof v === 'string' ? v.toLowerCase() : '';
@@ -750,6 +757,7 @@ export class DdtDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       if (v && typeof v !== 'string') {
         this.loadIndirizziCliente((v as Cliente).id ?? null);
         this.avvisaInsoluti(v as Cliente);
+        this.prezziDalCliente();
       }
     });
 
@@ -764,6 +772,7 @@ export class DdtDialogComponent implements OnInit, AfterViewInit, OnDestroy {
           this.loadIndirizziCliente(found.id ?? null);
           // Cliente già scelto all'apertura: qui l'evento di selezione non scatta.
           this.avvisaInsoluti(found);
+          this.prezziDalCliente();
         }
       }
     });
@@ -798,6 +807,30 @@ export class DdtDialogComponent implements OnInit, AfterViewInit, OnDestroy {
 
   autoSelectCliente() {
     if (this.filteredClienti.length > 0) this.clienteCtrl.setValue(this.filteredClienti[0]);
+  }
+
+  /** Cliente scelto nel documento, se è un DDT a cliente. */
+  private get clienteScelto(): Cliente | null {
+    const v = this.clienteCtrl.value;
+    return this.tipoControparte === 'CLIENTE' && v && typeof v !== 'string' ? v as Cliente : null;
+  }
+
+  /** Prezzi in stampa come li vuole il cliente scelto (o l'azienda, se il cliente non ha una scelta sua). */
+  private prezziDalCliente() {
+    if (this.conPrezziToccato) return;
+    this.conPrezzi = this.clienteScelto?.ddtPrezzi ?? this.aziendaConPrezzi;
+  }
+
+  /**
+   * Il gestionale si ricorda chi vuole i prezzi in bolla: se la spunta è diversa
+   * da quella che il cliente avrebbe avuto, la scelta diventa sua per i DDT
+   * successivi. Si cambia anche dalla scheda cliente.
+   */
+  private ricordaPrezziCliente() {
+    const c = this.clienteScelto;
+    if (!c?.id || this.conPrezzi === (c.ddtPrezzi ?? this.aziendaConPrezzi)) return;
+    c.ddtPrezzi = this.conPrezzi;
+    this.ds.setDdtPrezziCliente(c.id, this.conPrezzi).subscribe({ error: () => {} });
   }
 
   /** Ultimo cliente per cui si è già mostrato l'avviso in questo documento. */
@@ -1056,7 +1089,11 @@ export class DdtDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     moveItemInArray(this.tuttiCaricati, event.previousIndex, event.currentIndex);
   }
 
-  printFromDialog() { if (this.data?.id) this.printSvcDialog.printDdt(this.data.id, this.conPrezzi); }
+  printFromDialog() {
+    if (!this.data?.id) return;
+    this.ricordaPrezziCliente();
+    this.printSvcDialog.printDdt(this.data.id, this.conPrezzi);
+  }
 
   /** Autosalvataggio bozza (solo documento nuovo): ripristino su conferma + salvataggio periodico. */
   private setupBozza() {
@@ -1130,6 +1167,7 @@ export class DdtDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.submitted = true;
     if (!(await this.controlliPrimaDiSalvare())) return;
     this.draft.clear(this.draftTipo);
+    this.ricordaPrezziCliente();
     this.dialogRef.close(this.buildResult());
   }
 
@@ -1219,6 +1257,7 @@ export class DdtDialogComponent implements OnInit, AfterViewInit, OnDestroy {
         this.salvandoEStampando = false;
         this.draft.clear(this.draftTipo);
         this.data = { ...this.data, ...result, id };
+        this.ricordaPrezziCliente();
         // Il documento NON si blocca qui: l'utente ha ancora la finestra aperta
         // e quasi sempre vuole ancora correggere qualcosa e risalvare. Bloccarlo
         // spegneva sia "Salva" sia "Salva e stampa", lasciando solo "Annulla" —
@@ -1260,7 +1299,7 @@ function salvaDdtConControlli(ctx: {
 @Component({
   selector: 'app-ddt',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatTableModule, MatSortModule, MatButtonModule, MatIconModule,
+  imports: [RigheSintesiComponent, CommonModule, FormsModule, MatTableModule, MatSortModule, MatButtonModule, MatIconModule,
             MatDialogModule, MatSnackBarModule, MatCheckboxModule, MatFormFieldModule, MatInputModule,
             MatSelectModule, MatPaginatorModule, MatMenuModule, EmptyStateComponent, TableKeyboardNavDirective, ExportMenuComponent, TPipe, TnPipe],
   templateUrl: './ddt.html',
@@ -1279,6 +1318,8 @@ export class DdtComponent implements OnInit, AfterViewInit {
   filtroAnni: number[] = [];
   filtroMesi: number[] = [];
   filtroClienti: number[] = [];
+  /** Prodotti dentro i documenti, mostrati sotto al cliente quando si filtra per cliente. */
+  righeDoc = new RigheDocumenti(inject(DataService), 'ddt');
   filtroDaFatturare = false;
 
   get anni() { return [...new Set(this.allDdt.map(d => +d.dataEmissione.substring(0, 4)))].sort().reverse(); }
@@ -1338,6 +1379,8 @@ export class DdtComponent implements OnInit, AfterViewInit {
     });
     const bozza = consumePrefill('nuovaBozza');
     if (bozza) setTimeout(() => this.open(bozza as Ddt), 0);
+    // Apertura di un DDT preciso da un'altra schermata (es. Conto vendita).
+    this.daAprire = consumePrefill<number>('apriDdt');
   }
 
   ngAfterViewInit() {
@@ -1368,7 +1411,15 @@ export class DdtComponent implements OnInit, AfterViewInit {
   }
 
   load() {
-    this.ds.getDdt().subscribe(d => { this.allDdt = d; this.applyFilters(); this.selection.clear(); });
+    this.ds.getDdt().subscribe(d => {
+      this.allDdt = d; this.righeDoc.invalida(); this.applyFilters(); this.selection.clear();
+      const da = this.daAprire ? d.find(x => x.id === this.daAprire) : undefined;
+      this.daAprire = null;
+      if (da) this.open(da);
+    });
+    this.ds.getClienti().subscribe(cs => {
+      this.prezziClienti = new Map(cs.filter(c => c.id != null && c.ddtPrezzi != null).map(c => [c.id!, c.ddtPrezzi!]));
+    });
   }
 
   applyFilters() {
@@ -1379,6 +1430,7 @@ export class DdtComponent implements OnInit, AfterViewInit {
     if (this.filtroDaFatturare) data = data.filter(d => !d.fatturaId && d.stato !== 'ANNULLATO');
     this.dataSource.data = data;
     if (this.paginator) this.dataSource.paginator = this.paginator;
+    this.righeDoc.aggiorna(this.filtroClienti);
     this.saveViewState();
   }
 
@@ -1451,15 +1503,22 @@ export class DdtComponent implements OnInit, AfterViewInit {
   }
 
   /**
-   * `conPrezzi` non passato = si segue l'impostazione dell'azienda; passato =
-   * si stampa per questa volta nel modo opposto, senza cambiare l'impostazione.
+   * `conPrezzi` non passato = si segue la scelta del cliente (o, se non ne ha,
+   * l'impostazione dell'azienda); passato = si stampa per questa volta nel modo
+   * opposto, senza cambiare nessuna delle due.
    */
   printDoc(d: Ddt, conPrezzi?: boolean) { this.printSvc.printDdt(d.id!, conPrezzi); }
 
-  /** Impostazione corrente: decide quale voce alternativa mostrare nel menu. */
+  /** DDT da aprire appena la lista è caricata (arrivando da un'altra schermata). */
+  private daAprire: number | null = null;
+
+  /** Impostazione dell'azienda, per i clienti senza una scelta loro. */
   ddtConPrezzi = true;
-  get prezziPredefiniti(): boolean {
-    return this.ddtConPrezzi;
+  /** Scelta sui prezzi in stampa dei clienti che ne hanno una (id → con prezzi). */
+  private prezziClienti = new Map<number, boolean>();
+  /** Come esce di solito il DDT: decide quale voce alternativa mostrare nel menu. */
+  prezziPredefiniti(d: Ddt): boolean {
+    return (d.clienteId != null ? this.prezziClienti.get(d.clienteId) : undefined) ?? this.ddtConPrezzi;
   }
 
   inviaEmail(d: Ddt) {

@@ -49,6 +49,7 @@ import { selezionabili } from '../../utils/anagrafiche';
 import { righeDaSalvare } from '../../utils/righe-documento';
 import { gestitoAScorta } from '../../utils/scorta';
 import { isoOggi } from '../../utils/data-locale';
+import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
 
 @Component({
   selector: 'app-nc-dialog',
@@ -785,7 +786,7 @@ export class NotaCreditoDialogComponent implements OnInit, AfterViewInit, OnDest
 @Component({
   selector: 'app-note-credito',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatTableModule, MatButtonModule, MatIconModule,
+  imports: [RigheSintesiComponent, CommonModule, FormsModule, MatTableModule, MatButtonModule, MatIconModule,
             MatDialogModule, MatSnackBarModule, MatCheckboxModule, MatMenuModule,
             MatSortModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatPaginatorModule, EmptyStateComponent,
             TableKeyboardNavDirective, ExportMenuComponent, TPipe, TnPipe],
@@ -805,6 +806,8 @@ export class NoteCreditoComponent implements OnInit, AfterViewInit {
   filtroAnni: number[] = [];
   filtroMesi: number[] = [];
   filtroClienti: number[] = [];
+  /** Prodotti dentro i documenti, mostrati sotto al cliente quando si filtra per cliente. */
+  righeDoc = new RigheDocumenti(inject(DataService), 'note-credito');
 
   get anni() { return [...new Set(this.allNoteCredito.map(n => +n.dataEmissione.substring(0, 4)))].sort().reverse(); }
   get clientiList() {
@@ -888,7 +891,7 @@ export class NoteCreditoComponent implements OnInit, AfterViewInit {
   load() {
     this.ds.getNoteCredito().subscribe(n => {
       this.allNoteCredito = n;
-      this.applyFilters();
+      this.righeDoc.invalida(); this.applyFilters();
       this.selection.clear();
     });
   }
@@ -900,6 +903,7 @@ export class NoteCreditoComponent implements OnInit, AfterViewInit {
     if (this.filtroClienti.length) data = data.filter(n => n.clienteId != null && this.filtroClienti.includes(n.clienteId));
     this.dataSource.data = data;
     if (this.paginator) this.dataSource.paginator = this.paginator;
+    this.righeDoc.aggiorna(this.filtroClienti);
     this.saveViewState();
   }
 

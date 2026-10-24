@@ -22,7 +22,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
-import { Observable, of, timer } from 'rxjs';
+import { Observable, forkJoin, of, timer } from 'rxjs';
 import { debounceTime, distinctUntilChanged, filter, switchMap, map, catchError } from 'rxjs/operators';
 import { DataService } from '../../services/data.service';
 import { CityService, CityResult } from '../../services/city.service';
@@ -366,6 +366,17 @@ function buildClientiFields(i18n: I18nService): FieldDef[] { return [
               </div>
             </div>
           </div>
+          <div class="form-row" style="align-items:flex-start">
+            <mat-form-field appearance="outline" style="max-width:320px">
+              <mat-label>{{ 'clienti.form.ddtPrezzi' | t }}</mat-label>
+              <mat-select formControlName="ddtPrezzi">
+                <mat-option [value]="null">{{ 'clienti.form.ddtPrezziAzienda' | t }}</mat-option>
+                <mat-option [value]="true">{{ 'clienti.form.ddtPrezziSi' | t }}</mat-option>
+                <mat-option [value]="false">{{ 'clienti.form.ddtPrezziNo' | t }}</mat-option>
+              </mat-select>
+              <mat-hint>{{ 'clienti.form.ddtPrezziHint' | t }}</mat-hint>
+            </mat-form-field>
+          </div>
         </div>
       </form>
         </mat-tab>
@@ -628,6 +639,8 @@ export class ClienteDialogComponent implements OnInit {
       ancheFornitore: [data?.ancheFornitore ?? false],
       // Avviso fatture da saldare su nuove fatture/DDT: acceso salvo esclusione.
       avvisoInsoluti: [data?.avvisoInsoluti !== false],
+      // Prezzi nei DDT: null = come l'azienda.
+      ddtPrezzi:      [data?.ddtPrezzi ?? null],
       agenteId:       [data?.agenteId ?? null],
       provvigione:    [data?.provvigione ?? null],
     });
@@ -877,13 +890,19 @@ export class ClientiComponent implements OnInit, AfterViewInit {
       // dell'anagrafica): lo si chiama solo se l'interruttore è cambiato.
       const primaAcceso = c?.avvisoInsoluti !== false;
       const oraAcceso = result.avvisoInsoluti !== false;
+      // Anche i prezzi nei DDT hanno il loro endpoint (lo usa pure il DDT).
+      const primaPrezzi = c?.ddtPrezzi ?? null;
+      const oraPrezzi = result.ddtPrezzi ?? null;
       const op = result.id ? this.ds.updateCliente(result) : this.ds.createCliente(result);
       op.subscribe({
         next: (res: any) => {
           const fine = () => { this.load(); this.snack.open(this.i18n.t('clienti.msg.salvato'), '', { duration: 2000 }); };
           const id = result.id ?? res?.id;
-          if (id && primaAcceso !== oraAcceso) {
-            this.ds.setAvvisoInsolutiCliente(id, oraAcceso).subscribe({ next: fine, error: fine });
+          const extra: Observable<unknown>[] = [];
+          if (id && primaAcceso !== oraAcceso) extra.push(this.ds.setAvvisoInsolutiCliente(id, oraAcceso));
+          if (id && primaPrezzi !== oraPrezzi) extra.push(this.ds.setDdtPrezziCliente(id, oraPrezzi));
+          if (extra.length) {
+            forkJoin(extra.map(o => o.pipe(catchError(() => of(null))))).subscribe({ next: fine, error: fine });
           } else {
             fine();
           }

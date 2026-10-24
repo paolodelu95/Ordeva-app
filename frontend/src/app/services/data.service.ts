@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Observable, switchMap, shareReplay, map, of } from 'rxjs';
-import { ContattoRubrica, FatturaInsoluta, ModuloDto, NotificheConfig } from '../models';
+import { ContattoRubrica, FatturaInsoluta, ModuloDto, NotificheConfig, RigaSintesi, VoceContoVendita } from '../models';
 import { ApiService } from './api.service';
 import { environment } from '../../environments/environment';
 import type { RispostaRipristino } from './preferenze-sync.service';
@@ -168,6 +168,14 @@ export class DataService {
   setAvvisoInsolutiCliente(clienteId: number, attivo: boolean): Observable<{ success: boolean; avvisoInsoluti: boolean }> {
     return this.api.patch(`clienti/${clienteId}/avviso-insoluti`, { attivo });
   }
+  /** Prezzi nei DDT di un cliente: true/false, o null per seguire l'azienda. */
+  setDdtPrezziCliente(clienteId: number, valore: boolean | null): Observable<{ success: boolean; ddtPrezzi: boolean | null }> {
+    return this.api.patch(`clienti/${clienteId}/ddt-prezzi`, { valore });
+  }
+  /** Righe dei documenti di questi clienti, per documento: { "<id>": [riga…] }. */
+  getRigheDocumenti(tipo: 'fatture' | 'ddt' | 'preventivi' | 'note-credito' | 'ordini', clienti: number[]): Observable<Record<string, RigaSintesi[]>> {
+    return this.api.get(`clienti/righe-documenti?tipo=${tipo}&clienti=${clienti.join(',')}`);
+  }
   /**
    * Salva SOLO la configurazione avvisi (endpoint dedicato): non passa dal PUT
    * completo dell'azienda, che riscrive ogni colonna.
@@ -191,6 +199,8 @@ export class DataService {
   getDdt(): Observable<Ddt[]> { return this.api.get('ddt'); }
   getDdtById(id: number): Observable<Ddt> { return this.api.get(`ddt/${id}`); }
   getDdtNonFatturati(): Observable<Ddt[]> { return this.api.get('ddt/non-fatturati'); }
+  /** Merce dai clienti in conto vendita/visione, non ancora fatturata né rientrata. */
+  getContoVendita(): Observable<VoceContoVendita[]> { return this.api.get('ddt/conto-vendita'); }
   createDdt(d: Ddt): Observable<any> { return this.api.post('ddt', d); }
   updateDdt(d: Ddt): Observable<any> { return this.api.put(`ddt/${d.id}`, d); }
   deleteDdt(id: number): Observable<any> { return this.api.delete(`ddt/${id}`); }

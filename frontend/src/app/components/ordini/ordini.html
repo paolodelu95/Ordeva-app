@@ -50,7 +50,10 @@
       <mat-select [(ngModel)]="filtroMesi" (selectionChange)="applyFilters()" [placeholder]="'ordini.filtri.mese' | t" multiple>
         @for (m of mesi; track m.v) { <mat-option [value]="m.v">{{ m.l }}</mat-option> }
       </mat-select>
-      @if (filtroAnni.length || filtroMesi.length) {
+      <mat-select [(ngModel)]="filtroClienti" (selectionChange)="applyFilters()" [placeholder]="'ordini.filtri.cliente' | t" multiple>
+        @for (c of clientiList; track c.id) { <mat-option [value]="c.id">{{ c.nome }}</mat-option> }
+      </mat-select>
+      @if (filtroAnni.length || filtroMesi.length || filtroClienti.length) {
         <button mat-icon-button type="button" [title]="'ordini.filtri.rimuovi' | t" (click)="resetFiltri()"><mat-icon>clear</mat-icon></button>
       }
     </div>
@@ -78,7 +81,10 @@
 
       <ng-container matColumnDef="controparte">
         <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'ordini.col.cliente' | t }}</th>
-        <td mat-cell *matCellDef="let o">{{ o.clienteNome || '—' }}</td>
+        <td mat-cell *matCellDef="let o">
+          {{ o.clienteNome || '—' }}
+          @if (filtroClienti.length) { <app-righe-sintesi [righe]="righeDoc.di(o.id)" /> }
+        </td>
       </ng-container>
 
       <ng-container matColumnDef="totale">

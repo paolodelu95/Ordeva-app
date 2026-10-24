@@ -72,7 +72,10 @@
 
       <ng-container matColumnDef="clienteNome">
         <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'noteCredito.col.cliente' | t }}</th>
-        <td mat-cell *matCellDef="let n">{{ n.clienteNome || '—' }}</td>
+        <td mat-cell *matCellDef="let n">
+          {{ n.clienteNome || '—' }}
+          @if (filtroClienti.length) { <app-righe-sintesi [righe]="righeDoc.di(n.id)" /> }
+        </td>
       </ng-container>
 
       <ng-container matColumnDef="totale">

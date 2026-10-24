@@ -58,6 +58,7 @@ import { selezionabili } from '../../utils/anagrafiche';
 import { righeDaSalvare } from '../../utils/righe-documento';
 import { gestitoAScorta, quantitaScaricate, avvisoScorta, AvvisoScorta } from '../../utils/scorta';
 import { isoOggi } from '../../utils/data-locale';
+import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
 
 interface DdtItem { ddt: any; checked: boolean; }
 interface ClienteGroup { clienteId: number | null; clienteNome: string; items: DdtItem[]; tipoPagamentoId: number | null; }
@@ -1829,7 +1830,7 @@ function salvaFatturaConControlli(ctx: {
 @Component({
   selector: 'app-fatture',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatTableModule, MatSortModule, MatButtonModule, MatIconModule,
+  imports: [RigheSintesiComponent, CommonModule, FormsModule, MatTableModule, MatSortModule, MatButtonModule, MatIconModule,
             MatDialogModule, MatSnackBarModule, MatCheckboxModule, MatFormFieldModule, MatInputModule,
             MatSelectModule, MatPaginatorModule, MatMenuModule, MatDividerModule, EmptyStateComponent,
             LoadingSkeletonComponent, TableKeyboardNavDirective, ExportMenuComponent, TPipe, TnPipe],
@@ -1854,6 +1855,8 @@ export class FattureComponent implements OnInit, AfterViewInit {
   filtroAnni: number[] = [];
   filtroMesi: number[] = [];
   filtroClienti: number[] = [];
+  /** Prodotti dentro i documenti, mostrati sotto al cliente quando si filtra per cliente. */
+  righeDoc = new RigheDocumenti(inject(DataService), 'fatture');
   filtroStati: string[] = [];
   filtroDaPagare = false;
   busy = false;
@@ -1945,7 +1948,7 @@ export class FattureComponent implements OnInit, AfterViewInit {
     this.ds.getFatture().subscribe({
       next: f => {
         this.allFatture = f;
-        this.applyFilters();
+        this.righeDoc.invalida(); this.applyFilters();
         this.selection.clear();
         this.loading = false;
       },
@@ -1964,6 +1967,7 @@ export class FattureComponent implements OnInit, AfterViewInit {
     if (this.filtroDaPagare) data = data.filter(f => f.stato === 'EMESSA');
     this.dataSource.data = data;
     if (this.paginator) this.dataSource.paginator = this.paginator;
+    this.righeDoc.aggiorna(this.filtroClienti);
     this.saveViewState();
   }
 

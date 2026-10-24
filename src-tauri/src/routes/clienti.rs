@@ -25,7 +25,9 @@ pub fn routes() -> Router<AppState> {
         .route("/import", post(import))
         .route("/:id", get(detail).put(update).delete(remove))
         .route("/:id/nascosto", axum::routing::patch(patch_nascosto))
+        .route("/righe-documenti", get(righe_documenti))
         .route("/:id/avviso-insoluti", axum::routing::patch(patch_avviso_insoluti))
+        .route("/:id/ddt-prezzi", axum::routing::patch(patch_ddt_prezzi))
         .route("/:id/top-prodotti", get(top_prodotti))
         .route("/:id/fatture-insolute", get(fatture_insolute))
         .route("/:id/indirizzi", get(indirizzi_list).post(indirizzi_create))
@@ -64,6 +66,9 @@ fn to_dto(r: &Row) -> rusqlite::Result<Value> {
         "nascosto": r.get::<_, Option<i64>>("nascosto")? == Some(1),
         // Default acceso: solo uno 0 esplicito spegne l'avviso per questo cliente.
         "avvisoInsoluti": r.get::<_, Option<i64>>("avviso_insoluti")? != Some(0),
+        // Prezzi nella stampa dei DDT per questo cliente: null = segue
+        // l'impostazione dell'azienda, true/false = scelta del cliente.
+        "ddtPrezzi": r.get::<_, Option<i64>>("ddt_prezzi")?.map(|v| v != 0),
     }))
 }
 
@@ -314,6 +319,111 @@ async fn patch_avviso_insoluti(
         return Err(ApiError::not_found("Cliente non trovato"));
     }
     Ok(Json(json!({ "success": true, "avvisoInsoluti": attivo == 1 })))
+}
+
+/// PATCH /api/clienti/:id/ddt-prezzi { valore: true | false | null } — se i
+/// DDT di questo cliente si stampano con o senza prezzi. `null` torna a seguire
+/// l'impostazione dell'azienda. Endpoint dedicato come `avviso-insoluti`: lo
+/// chiama anche il DDT quando si cambia la spunta "Prezzi in stampa", così il
+/// cliente se lo ricorda la volta dopo.
+async fn patch_ddt_prezzi(
+    State(state): State<AppState>,
+    Path(id): Path<i64>,
+    Json(b): Json<Value>,
+) -> ApiResult<Json<Value>> {
+    let valore: Option<i64> = match b.get("valore") {
+        Some(Value::Bool(v)) => Some(*v as i64),
+        _ => None,
+    };
+    let conn = tenant_conn(&state)?;
+    let conn = conn.lock().unwrap();
+    let n = conn.execute("UPDATE clienti SET ddt_prezzi=?1 WHERE id=?2", params![valore, id])?;
+    if n == 0 {
+        return Err(ApiError::not_found("Cliente non trovato"));
+    }
+    Ok(Json(json!({ "success": true, "ddtPrezzi": valore.map(|v| v != 0) })))
+}
+
+/// Tabelle (documento, righe, colonna che lega la riga al documento) per
+/// `righe-documenti`. Elenco chiuso: il tipo arriva dalla query string e finisce
+/// dentro l'SQL, quindi non si accetta altro.
+fn tabelle_documento(tipo: &str) -> Option<(&'static str, &'static str, &'static str)> {
+    Some(match tipo {
+        "fatture" => ("fatture", "fatture_righe", "fattura_id"),
+        "ddt" => ("ddt", "ddt_righe", "ddt_id"),
+        "preventivi" => ("preventivi", "preventivi_righe", "preventivo_id"),
+        "note-credito" => ("note_credito", "note_credito_righe", "nota_credito_id"),
+        "ordini" => ("ordini", "ordini_righe", "ordine_id"),
+        _ => return None,
+    })
+}
+
+/// GET /api/clienti/righe-documenti?tipo=fatture&clienti=1,2 — le righe dei
+/// documenti di quei clienti, raggruppate per documento: { "<id>": [riga…] }.
+/// Serve alle liste documenti, che filtrate per cliente mostrano sotto ogni
+/// documento cosa contiene. Le righe-nota (riferimenti DDT, testo libero) non
+/// sono prodotti e restano fuori.
+async fn righe_documenti(
+    State(state): State<AppState>,
+    Query(q): Query<HashMap<String, String>>,
+) -> ApiResult<Json<Value>> {
+    let tipo = q.get("tipo").map(String::as_str).unwrap_or("");
+    let tabelle =
+        tabelle_documento(tipo).ok_or_else(|| ApiError::bad_request("Tipo di documento non valido"))?;
+    let clienti: Vec<i64> = q
+        .get("clienti")
+        .map(|s| s.split(',').filter_map(|x| x.trim().parse().ok()).collect())
+        .unwrap_or_default();
+    if clienti.is_empty() {
+        return Ok(Json(json!({})));
+    }
+    let conn = tenant_conn(&state)?;
+    let conn = conn.lock().unwrap();
+    Ok(Json(righe_per_documento(&conn, tabelle, &clienti)?))
+}
+
+fn righe_per_documento(
+    conn: &rusqlite::Connection,
+    (doc, righe, fk): (&str, &str, &str),
+    clienti: &[i64],
+) -> rusqlite::Result<Value> {
+    let segnaposto = vec!["?"; clienti.len()].join(",");
+    let mut stmt = conn.prepare(&format!(
+        "SELECT r.{fk} AS doc_id, r.descrizione, r.quantita, r.unita_misura, \
+                r.variante_taglia, r.variante_colore, COALESCE(NULLIF(r.codice_prodotto,''), p.codice) AS codice \
+         FROM {righe} r JOIN {doc} d ON d.id = r.{fk} LEFT JOIN prodotti p ON p.id = r.prodotto_id \
+         WHERE d.cliente_id IN ({segnaposto}) AND COALESCE(r.tipo,'PRODOTTO') != 'NOTA' \
+         ORDER BY r.{fk}, r.id"
+    ))?;
+    let mut mappa = serde_json::Map::new();
+    let righe = stmt.query_map(rusqlite::params_from_iter(clienti.iter()), |r| {
+        let variante = [r.get::<_, Option<String>>("variante_taglia")?, r.get::<_, Option<String>>("variante_colore")?]
+            .into_iter()
+            .flatten()
+            .filter(|s| !s.trim().is_empty())
+            .collect::<Vec<_>>()
+            .join(" / ");
+        Ok((
+            r.get::<_, i64>("doc_id")?,
+            json!({
+                "descrizione": r.get::<_, Option<String>>("descrizione")?.unwrap_or_default(),
+                "codice": r.get::<_, Option<String>>("codice")?.unwrap_or_default(),
+                "quantita": num(r.get::<_, Option<f64>>("quantita")?.unwrap_or(0.0)),
+                "unitaMisura": r.get::<_, Option<String>>("unita_misura")?.unwrap_or_default(),
+                "variante": variante,
+            }),
+        ))
+    })?;
+    for riga in righe {
+        let (doc_id, v) = riga?;
+        mappa
+            .entry(doc_id.to_string())
+            .or_insert_with(|| Value::Array(vec![]))
+            .as_array_mut()
+            .unwrap()
+            .push(v);
+    }
+    Ok(Value::Object(mappa))
 }
 
 async fn top_prodotti(
@@ -608,5 +718,46 @@ fn find_by_piva(
                 |r| r.get(0),
             )
             .optional(),
+    }
+}
+
+#[cfg(test)]
+mod tests_righe_documenti {
+    use super::*;
+
+    #[test]
+    fn righe_per_documento_su_tutti_i_tipi() {
+        let c = rusqlite::Connection::open_in_memory().unwrap();
+        c.execute_batch(include_str!("../schema/tenant.sql")).unwrap();
+        c.execute_batch(
+            "INSERT INTO clienti (id, ragione_sociale) VALUES (1, 'A'), (2, 'B');
+             INSERT INTO prodotti (id, codice, descrizione) VALUES (10, 'VAS-1', 'Vaso');
+             INSERT INTO fatture (id, numero, data_emissione, cliente_id) VALUES (1, '1', '2026-01-01', 1), (2, '2', '2026-01-01', 2);
+             INSERT INTO fatture_righe (fattura_id, prodotto_id, descrizione, quantita, unita_misura, variante_taglia, tipo) VALUES
+               (1, NULL, 'Riferimento DDT', 0, '', '', 'NOTA'),
+               (1, 10, 'Vaso', 3, 'pz', 'L', 'PRODOTTO'),
+               (2, 10, 'Vaso', 9, 'pz', '', 'PRODOTTO');
+             INSERT INTO ddt (id, numero, data_emissione, cliente_id) VALUES (1, '1', '2026-01-01', 1);
+             INSERT INTO ddt_righe (ddt_id, descrizione, quantita) VALUES (1, 'Libero', 2);
+             INSERT INTO preventivi (id, numero, data_emissione, cliente_id) VALUES (1, '1', '2026-01-01', 1);
+             INSERT INTO preventivi_righe (preventivo_id, descrizione, quantita) VALUES (1, 'P', 1);
+             INSERT INTO note_credito (id, numero, data_emissione, cliente_id) VALUES (1, '1', '2026-01-01', 1);
+             INSERT INTO note_credito_righe (nota_credito_id, descrizione, quantita) VALUES (1, 'N', 1);
+             INSERT INTO ordini (id, numero, data_ordine, cliente_id) VALUES (1, '1', '2026-01-01', 1);
+             INSERT INTO ordini_righe (ordine_id, descrizione, quantita) VALUES (1, 'O', 1);",
+        )
+        .unwrap();
+        let f = righe_per_documento(&c, tabelle_documento("fatture").unwrap(), &[1]).unwrap();
+        // Solo il cliente chiesto, senza la riga-nota; codice preso dal catalogo.
+        assert_eq!(f.as_object().unwrap().len(), 1);
+        assert_eq!(f["1"].as_array().unwrap().len(), 1);
+        assert_eq!(f["1"][0]["codice"], "VAS-1");
+        assert_eq!(f["1"][0]["quantita"], json!(3));
+        assert_eq!(f["1"][0]["variante"], "L");
+        for tipo in ["ddt", "preventivi", "note-credito", "ordini"] {
+            let v = righe_per_documento(&c, tabelle_documento(tipo).unwrap(), &[1, 2]).unwrap();
+            assert_eq!(v["1"].as_array().map(|a| a.len()), Some(1), "{tipo}: {v}");
+        }
+        assert!(tabelle_documento("utenti").is_none());
     }
 }

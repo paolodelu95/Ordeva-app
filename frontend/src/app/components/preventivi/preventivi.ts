@@ -50,6 +50,7 @@ import { TnPipe } from '../../pipes/tn.pipe';
 import { selezionabili } from '../../utils/anagrafiche';
 import { righeDaSalvare } from '../../utils/righe-documento';
 import { isoOggi } from '../../utils/data-locale';
+import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
 
 @Component({
   selector: 'app-preventivo-dialog',
@@ -770,7 +771,7 @@ export class PreventivoDialogComponent implements OnInit, AfterViewInit, OnDestr
 @Component({
   selector: 'app-preventivi',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatTableModule, MatSortModule, MatButtonModule, MatIconModule,
+  imports: [RigheSintesiComponent, CommonModule, FormsModule, MatTableModule, MatSortModule, MatButtonModule, MatIconModule,
             MatDialogModule, MatSnackBarModule, MatCheckboxModule, MatFormFieldModule, MatInputModule,
             MatSelectModule, MatPaginatorModule, MatMenuModule, EmptyStateComponent, TableKeyboardNavDirective, ExportMenuComponent, TPipe, TnPipe],
   templateUrl: './preventivi.html',
@@ -790,6 +791,8 @@ export class PreventiviComponent implements OnInit, AfterViewInit {
   filtroAnni: number[] = [];
   filtroMesi: number[] = [];
   filtroClienti: number[] = [];
+  /** Prodotti dentro i documenti, mostrati sotto al cliente quando si filtra per cliente. */
+  righeDoc = new RigheDocumenti(inject(DataService), 'preventivi');
 
   get anni() { return [...new Set(this.allPreventivi.map(p => +p.dataEmissione.substring(0, 4)))].sort().reverse(); }
   get clientiList() {
@@ -856,7 +859,7 @@ export class PreventiviComponent implements OnInit, AfterViewInit {
   }
 
   load() {
-    this.ds.getPreventivi().subscribe(p => { this.allPreventivi = p; this.applyFilters(); this.selection.clear(); });
+    this.ds.getPreventivi().subscribe(p => { this.allPreventivi = p; this.righeDoc.invalida(); this.applyFilters(); this.selection.clear(); });
   }
 
   applyFilters() {
@@ -866,6 +869,7 @@ export class PreventiviComponent implements OnInit, AfterViewInit {
     if (this.filtroClienti.length) data = data.filter(p => p.clienteId != null && this.filtroClienti.includes(p.clienteId));
     this.dataSource.data = data;
     if (this.paginator) this.dataSource.paginator = this.paginator;
+    this.righeDoc.aggiorna(this.filtroClienti);
     this.saveViewState();
   }
 
