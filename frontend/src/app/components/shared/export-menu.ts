@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
@@ -12,6 +12,7 @@ import { TPipe } from '../../pipes/t.pipe';
 @Component({
   selector: 'app-export-menu',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatButtonModule, MatIconModule, MatMenuModule, TPipe],
   template: `
     <button mat-stroked-button type="button" [matMenuTriggerFor]="menu" [disabled]="!data.length">

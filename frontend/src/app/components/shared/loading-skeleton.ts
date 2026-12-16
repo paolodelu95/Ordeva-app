@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 
 /**
@@ -15,6 +15,7 @@ import { CommonModule } from '@angular/common';
 @Component({
   selector: 'app-loading-skeleton',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule],
   template: `
     <div class="skel" role="status" aria-label="Caricamento in corso">

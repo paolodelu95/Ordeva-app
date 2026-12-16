@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, OnInit, HostListener } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, Output, EventEmitter, OnInit, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
@@ -13,25 +13,26 @@ export interface ColDef { key: string; label: string; defaultVisible?: boolean; 
 @Component({
   selector: 'app-column-picker',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, FormsModule, MatIconModule, MatButtonModule, MatCheckboxModule, MatTooltipModule, DragDropModule, TPipe],
   styles: [`
     :host { position: relative; display: inline-block; }
     .picker-panel {
       position: absolute; right: 0; top: 40px; z-index: 9999;
-      background: white; border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,.16);
+      background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 12px; box-shadow: var(--shadow-lg);
       padding: 12px 0; min-width: 220px; max-height: 420px; overflow-y: auto;
     }
     .picker-title {
-      font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase;
+      font-size: 11px; font-weight: 700; color: var(--text-tertiary); text-transform: uppercase;
       letter-spacing: .5px; padding: 0 16px 10px;
-      border-bottom: 1px solid #f1f5f9; margin-bottom: 4px;
+      border-bottom: 1px solid var(--border-subtle); margin-bottom: 4px;
     }
     .col-row {
       display: flex; align-items: center; gap: 2px; padding: 4px 12px;
     }
-    .col-row:hover { background: #f8fafc; }
-    .drag-handle { color: #cbd5e1; font-size: 18px; width: 18px; height: 18px; flex-shrink: 0; cursor: grab; }
-    .col-row.cdk-drag-placeholder { opacity: .3; background: #cde3ec; }
+    .col-row:hover { background: var(--bg-surface-2); }
+    .drag-handle { color: var(--border-strong); font-size: 18px; width: 18px; height: 18px; flex-shrink: 0; cursor: grab; }
+    .col-row.cdk-drag-placeholder { opacity: .3; background: var(--primary-soft); }
     .cdk-drop-list-dragging .col-row:not(.cdk-drag-placeholder) { transition: transform 200ms; }
   `],
   template: `

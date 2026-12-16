@@ -1,4 +1,4 @@
-import { inject, Component, OnInit, OnDestroy, AfterViewInit, Inject, ChangeDetectorRef, ViewChild, ViewChildren, QueryList, ElementRef, HostListener, DestroyRef } from '@angular/core';
+import { inject, ChangeDetectionStrategy, Component, OnInit, OnDestroy, AfterViewInit, Inject, ChangeDetectorRef, ViewChild, ViewChildren, QueryList, ElementRef, HostListener, DestroyRef } from '@angular/core';
 import { DraftService } from '../../services/draft.service';
 import { environment } from '../../../environments/environment';
 import { RIGHE_STYLES } from '../shared/righe-styles';
@@ -1828,6 +1828,7 @@ function salvaFatturaConControlli(ctx: {
 @Component({
   selector: 'app-fatture',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RigheSintesiComponent, CommonModule, FormsModule, MatTableModule, MatSortModule, MatButtonModule, MatIconModule,
             MatDialogModule, MatSnackBarModule, MatCheckboxModule, MatFormFieldModule, MatInputModule,
             MatSelectModule, MatPaginatorModule, MatMenuModule, MatDividerModule, EmptyStateComponent,
@@ -1838,6 +1839,7 @@ function salvaFatturaConControlli(ctx: {
 export class FattureComponent implements OnInit, AfterViewInit {
   private confirm = inject(ConfirmService);
   private viewState = inject(ViewStateService);
+  private cdr = inject(ChangeDetectorRef);
   i18n = inject(I18nService);
   private allFatture: Fattura[] = [];
   loading = true;
@@ -1908,6 +1910,7 @@ export class FattureComponent implements OnInit, AfterViewInit {
     this.load();
     this.ds.getAzienda().subscribe(a => {
       this.notificheConfig = a.notificheConfig ?? { avvisoInsolutiDdt: true, avvisoInsolutiFattura: true };
+      this.cdr.markForCheck();
     });
     const bozza = consumePrefill('nuovaBozza');
     if (bozza) setTimeout(() => this.open(bozza as Fattura), 0);
@@ -1943,16 +1946,18 @@ export class FattureComponent implements OnInit, AfterViewInit {
   load() {
     this.loading = true;
     this.caricamentoKo = false;
+    this.cdr.markForCheck();
     this.ds.getFatture().subscribe({
       next: f => {
         this.allFatture = f;
         this.righeDoc.invalida(); this.applyFilters();
         this.selection.clear();
         this.loading = false;
+        this.cdr.markForCheck();
       },
       // Una lettura fallita NON è un elenco vuoto: senza questo flag la tabella
       // mostrava "Ancora nessuna fattura — crea la tua prima fattura".
-      error: () => { this.loading = false; this.caricamentoKo = true; },
+      error: () => { this.loading = false; this.caricamentoKo = true; this.cdr.markForCheck(); },
     });
   }
 
@@ -2027,19 +2032,22 @@ export class FattureComponent implements OnInit, AfterViewInit {
 
   setStato(f: Fattura, stato: string) {
     this.busy = true;
+    this.cdr.markForCheck();
     this.ds.setFatturaStato(f.id!, stato).subscribe({
-      next: () => { this.busy = false; this.load(); },
-      error: e => { this.busy = false; this.snack.open(e.message || this.i18n.t('fatture.msg.erroreAggiornamentoStato'), 'OK', { duration: 4000, panelClass: 'snack-error' }); }
+      next: () => { this.busy = false; this.cdr.markForCheck(); this.load(); },
+      error: e => { this.busy = false; this.cdr.markForCheck(); this.snack.open(e.message || this.i18n.t('fatture.msg.erroreAggiornamentoStato'), 'OK', { duration: 4000, panelClass: 'snack-error' }); }
     });
   }
   bulkSetStato(stato: string) {
     const selezionate = this.selection.selected;
     if (!selezionate.length || this.busy) return;
     this.busy = true;
+    this.cdr.markForCheck();
     forkJoin(selezionate.map(f =>
       this.ds.setFatturaStato(f.id!, stato).pipe(catchError(err => of({ __error: err, fattura: f })))
     )).subscribe(results => {
       this.busy = false;
+      this.cdr.markForCheck();
       const errori = results.filter((r: any) => r && r.__error);
       if (errori.length) {
         this.snack.open(this.i18n.tn('fatture.msg.nonAggiornate', errori.length), 'OK', { duration: 5000, panelClass: 'snack-error' });
@@ -2057,11 +2065,13 @@ export class FattureComponent implements OnInit, AfterViewInit {
     const n = sel.length;
     if (!await this.confirm.delete(this.i18n.tn('fatture.msg.confirmBulkDelete', n))) return;
     this.busy = true;
+    this.cdr.markForCheck();
     // Cattura i documenti completi PRIMA di eliminarli, così "ANNULLA" può ricrearli.
     forkJoin(sel.map(f => this.ds.getFatturaById(f.id!).pipe(catchError(() => of(null))))).subscribe(fulls => {
       const backups = fulls.filter(Boolean);
       forkJoin(sel.map(f => this.ds.deleteFattura(f.id!).pipe(catchError(err => of({ __error: err }))))).subscribe(results => {
         this.busy = false;
+        this.cdr.markForCheck();
         const errori = results.filter((r: any) => r && r.__error).length;
         this.selection.clear();
         this.load();

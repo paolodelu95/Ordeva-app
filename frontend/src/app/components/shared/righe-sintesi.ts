@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, signal } from '@angular/core';
 import { DataService } from '../../services/data.service';
 import { TPipe } from '../../pipes/t.pipe';
 import { RigaSintesi } from '../../models';
@@ -17,6 +17,7 @@ const MAX_RIGHE = 6;
 @Component({
   selector: 'app-righe-sintesi',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TPipe],
   template: `
     @if (righe.length) {
@@ -61,7 +62,7 @@ export class RigheSintesiComponent {
  * si ricarica dopo un salvataggio).
  */
 export class RigheDocumenti {
-  private mappa: Record<string, RigaSintesi[]> = {};
+  private readonly mappa = signal<Record<string, RigaSintesi[]>>({});
   private chiave = '';
 
   constructor(private ds: DataService, private tipo: TipoDocumento) {}
@@ -73,14 +74,14 @@ export class RigheDocumenti {
     const k = [...clienti].sort((a, b) => a - b).join(',');
     if (k === this.chiave) return;
     this.chiave = k;
-    if (!k) { this.mappa = {}; return; }
+    if (!k) { this.mappa.set({}); return; }
     this.ds.getRigheDocumenti(this.tipo, clienti).subscribe({
-      next: m => { if (this.chiave === k) this.mappa = m; },
-      error: () => { if (this.chiave === k) this.mappa = {}; },
+      next: m => { if (this.chiave === k) this.mappa.set(m); },
+      error: () => { if (this.chiave === k) this.mappa.set({}); },
     });
   }
 
   di(id: number | undefined | null): RigaSintesi[] {
-    return id != null ? this.mappa[String(id)] ?? [] : [];
+    return id != null ? this.mappa()[String(id)] ?? [] : [];
   }
 }

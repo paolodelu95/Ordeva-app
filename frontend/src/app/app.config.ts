@@ -1,4 +1,4 @@
-import { ApplicationConfig, ErrorHandler, LOCALE_ID, provideBrowserGlobalErrorListeners, provideZoneChangeDetection, isDevMode } from '@angular/core';
+import { ApplicationConfig, ErrorHandler, LOCALE_ID, inject, provideAppInitializer, provideBrowserGlobalErrorListeners, provideZoneChangeDetection, isDevMode } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
@@ -11,6 +11,7 @@ import { authInterceptor } from './interceptors/auth.interceptor';
 import { provideServiceWorker } from '@angular/service-worker';
 import { localizedPaginatorIntl } from './it-paginator-intl';
 import { GlobalErrorHandler } from './services/global-error-handler';
+import { I18nService } from './services/i18n.service';
 import { registerLocaleData } from '@angular/common';
 import localeIt from '@angular/common/locales/it';
 import localeEn from '@angular/common/locales/en-GB';
@@ -33,6 +34,8 @@ const LOCALE_ANGULAR: Record<string, string> = { it: 'it', en: 'en-GB', de: 'de'
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    // Precarica il solo dizionario della lingua attiva prima del primo render.
+    provideAppInitializer(() => inject(I18nService).init()),
     // Fa emergere gli errori HTTP che nessuno gestisce: senza, una scrittura
     // rifiutata dal server non produce alcun segnale a schermo.
     { provide: ErrorHandler, useClass: GlobalErrorHandler },

@@ -32,6 +32,7 @@ export function localizedPaginatorIntl(): MatPaginatorIntl {
   runInInjectionContext(injector, () => {
     effect(() => {
       i18n.lang();          // dipendenza: rilegge a ogni cambio lingua
+      i18n.dict();          // e appena il chunk lazy della nuova lingua è pronto
       applica();
       intl.changes.next();  // i paginatori già montati ridisegnano le etichette
     });

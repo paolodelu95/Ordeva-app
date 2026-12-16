@@ -1,4 +1,4 @@
-import { inject, Component, OnInit, AfterViewInit, ViewChild, ElementRef, OnDestroy } from '@angular/core';
+import { inject, ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, AfterViewInit, ViewChild, ElementRef, OnDestroy } from '@angular/core';
 import { EmptyStateComponent } from '../shared/empty-state';
 import { LoadingSkeletonComponent } from '../shared/loading-skeleton';
 import { ConfirmService } from '../shared/confirm-dialog';
@@ -58,6 +58,7 @@ const LS_KEY = 'dashboard-widgets-v3'; // bumped: pillole avvisi (incassare/paga
 @Component({
   selector: 'app-dashboard',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule, RouterLink, FormsModule,
     MatCardModule, MatTableModule, MatIconModule, MatButtonModule, MatMenuModule,
@@ -69,6 +70,7 @@ const LS_KEY = 'dashboard-widgets-v3'; // bumped: pillole avvisi (incassare/paga
 })
 export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   private confirm = inject(ConfirmService);
+  private cdr = inject(ChangeDetectorRef);
   i18n = inject(I18nService);
   @ViewChild('chartVendite') chartVenditeRef!: ElementRef<HTMLCanvasElement>;
   @ViewChild('chartTop')     chartTopRef!: ElementRef<HTMLCanvasElement>;
@@ -97,9 +99,13 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   toggleTodoQuick(t: any, fatta: boolean) {
-    this.ds.setTodoStato(t.id, fatta ? 'FATTA' : 'DA_FARE').subscribe(() => {
-      const i = this.todoList.findIndex(x => x.id === t.id);
-      if (i >= 0) this.todoList[i] = { ...this.todoList[i], stato: fatta ? 'FATTA' : 'DA_FARE' };
+    this.ds.setTodoStato(t.id, fatta ? 'FATTA' : 'DA_FARE').subscribe({
+      next: () => {
+        const i = this.todoList.findIndex(x => x.id === t.id);
+        if (i >= 0) this.todoList[i] = { ...this.todoList[i], stato: fatta ? 'FATTA' : 'DA_FARE' };
+        this.cdr.markForCheck();
+      },
+      error: () => this.cdr.markForCheck(),
     });
   }
 
@@ -170,6 +176,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
       }
     } finally {
       this.verificaInCorso = false;
+      this.cdr.markForCheck();
     }
   }
 
@@ -232,10 +239,12 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
         const seen = getSdiSeenIds();
         this.nSdiNonLette = (r.sdiRicevute || []).filter((x: any) => !seen.has(Number(x.id))).length;
         this.dataReady = true;
+        this.cdr.markForCheck();
         this.tryRenderCharts();
       },
       error: e => {
         this.dataReady = true;
+        this.cdr.markForCheck();
         this.snack.open(this.i18n.t('dashboard.loadError', { msg: e.message || this.i18n.t('dashboard.loadErrorNetworkFallback') }), 'OK', { duration: 5000, panelClass: 'snack-error' });
       }
     });
@@ -303,6 +312,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!await this.confirm.ask(this.i18n.t('dashboard.confirmReset'))) return;
     this.widgets = [...DEFAULT_WIDGETS];
     this.saveWidgets();
+    this.cdr.markForCheck();
     this.tryRenderCharts();
   }
 
@@ -457,6 +467,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     this.ds.ddtToFattura(d.id!).subscribe({
       next: r => {
         this.ddtDaFatturare = this.ddtDaFatturare.filter(x => x.id !== d.id);
+        this.cdr.markForCheck();
         this.snack.open(this.i18n.t('dashboard.fatturaCreated', { numero: r.numero }), '', { duration: 3000 });
       },
       error: () => this.snack.open(this.i18n.t('dashboard.fatturaCreateError'), '', { duration: 3000 }),

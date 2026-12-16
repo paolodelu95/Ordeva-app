@@ -1,4 +1,4 @@
-import { Component, OnInit, AfterViewInit, ViewChild, Inject, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, AfterViewInit, ViewChild, Inject, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatTableModule, MatTableDataSource } from '@angular/material/table';
@@ -100,6 +100,7 @@ export class MagazzinoRettificaDialogComponent {
 @Component({
   selector: 'app-magazzino',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule, FormsModule,
     MatTableModule, MatSortModule, MatButtonModule, MatIconModule,
@@ -141,6 +142,7 @@ export class MagazzinoRettificaDialogComponent {
   `]
 })
 export class MagazzinoComponent implements OnInit, AfterViewInit {
+  private cdr = inject(ChangeDetectorRef);
   i18n = inject(I18nService);
 
   // ── Movimenti ──────────────────────────────────────────────────────────────
@@ -241,16 +243,17 @@ export class MagazzinoComponent implements OnInit, AfterViewInit {
     this.ds.getMagazzini().subscribe(m => {
       this.magazzini = m;
       if (this.depositoSel == null) this.depositoSel = m.find(x => x.predefinito)?.id ?? m[0]?.id ?? null;
+      this.cdr.markForCheck();
       this.loadGiacenze();
     });
   }
   loadGiacenze() {
-    if (this.depositoSel == null) { this.giacenzeDeposito = []; this.dsGiacenze.data = []; return; }
+    if (this.depositoSel == null) { this.giacenzeDeposito = []; this.dsGiacenze.data = []; this.cdr.markForCheck(); return; }
     this.ds.getGiacenze({ magazzinoId: this.depositoSel, soloDisponibili: 1 }).subscribe(g => {
-      this.giacenzeDeposito = g; this.dsGiacenze.data = g;
+      this.giacenzeDeposito = g; this.dsGiacenze.data = g; this.cdr.markForCheck();
     });
   }
-  loadScadenze() { this.ds.getScadenze(30).subscribe(s => this.scadenze = s); }
+  loadScadenze() { this.ds.getScadenze(30).subscribe(s => { this.scadenze = s; this.cdr.markForCheck(); }); }
 
   openDepositi() {
     this.dialog.open(DepositiDialogComponent, { width: '560px', data: { magazzini: this.magazzini } })
@@ -265,6 +268,7 @@ export class MagazzinoComponent implements OnInit, AfterViewInit {
   loadProposte() {
     this.ds.getProposteRiordino().subscribe(p => {
       this.proposte = p.map(x => ({ ...x, selected: x.fornitoreId != null }));
+      this.cdr.markForCheck();
     });
   }
   get proposteSelezionate(): PropostaRiordino[] {
@@ -279,10 +283,11 @@ export class MagazzinoComponent implements OnInit, AfterViewInit {
     this.ds.generaRiordino(items).subscribe({
       next: r => {
         this.generando = false;
+        this.cdr.markForCheck();
         this.snack.open(this.i18n.tn('magazzino.msg.ordiniCreati', r.created.length), '', { duration: 3000, panelClass: 'snack-ok' });
         this.loadProposte();
       },
-      error: e => { this.generando = false; this.snack.open(e.error?.error || this.i18n.t('magazzino.msg.erroreGenerazioneOrdini'), '', { duration: 3000 }); },
+      error: e => { this.generando = false; this.cdr.markForCheck(); this.snack.open(e.error?.error || this.i18n.t('magazzino.msg.erroreGenerazioneOrdini'), '', { duration: 3000 }); },
     });
   }
 
@@ -295,7 +300,7 @@ export class MagazzinoComponent implements OnInit, AfterViewInit {
         this.ds.rettificaGiacenza(res.prodottoId, res.quantita, res.note).subscribe({
           next: () => {
             this.snack.open(this.i18n.t('magazzino.msg.giacenzaAggiornata'), '', { duration: 2000 });
-            this.ds.getProdotti().subscribe(p => this.prodottiList = p);
+            this.ds.getProdotti().subscribe(p => { this.prodottiList = p; this.cdr.markForCheck(); });
             this.loadMovimenti();
           },
           error: e => this.snack.open(e.error?.error || this.i18n.t('magazzino.msg.erroreRettifica'), '', { duration: 3000 })
@@ -315,7 +320,7 @@ export class MagazzinoComponent implements OnInit, AfterViewInit {
       this.snack.open(
         n ? this.i18n.tn('magazzino.msg.inventarioApplicato', n) : this.i18n.t('magazzino.msg.inventarioNessunaDifferenza'),
         '', { duration: 3000, panelClass: 'snack-ok' });
-      this.ds.getProdotti().subscribe(p => this.prodottiList = p);
+      this.ds.getProdotti().subscribe(p => { this.prodottiList = p; this.cdr.markForCheck(); });
       this.loadMovimenti();
     });
   }
@@ -323,13 +328,13 @@ export class MagazzinoComponent implements OnInit, AfterViewInit {
   ngOnInit() {
     const y = new Date().getFullYear();
     this.anni = Array.from({ length: 5 }, (_, i) => y - i);
-    this.ds.getProdotti().subscribe(p => this.prodottiList = p);
-    this.ds.getClienti().subscribe(c => this.clientiList = selezionabili(c));
+    this.ds.getProdotti().subscribe(p => { this.prodottiList = p; this.cdr.markForCheck(); });
+    this.ds.getClienti().subscribe(c => { this.clientiList = selezionabili(c); this.cdr.markForCheck(); });
     this.loadMovimenti();
     this.loadProposte();
     this.loadDepositi();
     this.loadScadenze();
-    this.route.queryParams.subscribe(q => { if (q['tab'] === 'riordino') this.selectedTab = 2; });
+    this.route.queryParams.subscribe(q => { if (q['tab'] === 'riordino') { this.selectedTab = 2; this.cdr.markForCheck(); } });
   }
 
   ngAfterViewInit() {
@@ -367,8 +372,8 @@ export class MagazzinoComponent implements OnInit, AfterViewInit {
     if (this.filtroDataFrom) f['dataFrom']    = this.filtroDataFrom;
     if (this.filtroDataTo)   f['dataTo']      = this.filtroDataTo;
     this.ds.getMovimentiMagazzino(f).subscribe({
-      next: data => { this.movimenti = data; this.dsMovimenti.data = data; },
-      error: () => this.snack.open(this.i18n.t('magazzino.msg.erroreMovimenti'), '', { duration: 2000 })
+      next: data => { this.movimenti = data; this.dsMovimenti.data = data; this.cdr.markForCheck(); },
+      error: () => { this.cdr.markForCheck(); this.snack.open(this.i18n.t('magazzino.msg.erroreMovimenti'), '', { duration: 2000 }); }
     });
   }
 
@@ -383,8 +388,8 @@ export class MagazzinoComponent implements OnInit, AfterViewInit {
     if (!this.dataStorico) return;
     this.loadingStorico = true;
     this.ds.getMagazzinoStorico(this.dataStorico).subscribe({
-      next: data => { this.giacenze = data; this.dsStorico.data = data; this.loadingStorico = false; },
-      error: () => { this.snack.open(this.i18n.t('magazzino.msg.erroreStorico'), '', { duration: 2000 }); this.loadingStorico = false; }
+      next: data => { this.giacenze = data; this.dsStorico.data = data; this.loadingStorico = false; this.cdr.markForCheck(); },
+      error: () => { this.snack.open(this.i18n.t('magazzino.msg.erroreStorico'), '', { duration: 2000 }); this.loadingStorico = false; this.cdr.markForCheck(); }
     });
   }
 

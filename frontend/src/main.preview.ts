@@ -16,7 +16,7 @@
  */
 import 'zone.js';
 import { bootstrapApplication } from '@angular/platform-browser';
-import { ErrorHandler, LOCALE_ID, provideBrowserGlobalErrorListeners, provideZoneChangeDetection } from '@angular/core';
+import { ErrorHandler, LOCALE_ID, inject, provideAppInitializer, provideBrowserGlobalErrorListeners, provideZoneChangeDetection } from '@angular/core';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { provideRouter } from '@angular/router';
@@ -43,6 +43,7 @@ import { routes } from './app/app.routes';
 import { authInterceptor } from './app/interceptors/auth.interceptor';
 import { localizedPaginatorIntl } from './app/it-paginator-intl';
 import { GlobalErrorHandler } from './app/services/global-error-handler';
+import { I18nService } from './app/services/i18n.service';
 
 registerLocaleData(localeIt);
 registerLocaleData(localeEn, 'en-GB');
@@ -59,6 +60,7 @@ const mock = creaMockHttpInterceptor(opzioni);
 /** Provider comuni alle due modalità Angular (specchio di app.config, senza service worker). */
 const comuni = [
   provideBrowserGlobalErrorListeners(),
+  provideAppInitializer(() => inject(I18nService).init()),
   // Come in produzione: lo stato dati "Scritture KO" serve proprio a verificarlo.
   { provide: ErrorHandler, useClass: GlobalErrorHandler },
   provideZoneChangeDetection({ eventCoalescing: true }),

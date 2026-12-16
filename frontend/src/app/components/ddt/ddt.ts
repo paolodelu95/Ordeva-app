@@ -1,4 +1,4 @@
-import { inject, Component, OnInit, AfterViewInit, OnDestroy, Inject, ViewChild, ViewChildren, QueryList, ElementRef, HostListener, DestroyRef } from '@angular/core';
+import { inject, ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, AfterViewInit, OnDestroy, Inject, ViewChild, ViewChildren, QueryList, ElementRef, HostListener, DestroyRef } from '@angular/core';
 import { DraftService } from '../../services/draft.service';
 import { RIGHE_STYLES } from '../shared/righe-styles';
 import { ConfirmService } from '../shared/confirm-dialog';
@@ -1299,6 +1299,7 @@ function salvaDdtConControlli(ctx: {
 @Component({
   selector: 'app-ddt',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RigheSintesiComponent, CommonModule, FormsModule, MatTableModule, MatSortModule, MatButtonModule, MatIconModule,
             MatDialogModule, MatSnackBarModule, MatCheckboxModule, MatFormFieldModule, MatInputModule,
             MatSelectModule, MatPaginatorModule, MatMenuModule, EmptyStateComponent, TableKeyboardNavDirective, ExportMenuComponent, TPipe, TnPipe],
@@ -1306,6 +1307,7 @@ function salvaDdtConControlli(ctx: {
   styleUrl: './ddt.scss'
 })
 export class DdtComponent implements OnInit, AfterViewInit {
+  private cdr = inject(ChangeDetectorRef);
   i18n = inject(I18nService);
   private confirm = inject(ConfirmService);
   private allDdt: Ddt[] = [];
@@ -1376,6 +1378,7 @@ export class DdtComponent implements OnInit, AfterViewInit {
       // Serve a sapere se i DDT escono con o senza prezzi, e quindi quale
       // alternativa proporre nel menu di stampa.
       this.ddtConPrezzi = a.templateConfig?.ddtPrezzi !== false;
+      this.cdr.markForCheck();
     });
     const bozza = consumePrefill('nuovaBozza');
     if (bozza) setTimeout(() => this.open(bozza as Ddt), 0);
@@ -1413,12 +1416,14 @@ export class DdtComponent implements OnInit, AfterViewInit {
   load() {
     this.ds.getDdt().subscribe(d => {
       this.allDdt = d; this.righeDoc.invalida(); this.applyFilters(); this.selection.clear();
+      this.cdr.markForCheck();
       const da = this.daAprire ? d.find(x => x.id === this.daAprire) : undefined;
       this.daAprire = null;
       if (da) this.open(da);
     });
     this.ds.getClienti().subscribe(cs => {
       this.prezziClienti = new Map(cs.filter(c => c.id != null && c.ddtPrezzi != null).map(c => [c.id!, c.ddtPrezzi!]));
+      this.cdr.markForCheck();
     });
   }
 

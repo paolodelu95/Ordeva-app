@@ -1,4 +1,4 @@
-import { inject, Component, OnInit, AfterViewInit, Inject, ViewChild, HostListener } from '@angular/core';
+import { inject, ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, AfterViewInit, Inject, ViewChild, HostListener } from '@angular/core';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { SelectionModel } from '@angular/cdk/collections';
@@ -803,6 +803,7 @@ export class RettificaGiacenzaDialogComponent {
 @Component({
   selector: 'app-prodotti',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, FormsModule, MatTableModule, MatButtonModule, MatIconModule,
             MatDialogModule, MatSnackBarModule, MatFormFieldModule, MatInputModule,
             MatSortModule, MatSelectModule, MatPaginatorModule, MatTooltipModule, MatMenuModule,
@@ -813,6 +814,7 @@ export class RettificaGiacenzaDialogComponent {
 })
 export class ProdottiComponent implements OnInit, AfterViewInit {
   private confirm = inject(ConfirmService);
+  private cdr = inject(ChangeDetectorRef);
   i18n = inject(I18nService);
   prezzoFmt = inject(PrezzoFormatService);
   private allProdotti: Prodotto[] = [];
@@ -927,10 +929,11 @@ export class ProdottiComponent implements OnInit, AfterViewInit {
   load() {
     this.loading = true;
     this.caricamentoKo = false;
+    this.cdr.markForCheck();
     this.ds.getProdotti().subscribe({
-      next: p => { this.allProdotti = p; this.applyFilters(); this.selection.clear(); this.openPending(p); this.loading = false; },
+      next: p => { this.allProdotti = p; this.applyFilters(); this.selection.clear(); this.openPending(p); this.loading = false; this.cdr.markForCheck(); },
       // Una lettura fallita NON è un elenco vuoto (vedi app-empty-state error).
-      error: () => { this.loading = false; this.caricamentoKo = true; },
+      error: () => { this.loading = false; this.caricamentoKo = true; this.cdr.markForCheck(); },
     });
   }
 
@@ -976,11 +979,13 @@ export class ProdottiComponent implements OnInit, AfterViewInit {
     const n = sel.length;
     if (!await this.confirm.delete(this.i18n.tn('prodotti.msg.bulkDeleteConfirm', n))) return;
     this.busyBulk = true;
+    this.cdr.markForCheck();
     const backups = sel.map(p => ({ ...p }));   // righe già complete: ricreabili così com'è
     forkJoin(sel.map(p =>
       this.ds.deleteProdotto(p.id!).pipe(catchError(err => of({ __error: err })))
     )).subscribe(results => {
       this.busyBulk = false;
+      this.cdr.markForCheck();
       const errori = results.filter((r: any) => r && r.__error).length;
       this.selection.clear();
       this.load();

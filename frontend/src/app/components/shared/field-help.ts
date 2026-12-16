@@ -1,4 +1,4 @@
-import { Component, Input, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, inject } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { glossario } from './glossario';
@@ -22,6 +22,7 @@ import { I18nService } from '../../services/i18n.service';
 @Component({
   selector: 'app-field-help',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatIconModule, MatTooltipModule],
   template: `
     <mat-icon class="field-help" tabindex="0" role="img"
