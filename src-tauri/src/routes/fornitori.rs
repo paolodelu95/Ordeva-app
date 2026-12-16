@@ -37,6 +37,7 @@ fn to_dto(r: &Row) -> rusqlite::Result<Value> {
         "provincia": r.get::<_, Option<String>>("provincia")?,
         "stato": r.get::<_, Option<String>>("stato")?,
         "pIva": r.get::<_, Option<String>>("p_iva")?,
+        "codiceFiscale": r.get::<_, Option<String>>("codice_fiscale").ok().flatten(),
         "sdi": r.get::<_, Option<String>>("sdi")?,
         "pec": r.get::<_, Option<String>>("pec")?,
         "estero": r.get::<_, Option<i64>>("estero")? == Some(1),
@@ -117,8 +118,8 @@ async fn create(State(state): State<AppState>, Json(f): Json<Value>) -> ApiResul
     }
     conn.execute(
         "INSERT INTO fornitori \
-         (ragione_sociale, email, telefono, cellulare, via, cap, citta, provincia, stato, p_iva, sdi, pec, estero, anche_cliente, nascosto) \
-         VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15)",
+         (ragione_sociale, email, telefono, cellulare, via, cap, citta, provincia, stato, p_iva, codice_fiscale, sdi, pec, estero, anche_cliente, nascosto) \
+         VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16)",
         params![
             raw_opt(&f, "ragioneSociale"),
             raw_opt(&f, "email"),
@@ -130,6 +131,7 @@ async fn create(State(state): State<AppState>, Json(f): Json<Value>) -> ApiResul
             raw_opt(&f, "provincia"),
             raw_opt(&f, "stato"),
             piva,
+            str_def(&f, "codiceFiscale").trim().to_uppercase(),
             str_def(&f, "sdi"),
             str_def(&f, "pec"),
             flag(&f, "estero"),
@@ -163,8 +165,8 @@ async fn update(
     }
     conn.execute(
         "UPDATE fornitori SET ragione_sociale=?1, email=?2, telefono=?3, cellulare=?4, via=?5, cap=?6, \
-         citta=?7, provincia=?8, stato=?9, p_iva=?10, sdi=?11, pec=?12, estero=?13, anche_cliente=?14, \
-         nascosto=COALESCE(?15, nascosto) WHERE id=?16",
+         citta=?7, provincia=?8, stato=?9, p_iva=?10, codice_fiscale=?11, sdi=?12, pec=?13, estero=?14, anche_cliente=?15, \
+         nascosto=COALESCE(?16, nascosto) WHERE id=?17",
         params![
             raw_opt(&f, "ragioneSociale"),
             raw_opt(&f, "email"),
@@ -176,6 +178,7 @@ async fn update(
             raw_opt(&f, "provincia"),
             raw_opt(&f, "stato"),
             piva,
+            str_def(&f, "codiceFiscale").trim().to_uppercase(),
             str_def(&f, "sdi"),
             str_def(&f, "pec"),
             flag(&f, "estero"),

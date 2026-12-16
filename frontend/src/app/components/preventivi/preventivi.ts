@@ -1,6 +1,7 @@
 import { inject, Component, OnInit, OnDestroy, AfterViewInit, Inject, ViewChild, ViewChildren, QueryList, ElementRef, HostListener, DestroyRef } from '@angular/core';
 import { RIGHE_STYLES } from '../shared/righe-styles';
 import { ConfirmService } from '../shared/confirm-dialog';
+import { creaClienteRapido } from '../../utils/crea-anagrafica-rapida';
 import { DraftService } from '../../services/draft.service';
 import { EmptyStateComponent } from '../shared/empty-state';
 import { CommonModule } from '@angular/common';
@@ -100,8 +101,17 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
               <mat-icon matSuffix>search</mat-icon>
               <mat-autocomplete #autoCliente="matAutocomplete" [displayWith]="displayCliente">
                 @for (c of filteredClienti; track c.id) {
-                  <mat-option [value]="c">{{ c.ragioneSociale }}</mat-option>
+                  <mat-option [value]="c" class="opt-due-righe">
+                    <span class="opt-titolo">{{ c.ragioneSociale }}</span>
+                    @if (c.pIva || c.citta) {
+                      <span class="opt-sub">{{ c.pIva }}{{ c.pIva && c.citta ? ' · ' : '' }}{{ c.citta }}</span>
+                    }
+                  </mat-option>
                 }
+                <mat-option class="opt-crea-nuovo" [value]="null" (onSelectionChange)="$event.isUserInput && creaClienteAlVolo()">
+                  <mat-icon>person_add</mat-icon>
+                  {{ testoRicercaCliente ? ('documento.creaClienteNome' | t:{ nome: testoRicercaCliente }) : ('clienti.dialog.new' | t) }}
+                </mat-option>
               </mat-autocomplete>
               @if (submitted && !hasCliente) {
                 <mat-error>{{ 'fatture.dialog.selezionaCliente' | t }}</mat-error>
@@ -142,7 +152,11 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
               <button mat-stroked-button color="primary" class="add-riga-btn" type="button" (click)="addRiga()">
                 <mat-icon>add</mat-icon> {{ 'fatture.dialog.aggiungiRiga' | t }}
               </button>
-              <span class="suggerimentoRighe">{{ 'documento.righe.suggerimento' | t }}</span>
+              <button mat-icon-button type="button" class="righe-tip-btn"
+                      [matTooltip]="'documento.righe.suggerimento' | t"
+                      [attr.aria-label]="'documento.righe.suggerimento' | t">
+                <mat-icon>help_outline</mat-icon>
+              </button>
               <button mat-stroked-button type="button" (click)="apriCopiaRighe()">
                 <mat-icon>content_copy</mat-icon> {{ 'fatture.dialog.copiaDa' | t }}
               </button>
@@ -267,6 +281,11 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
                   {{ rigaTotale(riga) | currency:'EUR':'symbol':'1.2-2':'it' }}
                 </td>
                 <td class="td-actions">
+                  <button mat-icon-button type="button" class="dup-riga-btn" (click)="duplicateRiga($index)"
+                          [matTooltip]="'documento.righe.duplicaRiga' | t"
+                          [attr.aria-label]="'documento.righe.duplicaRiga' | t">
+                    <mat-icon>content_copy</mat-icon>
+                  </button>
                   <button mat-icon-button color="warn" type="button" (click)="removeRiga($index)" [attr.aria-label]="'comune.elimina' | t">
                     <mat-icon>delete</mat-icon>
                   </button>
@@ -331,6 +350,11 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
       </div>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
+      <div class="dialog-footer-total">
+        <span class="dft-label">{{ 'fatture.dialog.totale' | t }}</span>
+        <span class="dft-val">{{ totale | currency:'EUR':'symbol':'1.2-2':'it' }}</span>
+        <span class="dft-sub">({{ 'fatture.dialog.imponibile' | t }} {{ imponibile | currency:'EUR':'symbol':'1.2-2':'it' }})</span>
+      </div>
       <button mat-button mat-dialog-close>{{ 'fatture.dialog.annulla' | t }}</button>
       @if (data?.id) {
         <button mat-stroked-button type="button" (click)="printFromDialog()">
@@ -711,6 +735,32 @@ export class PreventivoDialogComponent implements OnInit, AfterViewInit, OnDestr
     this.prezziRecentiTutti.push([]);
     this.tuttiCaricati.push(false);
   }
+  get testoRicercaCliente(): string {
+    const v = this.clienteCtrl.value;
+    return typeof v === 'string' ? v.trim() : '';
+  }
+
+  creaClienteAlVolo() {
+    const iniziale = this.testoRicercaCliente;
+    this.clienteCtrl.setValue('', { emitEvent: false });
+    creaClienteRapido(this.matDialog, this.ds, this.snack, this.i18n, iniziale).subscribe(nuovo => {
+      if (!nuovo) return;
+      this.clienti = [...this.clienti, nuovo].sort((a, b) => a.ragioneSociale.localeCompare(b.ragioneSociale));
+      this.filteredClienti = this.clienti;
+      this.clienteCtrl.setValue(nuovo);
+    });
+  }
+
+  duplicateRiga(i: number) {
+    const src = this.righe[i];
+    if (!src) return;
+    const { id: _id, ...clone } = src as any;
+    this.righe.splice(i + 1, 0, { ...clone });
+    this.prezziRecenti.splice(i + 1, 0, [...(this.prezziRecenti[i] ?? [])]);
+    this.prezziRecentiTutti.splice(i + 1, 0, [...(this.prezziRecentiTutti[i] ?? [])]);
+    this.tuttiCaricati.splice(i + 1, 0, !!this.tuttiCaricati[i]);
+  }
+
   removeRiga(i: number) { this.righe.splice(i, 1); this.prezziRecenti.splice(i, 1); this.prezziRecentiTutti.splice(i, 1); this.tuttiCaricati.splice(i, 1); }
   dropRiga(event: CdkDragDrop<any[]>) {
     moveItemInArray(this.righe, event.previousIndex, event.currentIndex);

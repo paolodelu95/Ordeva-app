@@ -602,6 +602,7 @@ export interface Fornitore {
   provincia?: string;
   stato?: string;
   pIva?: string;
+  codiceFiscale?: string;
   sdi?: string;
   pec?: string;
   /** Soggetto estero — usato per esterometro e autofatture TD17/18/19. */

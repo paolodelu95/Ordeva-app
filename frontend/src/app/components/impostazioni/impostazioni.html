@@ -194,64 +194,155 @@
       <!-- ── Aspetto (preferenze UI: layout navigazione) ────────────────────────── -->
       @case ('aspetto') {
       <div class="tab-content">
-        <div class="card" style="max-width:600px">
+        <div class="card aspetto-card">
           <h3 class="section-title">{{ 'impostazioni.aspetto.navigazione' | t }}</h3>
-          <p style="color:#64748b;font-size:13px;margin:0 0 14px">
+          <p class="aspetto-hint">
             {{ 'impostazioni.aspetto.navHintPart1' | t }}<b>{{ 'impostazioni.aspetto.navHintBold1' | t }}</b>{{ 'impostazioni.aspetto.navHintPart2' | t }}<b>{{ 'impostazioni.aspetto.navHintBold2' | t }}</b>{{ 'impostazioni.aspetto.navHintPart3' | t }}<b>{{ 'impostazioni.aspetto.navHintBold3' | t }}</b>{{ 'impostazioni.aspetto.navHintPart4' | t }}
           </p>
-          <mat-button-toggle-group [value]="navLayout" (change)="setNavLayout($event.value)"
-                                   [attr.aria-label]="'impostazioni.aspetto.navigazione' | t" hideSingleSelectionIndicator>
-            <mat-button-toggle value="floating">
-              <mat-icon>blur_on</mat-icon> {{ 'impostazioni.aspetto.barraFluttuante' | t }}
-            </mat-button-toggle>
-            <mat-button-toggle value="side">
-              <mat-icon>view_sidebar</mat-icon> {{ 'impostazioni.aspetto.barraLaterale' | t }}
-            </mat-button-toggle>
-            <mat-button-toggle value="top">
-              <mat-icon>view_headline</mat-icon> {{ 'impostazioni.aspetto.barraSuperiore' | t }}
-            </mat-button-toggle>
-          </mat-button-toggle-group>
 
-          <h3 class="section-title" style="margin-top:24px">{{ 'impostazioni.aspetto.densita' | t }}</h3>
-          <p style="color:#64748b;font-size:13px;margin:0 0 14px">
-            {{ 'impostazioni.aspetto.densitaHint' | t }}
-          </p>
-          <mat-button-toggle-group [value]="density" (change)="setDensity($event.value)"
-                                   [attr.aria-label]="'impostazioni.aspetto.densita' | t" hideSingleSelectionIndicator>
-            <mat-button-toggle value="compatto">
-              <mat-icon>density_small</mat-icon> {{ 'impostazioni.aspetto.compatta' | t }}
-            </mat-button-toggle>
-            <mat-button-toggle value="comodo">
-              <mat-icon>density_large</mat-icon> {{ 'impostazioni.aspetto.comoda' | t }}
-            </mat-button-toggle>
-          </mat-button-toggle-group>
+          <div class="nav-preview-grid" role="radiogroup" [attr.aria-label]="'impostazioni.aspetto.navigazione' | t">
+            <button type="button" class="nav-preview-card" [class.is-active]="navLayout === 'side'"
+                    role="radio" [attr.aria-checked]="navLayout === 'side'" (click)="setNavLayout('side')">
+              <div class="nav-wireframe wf-side" aria-hidden="true">
+                <div class="wf-sidebar">
+                  <span class="wf-dot"></span>
+                  <span class="wf-bar is-active"></span>
+                  <span class="wf-bar"></span>
+                  <span class="wf-bar"></span>
+                </div>
+                <div class="wf-body">
+                  <div class="wf-topbar"></div>
+                  <div class="wf-cards"><span></span><span></span></div>
+                  <div class="wf-line"></div>
+                </div>
+              </div>
+              <div class="nav-preview-meta">
+                <span class="nav-preview-title">{{ 'impostazioni.aspetto.barraLaterale' | t }}</span>
+                <span class="nav-preview-sub">{{ 'impostazioni.aspetto.barraLateraleSub' | t }}</span>
+              </div>
+              @if (navLayout === 'side') { <mat-icon class="nav-preview-check">check_circle</mat-icon> }
+            </button>
 
-          <h3 class="section-title" style="margin-top:24px">{{ 'impostazioni.aspetto.tema' | t }}</h3>
-          <p style="color:#64748b;font-size:13px;margin:0 0 14px">
-            {{ 'impostazioni.aspetto.temaHint' | t }}
-          </p>
-          <mat-button-toggle-group [value]="darkMode ? 'scuro' : 'chiaro'" (change)="setDarkMode($event.value === 'scuro')"
-                                   [attr.aria-label]="'impostazioni.aspetto.tema' | t" hideSingleSelectionIndicator>
-            <mat-button-toggle value="chiaro">
-              <mat-icon>light_mode</mat-icon> {{ 'impostazioni.aspetto.chiaro' | t }}
-            </mat-button-toggle>
-            <mat-button-toggle value="scuro">
-              <mat-icon>dark_mode</mat-icon> {{ 'impostazioni.aspetto.scuro' | t }}
-            </mat-button-toggle>
-          </mat-button-toggle-group>
+            <button type="button" class="nav-preview-card" [class.is-active]="navLayout === 'top'"
+                    role="radio" [attr.aria-checked]="navLayout === 'top'" (click)="setNavLayout('top')">
+              <div class="nav-wireframe wf-top" aria-hidden="true">
+                <div class="wf-topnav">
+                  <span class="wf-pill is-active"></span>
+                  <span class="wf-pill"></span>
+                  <span class="wf-pill"></span>
+                  <span class="wf-pill"></span>
+                </div>
+                <div class="wf-body">
+                  <div class="wf-cards"><span></span><span></span></div>
+                  <div class="wf-line"></div>
+                </div>
+              </div>
+              <div class="nav-preview-meta">
+                <span class="nav-preview-title">{{ 'impostazioni.aspetto.barraSuperiore' | t }}</span>
+                <span class="nav-preview-sub">{{ 'impostazioni.aspetto.barraSuperioreSub' | t }}</span>
+              </div>
+              @if (navLayout === 'top') { <mat-icon class="nav-preview-check">check_circle</mat-icon> }
+            </button>
 
-          <h3 class="section-title" style="margin-top:24px">{{ 'settings.appearance.language' | t }}</h3>
-          <p style="color:#64748b;font-size:13px;margin:0 0 14px">
-            {{ 'settings.appearance.languageHint' | t }}
-          </p>
-          <mat-form-field appearance="outline" style="max-width:260px">
-            <mat-label>{{ 'settings.appearance.language' | t }}</mat-label>
-            <mat-select [value]="language" (selectionChange)="setLanguage($event.value)">
-              @for (l of langs; track l) {
-                <mat-option [value]="l">{{ i18n.t('lang.' + l) }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
+            <button type="button" class="nav-preview-card" [class.is-active]="navLayout === 'floating'"
+                    role="radio" [attr.aria-checked]="navLayout === 'floating'" (click)="setNavLayout('floating')">
+              <div class="nav-wireframe wf-floating" aria-hidden="true">
+                <div class="wf-body">
+                  <div class="wf-topbar"></div>
+                  <div class="wf-cards"><span></span><span></span></div>
+                </div>
+                <div class="wf-dock">
+                  <span class="wf-dock-dot is-active"></span>
+                  <span class="wf-dock-dot"></span>
+                  <span class="wf-dock-dot"></span>
+                  <span class="wf-dock-dot"></span>
+                </div>
+              </div>
+              <div class="nav-preview-meta">
+                <span class="nav-preview-title">{{ 'impostazioni.aspetto.barraFluttuante' | t }}</span>
+                <span class="nav-preview-sub">{{ 'impostazioni.aspetto.barraFluttuanteSub' | t }}</span>
+              </div>
+              @if (navLayout === 'floating') { <mat-icon class="nav-preview-check">check_circle</mat-icon> }
+            </button>
+          </div>
+
+          @if (navLayout === 'side') {
+            <div class="layout-sub-options">
+              <mat-slide-toggle [checked]="sidebarLight" (change)="setSidebarLight($event.checked)">
+                {{ 'impostazioni.aspetto.sidebarChiara' | t }}
+              </mat-slide-toggle>
+              <mat-slide-toggle [checked]="sidebarAccordion" (change)="setSidebarAccordion($event.checked)">
+                {{ 'impostazioni.aspetto.sidebarAccordion' | t }}
+              </mat-slide-toggle>
+            </div>
+          }
+          @if (navLayout === 'floating') {
+            <div class="layout-sub-options">
+              <mat-slide-toggle [checked]="dockCompact" (change)="setDockCompact($event.checked)">
+                {{ 'impostazioni.aspetto.dockCompatto' | t }}
+              </mat-slide-toggle>
+              <mat-slide-toggle [checked]="dockAutoHide" (change)="setDockAutoHide($event.checked)">
+                {{ 'impostazioni.aspetto.dockAutoHide' | t }}
+              </mat-slide-toggle>
+            </div>
+          }
+
+          <div class="aspetto-grid">
+            <div class="aspetto-block">
+              <h3 class="section-title">{{ 'impostazioni.aspetto.superfici' | t }}</h3>
+              <p class="aspetto-hint">{{ 'impostazioni.aspetto.superficiHint' | t }}</p>
+              <mat-button-toggle-group [value]="glassUi ? 'glass' : 'standard'" (change)="setGlassUi($event.value === 'glass')"
+                                       [attr.aria-label]="'impostazioni.aspetto.superfici' | t" hideSingleSelectionIndicator>
+                <mat-button-toggle value="standard">
+                  <mat-icon>layers</mat-icon> {{ 'impostazioni.aspetto.standard' | t }}
+                </mat-button-toggle>
+                <mat-button-toggle value="glass">
+                  <mat-icon>auto_awesome</mat-icon> {{ 'impostazioni.aspetto.liquidGlass' | t }}
+                </mat-button-toggle>
+              </mat-button-toggle-group>
+            </div>
+
+            <div class="aspetto-block">
+              <h3 class="section-title">{{ 'impostazioni.aspetto.tema' | t }}</h3>
+              <p class="aspetto-hint">{{ 'impostazioni.aspetto.temaHint' | t }}</p>
+              <mat-button-toggle-group [value]="darkMode ? 'scuro' : 'chiaro'" (change)="setDarkMode($event.value === 'scuro')"
+                                       [attr.aria-label]="'impostazioni.aspetto.tema' | t" hideSingleSelectionIndicator>
+                <mat-button-toggle value="chiaro">
+                  <mat-icon>light_mode</mat-icon> {{ 'impostazioni.aspetto.chiaro' | t }}
+                </mat-button-toggle>
+                <mat-button-toggle value="scuro">
+                  <mat-icon>dark_mode</mat-icon> {{ 'impostazioni.aspetto.scuro' | t }}
+                </mat-button-toggle>
+              </mat-button-toggle-group>
+            </div>
+
+            <div class="aspetto-block">
+              <h3 class="section-title">{{ 'impostazioni.aspetto.densita' | t }}</h3>
+              <p class="aspetto-hint">{{ 'impostazioni.aspetto.densitaHint' | t }}</p>
+              <mat-button-toggle-group [value]="density" (change)="setDensity($event.value)"
+                                       [attr.aria-label]="'impostazioni.aspetto.densita' | t" hideSingleSelectionIndicator>
+                <mat-button-toggle value="compatto">
+                  <mat-icon>density_small</mat-icon> {{ 'impostazioni.aspetto.compatta' | t }}
+                </mat-button-toggle>
+                <mat-button-toggle value="comodo">
+                  <mat-icon>density_large</mat-icon> {{ 'impostazioni.aspetto.comoda' | t }}
+                </mat-button-toggle>
+              </mat-button-toggle-group>
+            </div>
+
+            <div class="aspetto-block">
+              <h3 class="section-title">{{ 'settings.appearance.language' | t }}</h3>
+              <p class="aspetto-hint">{{ 'settings.appearance.languageHint' | t }}</p>
+              <mat-form-field appearance="outline" style="max-width:260px">
+                <mat-label>{{ 'settings.appearance.language' | t }}</mat-label>
+                <mat-select [value]="language" (selectionChange)="setLanguage($event.value)">
+                  @for (l of langs; track l) {
+                    <mat-option [value]="l">{{ i18n.t('lang.' + l) }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            </div>
+          </div>
         </div>
       </div>
       }

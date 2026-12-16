@@ -108,8 +108,8 @@ function buildClientiFields(i18n: I18nService): FieldDef[] { return [
       <div class="dialog-hero">
         <div class="dialog-hero-icon"><mat-icon>person</mat-icon></div>
         <div class="dialog-hero-text">
-          <span class="dialog-hero-title">{{ data ? data.ragioneSociale : (('clienti.dialog.new') | t) }}</span>
-          <span class="dialog-hero-sub">{{ (data ? 'clienti.dialog.editSub' : 'clienti.dialog.newSub') | t }}</span>
+          <span class="dialog-hero-title">{{ data?.id ? data!.ragioneSociale : (('clienti.dialog.new') | t) }}</span>
+          <span class="dialog-hero-sub">{{ (data?.id ? 'clienti.dialog.editSub' : 'clienti.dialog.newSub') | t }}</span>
         </div>
       </div>
 
@@ -132,7 +132,7 @@ function buildClientiFields(i18n: I18nService): FieldDef[] { return [
             }
           </mat-form-field>
           <div class="form-row">
-            <div class="input-with-action" style="flex:1">
+            <div class="input-with-action" style="flex:1.2">
               <mat-form-field>
                 <mat-label>{{ 'clienti.form.piva' | t }}</mat-label>
                 <input matInput formControlName="pIva" [placeholder]="'clienti.form.pivaPlaceholder' | t">
@@ -145,17 +145,20 @@ function buildClientiFields(i18n: I18nService): FieldDef[] { return [
                 }
                 @if (form.get('pIva')?.pending) {
                   <mat-hint>{{ 'clienti.form.pivaVerifica' | t }}</mat-hint>
+                } @else if (!canLookupPiva) {
+                  <mat-hint>{{ 'clienti.form.pivaLookupHint' | t }}</mat-hint>
                 }
               </mat-form-field>
-              <button mat-icon-button type="button"
+              <button mat-stroked-button type="button" class="piva-lookup-btn"
                       [matTooltip]="'clienti.form.caricaDaPiva' | t"
                       [disabled]="lookupLoading || !canLookupPiva"
                       (click)="lookupPiva()">
                 @if (lookupLoading) {
-                  <mat-spinner diameter="20"></mat-spinner>
+                  <mat-spinner diameter="16" style="display:inline-block;margin-right:4px"></mat-spinner>
                 } @else {
                   <mat-icon>cloud_download</mat-icon>
                 }
+                {{ 'clienti.form.compilaDaPiva' | t }}
               </button>
             </div>
             <mat-form-field>
@@ -280,128 +283,120 @@ function buildClientiFields(i18n: I18nService): FieldDef[] { return [
             </mat-form-field>
           </div>
         </div>
-
-        <!-- ── Preferenze ───────────────────────────────── -->
-        <div class="form-section">
-          <div class="form-section-header">
-            <mat-icon>tune</mat-icon>
-            <span>{{ 'clienti.form.preferenze' | t }}</span>
-            <span class="section-hint">{{ 'clienti.form.preferenzeHint' | t }}</span>
-          </div>
-          <div class="form-row">
-            <mat-form-field>
-              <mat-label>{{ 'clienti.form.metodoPagamento' | t }}</mat-label>
-              <mat-select formControlName="tipoPagamentoId">
-                <mat-option [value]="null">{{ 'clienti.form.nessuno' | t }}</mat-option>
-                @for (t of tipiPagamento; track t.id) {
-                  <mat-option [value]="t.id">{{ t.nome }}</mat-option>
-                }
-              </mat-select>
-              <mat-icon matSuffix>payments</mat-icon>
-            </mat-form-field>
-            <mat-form-field>
-              <mat-label>{{ 'clienti.form.aliquotaIva' | t }}</mat-label>
-              <mat-select formControlName="aliquotaIvaId">
-                <mat-option [value]="null">{{ 'clienti.form.aliquotaDefault' | t }}</mat-option>
-                @for (a of aliquoteIva; track a.id) {
-                  <mat-option [value]="a.id">
-                    {{ a.valore }}% {{ a.codice ? '(' + a.codice + ')' : '' }} — {{ a.nome }}
-                  </mat-option>
-                }
-              </mat-select>
-              <mat-icon matSuffix>percent</mat-icon>
-              <mat-hint>{{ 'clienti.form.aliquotaHint' | t }}</mat-hint>
-            </mat-form-field>
-          </div>
-          <div class="form-row">
-            <mat-form-field>
-              <mat-label>{{ 'clienti.form.listino' | t }}</mat-label>
-              <mat-select formControlName="listinoId">
-                <mat-option [value]="null">{{ 'clienti.form.prezzoBase' | t }}</mat-option>
-                @for (l of listini; track l.id) {
-                  <mat-option [value]="l.id">
-                    {{ l.nome }}
-                    @if (l.scontoDefault) { <span style="color:#94a3b8">&nbsp;(-{{ l.scontoDefault }}%)</span> }
-                  </mat-option>
-                }
-              </mat-select>
-              <mat-icon matSuffix>price_change</mat-icon>
-              @if (form.value.listinoId) {
-                <mat-hint>{{ 'clienti.form.listinoHint' | t }}</mat-hint>
-              }
-            </mat-form-field>
-          </div>
-          @if (agenti.length) {
-            <div class="form-row">
-              <mat-form-field>
-                <mat-label>{{ 'clienti.form.agente' | t }}</mat-label>
-                <mat-select formControlName="agenteId">
-                  <mat-option [value]="null">{{ 'clienti.form.nessuno' | t }}</mat-option>
-                  @for (ag of agenti; track ag.id) { <mat-option [value]="ag.id">{{ ag.nome }}</mat-option> }
-                </mat-select>
-                <mat-icon matSuffix>support_agent</mat-icon>
-              </mat-form-field>
-              @if (form.value.agenteId) {
-                <mat-form-field>
-                  <mat-label>{{ 'clienti.form.provvigione' | t }}</mat-label>
-                  <input matInput type="number" min="0" max="100" step="0.5" formControlName="provvigione" [placeholder]="'clienti.form.provvigionePlaceholder' | t">
-                  <span matSuffix>%</span>
-                </mat-form-field>
-              }
-            </div>
-          }
-          <div class="form-row" style="align-items:flex-start">
-            <div>
-              <mat-slide-toggle formControlName="ancheFornitore">{{ 'clienti.form.ancheFornitore' | t }}</mat-slide-toggle>
-              <div style="font-size:12px;color:var(--text-tertiary);margin-top:4px;max-width:520px">
-                {{ 'clienti.form.ancheFornitoreHint' | t }}
-              </div>
-            </div>
-          </div>
-          <div class="form-row" style="align-items:flex-start">
-            <div>
-              <mat-slide-toggle formControlName="avvisoInsoluti">{{ 'clienti.form.avvisoInsoluti' | t }}</mat-slide-toggle>
-              <div style="font-size:12px;color:var(--text-tertiary);margin-top:4px;max-width:520px">
-                {{ 'clienti.form.avvisoInsolutiHint' | t }}
-              </div>
-            </div>
-          </div>
-          <div class="form-row" style="align-items:flex-start">
-            <mat-form-field appearance="outline" style="max-width:320px">
-              <mat-label>{{ 'clienti.form.ddtPrezzi' | t }}</mat-label>
-              <mat-select formControlName="ddtPrezzi">
-                <mat-option [value]="null">{{ 'clienti.form.ddtPrezziAzienda' | t }}</mat-option>
-                <mat-option [value]="true">{{ 'clienti.form.ddtPrezziSi' | t }}</mat-option>
-                <mat-option [value]="false">{{ 'clienti.form.ddtPrezziNo' | t }}</mat-option>
-              </mat-select>
-              <mat-hint>{{ 'clienti.form.ddtPrezziHint' | t }}</mat-hint>
-            </mat-form-field>
-          </div>
-        </div>
       </form>
         </mat-tab>
 
-        <!-- ── Tab Indirizzi ──────────────────────────────────── -->
+        <!-- ── Tab 2: Commerciale e sedi ──────────────────────── -->
         <mat-tab>
           <ng-template mat-tab-label>
-            <mat-icon style="font-size:18px;margin-right:4px;vertical-align:middle">place</mat-icon>
-            {{ 'clienti.tab.indirizzi' | t }}
+            <mat-icon style="font-size:18px;margin-right:4px;vertical-align:middle">tune</mat-icon>
+            {{ 'clienti.tab.commercialeSedi' | t }}
           </ng-template>
-          <div style="padding-top:16px;min-height:200px">
-            @if (!data?.id) {
-              <div style="color:#94a3b8;text-align:center;padding:32px 0;font-size:14px">
-                <mat-icon style="font-size:40px;width:40px;height:40px;display:block;margin:0 auto 8px">info_outline</mat-icon>
-                {{ 'clienti.form.salvaPrimaIndirizzi' | t }}
+          <div class="dialog-form" style="padding-top:16px">
+            <form [formGroup]="form" class="form-section">
+              <div class="form-section-header">
+                <mat-icon>tune</mat-icon>
+                <span>{{ 'clienti.form.preferenze' | t }}</span>
+                <span class="section-hint">{{ 'clienti.form.preferenzeHint' | t }}</span>
               </div>
-            } @else {
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
-                <span style="font-size:13px;color:#64748b">{{ 'clienti.form.destinazioniSalvate' | t }}</span>
-                <button mat-stroked-button type="button" (click)="addIndirizzo()">
+              <div class="form-row">
+                <mat-form-field>
+                  <mat-label>{{ 'clienti.form.metodoPagamento' | t }}</mat-label>
+                  <mat-select formControlName="tipoPagamentoId">
+                    <mat-option [value]="null">{{ 'clienti.form.nessuno' | t }}</mat-option>
+                    @for (t of tipiPagamento; track t.id) {
+                      <mat-option [value]="t.id">{{ t.nome }}</mat-option>
+                    }
+                  </mat-select>
+                  <mat-icon matSuffix>payments</mat-icon>
+                </mat-form-field>
+                <mat-form-field>
+                  <mat-label>{{ 'clienti.form.aliquotaIva' | t }}</mat-label>
+                  <mat-select formControlName="aliquotaIvaId">
+                    <mat-option [value]="null">{{ 'clienti.form.aliquotaDefault' | t }}</mat-option>
+                    @for (a of aliquoteIva; track a.id) {
+                      <mat-option [value]="a.id">
+                        {{ a.valore }}% {{ a.codice ? '(' + a.codice + ')' : '' }} — {{ a.nome }}
+                      </mat-option>
+                    }
+                  </mat-select>
+                  <mat-icon matSuffix>percent</mat-icon>
+                  <mat-hint>{{ 'clienti.form.aliquotaHint' | t }}</mat-hint>
+                </mat-form-field>
+              </div>
+              <div class="form-row">
+                <mat-form-field>
+                  <mat-label>{{ 'clienti.form.listino' | t }}</mat-label>
+                  <mat-select formControlName="listinoId">
+                    <mat-option [value]="null">{{ 'clienti.form.prezzoBase' | t }}</mat-option>
+                    @for (l of listini; track l.id) {
+                      <mat-option [value]="l.id">
+                        {{ l.nome }}
+                        @if (l.scontoDefault) { <span style="color:var(--text-tertiary)">&nbsp;(-{{ l.scontoDefault }}%)</span> }
+                      </mat-option>
+                    }
+                  </mat-select>
+                  <mat-icon matSuffix>price_change</mat-icon>
+                  @if (form.value.listinoId) {
+                    <mat-hint>{{ 'clienti.form.listinoHint' | t }}</mat-hint>
+                  }
+                </mat-form-field>
+                <mat-form-field>
+                  <mat-label>{{ 'clienti.form.ddtPrezzi' | t }}</mat-label>
+                  <mat-select formControlName="ddtPrezzi">
+                    <mat-option [value]="null">{{ 'clienti.form.ddtPrezziAzienda' | t }}</mat-option>
+                    <mat-option [value]="true">{{ 'clienti.form.ddtPrezziSi' | t }}</mat-option>
+                    <mat-option [value]="false">{{ 'clienti.form.ddtPrezziNo' | t }}</mat-option>
+                  </mat-select>
+                  <mat-hint>{{ 'clienti.form.ddtPrezziHint' | t }}</mat-hint>
+                </mat-form-field>
+              </div>
+              @if (agenti.length) {
+                <div class="form-row">
+                  <mat-form-field>
+                    <mat-label>{{ 'clienti.form.agente' | t }}</mat-label>
+                    <mat-select formControlName="agenteId">
+                      <mat-option [value]="null">{{ 'clienti.form.nessuno' | t }}</mat-option>
+                      @for (ag of agenti; track ag.id) { <mat-option [value]="ag.id">{{ ag.nome }}</mat-option> }
+                    </mat-select>
+                    <mat-icon matSuffix>support_agent</mat-icon>
+                  </mat-form-field>
+                  @if (form.value.agenteId) {
+                    <mat-form-field>
+                      <mat-label>{{ 'clienti.form.provvigione' | t }}</mat-label>
+                      <input matInput type="number" min="0" max="100" step="0.5" formControlName="provvigione" [placeholder]="'clienti.form.provvigionePlaceholder' | t">
+                      <span matSuffix>%</span>
+                    </mat-form-field>
+                  }
+                </div>
+              }
+              <div class="form-row" style="align-items:flex-start;flex-wrap:wrap;gap:14px">
+                <div style="flex:1;min-width:240px">
+                  <mat-slide-toggle formControlName="ancheFornitore">{{ 'clienti.form.ancheFornitore' | t }}</mat-slide-toggle>
+                  <div style="font-size:12px;color:var(--text-tertiary);margin-top:4px">
+                    {{ 'clienti.form.ancheFornitoreHint' | t }}
+                  </div>
+                </div>
+                <div style="flex:1;min-width:240px">
+                  <mat-slide-toggle formControlName="avvisoInsoluti">{{ 'clienti.form.avvisoInsoluti' | t }}</mat-slide-toggle>
+                  <div style="font-size:12px;color:var(--text-tertiary);margin-top:4px">
+                    {{ 'clienti.form.avvisoInsolutiHint' | t }}
+                  </div>
+                </div>
+              </div>
+            </form>
+
+            <div class="form-section">
+              <div class="form-section-header">
+                <mat-icon>place</mat-icon>
+                <span>{{ 'clienti.tab.indirizzi' | t }}</span>
+                <span style="flex:1"></span>
+                <button mat-stroked-button type="button" (click)="addIndirizzo()" [disabled]="editingId === 'new'">
                   <mat-icon>add</mat-icon> {{ 'clienti.form.aggiungi' | t }}
                 </button>
               </div>
-              @if (!indirizzi.length) {
-                <div style="color:#94a3b8;text-align:center;padding:24px 0;font-size:13px">{{ 'clienti.form.nessunIndirizzo' | t }}</div>
+              @if (!indirizzi.length && editingId !== 'new') {
+                <div style="color:var(--text-tertiary);text-align:center;padding:14px 0;font-size:13px">{{ 'clienti.form.nessunIndirizzo' | t }}</div>
               }
               @for (addr of indirizzi; track addr.id ?? $index) {
                 @if (editingId === addr.id) {
@@ -455,8 +450,8 @@ function buildClientiFields(i18n: I18nService): FieldDef[] { return [
                   <div class="addr-card">
                     <div style="display:flex;justify-content:space-between;align-items:flex-start">
                       <div>
-                        <div style="font-weight:600;font-size:13px;color:#1e293b">{{ addr.nome }}</div>
-                        <div style="font-size:12px;color:#64748b;margin-top:2px">
+                        <div class="addr-card-title">{{ addr.nome }}</div>
+                        <div class="addr-card-sub">
                           {{ [addr.via, addr.cap, addr.citta, addr.provincia].filter(v => !!v).join(', ') }}
                         </div>
                       </div>
@@ -520,7 +515,7 @@ function buildClientiFields(i18n: I18nService): FieldDef[] { return [
                   </div>
                 </div>
               }
-            }
+            </div>
           </div>
         </mat-tab>
 
@@ -528,15 +523,17 @@ function buildClientiFields(i18n: I18nService): FieldDef[] { return [
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button mat-dialog-close>{{ 'clienti.dialog.annulla' | t }}</button>
-      <button mat-flat-button (click)="save()" [disabled]="form.pending">{{ 'clienti.dialog.salva' | t }}</button>
+      <button mat-flat-button color="primary" (click)="save()" [disabled]="!form.get('ragioneSociale')?.valid || form.pending">{{ 'clienti.dialog.salva' | t }}</button>
     </mat-dialog-actions>`,
   styles: [`
     .addr-card {
-      border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px 14px;
-      margin-bottom: 8px; background: #fff;
+      border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px;
+      margin-bottom: 8px; background: var(--bg-surface);
     }
-    .addr-card--editing { background: #f8fafc; border-color: #3b82f6; }
-    .addr-edit-row { display:flex; gap:8px; }
+    .addr-card--editing { background: var(--bg-subtle); border-color: var(--primary); }
+    .addr-card-title { font-weight: 600; font-size: 13px; color: var(--text-primary); }
+    .addr-card-sub { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+    .addr-edit-row { display:flex; align-items:flex-start; gap:8px; }
   `]
 })
 export class ClienteDialogComponent implements OnInit {
@@ -558,8 +555,9 @@ export class ClienteDialogComponent implements OnInit {
   lookupLoading = false;
   get canLookupPiva(): boolean { return normalizePiva(this.form.get('pIva')?.value ?? '').length === 11; }
 
-  // Address management
+  // Address management (funziona sia su cliente esistente che in creazione)
   indirizzi: ClienteIndirizzo[] = [];
+  private tempAddrId = -1;
   editingId: number | 'new' | null = null;
   editBuf: ClienteIndirizzo = { nome: '', via: '', cap: '', citta: '', provincia: '', stato: 'Italia' };
 
@@ -579,7 +577,12 @@ export class ClienteDialogComponent implements OnInit {
   }
 
   createIndirizzo() {
-    if (!this.data?.id || !this.editBuf.nome.trim()) return;
+    if (!this.editBuf.nome.trim()) return;
+    if (!this.data?.id) {
+      this.indirizzi = [...this.indirizzi, { ...this.editBuf, id: this.tempAddrId-- }];
+      this.cancelEdit();
+      return;
+    }
     this.ds.createClienteIndirizzo(this.data.id, this.editBuf).subscribe({
       next: () => { this.loadIndirizzi(); this.cancelEdit(); },
       error: () => this.snack.open(this.i18n.t('clienti.msg.erroreSalvataggioIndirizzo'), '', { duration: 3000 }),
@@ -587,7 +590,11 @@ export class ClienteDialogComponent implements OnInit {
   }
 
   saveIndirizzo(addr: ClienteIndirizzo) {
-    if (!this.data?.id) return;
+    if (!this.data?.id) {
+      this.indirizzi = this.indirizzi.map(a => a.id === addr.id ? { ...this.editBuf, id: addr.id } : a);
+      this.cancelEdit();
+      return;
+    }
     this.ds.updateClienteIndirizzo(this.data.id, { ...this.editBuf, id: addr.id }).subscribe({
       next: () => { this.loadIndirizzi(); this.cancelEdit(); },
       error: () => this.snack.open(this.i18n.t('clienti.msg.erroreAggiornamentoIndirizzo'), '', { duration: 3000 }),
@@ -595,11 +602,23 @@ export class ClienteDialogComponent implements OnInit {
   }
 
   deleteIndirizzo(addr: ClienteIndirizzo) {
-    if (!this.data?.id || !addr.id) return;
+    if (!this.data?.id) {
+      this.indirizzi = this.indirizzi.filter(a => a.id !== addr.id);
+      return;
+    }
+    if (!addr.id) return;
     this.ds.deleteClienteIndirizzo(this.data.id, addr.id).subscribe({
       next: () => this.loadIndirizzi(),
       error: () => this.snack.open(this.i18n.t('clienti.msg.erroreEliminazioneIndirizzo'), '', { duration: 3000 }),
     });
+  }
+
+  @HostListener('keydown', ['$event'])
+  onDialogKeydown(e: KeyboardEvent) {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      e.preventDefault();
+      this.save();
+    }
   }
 
   private loadIndirizzi() {
@@ -714,7 +733,10 @@ export class ClienteDialogComponent implements OnInit {
       focusPrimoInvalido(this.host.nativeElement);
       return;
     }
-    this.dialogRef.close({ ...this.data, ...this.form.value });
+    const pendingIndirizzi = !this.data?.id && this.indirizzi.length
+      ? this.indirizzi.map(({ id: _tmp, ...rest }) => rest)
+      : undefined;
+    this.dialogRef.close({ ...this.data, ...this.form.value, ...(pendingIndirizzi ? { _pendingIndirizzi: pendingIndirizzi } : {}) });
   }
 }
 
@@ -893,14 +915,20 @@ export class ClientiComponent implements OnInit, AfterViewInit {
       // Anche i prezzi nei DDT hanno il loro endpoint (lo usa pure il DDT).
       const primaPrezzi = c?.ddtPrezzi ?? null;
       const oraPrezzi = result.ddtPrezzi ?? null;
-      const op = result.id ? this.ds.updateCliente(result) : this.ds.createCliente(result);
+      const pendingIndirizzi: ClienteIndirizzo[] = result._pendingIndirizzi ?? [];
+      const payload: Cliente = { ...result };
+      delete (payload as any)._pendingIndirizzi;
+      const op = payload.id ? this.ds.updateCliente(payload) : this.ds.createCliente(payload);
       op.subscribe({
         next: (res: any) => {
           const fine = () => { this.load(); this.snack.open(this.i18n.t('clienti.msg.salvato'), '', { duration: 2000 }); };
-          const id = result.id ?? res?.id;
+          const id = payload.id ?? res?.id;
           const extra: Observable<unknown>[] = [];
           if (id && primaAcceso !== oraAcceso) extra.push(this.ds.setAvvisoInsolutiCliente(id, oraAcceso));
           if (id && primaPrezzi !== oraPrezzi) extra.push(this.ds.setDdtPrezziCliente(id, oraPrezzi));
+          if (id && pendingIndirizzi.length) {
+            for (const addr of pendingIndirizzi) extra.push(this.ds.createClienteIndirizzo(id, addr));
+          }
           if (extra.length) {
             forkJoin(extra.map(o => o.pipe(catchError(() => of(null))))).subscribe({ next: fine, error: fine });
           } else {

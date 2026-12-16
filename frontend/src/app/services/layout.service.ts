@@ -24,13 +24,27 @@ export class LayoutService {
   private readonly KEY = 'nav-layout';
   private readonly DENSITY_KEY = 'ui-density';
   private readonly DARK_KEY = 'dark-mode';
+  private readonly GLASS_KEY = 'ui-glass';
+  private readonly SIDEBAR_LIGHT_KEY = 'ui-sidebar-light';
+  private readonly SIDEBAR_ACCORDION_KEY = 'ui-sidebar-accordion';
+  private readonly DOCK_COMPACT_KEY = 'ui-dock-compact';
+  private readonly DOCK_AUTOHIDE_KEY = 'ui-dock-autohide';
+
   readonly navLayout = signal<NavLayout>(this.read());
   readonly density = signal<Density>(this.readDensity());
   readonly darkMode = signal<boolean>(this.readDarkMode());
+  readonly glassUi = signal<boolean>(this.readGlassUi());
+  readonly sidebarLight = signal<boolean>(this.readSidebarLight());
+  readonly sidebarAccordion = signal<boolean>(this.readSidebarAccordion());
+  readonly dockCompact = signal<boolean>(this.readDockCompact());
+  readonly dockAutoHide = signal<boolean>(this.readDockAutoHide());
 
   constructor() {
     this.applyDensityClass(this.density());
     this.applyDarkClass(this.darkMode());
+    this.applyGlassClass(this.glassUi());
+    this.applySidebarLightClass(this.sidebarLight());
+    this.applyDockCompactClass(this.dockCompact());
   }
 
   private read(): NavLayout {
@@ -45,6 +59,84 @@ export class LayoutService {
     const norm: NavLayout = v === 'side' || v === 'top' ? v : 'floating';
     lsSet(this.KEY, norm);
     this.navLayout.set(norm);
+    // Se l'utente non ha mai scelto esplicitamente lo stile superfici (Liquid Glass),
+    // mantieni la retrocompatibilità (attivo con floating, spento altrimenti).
+    if (lsGet(this.GLASS_KEY) === null) {
+      const autoGlass = norm === 'floating';
+      this.glassUi.set(autoGlass);
+      this.applyGlassClass(autoGlass);
+    }
+  }
+
+  private readGlassUi(): boolean {
+    const saved = lsGet(this.GLASS_KEY);
+    if (saved === '1') return true;
+    if (saved === '0') return false;
+    return this.read() === 'floating';
+  }
+
+  setGlassUi(v: boolean) {
+    lsSet(this.GLASS_KEY, v ? '1' : '0');
+    this.glassUi.set(v);
+    this.applyGlassClass(v);
+  }
+
+  toggleGlassUi() {
+    this.setGlassUi(!this.glassUi());
+  }
+
+  private applyGlassClass(v: boolean) {
+    if (typeof document === 'undefined') return;
+    document.body.classList.toggle('glass-ui', v);
+  }
+
+  private readSidebarLight(): boolean {
+    return lsGet(this.SIDEBAR_LIGHT_KEY) === '1';
+  }
+
+  setSidebarLight(v: boolean) {
+    lsSet(this.SIDEBAR_LIGHT_KEY, v ? '1' : '0');
+    this.sidebarLight.set(v);
+    this.applySidebarLightClass(v);
+  }
+
+  private applySidebarLightClass(v: boolean) {
+    if (typeof document === 'undefined') return;
+    document.documentElement.classList.toggle('sidebar-light', v);
+  }
+
+  private readSidebarAccordion(): boolean {
+    const saved = lsGet(this.SIDEBAR_ACCORDION_KEY);
+    return saved === null ? true : saved === '1';
+  }
+
+  setSidebarAccordion(v: boolean) {
+    lsSet(this.SIDEBAR_ACCORDION_KEY, v ? '1' : '0');
+    this.sidebarAccordion.set(v);
+  }
+
+  private readDockCompact(): boolean {
+    return lsGet(this.DOCK_COMPACT_KEY) === '1';
+  }
+
+  setDockCompact(v: boolean) {
+    lsSet(this.DOCK_COMPACT_KEY, v ? '1' : '0');
+    this.dockCompact.set(v);
+    this.applyDockCompactClass(v);
+  }
+
+  private applyDockCompactClass(v: boolean) {
+    if (typeof document === 'undefined') return;
+    document.documentElement.classList.toggle('dock-compact', v);
+  }
+
+  private readDockAutoHide(): boolean {
+    return lsGet(this.DOCK_AUTOHIDE_KEY) === '1';
+  }
+
+  setDockAutoHide(v: boolean) {
+    lsSet(this.DOCK_AUTOHIDE_KEY, v ? '1' : '0');
+    this.dockAutoHide.set(v);
   }
 
   private readDensity(): Density {

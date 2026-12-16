@@ -519,3 +519,220 @@
     margin-left: auto;
   }
 }
+
+// ── Aspetto: anteprime visive dei 3 stili barra e opzioni superfici ──────────
+.aspetto-card {
+  max-width: 780px;
+}
+
+.aspetto-hint {
+  color: var(--text-secondary);
+  font-size: 13px;
+  margin: 0 0 14px;
+  line-height: 1.45;
+}
+
+.nav-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+
+  @media (max-width: 720px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.nav-preview-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  text-align: left;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
+
+  &:hover {
+    border-color: var(--primary);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-sm);
+  }
+
+  &.is-active {
+    border-color: var(--primary);
+    background: color-mix(in srgb, var(--primary-soft) 35%, var(--bg-surface));
+    box-shadow: var(--shadow-focus);
+  }
+
+  .nav-preview-check {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: var(--primary);
+  }
+}
+
+.nav-wireframe {
+  height: 76px;
+  border-radius: var(--radius-md);
+  background: var(--bg-page);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+  display: flex;
+  position: relative;
+
+  &.wf-top,
+  &.wf-floating {
+    flex-direction: column;
+  }
+
+  .wf-sidebar {
+    width: 28%;
+    background: var(--sidenav-bg);
+    padding: 7px 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .wf-dot {
+    width: 12px;
+    height: 4px;
+    border-radius: 3px;
+    background: var(--sidenav-brand-end);
+    margin-bottom: 3px;
+  }
+
+  .wf-bar {
+    height: 5px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.18);
+    &.is-active { background: var(--primary); }
+  }
+
+  .wf-topnav {
+    height: 16px;
+    background: var(--sidenav-bg);
+    padding: 0 7px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .wf-pill {
+    width: 16px;
+    height: 5px;
+    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.22);
+    &.is-active { background: var(--primary); width: 20px; }
+  }
+
+  .wf-body {
+    flex: 1;
+    padding: 7px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .wf-topbar {
+    height: 7px;
+    width: 100%;
+    border-radius: 3px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .wf-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    flex: 1;
+    span {
+      border-radius: 4px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+    }
+  }
+
+  .wf-line {
+    height: 10px;
+    border-radius: 4px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .wf-dock {
+    position: absolute;
+    left: 50%;
+    bottom: 6px;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px;
+    border-radius: 99px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .wf-dock-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--border-strong);
+    &.is-active { background: var(--primary); }
+  }
+}
+
+.nav-preview-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nav-preview-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.nav-preview-sub {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  line-height: 1.3;
+}
+
+.layout-sub-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding: 12px 14px;
+  margin-bottom: 20px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+.aspetto-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px 24px;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-subtle);
+
+  @media (max-width: 720px) {
+    grid-template-columns: 1fr;
+  }
+
+  .section-title { margin-top: 0; }
+}

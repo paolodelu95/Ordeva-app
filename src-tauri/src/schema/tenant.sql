@@ -59,7 +59,7 @@ CREATE TABLE IF NOT EXISTS fornitori (
       provincia TEXT DEFAULT '',
       stato TEXT DEFAULT 'Italia',
       p_iva TEXT DEFAULT ''
-    , sdi TEXT DEFAULT "", pec TEXT DEFAULT "", cellulare TEXT DEFAULT "", estero INTEGER DEFAULT 0, anche_cliente INTEGER DEFAULT 0, cliente_collegato_id INTEGER, nascosto INTEGER DEFAULT 0);
+    , sdi TEXT DEFAULT "", pec TEXT DEFAULT "", cellulare TEXT DEFAULT "", estero INTEGER DEFAULT 0, anche_cliente INTEGER DEFAULT 0, cliente_collegato_id INTEGER, nascosto INTEGER DEFAULT 0, codice_fiscale TEXT DEFAULT "");
 CREATE TABLE IF NOT EXISTS ddt (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       numero TEXT NOT NULL,

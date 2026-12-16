@@ -7,7 +7,7 @@ use rusqlite::types::ToSql;
 use rusqlite::{params, Connection, OptionalExtension, Row};
 
 /// Campi presenti in entrambe le tabelle, copiati sul gemello a ogni salvataggio.
-const SHARED: [&str; 12] = [
+const SHARED: [&str; 13] = [
     "ragione_sociale",
     "email",
     "telefono",
@@ -20,6 +20,7 @@ const SHARED: [&str; 12] = [
     "p_iva",
     "sdi",
     "pec",
+    "codice_fiscale",
 ];
 
 fn valid_piva(p: &str) -> bool {
@@ -51,8 +52,8 @@ pub fn applica_da_cliente(conn: &Connection, cliente_id: i64) -> rusqlite::Resul
         .query_row(&select, [cliente_id], |r| {
             Ok((
                 read_shared(r)?,
-                r.get::<_, Option<i64>>(12)?.unwrap_or(0),
-                r.get::<_, Option<i64>>(13)?,
+                r.get::<_, Option<i64>>(SHARED.len())?.unwrap_or(0),
+                r.get::<_, Option<i64>>(SHARED.len() + 1)?,
             ))
         })
         .optional()?;
@@ -132,8 +133,8 @@ pub fn applica_da_fornitore(conn: &Connection, fornitore_id: i64) -> rusqlite::R
         .query_row(&select, [fornitore_id], |r| {
             Ok((
                 read_shared(r)?,
-                r.get::<_, Option<i64>>(12)?.unwrap_or(0),
-                r.get::<_, Option<i64>>(13)?,
+                r.get::<_, Option<i64>>(SHARED.len())?.unwrap_or(0),
+                r.get::<_, Option<i64>>(SHARED.len() + 1)?,
             ))
         })
         .optional()?;

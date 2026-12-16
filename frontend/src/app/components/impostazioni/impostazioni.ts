@@ -596,9 +596,29 @@ export class ImpostazioniComponent implements OnInit, OnDestroy {
   snapshots: { name: string; size: number; mtime: string }[] = [];
   snapBusy = false;
 
-  /** Layout di navigazione corrente (barra laterale / superiore). */
+  /** Layout di navigazione corrente (barra laterale / superiore / fluttuante). */
   get navLayout(): NavLayout { return this.layout.navLayout(); }
   setNavLayout(v: NavLayout) { this.layout.setNavLayout(v); }
+
+  /** Superfici Liquid Glass (indipendente dal layout barra). */
+  get glassUi(): boolean { return this.layout.glassUi(); }
+  setGlassUi(v: boolean) { this.layout.setGlassUi(v); }
+
+  /** Variante barra laterale chiara. */
+  get sidebarLight(): boolean { return this.layout.sidebarLight(); }
+  setSidebarLight(v: boolean) { this.layout.setSidebarLight(v); }
+
+  /** Accordion in barra laterale (apre un solo gruppo alla volta). */
+  get sidebarAccordion(): boolean { return this.layout.sidebarAccordion(); }
+  setSidebarAccordion(v: boolean) { this.layout.setSidebarAccordion(v); }
+
+  /** Dock compatto (solo icone). */
+  get dockCompact(): boolean { return this.layout.dockCompact(); }
+  setDockCompact(v: boolean) { this.layout.setDockCompact(v); }
+
+  /** Auto-hide del dock allo scroll. */
+  get dockAutoHide(): boolean { return this.layout.dockAutoHide(); }
+  setDockAutoHide(v: boolean) { this.layout.setDockAutoHide(v); }
 
   /** Densità dell'interfaccia (compatta desktop / comoda). */
   get density(): Density { return this.layout.density(); }

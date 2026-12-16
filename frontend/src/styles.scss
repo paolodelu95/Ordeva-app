@@ -796,7 +796,7 @@ td.mat-mdc-cell.warn     { color: var(--danger-on) !important; font-weight: 600;
 
 // ── Dialogs ───────────────────────────────────────────────────────────────────
 .dialog-form { display: flex; flex-direction: column; gap: 12px; padding: 8px 0; }
-.form-row { display: flex; gap: 12px; > mat-form-field { flex: 1; } }
+.form-row { display: flex; align-items: flex-start; gap: 12px; > mat-form-field { flex: 1; min-width: 0; } }
 
 // Form sections (used in entity/document dialogs to group fields by importance)
 .form-section {
@@ -858,11 +858,11 @@ td.mat-mdc-cell.warn     { color: var(--danger-on) !important; font-weight: 600;
 
 .form-section.is-primary .form-section-header { color: var(--primary); }
 
-// Input with trailing icon button (for "search by P.IVA", "search by name", etc.)
+// Input with trailing action button (for "Compila da P.IVA", barcode scanner, etc.)
 .input-with-action {
   display: flex;
   align-items: flex-start;
-  gap: 6px;
+  gap: 8px;
 
   > mat-form-field { flex: 1; min-width: 0; }
   > button {
@@ -875,6 +875,64 @@ td.mat-mdc-cell.warn     { color: var(--danger-on) !important; font-weight: 600;
     &:hover:not([disabled]) { background: var(--primary-soft-hover) !important; }
     &[disabled] { opacity: 0.45; }
   }
+  > button.piva-lookup-btn {
+    height: 40px !important;
+    margin-top: 0;
+    white-space: nowrap;
+    padding: 0 12px !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    border: 1px solid color-mix(in srgb, var(--primary) 38%, var(--border)) !important;
+    mat-icon { font-size: 17px; width: 17px; height: 17px; margin-right: 4px; }
+  }
+}
+
+// Riepilogo totale sempre visibile nel footer dei dialog documento
+.dialog-footer-total {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  margin-right: auto;
+  font-variant-numeric: tabular-nums;
+
+  .dft-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-tertiary);
+  }
+  .dft-val {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--primary);
+  }
+  .dft-sub {
+    font-size: 11px;
+    color: var(--text-tertiary);
+  }
+  @media (max-width: 600px) {
+    .dft-sub { display: none; }
+  }
+}
+
+// Opzione "+ Nuovo cliente / fornitore" dentro l'autocomplete dei documenti
+.opt-crea-nuovo {
+  border-top: 1px solid var(--border-subtle) !important;
+  color: var(--primary) !important;
+  font-weight: 600 !important;
+  .mdc-list-item__primary-text {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--primary);
+    font-weight: 600;
+  }
+  mat-icon { font-size: 18px; width: 18px; height: 18px; color: var(--primary); }
 }
 
 // Dialog hero header (used at top of entity/document dialogs)
@@ -917,6 +975,7 @@ td.mat-mdc-cell.warn     { color: var(--danger-on) !important; font-weight: 600;
     &.is-danger  { background: var(--danger-soft);  color: var(--danger-on); }
     &.is-warning { background: var(--warning-soft); color: var(--warning-on); }
     &.is-info    { background: var(--info-soft);    color: var(--info-on); }
+    &.is-success { background: var(--success-soft); color: var(--success-on); }
   }
 
   .dialog-hero-text {
@@ -2679,8 +2738,8 @@ body.dark-mode { --field-fill: #232c41; --field-fill-disabled: #1c2336; }
 }
 
 body.glass-ui {
-  // Sfondo della pagina: mesh morbida così la traslucenza si "legge".
-  .shell--floating {
+  // Sfondo della pagina: mesh morbida così la traslucenza si "legge" su ogni layout.
+  .shell {
     background:
       radial-gradient(1100px 560px at 100% -8%, rgba(21, 164, 162, 0.13), transparent 60%),
       radial-gradient(820px 520px at -8% 112%, rgba(17, 118, 155, 0.12), transparent 58%),
@@ -2803,6 +2862,11 @@ body.glass-ui {
 .shell--floating {
   .main-content { flex: 1 1 100%; min-width: 0; }
   .content-area { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
+  .settings-sticky-save { bottom: 92px; }
+}
+html.dock-compact .shell--floating {
+  .content-area { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .settings-sticky-save { bottom: 76px; }
 }
 
 .dock {
@@ -2815,6 +2879,12 @@ body.glass-ui {
   padding: 0 14px;
   pointer-events: none;            // solo il dock-inner è interattivo
   animation: dock-rise 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.24s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.22s ease;
+
+  &.dock--hidden {
+    transform: translateY(125%);
+    opacity: 0;
+  }
 }
 
 // Gli overlay Material (menu, select, autocomplete, snackbar, tooltip, dialog)
@@ -2823,6 +2893,7 @@ body.glass-ui {
 .cdk-overlay-container { z-index: 1200; }
 // Nel layout flottante i toast non devono finire dietro/sotto il dock in basso:
 // li solleviamo sopra la barra.
+.shell--floating ~ .cdk-overlay-container .mat-mdc-snack-bar-container,
 body.glass-ui .mat-mdc-snack-bar-container { margin-bottom: 92px; }
 // Il promemoria agenda è mostrato in alto (notifica stile telefono): lo collochiamo
 // sotto la topbar così non la copre, e resta in primo piano (overlay z-index 1200).
@@ -2834,21 +2905,20 @@ body.glass-ui .mat-mdc-snack-bar-container { margin-bottom: 92px; }
   align-items: stretch;
   gap: 2px;
   width: max-content;
-  // Larghezza legata alla finestra (non più cap fisso a 680px): essendo width:max-content
-  // il dock cresce solo quanto serve a contenere le voci. Margine laterale 64px così la
-  // pillola stacca dai bordi su schermi larghi, e tetto a 1500px per i monitor ultrawide
-  // (evita una barra spropositata). Così su monitor larghi (es. 1920px) le voci stanno
-  // tutte in fila e il priority-nav non riempie "Altro"; su schermi più stretti rimette in
-  // overflow solo quelle che non entrano.
   max-width: min(1500px, calc(100vw - 64px));
   padding: 6px;
   border-radius: 26px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-xl);
+  overflow: hidden;                // niente scroll: il priority-nav limita le voci
+}
+body.glass-ui .dock-inner {
   background: var(--glass-bg);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-border);
+  border-color: var(--glass-border);
   box-shadow: var(--glass-shadow);
-  overflow: hidden;                // niente scroll: il priority-nav limita le voci
 }
 .dock-btn {
   position: relative;
@@ -2864,8 +2934,18 @@ body.glass-ui .mat-mdc-snack-bar-container { margin-bottom: 92px; }
   text-decoration: none; cursor: pointer;
   transition: color .15s, background .15s, transform .12s;
 
-  mat-icon { font-size: 23px; width: 23px; height: 23px; }
+  mat-icon { font-size: 22px; width: 22px; height: 22px; }
+  .fav-star-icon { color: var(--warning); }
   .dock-label { white-space: nowrap; letter-spacing: .01em; line-height: 1; }
+  .dock-sub-dot {
+    position: absolute;
+    bottom: 2px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.38;
+  }
 
   &:hover { color: var(--text-primary); background: var(--glass-hover); }
   &:active { transform: scale(0.94); }
@@ -2873,13 +2953,131 @@ body.glass-ui .mat-mdc-snack-bar-container { margin-bottom: 92px; }
     color: #fff;
     background: linear-gradient(135deg, var(--primary) 0%, var(--brand-teal) 100%);
     box-shadow: 0 8px 18px -5px rgba(17, 118, 155, 0.55);
+    .dock-sub-dot { opacity: 0.8; }
   }
 
   .nav-badge-dot {
-    position: absolute; top: 6px; left: 50%; margin-left: 4px;
+    position: absolute; top: 6px; left: 50%; margin-left: 5px;
     width: 8px; height: 8px; min-width: 8px; padding: 0;
-    border-radius: 50%; background: var(--warning);
-    border: 2px solid var(--glass-bg);
+    border-radius: 50%; background: var(--danger);
+    border: 2px solid var(--bg-elevated);
+  }
+}
+
+// Dock compatto (solo icone con tooltip)
+html.dock-compact .dock-inner {
+  padding: 5px 7px;
+  border-radius: 22px;
+  gap: 3px;
+}
+html.dock-compact .dock-btn {
+  min-width: 46px;
+  padding: 10px 11px;
+  gap: 0;
+  border-radius: 15px;
+  .dock-label { display: none; }
+  .dock-sub-dot { bottom: 3px; }
+}
+
+// ── Barra superiore snellita + breadcrumb ────────────────────────────────────
+.shell--top .topbar {
+  height: 42px !important;
+  min-height: 42px !important;
+  .company-avatar { width: 26px; height: 26px; font-size: 12px; border-radius: 7px; }
+  .topbar-company { font-size: 13px; }
+  .topbar-sub { display: none; }
+  .search-box { height: 32px; }
+}
+.topbar-breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 10px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  .bc-sep { opacity: 0.5; margin-right: 2px; }
+  .bc-group { color: var(--text-secondary); font-weight: 500; }
+  mat-icon { font-size: 15px; width: 15px; height: 15px; opacity: 0.6; }
+  .bc-page { color: var(--text-primary); font-weight: 600; }
+  @media (max-width: 960px) { display: none; }
+}
+
+// ── Menu flyout e preferiti nei dropdown (tutti i layout) ────────────────────
+.flyout-header {
+  padding: 6px 14px 4px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-tertiary);
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 4px;
+}
+.nav-menu-row {
+  display: flex;
+  align-items: center;
+  padding-right: 6px;
+  a[mat-menu-item] { flex: 1; min-width: 170px; }
+  .menu-pin-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-tertiary);
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    opacity: 0.45;
+    transition: opacity 0.15s, color 0.15s, background 0.15s;
+    mat-icon { font-size: 16px; width: 16px; height: 16px; }
+    &:hover { opacity: 1; background: var(--bg-subtle); color: var(--text-primary); }
+    &.is-pinned { opacity: 1; color: var(--warning); }
+  }
+  &:hover .menu-pin-btn { opacity: 1; }
+}
+
+// ── Variante Sidebar chiara (light mode) ─────────────────────────────────────
+html.sidebar-light body:not(.dark-mode) {
+  --sidenav-bg: #ffffff;
+  --sidenav-bg-end: #f8fafc;
+  --sidenav-bg-fade: rgba(255, 255, 255, 0.96);
+  --sidenav-brand-end: #11769b;
+  --sidenav-text: #1e293b;
+  --sidenav-text-hover: #0f172a;
+  --sidenav-muted: #64748b;
+  --sidenav-icon-muted: #64748b;
+
+  .sidenav:not(.sidenav--top) {
+    border-right: 1px solid var(--border);
+    background-image: none;
+    .sidenav-header { border-bottom-color: var(--border-subtle); }
+    .sidenav-title {
+      background: linear-gradient(135deg, var(--primary-active) 0%, var(--primary) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+    mat-nav-list a[mat-list-item]:hover:not(.active-link),
+    .sidenav-panel mat-expansion-panel-header:hover,
+    .nav-icons .nav-icon-btn:hover:not(.active-link),
+    .sidenav-footer .sidenav-util-btn:hover {
+      background: var(--bg-subtle) !important;
+      color: var(--text-primary) !important;
+      mat-icon { color: var(--text-primary); }
+    }
+    .sidenav-panel.mat-expanded { background: var(--bg-subtle); }
+    .sidenav-panel.group-active > mat-expansion-panel-header {
+      background: var(--primary-soft) !important;
+      mat-panel-title { color: var(--primary-active); }
+    }
+    .sidenav-fav-section,
+    .sidenav-footer { border-color: var(--border-subtle); }
+    .nav-icons .nav-icons-divider { background: var(--border); }
+    .mat-expansion-indicator::after { color: var(--text-tertiary) !important; }
   }
 }
 

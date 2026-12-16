@@ -318,6 +318,7 @@ export class ProdottiComponent implements OnInit, AfterViewInit {
     const ref = this.dialog.open(ProdottoDialogComponent, { data: p ?? null, width: '95vw', maxWidth: '900px' });
     ref.afterClosed().subscribe(result => {
       if (!result) return;
+      if (result.__refreshOnly) { this.load(); return; }
       const op = result.id ? this.ds.updateProdotto(result) : this.ds.createProdotto(result);
       op.subscribe({ next: () => { this.load(); this.snack.open(this.i18n.t('prodotti.msg.salvato'), '', { duration: 2000 }); },
                      error: e => this.snack.open(e.error?.error || e.message, '', { duration: 5000, panelClass: 'snack-error' }) });

@@ -1,4 +1,4 @@
-import { Component, OnInit, AfterViewInit, AfterViewChecked, OnDestroy, HostListener, ElementRef, ViewChild, NgZone, effect, inject } from '@angular/core';
+import { Component, OnInit, AfterViewInit, AfterViewChecked, OnDestroy, HostListener, ElementRef, ViewChild, ViewChildren, QueryList, NgZone, effect, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterOutlet, RouterLink, RouterLinkActive, Router } from '@angular/router';
 import { Subject } from 'rxjs';
@@ -6,13 +6,14 @@ import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
-import { MatExpansionModule } from '@angular/material/expansion';
+import { MatExpansionModule, MatExpansionPanel } from '@angular/material/expansion';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatBadgeModule } from '@angular/material/badge';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatDividerModule } from '@angular/material/divider';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { FormsModule } from '@angular/forms';
@@ -64,7 +65,7 @@ interface NavItem {
     CommonModule, RouterOutlet, RouterLink, RouterLinkActive,
     MatToolbarModule, MatListModule,
     MatIconModule, MatExpansionModule, MatMenuModule, MatButtonModule, MatTooltipModule,
-    MatBadgeModule, MatInputModule, MatFormFieldModule, FormsModule,
+    MatBadgeModule, MatInputModule, MatFormFieldModule, MatDividerModule, FormsModule,
     LoginComponent,
     TPipe,
   ],
@@ -77,6 +78,10 @@ export class App implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
   @ViewChild('topNavEl') topNavEl?: ElementRef<HTMLElement>;
   /** Data nella topbar: serve a misurarne lo spazio e scegliere il formato. */
   @ViewChild('topbarDate') topbarDateRef?: ElementRef<HTMLElement>;
+  @ViewChildren(MatExpansionPanel) sidenavPanels?: QueryList<MatExpansionPanel>;
+  /** Auto-hide del dock flottante allo scroll verso il basso. */
+  dockHidden = false;
+  private lastContentScrollTop = 0;
 
   azienda: Azienda | null = null;
   collapsed = false;
@@ -129,7 +134,7 @@ export class App implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
   searchQuery = '';
   searchResults: { label: string; tipo: string; route: string; id: number }[] = [];
   /** Comandi di navigazione/azione filtrati (palette ⌘K). */
-  commandResults: { label: string; icon: string; route: string; state?: Record<string, any> }[] = [];
+  commandResults: { label: string; icon: string; route?: string; state?: Record<string, any>; action?: () => void }[] = [];
   /** Risposta/bozza interpretata dalla barra comandi (parser deterministico server). */
   smartItem: any = null;
   /** Indice evidenziato nella palette (navigazione con ↑/↓). */
@@ -223,13 +228,18 @@ export class App implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
   ) {
     this.loggedIn = authSvc.isLoggedIn();
     this.favoriteRoutes = this.loadFavorites();
-    // Tema "liquid glass" attivo col layout fluttuante: classe sul <body> così
-    // coprono anche gli overlay (dialog/menu) renderizzati fuori dalla shell.
+    // Ricalcola layout topbar e priority-nav quando cambiano layout, dock o glass.
     effect(() => {
-      const floating = this.layout.navLayout() === 'floating';
-      document.body.classList.toggle('glass-ui', floating);
-      // Il layout cambia la larghezza della topbar → rivaluto il formato data.
-      requestAnimationFrame(() => this.zone.run(() => this.updateDateLabel()));
+      this.layout.navLayout();
+      this.layout.dockCompact();
+      this.layout.glassUi();
+      this.dockHidden = false;
+      this.navItemWidths = [];
+      this.navMaxVisible = 99;
+      requestAnimationFrame(() => this.zone.run(() => {
+        this.updateDateLabel();
+        this.computeNavOverflow();
+      }));
     });
 
     // Cambio lingua: la data in topbar si riscrive subito, senza riavviare.
@@ -600,7 +610,68 @@ export class App implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
   /** True se una voce in overflow ha un badge: lo segnaliamo sul bottone "Altro". */
   get overflowHasBadge(): boolean {
     return this.overflowFlatNavItems.some(o =>
-      o.route === '/pagamenti' && this.badges.scadenzeScadute > 0);
+      (o.route === '/pagamenti' && this.badges.scadenzeScadute > 0) ||
+      (o.route === '/prodotti' && this.badges.prodottiSottoSoglia > 0));
+  }
+
+  /** True se un gruppo contiene voci con badge attivi (usato su dock e sidebar). */
+  groupHasBadge(item: NavItem): boolean {
+    const list = item.children ?? [item];
+    return list.some(c =>
+      (c.route === '/pagamenti' && this.badges.scadenzeScadute > 0) ||
+      (c.route === '/prodotti' && this.badges.prodottiSottoSoglia > 0));
+  }
+
+  /** Solo i gruppi con sottomenu (usati nella sidebar collassata con menu flyout). */
+  get visibleGroupNavItems(): NavItem[] {
+    return this.visibleNavItems.filter(i => !!i.children?.length);
+  }
+
+  /** Voce radice senza figli (es. Dashboard) per la sidebar collassata. */
+  get visibleRootNavItems(): NavItem[] {
+    return this.visibleNavItems.filter(i => !i.children?.length);
+  }
+
+  /** Breadcrumb leggero della pagina corrente (gruppo + voce attiva). */
+  get activeNavTrail(): { group?: string; page?: string } {
+    for (const item of this.visibleNavItems) {
+      if (!item.children && this.isRouteActive(item.route)) {
+        return { page: item.label };
+      }
+      if (item.children) {
+        const activeChild = item.children.find(c => this.isRouteActive(c.route));
+        if (activeChild) {
+          return { group: item.label, page: activeChild.label };
+        }
+      }
+    }
+    return {};
+  }
+
+  /** Accordion opzionale in sidebar: aprendo un gruppo chiude gli altri. */
+  onGroupOpened(panel: MatExpansionPanel) {
+    if (!this.layout.sidebarAccordion() || !this.sidenavPanels) return;
+    this.sidenavPanels.forEach(p => {
+      if (p !== panel && p.expanded) p.close();
+    });
+  }
+
+  /** Nasconde il dock flottante scorrendo giù se l'opzione auto-hide è attiva. */
+  onContentScroll(e: Event) {
+    if (this.layout.navLayout() !== 'floating' || !this.layout.dockAutoHide()) {
+      if (this.dockHidden) this.dockHidden = false;
+      return;
+    }
+    const top = (e.target as HTMLElement)?.scrollTop ?? 0;
+    const delta = top - this.lastContentScrollTop;
+    if (top < 36) {
+      this.dockHidden = false;
+    } else if (delta > 14) {
+      this.dockHidden = true;
+    } else if (delta < -10) {
+      this.dockHidden = false;
+    }
+    this.lastContentScrollTop = top;
   }
 
   /** True se `route` corrisponde alla rotta corrente (anche come prefisso, es. /prodotti/123). */
@@ -729,18 +800,25 @@ export class App implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
     // - eventuale max-width ASSOLUTO in px (NON percentuali: "100%" non è 100px!);
     // - se la barra è già in overflow, il suo clientWidth È il cap reale.
     let capBox = Infinity;
-    const parent = el.parentElement;
-    if (parent) {
-      const ps = getComputedStyle(parent);
-      capBox = parent.clientWidth - parseFloat(ps.paddingLeft) - parseFloat(ps.paddingRight);
+    if (el.classList.contains('top-nav')) {
+      // top-nav condivide la riga con .sidenav-header: clientWidth è la capienza esatta residua.
+      capBox = el.clientWidth;
+    } else {
+      const parent = el.parentElement;
+      if (parent) {
+        const ps = getComputedStyle(parent);
+        capBox = parent.clientWidth - parseFloat(ps.paddingLeft) - parseFloat(ps.paddingRight);
+      }
+      if (style.maxWidth.endsWith('px')) {
+        const px = parseFloat(style.maxWidth);
+        if (px > 0) capBox = Math.min(capBox, px);
+      }
+      if (el.scrollWidth > el.clientWidth + 1) capBox = Math.min(capBox, el.clientWidth);
+      if (!Number.isFinite(capBox)) capBox = el.clientWidth;
     }
-    if (style.maxWidth.endsWith('px')) {
-      const px = parseFloat(style.maxWidth);
-      if (px > 0) capBox = Math.min(capBox, px);
-    }
-    if (el.scrollWidth > el.clientWidth + 1) capBox = Math.min(capBox, el.clientWidth);
-    if (!Number.isFinite(capBox)) capBox = el.clientWidth;
-    const avail = capBox - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const favBtn = el.querySelector<HTMLElement>('.top-nav-fav');
+    const favReserve = favBtn ? favBtn.offsetWidth + gap : 0;
+    const avail = capBox - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - favReserve;
     if (avail <= 0 || !widths.length) return;
 
     // Tutte entrano? Niente "Altro".
@@ -812,22 +890,29 @@ export class App implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
     this.cmdSubject.next(q);
   }
 
-  /** Sezioni navigabili (filtrate per ruolo/moduli) + azioni rapide → comandi della palette. */
-  private get allCommands(): { label: string; icon: string; route: string; state?: Record<string, any> }[] {
+  /** Sezioni navigabili (filtrate per ruolo/moduli) + azioni rapide + comandi UI → palette ⌘K. */
+  private get allCommands(): { label: string; icon: string; route?: string; state?: Record<string, any>; action?: () => void }[] {
     const sezioni = this.visibleFlatNavItems
       .filter(i => !!i.route)
       .map(i => ({ label: this.i18n.t(i.label), icon: i.icon, route: i.route! }));
-    return [...this.quickActions, ...sezioni];
+    const uiCmds = [
+      { label: `${this.i18n.t('impostazioni.aspetto.navigazione')}: ${this.i18n.t('impostazioni.aspetto.barraLaterale')}`, icon: 'view_sidebar', action: () => this.layout.setNavLayout('side') },
+      { label: `${this.i18n.t('impostazioni.aspetto.navigazione')}: ${this.i18n.t('impostazioni.aspetto.barraSuperiore')}`, icon: 'view_headline', action: () => this.layout.setNavLayout('top') },
+      { label: `${this.i18n.t('impostazioni.aspetto.navigazione')}: ${this.i18n.t('impostazioni.aspetto.barraFluttuante')}`, icon: 'blur_on', action: () => this.layout.setNavLayout('floating') },
+      { label: `${this.i18n.t('impostazioni.aspetto.tema')}: ${this.i18n.t(this.layout.darkMode() ? 'impostazioni.aspetto.chiaro' : 'impostazioni.aspetto.scuro')}`, icon: this.layout.darkMode() ? 'light_mode' : 'dark_mode', action: () => this.layout.toggleDarkMode() },
+      { label: `${this.i18n.t('impostazioni.aspetto.liquidGlass')}: ${this.layout.glassUi() ? 'OFF' : 'ON'}`, icon: 'auto_awesome', action: () => this.layout.toggleGlassUi() },
+    ];
+    return [...this.quickActions, ...uiCmds, ...sezioni];
   }
 
   /** Lista unificata (comandi + risultati dati) per la navigazione da tastiera. */
-  get paletteItems(): { kind: 'cmd' | 'data' | 'smart'; label: string; icon?: string; tipo?: string; route: string; dettaglio?: string; smart?: any }[] {
+  get paletteItems(): { kind: 'cmd' | 'data' | 'smart'; label: string; icon?: string; tipo?: string; route: string; dettaglio?: string; smart?: any; state?: Record<string, any>; action?: () => void }[] {
     const smart = this.smartItem
       ? [{ kind: 'smart' as const, label: this.smartItem.titolo, icon: this.smartItem.icona || 'auto_awesome', dettaglio: this.smartItem.dettaglio, route: this.smartItem.route || '#', smart: this.smartItem }]
       : [];
     return [
       ...smart,
-      ...this.commandResults.map(c => ({ kind: 'cmd' as const, label: c.label, icon: c.icon, route: c.route, state: c.state })),
+      ...this.commandResults.map(c => ({ kind: 'cmd' as const, label: c.label, icon: c.icon, route: c.route || '#action', state: c.state, action: c.action })),
       ...this.searchResults.map(r => ({ kind: 'data' as const, label: r.label, tipo: r.tipo, route: r.route, id: r.id })),
     ];
   }
@@ -857,12 +942,13 @@ export class App implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
     if (it) this.executePalette(it);
   }
 
-  executePalette(it: { kind?: string; route: string; tipo?: string; id?: number; smart?: any; state?: Record<string, any> }) {
+  executePalette(it: { kind?: string; route: string; tipo?: string; id?: number; smart?: any; state?: Record<string, any>; action?: () => void }) {
     this.showSearch = false;
     this.searchQuery = '';
     this.searchResults = [];
     this.commandResults = [];
     this.smartItem = null;
+    if (it.action) { it.action(); return; }
     if (it.smart) { this.runSmart(it.smart); return; }
     if (it.kind === 'data' && this.openCard(it.tipo, it.id)) return;
     this.router.navigate([it.route], it.state ? { state: it.state } : undefined);

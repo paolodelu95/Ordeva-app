@@ -19,6 +19,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { Observable, of, timer } from 'rxjs';
 import { debounceTime, distinctUntilChanged, filter, switchMap, map, catchError } from 'rxjs/operators';
 import { DataService } from '../../services/data.service';
@@ -31,7 +32,7 @@ import { ExportMenuComponent } from '../shared/export-menu';
 import { Fornitore } from '../../models';
 import { Router } from '@angular/router';
 import { consumePrefill } from '../../utils/nav-prefill';
-import { pIvaValidator, telefonoValidator, capValidator, normalizePiva } from '../../validators/italian-validators';
+import { pIvaValidator, codiceFiscaleValidator, telefonoValidator, capValidator, normalizePiva } from '../../validators/italian-validators';
 import { ImportMappingDialogComponent, FieldDef, MappingResult } from '../shared/import-mapping-dialog';
 import { ColumnPickerComponent, ColDef } from '../shared/column-picker';
 import { InfoDialogComponent, InfoDialogData } from '../shared/info-dialog';
@@ -92,16 +93,16 @@ function buildFornitoriFields(i18n: I18nService): FieldDef[] { return [
   imports: [CommonModule, FormsModule, ReactiveFormsModule, MatDialogModule,
             MatFormFieldModule, MatInputModule, MatButtonModule, MatAutocompleteModule,
             MatSnackBarModule, MatIconModule, MatProgressSpinnerModule, MatTooltipModule,
-            MatCheckboxModule, FieldHelpComponent, OpzioneComuneComponent, TPipe],
+            MatSlideToggleModule, FieldHelpComponent, OpzioneComuneComponent, TPipe],
   template: `
     <mat-dialog-content>
       <div class="dialog-hero">
-        <div class="dialog-hero-icon" style="background:linear-gradient(135deg,#0ea5e9 0%,#06b6d4 100%);box-shadow:0 4px 12px -2px rgba(14,165,233,0.35)">
+        <div class="dialog-hero-icon is-info">
           <mat-icon>local_shipping</mat-icon>
         </div>
         <div class="dialog-hero-text">
-          <span class="dialog-hero-title">{{ data ? data.ragioneSociale : (('fornitori.dialog.new') | t) }}</span>
-          <span class="dialog-hero-sub">{{ (data ? 'fornitori.dialog.editSub' : 'fornitori.dialog.newSub') | t }}</span>
+          <span class="dialog-hero-title">{{ data?.id ? data!.ragioneSociale : (('fornitori.dialog.new') | t) }}</span>
+          <span class="dialog-hero-sub">{{ (data?.id ? 'fornitori.dialog.editSub' : 'fornitori.dialog.newSub') | t }}</span>
         </div>
       </div>
 
@@ -119,7 +120,7 @@ function buildFornitoriFields(i18n: I18nService): FieldDef[] { return [
             <input matInput formControlName="ragioneSociale">
           </mat-form-field>
           <div class="form-row">
-            <div class="input-with-action" style="flex:1">
+            <div class="input-with-action" style="flex:1.2">
               <mat-form-field>
                 <mat-label>{{ 'fornitori.form.piva' | t }}</mat-label>
                 <input matInput formControlName="pIva" [placeholder]="'fornitori.form.pivaPlaceholder' | t">
@@ -132,19 +133,30 @@ function buildFornitoriFields(i18n: I18nService): FieldDef[] { return [
                 }
                 @if (form.get('pIva')?.pending) {
                   <mat-hint>{{ 'fornitori.form.pivaVerifica' | t }}</mat-hint>
+                } @else if (!canLookupPiva) {
+                  <mat-hint>{{ 'clienti.form.pivaLookupHint' | t }}</mat-hint>
                 }
               </mat-form-field>
-              <button mat-icon-button type="button"
+              <button mat-stroked-button type="button" class="piva-lookup-btn"
                       [matTooltip]="'fornitori.form.caricaDaPiva' | t"
                       [disabled]="lookupLoading || !canLookupPiva"
                       (click)="lookupPiva()">
                 @if (lookupLoading) {
-                  <mat-spinner diameter="20"></mat-spinner>
+                  <mat-spinner diameter="16" style="display:inline-block;margin-right:4px"></mat-spinner>
                 } @else {
                   <mat-icon>cloud_download</mat-icon>
                 }
+                {{ 'clienti.form.compilaDaPiva' | t }}
               </button>
             </div>
+            <mat-form-field>
+              <mat-label>{{ 'clienti.form.codiceFiscale' | t }}</mat-label>
+              <input matInput formControlName="codiceFiscale" style="text-transform:uppercase">
+              <app-field-help matSuffix term="codiceFiscale" />
+              @if (form.get('codiceFiscale')?.hasError('codiceFiscale')) {
+                <mat-error>{{ 'clienti.form.codiceFiscaleInvalid' | t }}</mat-error>
+              }
+            </mat-form-field>
           </div>
         </div>
 
@@ -164,15 +176,13 @@ function buildFornitoriFields(i18n: I18nService): FieldDef[] { return [
               <app-field-help matSuffix term="pec" />
             </mat-form-field>
           </div>
-          <div class="form-row">
-            <mat-checkbox formControlName="estero">
-              {{ 'fornitori.form.estero' | t }}
-            </mat-checkbox>
-          </div>
-          <div class="form-row" style="align-items:flex-start">
-            <div>
-              <mat-checkbox formControlName="ancheCliente">{{ 'fornitori.form.ancheCliente' | t }}</mat-checkbox>
-              <div style="font-size:12px;color:var(--text-tertiary);margin-top:4px;max-width:520px">
+          <div class="form-row" style="flex-wrap:wrap;gap:14px">
+            <div style="flex:1;min-width:240px">
+              <mat-slide-toggle formControlName="estero">{{ 'fornitori.form.estero' | t }}</mat-slide-toggle>
+            </div>
+            <div style="flex:1;min-width:240px">
+              <mat-slide-toggle formControlName="ancheCliente">{{ 'fornitori.form.ancheCliente' | t }}</mat-slide-toggle>
+              <div style="font-size:12px;color:var(--text-tertiary);margin-top:4px">
                 {{ 'fornitori.form.ancheClienteHint' | t }}
               </div>
             </div>
@@ -279,7 +289,9 @@ export class FornitoreDialogComponent implements OnInit {
       cellulare: [data?.cellulare ?? ''],
       via: [data?.via ?? ''], cap: [data?.cap ?? '', capValidator],
       citta: [data?.citta ?? ''], provincia: [data?.provincia ?? ''],
-      stato: [data?.stato ?? 'Italia'], pIva: [data?.pIva ?? '', pIvaValidator, this.pivaAsyncValidator('fornitori', data?.id)],
+      stato: [data?.stato ?? 'Italia'],
+      pIva: [data?.pIva ?? '', pIvaValidator, this.pivaAsyncValidator('fornitori', data?.id)],
+      codiceFiscale: [data?.codiceFiscale ?? '', codiceFiscaleValidator],
       sdi: [data?.sdi ?? ''], pec: [data?.pec ?? ''],
       estero: [data?.estero ?? false],
       ancheCliente: [data?.ancheCliente ?? false],
@@ -339,6 +351,14 @@ export class FornitoreDialogComponent implements OnInit {
         this.snack.open(this.i18n.t('fornitori.msg.pivaNonTrovata'), '', { duration: 3000 });
       }
     });
+  }
+
+  @HostListener('keydown', ['$event'])
+  onDialogKeydown(e: KeyboardEvent) {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      e.preventDefault();
+      this.save();
+    }
   }
 
   save() {

@@ -21,6 +21,12 @@ const CHIAVI: readonly string[] = [
   'nav-layout',                 // barra laterale / superiore / fluttuante
   'ui-density',                 // compatta / comoda
   'dark-mode',                  // tema
+  'ui-glass',                   // stile superfici Liquid Glass indipendente dal layout
+  'ui-sidebar-light',           // variante sidebar chiara
+  'ui-sidebar-accordion',       // chiudi automaticamente gli altri gruppi in sidebar
+  'ui-dock-compact',            // dock flottante compatto solo icone
+  'ui-dock-autohide',           // nascondi dock allo scroll
+  'ordeva-nav-favorites',       // preferiti fissati nella navigazione
   'dashboard-widgets-v3',       // widget della dashboard: quali e in che ordine
   'prodotto-prezzo-mode',       // prezzi netti o ivati nella scheda prodotto
   'prodotti-prezzi-vista',      // e nell'elenco prodotti

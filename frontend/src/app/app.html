@@ -10,6 +10,30 @@
       <span class="sidenav-title">Ordeva</span>
     </div>
     <nav class="top-nav" #topNavEl>
+      @if (favoriteNavItems.length) {
+        <button class="top-nav-btn top-nav-fav" type="button" [matMenuTriggerFor]="favMenuTop"
+                [attr.aria-label]="'nav.preferiti' | t">
+          <mat-icon class="fav-star-icon">star</mat-icon>
+          <span class="top-nav-label">{{ 'nav.preferiti' | t }}</span>
+          <mat-icon class="top-nav-caret">expand_more</mat-icon>
+        </button>
+        <mat-menu #favMenuTop="matMenu">
+          @for (fav of favoriteNavItems; track fav.route) {
+            <div class="nav-menu-row">
+              <a mat-menu-item [routerLink]="fav.route" routerLinkActive="active-link" (click)="closeOnMobile()">
+                <mat-icon>{{ fav.icon }}</mat-icon>
+                <span>{{ fav.label | t }}</span>
+              </a>
+              <button type="button" class="menu-pin-btn is-pinned"
+                      [attr.aria-label]="'nav.rimuoviPreferito' | t"
+                      [matTooltip]="'nav.rimuoviPreferito' | t"
+                      (click)="toggleFavorite(fav.route!, $event)">
+                <mat-icon>star</mat-icon>
+              </button>
+            </div>
+          }
+        </mat-menu>
+      }
       @for (item of priorityNavItems; track item.label) {
         @if (!item.children) {
           <a class="top-nav-btn top-nav-item" [routerLink]="item.route" routerLinkActive="active-link" (click)="closeOnMobile()">
@@ -25,10 +49,20 @@
           </button>
           <mat-menu #grpMenuTop="matMenu">
             @for (child of item.children; track child.label) {
-              <a mat-menu-item [routerLink]="child.route" routerLinkActive="active-link" (click)="closeOnMobile()">
-                <mat-icon>{{ child.icon }}</mat-icon>
-                <span>{{ child.label | t }}</span>
-              </a>
+              <div class="nav-menu-row">
+                <a mat-menu-item [routerLink]="child.route" routerLinkActive="active-link" (click)="closeOnMobile()">
+                  <mat-icon>{{ child.icon }}</mat-icon>
+                  <span>{{ child.label | t }}</span>
+                </a>
+                @if (child.route) {
+                  <button type="button" class="menu-pin-btn"
+                          [class.is-pinned]="isFavorite(child.route)"
+                          [attr.aria-label]="(isFavorite(child.route) ? 'nav.rimuoviPreferito' : 'nav.fissaPreferito') | t"
+                          (click)="toggleFavorite(child.route, $event)">
+                    <mat-icon>{{ isFavorite(child.route) ? 'star' : 'star_border' }}</mat-icon>
+                  </button>
+                }
+              </div>
             }
           </mat-menu>
         }
@@ -86,15 +120,55 @@
 
     @if (collapsed) {
       <div class="nav-icons">
-        @for (item of visibleFlatNavItems; track item.label) {
-          <!-- aria-label oltre al tooltip: matTooltip produce aria-describedby,
-               che è una DESCRIZIONE, non il nome del link. Con la sidebar
-               compressa lo screen reader annunciava soltanto "link". -->
+        @for (item of visibleRootNavItems; track item.label) {
           <a class="nav-icon-btn" [routerLink]="item.route" routerLinkActive="active-link"
              [attr.aria-label]="item.label | t"
              [matTooltip]="item.label | t" matTooltipPosition="right" (click)="closeOnMobile()">
             <mat-icon>{{ item.icon }}</mat-icon>
           </a>
+        }
+        @if (favoriteNavItems.length) {
+          <div class="nav-icons-divider" aria-hidden="true"></div>
+          @for (fav of favoriteNavItems; track fav.route) {
+            <a class="nav-icon-btn nav-icon-btn--fav" [routerLink]="fav.route" routerLinkActive="active-link"
+               [attr.aria-label]="fav.label | t"
+               [matTooltip]="'★ ' + (fav.label | t)" matTooltipPosition="right" (click)="closeOnMobile()">
+              <mat-icon>{{ fav.icon }}</mat-icon>
+              <span class="fav-micro-dot" aria-hidden="true"></span>
+            </a>
+          }
+        }
+        <div class="nav-icons-divider" aria-hidden="true"></div>
+        @for (grp of visibleGroupNavItems; track grp.label) {
+          <button type="button" class="nav-icon-btn nav-icon-btn--group"
+                  [class.active-link]="isGroupActive(grp)"
+                  [matMenuTriggerFor]="collapsedGrpMenu"
+                  [attr.aria-label]="grp.label | t"
+                  [matTooltip]="grp.label | t" matTooltipPosition="right">
+            <mat-icon>{{ grp.icon }}</mat-icon>
+            @if (groupHasBadge(grp)) {
+              <span class="nav-badge-dot" aria-hidden="true"></span>
+            }
+          </button>
+          <mat-menu #collapsedGrpMenu="matMenu" xPosition="after" class="sidenav-flyout-menu">
+            <div class="flyout-header">{{ grp.label | t }}</div>
+            @for (child of grp.children; track child.label) {
+              <div class="nav-menu-row">
+                <a mat-menu-item [routerLink]="child.route" routerLinkActive="active-link" (click)="closeOnMobile()">
+                  <mat-icon>{{ child.icon }}</mat-icon>
+                  <span>{{ child.label | t }}</span>
+                </a>
+                @if (child.route) {
+                  <button type="button" class="menu-pin-btn"
+                          [class.is-pinned]="isFavorite(child.route)"
+                          [attr.aria-label]="(isFavorite(child.route) ? 'nav.rimuoviPreferito' : 'nav.fissaPreferito') | t"
+                          (click)="toggleFavorite(child.route, $event)">
+                    <mat-icon>{{ isFavorite(child.route) ? 'star' : 'star_border' }}</mat-icon>
+                  </button>
+                }
+              </div>
+            }
+          </mat-menu>
         }
       </div>
     } @else {
@@ -126,7 +200,9 @@
               </div>
             }
           } @else {
-            <mat-expansion-panel class="sidenav-panel">
+            <mat-expansion-panel #grpPanel class="sidenav-panel"
+                                 [class.group-active]="isGroupActive(item)"
+                                 (opened)="onGroupOpened(grpPanel)">
               <mat-expansion-panel-header>
                 <mat-panel-title [title]="item.label | t">
                   <mat-icon class="panel-icon">{{ item.icon }}</mat-icon>
@@ -153,6 +229,25 @@
         }
       </mat-nav-list>
     }
+
+    <div class="sidenav-footer" [class.is-collapsed]="collapsed">
+      <button type="button" class="sidenav-util-btn" (click)="layout.toggleDarkMode()"
+              [attr.aria-label]="(layout.darkMode() ? 'impostazioni.aspetto.chiaro' : 'impostazioni.aspetto.scuro') | t"
+              [matTooltip]="(layout.darkMode() ? 'impostazioni.aspetto.chiaro' : 'impostazioni.aspetto.scuro') | t"
+              matTooltipPosition="right">
+        <mat-icon>{{ layout.darkMode() ? 'light_mode' : 'dark_mode' }}</mat-icon>
+        @if (!collapsed) {
+          <span>{{ (layout.darkMode() ? 'impostazioni.aspetto.chiaro' : 'impostazioni.aspetto.scuro') | t }}</span>
+        }
+      </button>
+      @if (!collapsed) {
+        <button type="button" class="sidenav-util-btn" (click)="layout.setSidebarLight(!layout.sidebarLight())"
+                [attr.aria-label]="'impostazioni.aspetto.sidebarChiara' | t"
+                [matTooltip]="'impostazioni.aspetto.sidebarChiara' | t">
+          <mat-icon>{{ layout.sidebarLight() ? 'contrast' : 'wb_sunny' }}</mat-icon>
+        </button>
+      }
+    </div>
 
     <!-- "Segnala un problema" non serve qui: c'è già nella topbar (vicino a
          data/notifiche), condivisa da tutti i layout — qui era un doppione. -->
@@ -182,6 +277,14 @@
         </div>
         @if (offline && update.corrente()) {
           <span class="topbar-ver" title="Versione installata">v{{ update.corrente() }}</span>
+        }
+        @if (layout.navLayout() === 'top' && activeNavTrail.group) {
+          <div class="topbar-breadcrumb">
+            <span class="bc-sep">/</span>
+            <span class="bc-group">{{ activeNavTrail.group | t }}</span>
+            <mat-icon>chevron_right</mat-icon>
+            <span class="bc-page">{{ activeNavTrail.page! | t }}</span>
+          </div>
         }
       </div>
       <span class="topbar-spacer"></span>
@@ -276,6 +379,36 @@
         }
       </div>
 
+      <button mat-icon-button type="button" [matMenuTriggerFor]="quickLayoutMenu"
+              [attr.aria-label]="'topbar.stileBarra' | t"
+              [matTooltip]="'topbar.stileBarra' | t">
+        <mat-icon>view_quilt</mat-icon>
+      </button>
+      <mat-menu #quickLayoutMenu="matMenu" class="quick-layout-menu">
+        <div class="flyout-header">{{ 'impostazioni.aspetto.navigazione' | t }}</div>
+        <button mat-menu-item type="button" (click)="layout.setNavLayout('side')">
+          <mat-icon>{{ layout.navLayout() === 'side' ? 'check' : 'view_sidebar' }}</mat-icon>
+          <span>{{ 'impostazioni.aspetto.barraLaterale' | t }}</span>
+        </button>
+        <button mat-menu-item type="button" (click)="layout.setNavLayout('top')">
+          <mat-icon>{{ layout.navLayout() === 'top' ? 'check' : 'view_headline' }}</mat-icon>
+          <span>{{ 'impostazioni.aspetto.barraSuperiore' | t }}</span>
+        </button>
+        <button mat-menu-item type="button" (click)="layout.setNavLayout('floating')">
+          <mat-icon>{{ layout.navLayout() === 'floating' ? 'check' : 'blur_on' }}</mat-icon>
+          <span>{{ 'impostazioni.aspetto.barraFluttuante' | t }}</span>
+        </button>
+        <mat-divider></mat-divider>
+        <button mat-menu-item type="button" (click)="layout.toggleGlassUi()">
+          <mat-icon>{{ layout.glassUi() ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
+          <span>{{ 'impostazioni.aspetto.liquidGlass' | t }}</span>
+        </button>
+        <button mat-menu-item type="button" (click)="layout.toggleDarkMode()">
+          <mat-icon>{{ layout.darkMode() ? 'light_mode' : 'dark_mode' }}</mat-icon>
+          <span>{{ (layout.darkMode() ? 'impostazioni.aspetto.chiaro' : 'impostazioni.aspetto.scuro') | t }}</span>
+        </button>
+      </mat-menu>
+
       <button mat-icon-button type="button" [title]="'topbar.reportProblem' | t" (click)="openBugReport()">
         <mat-icon>report_problem</mat-icon>
       </button>
@@ -285,7 +418,7 @@
         </button>
       }
     </mat-toolbar>
-    <div class="content-area">
+    <div class="content-area" (scroll)="onContentScroll($event)">
       @if (isOffline) {
         <div class="pwa-banner pwa-banner--offline">
           <mat-icon>wifi_off</mat-icon>
@@ -348,9 +481,34 @@
   </div>
 
   @if (layout.navLayout() === 'floating') {
-    <!-- ── Dock fluttuante traslucido (stile iOS) ── -->
-    <nav class="dock">
+    <!-- ── Dock fluttuante in basso ── -->
+    <nav class="dock" [class.dock--hidden]="dockHidden && layout.dockAutoHide()" (mouseenter)="dockHidden = false">
       <div class="dock-inner" #topNavEl>
+        @if (favoriteNavItems.length) {
+          <button class="dock-btn top-nav-fav" type="button" [matMenuTriggerFor]="favMenuDock"
+                  [matTooltip]="'nav.preferiti' | t" matTooltipPosition="above"
+                  [attr.aria-label]="'nav.preferiti' | t">
+            <mat-icon class="fav-star-icon">star</mat-icon>
+            <span class="dock-label">{{ 'nav.preferiti' | t }}</span>
+            <span class="dock-sub-dot" aria-hidden="true"></span>
+          </button>
+          <mat-menu #favMenuDock="matMenu" class="dock-menu">
+            <div class="flyout-header">{{ 'nav.preferiti' | t }}</div>
+            @for (fav of favoriteNavItems; track fav.route) {
+              <div class="nav-menu-row">
+                <a mat-menu-item [routerLink]="fav.route" routerLinkActive="active-link" (click)="closeOnMobile()">
+                  <mat-icon>{{ fav.icon }}</mat-icon>
+                  <span>{{ fav.label | t }}</span>
+                </a>
+                <button type="button" class="menu-pin-btn is-pinned"
+                        [attr.aria-label]="'nav.rimuoviPreferito' | t"
+                        (click)="toggleFavorite(fav.route!, $event)">
+                  <mat-icon>star</mat-icon>
+                </button>
+              </div>
+            }
+          </mat-menu>
+        }
         @for (item of priorityNavItems; track item.label) {
           @if (!item.children) {
             <a class="dock-btn top-nav-item" [routerLink]="item.route" routerLinkActive="active"
@@ -359,18 +517,33 @@
               <span class="dock-label">{{ item.label | t }}</span>
             </a>
           } @else {
-            <button class="dock-btn top-nav-item" type="button" [matMenuTriggerFor]="grpMenu"
+            <button class="dock-btn top-nav-item has-submenu" type="button" [matMenuTriggerFor]="grpMenu"
                     [class.active]="isGroupActive(item)"
                     [matTooltip]="item.label | t" matTooltipPosition="above">
               <mat-icon>{{ item.icon }}</mat-icon>
               <span class="dock-label">{{ item.label | t }}</span>
+              <span class="dock-sub-dot" aria-hidden="true"></span>
+              @if (groupHasBadge(item)) {
+                <span class="nav-badge-dot" aria-hidden="true"></span>
+              }
             </button>
             <mat-menu #grpMenu="matMenu" class="dock-menu">
+              <div class="flyout-header">{{ item.label | t }}</div>
               @for (child of item.children; track child.label) {
-                <a mat-menu-item [routerLink]="child.route" routerLinkActive="active-link" (click)="closeOnMobile()">
-                  <mat-icon>{{ child.icon }}</mat-icon>
-                  <span>{{ child.label | t }}</span>
-                </a>
+                <div class="nav-menu-row">
+                  <a mat-menu-item [routerLink]="child.route" routerLinkActive="active-link" (click)="closeOnMobile()">
+                    <mat-icon>{{ child.icon }}</mat-icon>
+                    <span>{{ child.label | t }}</span>
+                  </a>
+                  @if (child.route) {
+                    <button type="button" class="menu-pin-btn"
+                            [class.is-pinned]="isFavorite(child.route)"
+                            [attr.aria-label]="(isFavorite(child.route) ? 'nav.rimuoviPreferito' : 'nav.fissaPreferito') | t"
+                            (click)="toggleFavorite(child.route, $event)">
+                      <mat-icon>{{ isFavorite(child.route) ? 'star' : 'star_border' }}</mat-icon>
+                    </button>
+                  }
+                </div>
               }
             </mat-menu>
           }
@@ -380,6 +553,9 @@
                   [class.active]="overflowActive" aria-label="Altre sezioni">
             <mat-icon>apps</mat-icon>
             <span class="dock-label">{{ 'nav.altro' | t }}</span>
+            @if (overflowHasBadge) {
+              <span class="nav-badge-dot" aria-hidden="true"></span>
+            }
           </button>
           <mat-menu #altroMenu="matMenu" class="dock-menu">
             @for (o of overflowNavItems; track o.label) {

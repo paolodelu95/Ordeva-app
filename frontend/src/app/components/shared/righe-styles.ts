@@ -35,6 +35,12 @@ export const RIGHE_STYLES = `
     text-transform: uppercase; color: var(--text-tertiary);
   }
   .righe-actions { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+  .righe-actions .righe-tip-btn {
+    width: 30px !important; height: 30px !important; padding: 3px !important;
+    color: var(--text-tertiary) !important;
+    mat-icon { font-size: 18px; width: 18px; height: 18px; }
+    &:hover { color: var(--primary) !important; }
+  }
   .righe-actions .add-riga-btn {
     border-color: color-mix(in srgb, var(--primary) 42%, transparent) !important;
     background: var(--primary-soft) !important;
@@ -92,7 +98,11 @@ export const RIGHE_STYLES = `
   .td-sconto  { width: 78px; }
   .td-iva     { width: 104px; }
   .td-totale  { width: 112px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .td-actions { width: 44px; padding: 0 !important; }
+  .td-actions { width: 72px; padding: 0 !important; white-space: nowrap; text-align: right; }
+  .td-actions button { width: 32px !important; height: 32px !important; padding: 4px !important; }
+  .td-actions button mat-icon { font-size: 18px; width: 18px; height: 18px; }
+  .td-actions .dup-riga-btn { color: var(--text-tertiary); }
+  .td-actions .dup-riga-btn:hover { color: var(--primary); }
   .td-codfornitore { width: 130px; }   /* Ordini fornitore / Acquisti */
   .td-variante     { width: 140px; }   /* Vendita banco */
   /* Flag "scarica magazzino" per riga (Fatture / DDT) */

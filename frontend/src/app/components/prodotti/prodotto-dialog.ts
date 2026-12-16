@@ -1,4 +1,4 @@
-import { inject, ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, AfterViewInit, Inject, ViewChild, HostListener } from '@angular/core';
+import { inject, ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, AfterViewInit, Inject, ViewChild, ElementRef, HostListener } from '@angular/core';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { SelectionModel } from '@angular/cdk/collections';
@@ -20,6 +20,8 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatSortModule, MatSort } from '@angular/material/sort';
 import { MatPaginatorModule, MatPaginator } from '@angular/material/paginator';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatTabsModule } from '@angular/material/tabs';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { EtichetteDialogComponent } from './etichette-dialog';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
@@ -48,358 +50,445 @@ import { selezionabili } from '../../utils/anagrafiche';
   standalone: true,
   imports: [CommonModule, FormsModule, ReactiveFormsModule, MatDialogModule,
             MatFormFieldModule, MatInputModule, MatSelectModule, MatAutocompleteModule, MatButtonModule,
-            MatIconModule, MatCheckboxModule, MatButtonToggleModule, MatTooltipModule, FieldHelpComponent, TPipe],
+            MatIconModule, MatCheckboxModule, MatSlideToggleModule, MatTabsModule, MatButtonToggleModule, MatTooltipModule, FieldHelpComponent, TPipe],
   template: `
     <mat-dialog-content>
       <div class="dialog-hero">
-        <div class="dialog-hero-icon" style="background:linear-gradient(135deg,#10b981 0%,#059669 100%);box-shadow:0 4px 12px -2px rgba(16,185,129,0.35)">
+        <div class="dialog-hero-icon is-success">
           <mat-icon>inventory_2</mat-icon>
         </div>
         <div class="dialog-hero-text">
-          <span class="dialog-hero-title">{{ data ? data.codice : (('prodotti.dialog.new') | t) }}</span>
-          <span class="dialog-hero-sub">{{ (data ? 'prodotti.dialog.editSub' : 'prodotti.dialog.newSub') | t }}</span>
+          <span class="dialog-hero-title">{{ data?.id ? data!.codice : (('prodotti.dialog.new') | t) }}</span>
+          <span class="dialog-hero-sub">{{ (data?.id ? 'prodotti.dialog.editSub' : 'prodotti.dialog.newSub') | t }}</span>
         </div>
       </div>
 
-      <form [formGroup]="form" class="dialog-form">
+      <form [formGroup]="form">
+      <mat-tab-group [(selectedIndex)]="tabIndex">
 
-        <!-- ── Identità prodotto ────────────────────────── -->
-        <div class="form-section is-primary">
-          <div class="form-section-header">
-            <mat-icon>label</mat-icon>
-            <span>{{ 'prodotti.form.identita' | t }}</span>
-            <span class="section-hint">{{ 'prodotti.form.identitaHint' | t }}</span>
-          </div>
-          <div class="form-row">
-            <mat-form-field><mat-label>{{ 'prodotti.form.codiceInterno' | t }}</mat-label>
-              <input matInput formControlName="codice" required [placeholder]="'prodotti.form.codicePlaceholder' | t">
-              @if (form.get('codice')?.hasError('required') && form.get('codice')?.touched) {
-                <mat-error>{{ 'prodotti.form.codiceRichiesto' | t }}</mat-error>
-              } @else if (form.get('codice')?.hasError('duplicato')) {
-                <mat-error>{{ 'prodotti.form.codiceDuplicato' | t }}</mat-error>
-              }
-            </mat-form-field>
-            <mat-form-field>
-              <mat-label>{{ 'prodotti.form.categoria' | t }}</mat-label>
-              <mat-select formControlName="categoria">
-                <mat-option value="">{{ 'prodotti.form.nessunaCategoria' | t }}</mat-option>
-                @for (c of categorie; track c.id) {
-                  <mat-option [value]="c.nome">{{ c.nome }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-          </div>
-          <!-- Insieme al codice identifica l'articolo, ed è il testo che finisce nelle righe dei documenti. -->
-          <mat-form-field style="width:100%"><mat-label>{{ 'prodotti.form.descrizione' | t }}</mat-label>
-            <textarea matInput rows="2" formControlName="descrizione" [placeholder]="'prodotti.form.descrizionePlaceholder' | t"></textarea>
-          </mat-form-field>
-          <div class="form-row">
-            <div class="input-with-action" style="flex:1">
-              <mat-form-field>
-                <mat-label>{{ 'prodotti.form.barcode' | t }}</mat-label>
-                <input matInput formControlName="barcode" [placeholder]="'prodotti.form.barcodePlaceholder' | t">
-              </mat-form-field>
-              <button mat-icon-button type="button" [matTooltip]="'prodotti.form.scansionaBarcode' | t"
-                      (click)="scannerBarcode()">
-                <mat-icon>qr_code_scanner</mat-icon>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- ── Prezzi & IVA ─────────────────────────────── -->
-        <div class="form-section">
-          <div class="form-section-header">
-            <mat-icon>sell</mat-icon>
-            <span>{{ 'prodotti.form.prezziIva' | t }}</span>
-            <span class="section-hint">
-              <mat-button-toggle-group [value]="prezzoMode" (change)="onPrezzoModeChange($event.value)"
-                                      [hideSingleSelectionIndicator]="true" class="prezzo-mode-toggle">
-                <mat-button-toggle value="netto">{{ 'prodotti.netto' | t }}</mat-button-toggle>
-                <mat-button-toggle value="ivato">{{ 'prodotti.ivato' | t }}</mat-button-toggle>
-              </mat-button-toggle-group>
-            </span>
-          </div>
-          <div class="form-row">
-            <mat-form-field>
-              <mat-label>{{ 'prodotti.form.iva' | t }}</mat-label>
-              <mat-select formControlName="iva">
-                @for (a of aliquoteIva; track a.id) {
-                  <mat-option [value]="a.valore">{{ a.nome }} – {{ a.valore }}%</mat-option>
-                }
-              </mat-select>
-              <app-field-help matSuffix term="aliquotaIva" />
-            </mat-form-field>
-            <mat-form-field>
-              <mat-label>{{ 'prodotti.form.unitaMisura' | t }}</mat-label>
-              <mat-select formControlName="unitaMisura">
-                @for (u of unitaMisura; track u.id) {
-                  <mat-option [value]="u.simbolo">{{ u.nome }} ({{ u.simbolo }})</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-          </div>
-          <div class="form-row" style="align-items:flex-start">
-            <mat-form-field>
-              <mat-label>{{ 'prodotti.form.prezzoVendita' | t:{ mode: (prezzoMode === 'ivato' ? ('prodotti.ivato' | t) : ('prodotti.netto' | t)) } }}</mat-label>
-              <input matInput type="number" [step]="prezzoFmt.step()" min="0"
-                     [(ngModel)]="prezzoInput" [ngModelOptions]="{standalone:true}"
-                     (ngModelChange)="onPrezzoModelChange('prezzo', $event)">
-              <mat-icon matSuffix>euro</mat-icon>
-              @if (prezzoMode === 'ivato') {
-                <mat-hint>{{ 'prodotti.form.hintNetto' | t:{ v: (form.value.prezzo | number:'1.4-4') || '' } }}</mat-hint>
-              } @else {
-                <mat-hint>{{ 'prodotti.form.hintIvato' | t:{ v: (prezzoIvato('prezzo') | number:prezzoFmt.digitsInfo()) || '' } }}</mat-hint>
-              }
-            </mat-form-field>
-            <mat-form-field>
-              <mat-label>{{ 'prodotti.form.prezzoAcquisto' | t:{ mode: (prezzoMode === 'ivato' ? ('prodotti.ivato' | t) : ('prodotti.netto' | t)) } }}</mat-label>
-              <input matInput type="number" [step]="prezzoFmt.step()" min="0"
-                     [(ngModel)]="prezzoAcquistoInput" [ngModelOptions]="{standalone:true}"
-                     (ngModelChange)="onPrezzoModelChange('prezzoAcquisto', $event)">
-              <mat-icon matSuffix>shopping_cart</mat-icon>
-              @if (margine !== null) {
-                <mat-hint>{{ 'prodotti.form.margine' | t }} <b [style.color]="margine >= 0 ? '#10b981' : '#ef4444'">{{ margine | number:'1.1-1' }}%</b></mat-hint>
-              } @else {
-                <mat-hint>{{ 'prodotti.form.margineHint' | t }}</mat-hint>
-              }
-            </mat-form-field>
-          </div>
-        </div>
-
-        <!-- ── Fornitori ────────────────────────────────── -->
-        <div class="form-section">
-          <div class="form-section-header">
-            <mat-icon>local_shipping</mat-icon>
-            <span>{{ 'prodotti.form.fornitori' | t }}</span>
-            <span class="section-hint">{{ 'prodotti.form.fornitoriHint' | t }}</span>
-          </div>
-          @for (f of fornitori; track $index) {
-            <div class="form-row" style="align-items:flex-start;gap:8px">
-              <mat-form-field style="flex:2">
-                <mat-label>{{ 'prodotti.form.fornitore' | t }}</mat-label>
-                <input matInput [matAutocomplete]="autoForn"
-                       [(ngModel)]="f.cercaFornitore" [ngModelOptions]="{ standalone: true }"
-                       (focus)="$any($event.target).select()" (blur)="syncFornitoreText(f)"
-                       [placeholder]="'prodotti.form.fornitorePlaceholder' | t">
-                <mat-icon matSuffix>search</mat-icon>
-                <mat-autocomplete #autoForn="matAutocomplete"
-                                  (optionSelected)="onFornitorePick(f, $event.option.value)">
-                  @for (fo of filtraFornitori(f.cercaFornitore); track fo.id) {
-                    <mat-option [value]="fo">
-                      <span style="font-weight:600">{{ fo.ragioneSociale }}</span>
-                      @if (fo.citta) { <span style="color:#94a3b8;margin-left:8px;font-size:12px">{{ fo.citta }}</span> }
-                    </mat-option>
+        <!-- ── TAB 1: Generale e prezzi ──────────────────── -->
+        <mat-tab>
+          <ng-template mat-tab-label>
+            <mat-icon class="tab-lead-icon">sell</mat-icon>
+            {{ 'prodotti.tab.generalePrezzi' | t }}
+          </ng-template>
+          <div class="dialog-form" style="padding-top:14px">
+            <div class="form-section is-primary">
+              <div class="form-section-header">
+                <mat-icon>label</mat-icon>
+                <span>{{ 'prodotti.form.identita' | t }}</span>
+                <span class="section-hint">{{ 'prodotti.form.identitaHint' | t }}</span>
+              </div>
+              <div class="form-row">
+                <mat-form-field><mat-label>{{ 'prodotti.form.codiceInterno' | t }}</mat-label>
+                  <input #codiceInput matInput formControlName="codice" required [placeholder]="'prodotti.form.codicePlaceholder' | t">
+                  @if (form.get('codice')?.hasError('required') && form.get('codice')?.touched) {
+                    <mat-error>{{ 'prodotti.form.codiceRichiesto' | t }}</mat-error>
+                  } @else if (form.get('codice')?.hasError('duplicato')) {
+                    <mat-error>{{ 'prodotti.form.codiceDuplicato' | t }}</mat-error>
                   }
-                </mat-autocomplete>
+                </mat-form-field>
+                <mat-form-field>
+                  <mat-label>{{ 'prodotti.form.categoria' | t }}</mat-label>
+                  <mat-select formControlName="categoria">
+                    <mat-option value="">{{ 'prodotti.form.nessunaCategoria' | t }}</mat-option>
+                    @for (c of categorie; track c.id) {
+                      <mat-option [value]="c.nome">{{ c.nome }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
+                <div class="input-with-action" style="flex:1">
+                  <mat-form-field>
+                    <mat-label>{{ 'prodotti.form.barcode' | t }}</mat-label>
+                    <input matInput formControlName="barcode" [placeholder]="'prodotti.form.barcodePlaceholder' | t">
+                  </mat-form-field>
+                  <button mat-icon-button type="button" [matTooltip]="'prodotti.form.scansionaBarcode' | t"
+                          [attr.aria-label]="'prodotti.form.scansionaBarcode' | t"
+                          (click)="scannerBarcode()">
+                    <mat-icon>qr_code_scanner</mat-icon>
+                  </button>
+                </div>
+              </div>
+              <mat-form-field style="width:100%"><mat-label>{{ 'prodotti.form.descrizione' | t }}</mat-label>
+                <textarea matInput rows="2" formControlName="descrizione" [placeholder]="'prodotti.form.descrizionePlaceholder' | t"></textarea>
               </mat-form-field>
-              <mat-form-field style="flex:1">
-                <mat-label>{{ 'prodotti.form.codiceFornitore' | t }}</mat-label>
-                <input matInput [(ngModel)]="f.codiceFornitore" [ngModelOptions]="{ standalone: true }" [placeholder]="'prodotti.form.codiceFornitorePlaceholder' | t">
-              </mat-form-field>
-              <mat-form-field style="flex:1">
-                <mat-label>{{ 'prodotti.form.prezzoNettoEuro' | t }}</mat-label>
-                <input matInput type="number" [step]="prezzoFmt.step()" min="0" [(ngModel)]="f.prezzoAcquisto" [ngModelOptions]="{ standalone: true }">
-              </mat-form-field>
-              <button mat-icon-button type="button" style="margin-top:6px"
-                      [color]="f.predefinito ? 'primary' : undefined"
-                      [title]="(f.predefinito ? 'prodotti.form.fornitorePredefinito' : 'prodotti.form.impostaPredefinito') | t"
-                      (click)="setPredefinito($index)">
-                <mat-icon>{{ f.predefinito ? 'star' : 'star_border' }}</mat-icon>
-              </button>
-              <button mat-icon-button type="button" style="margin-top:6px" [title]="'prodotti.form.rimuoviFornitore' | t" (click)="removeFornitore($index)">
-                <mat-icon>delete</mat-icon>
-              </button>
             </div>
-          }
-          <button mat-stroked-button type="button" (click)="addFornitore()">
-            <mat-icon>add</mat-icon> {{ 'prodotti.form.aggiungiFornitore' | t }}
-          </button>
-          @if (!fornitori.length) {
-            <div style="font-size:12px;color:var(--text-tertiary);margin-top:6px">
-              {{ 'prodotti.form.aggiungiFornitoriHint' | t }}
-            </div>
-          }
 
-          @if (codiciAlias.length) {
-            <div style="margin-top:14px">
-              <div style="font-size:11px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.4px;display:flex;align-items:center;gap:6px">
-                <mat-icon style="font-size:15px;width:15px;height:15px">bookmark</mat-icon> {{ 'prodotti.form.codiciMemorizzati' | t }}
+            <div class="form-section">
+              <div class="form-section-header">
+                <mat-icon>sell</mat-icon>
+                <span>{{ 'prodotti.form.prezziIva' | t }}</span>
+                <span class="section-hint">
+                  <mat-button-toggle-group [value]="prezzoMode" (change)="onPrezzoModeChange($event.value)"
+                                          [hideSingleSelectionIndicator]="true" class="prezzo-mode-toggle">
+                    <mat-button-toggle value="netto">{{ 'prodotti.netto' | t }}</mat-button-toggle>
+                    <mat-button-toggle value="ivato">{{ 'prodotti.ivato' | t }}</mat-button-toggle>
+                  </mat-button-toggle-group>
+                </span>
               </div>
-              <div style="font-size:11px;color:var(--text-tertiary);margin:2px 0 8px">
-                {{ 'prodotti.form.codiciMemorizzatiHint' | t }}
+              <div class="form-row">
+                <mat-form-field>
+                  <mat-label>{{ 'prodotti.form.iva' | t }}</mat-label>
+                  <mat-select formControlName="iva">
+                    @for (a of aliquoteIva; track a.id) {
+                      <mat-option [value]="a.valore">{{ a.nome }} – {{ a.valore }}%</mat-option>
+                    }
+                  </mat-select>
+                  <app-field-help matSuffix term="aliquotaIva" />
+                </mat-form-field>
+                <mat-form-field>
+                  <mat-label>{{ 'prodotti.form.unitaMisura' | t }}</mat-label>
+                  <mat-select formControlName="unitaMisura">
+                    @for (u of unitaMisura; track u.id) {
+                      <mat-option [value]="u.simbolo">{{ u.nome }} ({{ u.simbolo }})</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
               </div>
-              <div style="display:flex;flex-wrap:wrap;gap:6px">
-                @for (a of codiciAlias; track a.id) {
-                  <span style="display:inline-flex;align-items:center;gap:6px;border:1px solid var(--border);border-radius:99px;padding:3px 6px 3px 10px;font-size:12px;background:var(--surface-2, transparent)">
-                    <span style="font-family:monospace;font-weight:700;color:var(--primary)">{{ a.codice }}</span>
-                    @if (a.fornitoreNome) { <span style="color:var(--text-tertiary)">· {{ a.fornitoreNome }}</span> }
-                    <button mat-icon-button type="button" [title]="'prodotti.form.rimuoviCodiceMemorizzato' | t"
-                            style="width:22px;height:22px;line-height:22px" (click)="removeCodiceAlias(a)">
-                      <mat-icon style="font-size:15px;width:15px;height:15px">close</mat-icon>
+              <div class="form-row">
+                <mat-form-field>
+                  <mat-label>{{ 'prodotti.form.prezzoVendita' | t:{ mode: (prezzoMode === 'ivato' ? ('prodotti.ivato' | t) : ('prodotti.netto' | t)) } }}</mat-label>
+                  <input matInput type="number" [step]="prezzoFmt.step()" min="0"
+                         [(ngModel)]="prezzoInput" [ngModelOptions]="{standalone:true}"
+                         (ngModelChange)="onPrezzoModelChange('prezzo', $event)">
+                  <mat-icon matSuffix>euro</mat-icon>
+                </mat-form-field>
+                <mat-form-field>
+                  <mat-label>{{ 'prodotti.form.prezzoAcquisto' | t:{ mode: (prezzoMode === 'ivato' ? ('prodotti.ivato' | t) : ('prodotti.netto' | t)) } }}</mat-label>
+                  <input matInput type="number" [step]="prezzoFmt.step()" min="0"
+                         [(ngModel)]="prezzoAcquistoInput" [ngModelOptions]="{standalone:true}"
+                         (ngModelChange)="onPrezzoModelChange('prezzoAcquisto', $event)">
+                  <mat-icon matSuffix>shopping_cart</mat-icon>
+                </mat-form-field>
+                <mat-form-field style="max-width:150px">
+                  <mat-label>{{ 'prodotti.form.ricaricoPerc' | t }}</mat-label>
+                  <input matInput type="number" step="1"
+                         [(ngModel)]="ricaricoInput" [ngModelOptions]="{standalone:true}"
+                         (ngModelChange)="onRicaricoChange($event)"
+                         [disabled]="!(form.value.prezzoAcquisto > 0)"
+                         placeholder="es. 40">
+                  <span matSuffix>%</span>
+                </mat-form-field>
+              </div>
+
+              <div class="price-summary-strip">
+                <div class="ps-item">
+                  <span class="ps-label">{{ 'prodotti.netto' | t }}</span>
+                  <span class="ps-val">{{ (form.value.prezzo || 0) | currency:'EUR':'symbol':prezzoFmt.digitsInfo():'it' }}</span>
+                </div>
+                <div class="ps-item">
+                  <span class="ps-label">{{ 'prodotti.ivato' | t }} ({{ form.value.iva || 0 }}%)</span>
+                  <span class="ps-val is-primary">{{ prezzoIvato('prezzo') | currency:'EUR':'symbol':prezzoFmt.digitsInfo():'it' }}</span>
+                </div>
+                @if (margine !== null) {
+                  <div class="ps-item">
+                    <span class="ps-label">{{ 'prodotti.form.margine' | t }}</span>
+                    <span class="ps-val" [class.is-good]="margine >= 0" [class.is-bad]="margine < 0">
+                      {{ margineEuro | currency:'EUR':'symbol':'1.2-2':'it' }} ({{ margine | number:'1.1-1' }}%)
+                    </span>
+                  </div>
+                }
+              </div>
+            </div>
+          </div>
+        </mat-tab>
+
+        <!-- ── TAB 2: Magazzino e varianti ───────────────── -->
+        <mat-tab>
+          <ng-template mat-tab-label>
+            <mat-icon class="tab-lead-icon">warehouse</mat-icon>
+            {{ 'prodotti.tab.magazzinoVarianti' | t }}
+          </ng-template>
+          <div class="dialog-form" style="padding-top:14px">
+            <div class="form-section">
+              <div class="form-section-header">
+                <mat-icon>warehouse</mat-icon>
+                <span>{{ 'prodotti.form.magazzino' | t }}</span>
+                <span class="section-hint">{{ 'prodotti.form.magazzinoHint' | t }}</span>
+              </div>
+              <div>
+                <mat-slide-toggle formControlName="haVarianti">{{ 'prodotti.form.gestisciVarianti' | t }}</mat-slide-toggle>
+                <div style="font-size:12px;color:var(--text-tertiary);margin-top:4px">{{ 'prodotti.form.gestisciVariantiHint' | t }}</div>
+              </div>
+              @if (!form.value.haVarianti) {
+                <div class="form-row">
+                  <mat-form-field><mat-label>{{ 'prodotti.form.quantita' | t }}</mat-label>
+                    <input matInput type="number" formControlName="quantita">
+                    <mat-icon matSuffix>inventory</mat-icon>
+                  </mat-form-field>
+                  <mat-form-field><mat-label>{{ 'prodotti.form.sogliaMinima' | t }}</mat-label>
+                    <input matInput type="number" min="0" step="1" formControlName="sogliaMinima"
+                           [placeholder]="'prodotti.form.sogliaMinimaPlaceholder' | t">
+                    <mat-icon matSuffix>warning</mat-icon>
+                    <mat-hint>{{ 'prodotti.form.sogliaMinimaHint' | t }}</mat-hint>
+                  </mat-form-field>
+                </div>
+              }
+            </div>
+
+            @if (form.value.haVarianti) {
+              <div class="varianti-box">
+                <div class="varianti-header">
+                  <span class="varianti-title">{{ 'prodotti.form.varianti' | t }}</span>
+                  <button mat-stroked-button type="button" (click)="addVariante()">
+                    <mat-icon>add</mat-icon> {{ 'prodotti.form.aggiungiVariante' | t }}
+                  </button>
+                </div>
+                <div class="var-table-wrap">
+                <table class="var-table">
+                  <thead>
+                    <tr>
+                      <th>{{ 'prodotti.form.colTaglia' | t }}</th>
+                      <th>{{ 'prodotti.form.colColore' | t }}</th>
+                      <th class="is-num">{{ 'prodotti.form.colQta' | t }}</th>
+                      <th>{{ 'prodotti.form.colBarcodeVariante' | t }}</th>
+                      <th style="width:44px"></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (v of varianti; track $index; let i = $index) {
+                      <tr>
+                        <td><input class="var-input" [(ngModel)]="v.taglia" [ngModelOptions]="{standalone:true}" [placeholder]="'prodotti.form.tagliaPh' | t"></td>
+                        <td><input class="var-input" [(ngModel)]="v.colore" [ngModelOptions]="{standalone:true}" [placeholder]="'prodotti.form.colorePh' | t"></td>
+                        <td><input class="var-input num" type="number" min="0" step="1" [(ngModel)]="v.quantita" [ngModelOptions]="{standalone:true}"></td>
+                        <td><input class="var-input" [(ngModel)]="v.barcode" [ngModelOptions]="{standalone:true}" [placeholder]="'prodotti.form.barcodeVariantePh' | t"></td>
+                        <td>
+                          <button mat-icon-button type="button" color="warn" (click)="removeVariante(i)" [attr.aria-label]="'comune.elimina' | t">
+                            <mat-icon>delete</mat-icon>
+                          </button>
+                        </td>
+                      </tr>
+                    }
+                    @if (!varianti.length) {
+                      <tr><td colspan="5" class="var-empty">
+                        {{ 'prodotti.form.nessunaVariante' | t }}
+                      </td></tr>
+                    }
+                  </tbody>
+                </table>
+                </div>
+                @if (varianti.length) {
+                  <div class="var-total">
+                    {{ 'prodotti.form.totaleQuantita' | t }} <b>{{ totaleVarianti }}</b>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </mat-tab>
+
+        <!-- ── TAB 3: Fornitori e immagine ───────────────── -->
+        <mat-tab>
+          <ng-template mat-tab-label>
+            <mat-icon class="tab-lead-icon">local_shipping</mat-icon>
+            {{ 'prodotti.tab.fornitoriImmagine' | t }}
+          </ng-template>
+          <div class="dialog-form" style="padding-top:14px">
+            <div class="form-section">
+              <div class="form-section-header">
+                <mat-icon>local_shipping</mat-icon>
+                <span>{{ 'prodotti.form.fornitori' | t }}</span>
+                <span class="section-hint">{{ 'prodotti.form.fornitoriHint' | t }}</span>
+              </div>
+              @for (f of fornitori; track $index) {
+                <div class="form-row" style="gap:8px">
+                  <mat-form-field style="flex:2">
+                    <mat-label>{{ 'prodotti.form.fornitore' | t }}</mat-label>
+                    <input matInput [matAutocomplete]="autoForn"
+                           [(ngModel)]="f.cercaFornitore" [ngModelOptions]="{ standalone: true }"
+                           (focus)="$any($event.target).select()" (blur)="syncFornitoreText(f)"
+                           [placeholder]="'prodotti.form.fornitorePlaceholder' | t">
+                    <mat-icon matSuffix>search</mat-icon>
+                    <mat-autocomplete #autoForn="matAutocomplete"
+                                      (optionSelected)="onFornitorePick(f, $event.option.value)">
+                      @for (fo of filtraFornitori(f.cercaFornitore); track fo.id) {
+                        <mat-option [value]="fo">
+                          <span style="font-weight:600">{{ fo.ragioneSociale }}</span>
+                          @if (fo.citta) { <span style="color:var(--text-tertiary);margin-left:8px;font-size:12px">{{ fo.citta }}</span> }
+                        </mat-option>
+                      }
+                    </mat-autocomplete>
+                  </mat-form-field>
+                  <mat-form-field style="flex:1">
+                    <mat-label>{{ 'prodotti.form.codiceFornitore' | t }}</mat-label>
+                    <input matInput [(ngModel)]="f.codiceFornitore" [ngModelOptions]="{ standalone: true }" [placeholder]="'prodotti.form.codiceFornitorePlaceholder' | t">
+                  </mat-form-field>
+                  <mat-form-field style="flex:1">
+                    <mat-label>{{ 'prodotti.form.prezzoNettoEuro' | t }}</mat-label>
+                    <input matInput type="number" [step]="prezzoFmt.step()" min="0" [(ngModel)]="f.prezzoAcquisto" [ngModelOptions]="{ standalone: true }">
+                  </mat-form-field>
+                  <button mat-icon-button type="button" style="margin-top:4px"
+                          [color]="f.predefinito ? 'primary' : undefined"
+                          [title]="(f.predefinito ? 'prodotti.form.fornitorePredefinito' : 'prodotti.form.impostaPredefinito') | t"
+                          (click)="setPredefinito($index)">
+                    <mat-icon>{{ f.predefinito ? 'star' : 'star_border' }}</mat-icon>
+                  </button>
+                  <button mat-icon-button type="button" style="margin-top:4px" [title]="'prodotti.form.rimuoviFornitore' | t" (click)="removeFornitore($index)">
+                    <mat-icon>delete</mat-icon>
+                  </button>
+                </div>
+              }
+              <button mat-stroked-button type="button" class="add-forn-btn" (click)="addFornitore()">
+                <mat-icon>add</mat-icon> {{ 'prodotti.form.aggiungiFornitore' | t }}
+              </button>
+              @if (!fornitori.length) {
+                <div style="font-size:12px;color:var(--text-tertiary);margin-top:2px">
+                  {{ 'prodotti.form.aggiungiFornitoriHint' | t }}
+                </div>
+              }
+
+              @if (codiciAlias.length) {
+                <div style="margin-top:12px">
+                  <div style="font-size:11px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:.4px;display:flex;align-items:center;gap:6px">
+                    <mat-icon style="font-size:15px;width:15px;height:15px">bookmark</mat-icon> {{ 'prodotti.form.codiciMemorizzati' | t }}
+                  </div>
+                  <div style="font-size:11px;color:var(--text-tertiary);margin:2px 0 8px">
+                    {{ 'prodotti.form.codiciMemorizzatiHint' | t }}
+                  </div>
+                  <div style="display:flex;flex-wrap:wrap;gap:6px">
+                    @for (a of codiciAlias; track a.id) {
+                      <span class="alias-pill">
+                        <span class="alias-code">{{ a.codice }}</span>
+                        @if (a.fornitoreNome) { <span class="alias-forn">· {{ a.fornitoreNome }}</span> }
+                        <button mat-icon-button type="button" [title]="'prodotti.form.rimuoviCodiceMemorizzato' | t"
+                                style="width:22px;height:22px;line-height:22px" (click)="removeCodiceAlias(a)">
+                          <mat-icon style="font-size:15px;width:15px;height:15px">close</mat-icon>
+                        </button>
+                      </span>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+
+            <div class="form-section">
+              <div class="form-section-header">
+                <mat-icon>straighten</mat-icon>
+                <span>{{ 'prodotti.form.logistica' | t }}</span>
+                <span class="section-hint">{{ 'prodotti.form.logisticaHint' | t }}</span>
+              </div>
+              <div class="form-row">
+                <mat-form-field subscriptSizing="dynamic">
+                  <mat-label>{{ 'prodotti.form.pesoUnitario' | t }}</mat-label>
+                  <input matInput type="number" min="0" step="0.001" formControlName="peso" [placeholder]="'prodotti.form.pesoPlaceholder' | t">
+                  <mat-icon matSuffix>scale</mat-icon>
+                  <mat-hint>{{ 'prodotti.form.pesoHint' | t }}</mat-hint>
+                </mat-form-field>
+                <mat-form-field subscriptSizing="dynamic">
+                  <mat-label>{{ 'prodotti.form.dimensioni' | t }}</mat-label>
+                  <input matInput formControlName="dimensioni" [placeholder]="'prodotti.form.dimensioniPlaceholder' | t">
+                  <mat-icon matSuffix>straighten</mat-icon>
+                  <mat-hint>{{ 'prodotti.form.dimensioniHint' | t }}</mat-hint>
+                </mat-form-field>
+              </div>
+              <div class="img-dropzone" [class.is-drag]="imgDragOver"
+                   (dragover)="onImgDragOver($event)" (dragleave)="imgDragOver = false" (drop)="onImgDrop($event)">
+                @if (immagine) {
+                  <img [src]="immagine" [alt]="'prodotti.form.immagineAlt' | t" class="img-preview">
+                  <div class="img-actions">
+                    <button mat-stroked-button type="button" (click)="imgInput.click()">
+                      <mat-icon>swap_horiz</mat-icon> {{ 'prodotti.form.sostituisci' | t }}
                     </button>
-                  </span>
+                    <button mat-stroked-button type="button" color="warn" (click)="rimuoviImmagine()">
+                      <mat-icon>delete</mat-icon> {{ 'prodotti.form.rimuovi' | t }}
+                    </button>
+                  </div>
+                } @else {
+                  <button mat-stroked-button type="button" (click)="imgInput.click()" [disabled]="immagineLoading">
+                    <mat-icon>add_photo_alternate</mat-icon>
+                    {{ (immagineLoading ? 'prodotti.form.caricamento' : 'prodotti.form.caricaImmagine') | t }}
+                  </button>
+                  <span class="img-hint">{{ 'prodotti.form.immagineDropHint' | t }}</span>
                 }
+                <input #imgInput type="file" accept="image/*" class="hidden-input" (change)="onImmagineSelected($event)">
               </div>
             </div>
-          }
-        </div>
+          </div>
+        </mat-tab>
 
-        <!-- ── Magazzino ────────────────────────────────── -->
-        <div class="form-section">
-          <div class="form-section-header">
-            <mat-icon>warehouse</mat-icon>
-            <span>{{ 'prodotti.form.magazzino' | t }}</span>
-            <span class="section-hint">{{ 'prodotti.form.magazzinoHint' | t }}</span>
-          </div>
-          <div>
-            <mat-checkbox formControlName="haVarianti">{{ 'prodotti.form.gestisciVarianti' | t }}</mat-checkbox>
-            <div style="font-size:11px;color:var(--text-tertiary);margin-top:2px;padding-left:32px">{{ 'prodotti.form.gestisciVariantiHint' | t }}</div>
-          </div>
-          @if (!form.value.haVarianti) {
-            <div class="form-row">
-              <mat-form-field><mat-label>{{ 'prodotti.form.quantita' | t }}</mat-label>
-                <input matInput type="number" formControlName="quantita">
-                <mat-icon matSuffix>inventory</mat-icon>
-              </mat-form-field>
-              <mat-form-field><mat-label>{{ 'prodotti.form.sogliaMinima' | t }}</mat-label>
-                <input matInput type="number" min="0" step="1" formControlName="sogliaMinima"
-                       [placeholder]="'prodotti.form.sogliaMinimaPlaceholder' | t">
-                <mat-icon matSuffix>warning</mat-icon>
-                <mat-hint>{{ 'prodotti.form.sogliaMinimaHint' | t }}</mat-hint>
-              </mat-form-field>
-            </div>
-          }
-        </div>
-
-        <!-- ── Logistica & immagine ─────────────────────── -->
-        <div class="form-section">
-          <div class="form-section-header">
-            <mat-icon>straighten</mat-icon>
-            <span>{{ 'prodotti.form.logistica' | t }}</span>
-            <span class="section-hint">{{ 'prodotti.form.logisticaHint' | t }}</span>
-          </div>
-          <div class="form-row">
-            <mat-form-field subscriptSizing="dynamic">
-              <mat-label>{{ 'prodotti.form.pesoUnitario' | t }}</mat-label>
-              <input matInput type="number" min="0" step="0.001" formControlName="peso" [placeholder]="'prodotti.form.pesoPlaceholder' | t">
-              <mat-icon matSuffix>scale</mat-icon>
-              <mat-hint>{{ 'prodotti.form.pesoHint' | t }}</mat-hint>
-            </mat-form-field>
-            <mat-form-field subscriptSizing="dynamic">
-              <mat-label>{{ 'prodotti.form.dimensioni' | t }}</mat-label>
-              <input matInput formControlName="dimensioni" [placeholder]="'prodotti.form.dimensioniPlaceholder' | t">
-              <mat-icon matSuffix>straighten</mat-icon>
-              <mat-hint>{{ 'prodotti.form.dimensioniHint' | t }}</mat-hint>
-            </mat-form-field>
-          </div>
-          <div class="img-row">
-            @if (immagine) {
-              <img [src]="immagine" [alt]="'prodotti.form.immagineAlt' | t" class="img-preview">
-              <div class="img-actions">
-                <button mat-stroked-button type="button" (click)="imgInput.click()">
-                  <mat-icon>swap_horiz</mat-icon> {{ 'prodotti.form.sostituisci' | t }}
-                </button>
-                <button mat-stroked-button type="button" color="warn" (click)="rimuoviImmagine()">
-                  <mat-icon>delete</mat-icon> {{ 'prodotti.form.rimuovi' | t }}
-                </button>
-              </div>
-            } @else {
-              <button mat-stroked-button type="button" (click)="imgInput.click()" [disabled]="immagineLoading">
-                <mat-icon>add_photo_alternate</mat-icon>
-                {{ (immagineLoading ? 'prodotti.form.caricamento' : 'prodotti.form.caricaImmagine') | t }}
-              </button>
-              <span class="img-hint">{{ 'prodotti.form.immagineHint' | t }}</span>
-            }
-            <input #imgInput type="file" accept="image/*" class="hidden-input" (change)="onImmagineSelected($event)">
-          </div>
-        </div>
-
-        @if (form.value.haVarianti) {
-          <div class="varianti-box">
-            <div class="varianti-header">
-              <span class="varianti-title">{{ 'prodotti.form.varianti' | t }}</span>
-              <button mat-stroked-button type="button" (click)="addVariante()">
-                <mat-icon>add</mat-icon> {{ 'prodotti.form.aggiungiVariante' | t }}
-              </button>
-            </div>
-            <div class="var-table-wrap">
-            <table class="var-table">
-              <thead>
-                <tr style="background:#f8fafc">
-                  <th style="padding:6px 8px;text-align:left;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;border-bottom:2px solid #e2e8f0">{{ 'prodotti.form.colTaglia' | t }}</th>
-                  <th style="padding:6px 8px;text-align:left;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;border-bottom:2px solid #e2e8f0">{{ 'prodotti.form.colColore' | t }}</th>
-                  <th style="padding:6px 8px;text-align:right;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;border-bottom:2px solid #e2e8f0">{{ 'prodotti.form.colQta' | t }}</th>
-                  <th style="padding:6px 8px;text-align:left;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;border-bottom:2px solid #e2e8f0">{{ 'prodotti.form.colBarcodeVariante' | t }}</th>
-                  <th style="width:44px;border-bottom:2px solid #e2e8f0"></th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (v of varianti; track $index; let i = $index) {
-                  <tr>
-                    <td style="padding:4px 4px">
-                      <input class="var-input" [(ngModel)]="v.taglia" [ngModelOptions]="{standalone:true}" [placeholder]="'prodotti.form.tagliaPh' | t">
-                    </td>
-                    <td style="padding:4px 4px">
-                      <input class="var-input" [(ngModel)]="v.colore" [ngModelOptions]="{standalone:true}" [placeholder]="'prodotti.form.colorePh' | t">
-                    </td>
-                    <td style="padding:4px 4px">
-                      <input class="var-input num" type="number" min="0" step="1"
-                             [(ngModel)]="v.quantita" [ngModelOptions]="{standalone:true}">
-                    </td>
-                    <td style="padding:4px 4px">
-                      <input class="var-input" [(ngModel)]="v.barcode" [ngModelOptions]="{standalone:true}" [placeholder]="'prodotti.form.barcodeVariantePh' | t">
-                    </td>
-                    <td style="padding:4px 4px">
-                      <button mat-icon-button type="button" color="warn" (click)="removeVariante(i)" [attr.aria-label]="'comune.elimina' | t">
-                        <mat-icon>delete</mat-icon>
-                      </button>
-                    </td>
-                  </tr>
-                }
-                @if (!varianti.length) {
-                  <tr><td colspan="5" style="text-align:center;padding:16px;color:#94a3b8;font-size:13px">
-                    {{ 'prodotti.form.nessunaVariante' | t }}
-                  </td></tr>
-                }
-              </tbody>
-            </table>
-            </div>
-            @if (varianti.length) {
-              <div style="text-align:right;padding-top:8px;font-size:12px;color:#64748b">
-                {{ 'prodotti.form.totaleQuantita' | t }} <b style="color:#1e293b">{{ totaleVarianti }}</b>
-              </div>
-            }
-          </div>
-        }
+      </mat-tab-group>
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-button mat-dialog-close>{{ 'prodotti.form.annulla' | t }}</button>
-      <button mat-flat-button (click)="save()" [disabled]="form.invalid">{{ 'prodotti.form.salva' | t }}</button>
+      @if (creatiCount > 0) {
+        <span class="creati-badge"><mat-icon>check_circle</mat-icon> {{ creatiCount }}</span>
+      }
+      <button mat-button type="button" (click)="closeDialog()">{{ 'prodotti.form.annulla' | t }}</button>
+      @if (!data?.id) {
+        <button mat-stroked-button type="button" color="primary" (click)="saveAndNew()" [disabled]="form.invalid || savingNext">
+          <mat-icon>add</mat-icon> {{ 'prodotti.form.salvaENuovo' | t }}
+        </button>
+      }
+      <button mat-flat-button color="primary" (click)="save()" [disabled]="form.invalid || savingNext">{{ 'prodotti.form.salva' | t }}</button>
     </mat-dialog-actions>`,
   styles: [`
-    .var-input { border:1px solid #e2e8f0;border-radius:6px;padding:5px 8px;font-size:13px;width:100%;box-sizing:border-box; }
-    .var-input:focus { outline:none;border-color:#0e6480; }
-    .var-input.num { width:70px;text-align:right; }
-    .varianti-box { margin-top:12px;border:1px solid #e2e8f0;border-radius:10px;padding:16px; }
-    .varianti-header { display:flex;justify-content:space-between;align-items:center;margin-bottom:10px; }
-    .varianti-title { font-size:12px;font-weight:700;color:#0e6480;text-transform:uppercase;letter-spacing:.5px; }
+    .tab-lead-icon { font-size:18px; width:18px; height:18px; margin-right:6px; vertical-align:middle; }
+    .add-forn-btn { align-self: flex-start; }
+    .price-summary-strip {
+      display:flex; flex-wrap:wrap; gap:16px 24px; align-items:center;
+      padding:10px 14px; border-radius:var(--radius-md);
+      background:var(--bg-subtle); border:1px solid var(--border-subtle);
+    }
+    .ps-item { display:flex; align-items:baseline; gap:6px; font-variant-numeric:tabular-nums; }
+    .ps-label { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--text-tertiary); }
+    .ps-val { font-size:14px; font-weight:700; color:var(--text-primary); }
+    .ps-val.is-primary { color:var(--primary); }
+    .ps-val.is-good { color:var(--success-on); }
+    .ps-val.is-bad { color:var(--danger-on); }
+    .var-input {
+      border:1px solid var(--row-input-border); border-radius:6px; padding:6px 8px;
+      font-size:13px; width:100%; box-sizing:border-box;
+      background:var(--row-input-bg); color:var(--text-primary);
+    }
+    .var-input:focus { outline:none; border-color:var(--primary); box-shadow:0 0 0 2px var(--primary-soft); }
+    .var-input.num { width:76px; text-align:right; }
+    .varianti-box { border:1px solid var(--border); border-radius:10px; padding:14px 16px; background:var(--bg-surface-2); }
+    .varianti-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+    .varianti-title { font-size:12px; font-weight:700; color:var(--primary); text-transform:uppercase; letter-spacing:.5px; }
     .var-table-wrap { overflow-x:auto; }
-    .var-table { width:100%;border-collapse:collapse;min-width:420px; }
+    .var-table { width:100%; border-collapse:collapse; min-width:420px; }
+    .var-table th {
+      padding:7px 8px; text-align:left; font-size:11px; font-weight:700;
+      color:var(--text-tertiary); text-transform:uppercase;
+      background:var(--bg-subtle); border-bottom:1px solid var(--border);
+    }
+    .var-table th.is-num { text-align:right; }
+    .var-table td { padding:5px 4px; }
+    .var-empty { text-align:center; padding:16px !important; color:var(--text-tertiary); font-size:13px; }
+    .var-total { text-align:right; padding-top:8px; font-size:12px; color:var(--text-secondary); }
+    .var-total b { color:var(--text-primary); }
+    .alias-pill {
+      display:inline-flex; align-items:center; gap:6px;
+      border:1px solid var(--border); border-radius:99px;
+      padding:3px 6px 3px 10px; font-size:12px; background:var(--bg-subtle);
+    }
+    .alias-code { font-family:monospace; font-weight:700; color:var(--primary); }
+    .alias-forn { color:var(--text-tertiary); }
     .prezzo-mode-toggle ::ng-deep .mat-button-toggle { font-size:11px; }
     .prezzo-mode-toggle ::ng-deep .mat-button-toggle-button { height:24px; padding:0 10px; line-height:24px; }
     .prezzo-mode-toggle ::ng-deep .mat-button-toggle-label-content { line-height:24px; padding:0; font-weight:600; }
-    .img-row { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:4px; }
+    .img-dropzone {
+      display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:4px;
+      padding:12px 14px; border-radius:var(--radius-md);
+      border:1.5px dashed var(--border-strong); background:var(--bg-subtle);
+      transition:border-color 0.15s, background 0.15s;
+    }
+    .img-dropzone.is-drag { border-color:var(--primary); background:var(--primary-soft); }
     .img-preview {
       max-width:160px; max-height:120px; border-radius:10px;
-      border:1px solid var(--border, #e2e8f0); object-fit:contain; background:#fff;
-      box-shadow: var(--shadow-xs, 0 1px 2px rgba(0,0,0,0.06));
+      border:1px solid var(--border); object-fit:contain; background:var(--bg-surface);
+      box-shadow: var(--shadow-xs);
     }
     .img-actions { display:flex; flex-direction:column; gap:8px; }
-    .img-hint { font-size:11px; color:var(--text-tertiary, #94a3b8); max-width:260px; }
+    .img-hint { font-size:12px; color:var(--text-tertiary); max-width:340px; }
+    .creati-badge {
+      display:inline-flex; align-items:center; gap:4px; margin-right:auto;
+      padding:4px 10px; border-radius:99px; font-size:12px; font-weight:700;
+      background:var(--success-soft); color:var(--success-on);
+    }
+    .creati-badge mat-icon { font-size:16px; width:16px; height:16px; }
     @media (max-width: 600px) {
-      .img-row { flex-direction:column; align-items:stretch; gap:10px; }
+      .img-dropzone { flex-direction:column; align-items:stretch; gap:10px; }
       .img-preview { max-width:100%; max-height:200px; }
       .img-actions { flex-direction:row; }
       .img-actions button { flex:1; }
@@ -435,21 +524,43 @@ export class ProdottoDialogComponent implements OnInit {
    *  evita che un salvataggio "veloce" la sovrascriva con il valore vuoto. */
   private immaginePronta = true;
 
+  @ViewChild('codiceInput') codiceInput?: ElementRef<HTMLInputElement>;
+  tabIndex = 0;
+  imgDragOver = false;
+  creatiCount = 0;
+  savingNext = false;
   prezzoMode: 'netto' | 'ivato' = (localStorage.getItem('prodotto-prezzo-mode') as 'netto' | 'ivato') ?? 'netto';
-  // Valori MOSTRATI nei campi prezzo (nella modalità corrente). Sono campi a sé,
-  // legati con [(ngModel)]: così digitando non vengono riscritti a ogni tasto (il
-  // vecchio [value]=getter su un input type=number rimangiava i decimali e di
-  // fatto impediva di cambiare il prezzo). Il form tiene sempre il NETTO.
   prezzoInput: number | null = null;
   prezzoAcquistoInput: number | null = null;
+  ricaricoInput: number | null = null;
 
   get totaleVarianti() { return this.varianti.reduce((s, v) => s + (v.quantita || 0), 0); }
+
+  get margineEuro(): number {
+    const v = +(this.form.get('prezzo')?.value ?? 0);
+    const a = +(this.form.get('prezzoAcquisto')?.value ?? 0);
+    return v - a;
+  }
 
   get margine(): number | null {
     const v = +(this.form.get('prezzo')?.value ?? 0);
     const a = +(this.form.get('prezzoAcquisto')?.value ?? 0);
     if (!v || !a) return null;
     return ((v - a) / v) * 100;
+  }
+
+  private syncRicaricoDisplay() {
+    const v = +(this.form.get('prezzo')?.value ?? 0);
+    const a = +(this.form.get('prezzoAcquisto')?.value ?? 0);
+    this.ricaricoInput = a > 0 && v > 0 ? +(((v - a) / a) * 100).toFixed(1) : null;
+  }
+
+  onRicaricoChange(val: number | null) {
+    const a = +(this.form.get('prezzoAcquisto')?.value ?? 0);
+    if (val == null || isNaN(+val) || a <= 0) return;
+    const net = +(a * (1 + +val / 100)).toFixed(this.prezzoFmt.decimali());
+    this.form.get('prezzo')?.setValue(Math.max(0, net));
+    this.syncPrezziDisplay();
   }
 
   prezzoIvato(field: 'prezzo' | 'prezzoAcquisto'): number {
@@ -471,6 +582,7 @@ export class ProdottoDialogComponent implements OnInit {
     };
     this.prezzoInput = toDisplay(this.form.get('prezzo')?.value);
     this.prezzoAcquistoInput = toDisplay(this.form.get('prezzoAcquisto')?.value);
+    this.syncRicaricoDisplay();
   }
 
   /** L'utente ha digitato un prezzo (nella modalità corrente): lo riporto a netto
@@ -478,13 +590,13 @@ export class ProdottoDialogComponent implements OnInit {
   onPrezzoModelChange(field: 'prezzo' | 'prezzoAcquisto', val: number | null) {
     if (val == null || isNaN(+val)) {
       this.form.get(field)?.setValue(field === 'prezzo' ? 0 : null);
+      this.syncRicaricoDisplay();
       return;
     }
     const iva = +(this.form.get('iva')?.value ?? 0);
     const net = this.prezzoMode === 'ivato' ? +val / (1 + iva / 100) : +val;
-    // Scorporato: 6 decimali (lo XML ne ammette 8). Digitato netto: i decimali
-    // scelti in Impostazioni, perché quello è il numero dell'utente.
     this.form.get(field)?.setValue(+net.toFixed(this.prezzoMode === 'ivato' ? 6 : this.prezzoFmt.decimali()));
+    this.syncRicaricoDisplay();
   }
 
   onPrezzoModeChange(mode: 'netto' | 'ivato') {
@@ -636,12 +748,47 @@ export class ProdottoDialogComponent implements OnInit {
     });
   }
 
-  // ── Immagine prodotto ─────────────────────────────────────────────────────
+  // ── Immagine prodotto (file picker, drag & drop e incolla da appunti) ─────
   onImmagineSelected(e: Event) {
     const input = e.target as HTMLInputElement;
     const file = input.files?.[0];
     input.value = '';
-    if (!file) return;
+    if (file) this.caricaFileImmagine(file);
+  }
+
+  onImgDragOver(e: DragEvent) {
+    e.preventDefault();
+    this.imgDragOver = true;
+  }
+
+  onImgDrop(e: DragEvent) {
+    e.preventDefault();
+    this.imgDragOver = false;
+    const file = e.dataTransfer?.files?.[0];
+    if (file && file.type.startsWith('image/')) this.caricaFileImmagine(file);
+  }
+
+  @HostListener('paste', ['$event'])
+  onDialogPaste(e: ClipboardEvent) {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].type.startsWith('image/')) {
+        const file = items[i].getAsFile();
+        if (file) { this.caricaFileImmagine(file); break; }
+      }
+    }
+  }
+
+  @HostListener('keydown', ['$event'])
+  onDialogKeydown(e: KeyboardEvent) {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+      e.preventDefault();
+      this.save();
+    }
+  }
+
+  private caricaFileImmagine(file: File) {
     this.immagineLoading = true;
     const reader = new FileReader();
     reader.onload = () => this.ridimensionaImmagine(reader.result as string);
@@ -674,15 +821,55 @@ export class ProdottoDialogComponent implements OnInit {
 
   rimuoviImmagine() { this.immagine = ''; this.immaginePronta = true; }
 
+  private buildPayload() {
+    const fornitori = this.fornitori.map(({ cercaFornitore, ...rest }) => rest);
+    return {
+      ...this.data, ...this.form.value, varianti: this.varianti, fornitori,
+      ...(this.immaginePronta ? { immagine: this.immagine } : {}),
+    };
+  }
+
+  closeDialog() {
+    this.dialogRef.close(this.creatiCount > 0 ? { __refreshOnly: true } : undefined);
+  }
+
+  saveAndNew() {
+    if (this.form.invalid || this.savingNext || this.data?.id) return;
+    this.savingNext = true;
+    const payload = this.buildPayload();
+    this.ds.createProdotto(payload).subscribe({
+      next: () => {
+        this.savingNext = false;
+        this.creatiCount++;
+        const savedCode = (payload.codice ?? '').trim().toLowerCase();
+        if (savedCode) this.codiciUsati.add(savedCode);
+        const keepCat = this.form.value.categoria;
+        const keepIva = this.form.value.iva;
+        const keepUm = this.form.value.unitaMisura;
+        this.form.reset({
+          categoria: keepCat, codice: '', barcode: '', unitaMisura: keepUm,
+          prezzo: 0, prezzoAcquisto: null, iva: keepIva, quantita: 0,
+          sogliaMinima: null, descrizione: '', haVarianti: false, peso: null, dimensioni: '',
+        });
+        this.varianti = [];
+        this.fornitori = [];
+        this.immagine = '';
+        this.immaginePronta = true;
+        this.tabIndex = 0;
+        this.syncPrezziDisplay();
+        this.snack.open(this.i18n.t('prodotti.msg.salvato'), '', { duration: 1800 });
+        setTimeout(() => this.codiceInput?.nativeElement?.focus(), 60);
+      },
+      error: e => {
+        this.savingNext = false;
+        this.snack.open(e?.error?.error || e?.message || this.i18n.t('comune.erroreOperazione'), 'OK', { duration: 4000, panelClass: 'snack-error' });
+      },
+    });
+  }
+
   save() {
     if (this.form.valid) {
-      const fornitori = this.fornitori.map(({ cercaFornitore, ...rest }) => rest);
-      this.dialogRef.close({
-        ...this.data, ...this.form.value, varianti: this.varianti, fornitori,
-        // Inclusa solo quando è nota: se il fetch non è ancora arrivato il
-        // backend la lascia invariata (undefined = non toccare).
-        ...(this.immaginePronta ? { immagine: this.immagine } : {}),
-      });
+      this.dialogRef.close(this.buildPayload());
     }
   }
 }
