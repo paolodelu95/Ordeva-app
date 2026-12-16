@@ -63,6 +63,7 @@ pub fn unlock(data_dir: &Path, password: &str) -> Result<()> {
 
 /// Cifra `ordeva.db` → `ordeva.db.enc` (scrittura atomica). Lascia il chiaro al suo posto:
 /// il chiamante decide se rimuoverlo (vedi `seal_on_close`).
+#[cfg(test)]
 pub fn encrypt_now(data_dir: &Path, password: &str) -> Result<()> {
     let db = db_path(data_dir);
     let data = std::fs::read(&db).with_context(|| format!("lettura {:?}", db))?;
@@ -76,6 +77,7 @@ pub fn encrypt_now(data_dir: &Path, password: &str) -> Result<()> {
 
 /// Alla chiusura: ricifra il chiaro e rimuove `ordeva.db` (+ sidecar). Da chiamare DOPO
 /// aver fatto il checkpoint del WAL e chiuso le connessioni.
+#[cfg(test)]
 pub fn seal_on_close(data_dir: &Path, password: &str) -> Result<()> {
     encrypt_now(data_dir, password)?;
     let db = db_path(data_dir);

@@ -165,6 +165,7 @@ pub fn list(data_dir: &Path) -> Vec<Archivio> {
 }
 
 /// Slug dell'archivio corrente (se impostato e ancora esistente).
+#[cfg(test)]
 pub fn corrente(data_dir: &Path) -> Option<String> {
     let idx = load_index(data_dir);
     let cur = idx.corrente?;

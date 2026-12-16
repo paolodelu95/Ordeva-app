@@ -136,9 +136,8 @@ impl AppState {
     }
 
     /// Chiude tutte le connessioni sul file (auth + tenant), sostituendo la auth con una
-    /// in-memory usa-e-getta. Serve a rilasciare `ordeva.db` prima di rimuoverlo quando si
-    /// sigilla la cifratura a riposo alla chiusura (su Windows non si cancella un file con
-    /// handle aperti).
+    /// in-memory usa-e-getta. Usato nei test di migrazione `atrest` per rilasciare gli handle.
+    #[cfg(test)]
     pub fn close_all(&self) {
         if let Ok(mut g) = self.auth.lock() {
             if let Ok(c) = Connection::open_in_memory() {

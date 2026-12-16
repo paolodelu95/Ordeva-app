@@ -144,7 +144,8 @@ pub fn is_encrypted(buf: &[u8]) -> bool {
 }
 
 /// Cifra un buffer con una password (formato ORDEVA2, salt casuale nell'header).
-/// Usato per la cifratura del database a riposo (ordeva.db.enc).
+/// Usato dai test di migrazione `atrest` (`ordeva.db.enc`).
+#[cfg(test)]
 pub fn encrypt_with_password(plain: &[u8], password: &str) -> Result<Vec<u8>> {
     let mut salt = [0u8; 16];
     getrandom::getrandom(&mut salt).map_err(|e| anyhow!(e.to_string()))?;
