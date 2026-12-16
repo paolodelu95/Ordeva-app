@@ -3,7 +3,7 @@ import { EmptyStateComponent } from '../shared/empty-state';
 import { LoadingSkeletonComponent } from '../shared/loading-skeleton';
 import { ConfirmService } from '../shared/confirm-dialog';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatTableModule } from '@angular/material/table';
 import { MatIconModule } from '@angular/material/icon';
@@ -92,6 +92,7 @@ interface DashboardAgendaEvent {
 export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   private confirm = inject(ConfirmService);
   private cdr = inject(ChangeDetectorRef);
+  private router = inject(Router);
   i18n = inject(I18nService);
   @ViewChild('chartVendite') chartVenditeRef!: ElementRef<HTMLCanvasElement>;
   @ViewChild('chartTop')     chartTopRef!: ElementRef<HTMLCanvasElement>;
@@ -487,6 +488,11 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
 
   get visibleCount(): number {
     return this.widgets.filter(w => w.visible).length;
+  }
+
+  /** Apre direttamente il dialog di creazione del documento/anagrafica dalla Dashboard. */
+  nuovoRapido(route: string, key: 'nuovaBozza' | 'prefill' = 'nuovaBozza') {
+    void this.router.navigate([route], { state: { [key]: {} } });
   }
 
   convertiDdtInFattura(d: Ddt) {

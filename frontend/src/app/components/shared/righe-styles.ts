@@ -35,32 +35,50 @@ export const RIGHE_STYLES = `
     text-transform: uppercase; color: var(--text-tertiary);
   }
   .righe-actions { display: flex; align-items: center; gap: var(--sp-2); flex-wrap: wrap; }
+  .righe-actions .add-riga-btn {
+    border-color: color-mix(in srgb, var(--primary) 42%, transparent) !important;
+    background: var(--primary-soft) !important;
+    color: var(--primary-hover) !important;
+  }
+  .righe-actions .add-riga-btn:hover {
+    background: var(--primary-soft-hover) !important;
+  }
 
   /* ===== Tabella ===== */
-  .righe-table { width: 100%; border-collapse: collapse; }
+  .righe-table { width: 100%; border-collapse: separate; border-spacing: 0; }
   .righe-table th {
     background: var(--bg-surface-2); color: var(--text-tertiary);
-    padding: var(--sp-2); font-size: 11px; font-weight: 600;
+    padding: 8px var(--sp-2); font-size: 11px; font-weight: 600;
     text-align: left; text-transform: uppercase; letter-spacing: 0.04em;
     border-bottom: 1px solid var(--border);
   }
+  .righe-table th:first-child { border-top-left-radius: 8px; }
+  .righe-table th:last-child { border-top-right-radius: 8px; }
   .righe-table td {
     padding: var(--sp-2) var(--sp-1); border-bottom: 1px solid var(--border-subtle);
     vertical-align: middle;
   }
   .righe-table tbody tr:hover td { background: var(--bg-subtle); }
 
-  /* ===== Input riga (grezzi, tokenizzati) ===== */
+  /* ===== Input riga (armonizzati allo stile Material outline) ===== */
   .riga-input {
-    border: 1px solid var(--row-input-border); border-radius: var(--radius-xs);
+    border: 1px solid var(--border-strong); border-radius: 7px;
     background: var(--row-input-bg); color: var(--text-primary);
-    padding: var(--sp-1) var(--sp-2); font-size: 13px;
+    padding: 0 10px; height: 34px; font-family: inherit; font-size: 13px;
     width: 100%; box-sizing: border-box;
-    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background var(--transition-fast);
   }
-  .riga-input:focus { outline: none; border-color: var(--primary); box-shadow: var(--shadow-focus); }
-  .riga-input.num, .riga-input--num { width: 76px; }
-  .riga-input.sconto, .riga-input--sconto { width: 64px; }
+  .riga-input::placeholder { color: var(--text-muted); }
+  .riga-input:hover:not(:focus):not(:disabled) { border-color: var(--text-tertiary); }
+  .riga-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); background: var(--bg-surface); }
+  select.riga-input {
+    appearance: none; -webkit-appearance: none;
+    padding-right: 26px; cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 8px center;
+  }
+  .riga-input.num, .riga-input--num { width: 76px; text-align: right; font-variant-numeric: tabular-nums; }
+  .riga-input.sconto, .riga-input--sconto { width: 64px; text-align: right; font-variant-numeric: tabular-nums; }
   .input-error { border-color: var(--danger) !important; }
 
   /* ===== Larghezze colonna PER CLASSE (niente magic inline, niente nth-of-type) ===== */
@@ -88,28 +106,38 @@ export const RIGHE_STYLES = `
   /* Cluster azioni di riga (search/history) raggruppate */
   .riga-tools { display: inline-flex; align-items: center; gap: 2px; }
 
-  /* ===== Codice + descrizione impilati come field-group ===== */
-  .codice-desc-stack { display: flex; flex-direction: column; gap: 0; }
-  .riga-codice {
-    font-size: 11px; color: var(--text-secondary);
-    background: var(--bg-surface-2); border: 1px solid var(--row-input-border);
-    border-bottom: none; border-radius: var(--radius-xs) var(--radius-xs) 0 0;
-    padding: 3px var(--sp-2); box-sizing: border-box; width: 100%;
+  /* ===== Codice + descrizione impilati come field-group unificato ===== */
+  .codice-desc-stack {
+    display: flex; flex-direction: column; gap: 0;
+    border: 1px solid var(--border-strong); border-radius: 8px;
+    background: var(--row-input-bg); overflow: hidden;
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
   }
-  .riga-input--desc { border-radius: 0 0 var(--radius-xs) var(--radius-xs); }
+  .codice-desc-stack:hover { border-color: var(--text-tertiary); }
+  .codice-desc-stack:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+  .riga-codice {
+    font-size: 11.5px; font-weight: 600; letter-spacing: 0.01em; color: var(--text-secondary);
+    background: var(--bg-surface-2); border: none;
+    border-bottom: 1px dashed var(--border-subtle); border-radius: 0;
+    padding: 4px 10px; box-sizing: border-box; width: 100%; font-family: inherit;
+  }
+  .riga-codice:focus { outline: none; color: var(--text-primary); }
+  .riga-codice::placeholder { font-weight: 400; color: var(--text-muted); }
+  .codice-desc-stack .riga-input--desc {
+    border: none; border-radius: 0; height: 32px; background: transparent;
+    box-shadow: none !important;
+  }
+  .codice-desc-stack .riga-input--desc:focus { background: var(--bg-surface); }
 
   /* ===== Densità compatta (default desktop, html.density-compact) =====
    * Il resto della grid usa già padding minimi (--sp-1/--sp-2); qui si stringe
    * anche l'altezza di riga: con una fattura da 15-20 righe la versione "comoda"
    * costringe a scrollare dopo 3-4 righe visibili. */
-  :host-context(html.density-compact) .righe-table td { padding: 3px var(--sp-1); }
-  :host-context(html.density-compact) .riga-input { padding: 2px 6px; font-size: 12px; }
-  :host-context(html.density-compact) .riga-codice { padding: 1px 6px; font-size: 10px; }
-  /* Codice/descrizione sono il campo principale da compilare in ogni riga: a
-     differenza dei campi numerici (qtà/prezzo/sconto/iva), restano leggibili
-     anche in densità compatta invece di seguire lo shrink generale. */
-  :host-context(html.density-compact) .riga-input--desc { padding: 5px 8px; font-size: 13px; }
-  :host-context(html.density-compact) .riga-codice { padding: 3px 8px; font-size: 12px; }
+  :host-context(html.density-compact) .righe-table td { padding: 4px var(--sp-1); }
+  :host-context(html.density-compact) .riga-input { padding: 0 8px; height: 32px; font-size: 12.5px; }
+  :host-context(html.density-compact) select.riga-input { padding-right: 24px; }
+  :host-context(html.density-compact) .codice-desc-stack .riga-input--desc { padding: 0 10px; height: 30px; font-size: 13px; }
+  :host-context(html.density-compact) .riga-codice { padding: 3px 10px; font-size: 11.5px; }
 
   /* ===== Riga NOTA (tokenizzata) ===== */
   .riga-nota td { background: var(--warning-soft); }

@@ -1533,6 +1533,21 @@
       }
 
       }
+
+      @if (form.dirty && isFormSection) {
+        <div class="settings-sticky-save" role="status">
+          <div class="sticky-save-info">
+            <mat-icon>edit_note</mat-icon>
+            <span>{{ 'impostazioni.sticky.modificheNonSalvate' | t }}</span>
+          </div>
+          <div class="sticky-save-actions">
+            <button mat-stroked-button type="button" (click)="annullaModificheForm()">{{ 'comune.annulla' | t }}</button>
+            <button mat-flat-button color="primary" type="button" (click)="save()">
+              <mat-icon>save</mat-icon> {{ 'impostazioni.sticky.salvaModifiche' | t }}
+            </button>
+          </div>
+        </div>
+      }
     </div>
   </div>
 </div>

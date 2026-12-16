@@ -572,7 +572,7 @@ export class ImpostazioniComponent implements OnInit, OnDestroy {
         ...(!this.offline ? [{ id: 'moduli', label: 'Moduli', icon: 'extension' }] : []),
         ...(!this.offline ? [{ id: 'email',  label: 'Email', icon: 'mail' }] : []),
         ...(!this.offline ? [{ id: 'utenti', label: 'Utenti', icon: 'group' }] : []),
-        ...(this.offline && this.backupCfg && this.isDesktop ? [{ id: 'backup', label: t('impostazioni.nav.backup'), icon: 'backup' }] : []),
+        ...(this.offline && this.backupCfg ? [{ id: 'backup', label: t('impostazioni.nav.backup'), icon: 'backup' }] : []),
         ...(this.offline ? [{ id: 'sincronizzazione', label: t('impostazioni.nav.sincronizzazione'), icon: 'sync' }] : []),
         ...(this.offline ? [{ id: 'aggiornamenti', label: t('impostazioni.nav.aggiornamenti'), icon: 'system_update' }] : []),
       ] },
@@ -743,6 +743,8 @@ export class ImpostazioniComponent implements OnInit, OnDestroy {
         };
         this.form.patchValue(prefissiCaricati);
         this.prefissiOriginali = { ...prefissiCaricati };
+        this.form.markAsPristine();
+        this.lastSavedFormVal = this.form.getRawValue();
         this.templateConfig = a.templateConfig
           ? { ...a.templateConfig, blocks: { ...a.templateConfig.blocks } }
           : { stile: 'classico' };
@@ -931,6 +933,7 @@ export class ImpostazioniComponent implements OnInit, OnDestroy {
     reader.onload = () => {
       this.logoPreview = reader.result as string;
       this.form.patchValue({ logo: this.logoPreview });
+      this.form.markAsDirty();
     };
     reader.readAsDataURL(file);
   }
@@ -938,6 +941,7 @@ export class ImpostazioniComponent implements OnInit, OnDestroy {
   removeLogo() {
     this.logoPreview = '';
     this.form.patchValue({ logo: '' });
+    this.form.markAsDirty();
   }
 
   /** Endpoint suggerito per i provider noti (l'utente può comunque modificarlo). */
@@ -1048,11 +1052,28 @@ export class ImpostazioniComponent implements OnInit, OnDestroy {
         this.prezzoFmt.invalidate();
         this.docLockSvc.setEnabled(v.lockDocumentiDefault !== false);
         this.loadNextNumeri();   // prefissi/annuale cambiati → aggiorna l'anteprima
+        this.form.markAsPristine();
+        this.lastSavedFormVal = this.form.getRawValue();
         this.snack.open(this.i18n.t('impostazioni.msg.datiSalvati'), '', { duration: 2000 });
         dopo?.();
       },
       error: e => { this.snack.open(e.message, '', { duration: 3000 }); fallito?.(); },
     });
+  }
+
+  private lastSavedFormVal: Record<string, unknown> | null = null;
+
+  /** Sezioni governate dal form reattivo principale (per la barra Salva sticky). */
+  get isFormSection(): boolean {
+    return ['azienda', 'avanzate', 'sdi', 'email'].includes(this.sezione);
+  }
+
+  annullaModificheForm() {
+    if (this.lastSavedFormVal) {
+      this.form.patchValue(this.lastSavedFormVal);
+      this.logoPreview = String(this.lastSavedFormVal['logo'] ?? '');
+    }
+    this.form.markAsPristine();
   }
 
   /** Carica l'anteprima del prossimo numero per ogni tipo di documento. */

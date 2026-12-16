@@ -204,7 +204,7 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
                     <mat-button-toggle [value]="false">{{ 'fatture.dialog.ivato' | t }}</mat-button-toggle>
                     <mat-button-toggle [value]="true">{{ 'fatture.dialog.netto' | t }}</mat-button-toggle>
                   </mat-button-toggle-group>
-                  <button mat-flat-button color="primary" type="button" (click)="addRiga()">
+                  <button mat-stroked-button color="primary" class="add-riga-btn" type="button" (click)="addRiga()">
                     <mat-icon>add</mat-icon> {{ 'fatture.dialog.aggiungiRiga' | t }}
                   </button>
                   <span class="suggerimentoRighe">{{ 'documento.righe.suggerimento' | t }}</span>
@@ -474,10 +474,10 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
           <ng-template mat-tab-label>
             <mat-icon class="tab-lead-icon">payment</mat-icon>
             {{ 'fatture.dialog.tabPagamento' | t }}
-            @if (!selectedTipoPagamentoId) {
-              <mat-icon class="tab-status-icon icon-warning">warning_amber</mat-icon>
-            } @else {
+            @if (selectedTipoPagamentoId) {
               <mat-icon class="tab-status-icon icon-success">check_circle</mat-icon>
+            } @else if (clienteId || data?.id) {
+              <mat-icon class="tab-status-icon icon-warning">warning_amber</mat-icon>
             }
           </ng-template>
           <div class="doc-form">

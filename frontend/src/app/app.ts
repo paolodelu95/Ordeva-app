@@ -162,6 +162,43 @@ export class App implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
   private cmdSubject = new Subject<string>();
   private installPromptEvent: any = null;
 
+  private readonly FAV_KEY = 'ordeva-nav-favorites';
+  private static readonly DEFAULT_FAVORITES = ['/fatture', '/ddt', '/clienti', '/prodotti'];
+  favoriteRoutes: string[] = [];
+
+  private loadFavorites(): string[] {
+    const raw = lsGet(this.FAV_KEY);
+    if (raw === null) return [...App.DEFAULT_FAVORITES];
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+    } catch {
+      return [...App.DEFAULT_FAVORITES];
+    }
+  }
+
+  get favoriteNavItems(): NavItem[] {
+    const flat = this.visibleFlatNavItems;
+    return this.favoriteRoutes
+      .map(r => flat.find(item => item.route === r))
+      .filter((x): x is NavItem => !!x);
+  }
+
+  isFavorite(route?: string): boolean {
+    return !!route && this.favoriteRoutes.includes(route);
+  }
+
+  toggleFavorite(route: string, e: Event) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (this.favoriteRoutes.includes(route)) {
+      this.favoriteRoutes = this.favoriteRoutes.filter(r => r !== route);
+    } else {
+      this.favoriteRoutes = [...this.favoriteRoutes, route];
+    }
+    lsSet(this.FAV_KEY, JSON.stringify(this.favoriteRoutes));
+  }
+
   constructor(
     private ds: DataService,
     private authSvc: AuthService,
@@ -185,6 +222,7 @@ export class App implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
     private selftest: SelftestService,
   ) {
     this.loggedIn = authSvc.isLoggedIn();
+    this.favoriteRoutes = this.loadFavorites();
     // Tema "liquid glass" attivo col layout fluttuante: classe sul <body> così
     // coprono anche gli overlay (dialog/menu) renderizzati fuori dalla shell.
     effect(() => {
@@ -365,6 +403,12 @@ export class App implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
   dismissBackupAlert() { this.backupAlert = false; this.ds.dismissBackupAlert().subscribe({ next: () => {}, error: () => {} }); }
   /** "Non mostrare più": riattivabile da Impostazioni → Backup. */
   disableBackupAlert() { this.backupAlert = false; this.ds.saveBackupConfig({ alertDisabled: true }).subscribe({ next: () => {}, error: () => {} }); }
+  /** In Dashboard la salute del backup è già esposta dal chip proattivo: evita doppio avviso. */
+  get isOnDashboard(): boolean {
+    const url = this.router.url.split(/[?#]/)[0];
+    return url === '/' || url === '/dashboard';
+  }
+
   goBackupSettings() { this.backupAlert = false; this.router.navigate(['/impostazioni'], { queryParams: { sezione: 'backup' } }); }
 
   /**

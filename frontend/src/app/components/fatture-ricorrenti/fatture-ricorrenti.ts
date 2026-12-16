@@ -126,7 +126,7 @@ import { isoOggi } from '../../utils/data-locale';
               }
             </div>
             <div class="righe-actions">
-              <button mat-flat-button color="primary" type="button" (click)="addRiga()">
+              <button mat-stroked-button color="primary" class="add-riga-btn" type="button" (click)="addRiga()">
                 <mat-icon>add</mat-icon> {{ 'fattureRicorrenti.dialog.aggiungiRiga' | t }}
               </button>
             </div>

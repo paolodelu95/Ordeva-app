@@ -201,7 +201,7 @@ button, input, select, textarea, [role="button"] { font-family: inherit; }
   --transition-slow: 260ms cubic-bezier(0.4, 0, 0.2, 1);
 
   // Layout
-  --sidenav-width: 248px;
+  --sidenav-width: 256px;
   --sidenav-collapsed-width: 68px;
   --topbar-height: 60px;
 }
@@ -2977,9 +2977,9 @@ html.density-compact {
   @include mat.input-density(-2);
 
   // ── Variabili di layout (cascata ovunque, anche dentro i componenti) ──
-  // 210px non bastavano alla voce più lunga ("Fatture elettroniche"), che
-  // veniva tagliata a metà parola sotto l'indicatore di espansione.
-  --sidenav-width: 228px;
+  // 248px garantiscono respiro anche alla voce più lunga ("Fatture elettroniche")
+  // accanto alla freccia di espansione senza troncature.
+  --sidenav-width: 248px;
   --sidenav-collapsed-width: 60px;
   --topbar-height: 52px;
 
@@ -3060,9 +3060,16 @@ html.density-compact {
     .mat-mdc-form-field-subscript-wrapper { display: none; }
   }
   // La ricerca parte piccola e riempie lo spazio che resta: così a 1440 px
-  // tendine e filtri rapidi stanno sulla stessa riga.
+  // tendine e filtri rapidi stanno sulla stessa riga. Su mobile (<=600px) la
+  // barra è in colonna: senza flex-basis:auto, `flex: 1 1 200px` diventava
+  // 200px di ALTEZZA.
   .search-field { flex: 1 1 200px; max-width: 420px; min-width: 180px; }
   .mat-mdc-form-field:not(.search-field) { width: 160px; }
+  @media (max-width: 600px) {
+    .search-field { flex: 0 0 auto; max-width: 100%; min-width: 0; width: 100%; }
+    .mat-mdc-form-field:not(.search-field),
+    > mat-select, > .mat-mdc-select { width: 100% !important; max-width: 100% !important; }
+  }
 
   // Tendine senza mat-form-field: stesso riquadro dei campi outline.
   > mat-select, > .mat-mdc-select {

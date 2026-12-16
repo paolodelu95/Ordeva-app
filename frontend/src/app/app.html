@@ -99,12 +99,32 @@
       </div>
     } @else {
       <mat-nav-list dense>
-        @for (item of visibleNavItems; track item.label) {
+        @for (item of visibleNavItems; track item.label; let isFirst = $first) {
           @if (!item.children) {
             <a mat-list-item [routerLink]="item.route" routerLinkActive="active-link" (click)="closeOnMobile()">
               <mat-icon matListItemIcon>{{ item.icon }}</mat-icon>
               <span matListItemTitle>{{ item.label | t }}</span>
             </a>
+            @if (isFirst && favoriteNavItems.length) {
+              <div class="sidenav-fav-section">
+                <div class="sidenav-fav-label">
+                  <mat-icon>star</mat-icon>
+                  <span>{{ 'nav.preferiti' | t }}</span>
+                </div>
+                @for (fav of favoriteNavItems; track fav.route) {
+                  <a mat-list-item [routerLink]="fav.route" routerLinkActive="active-link" class="fav-item" (click)="closeOnMobile()">
+                    <mat-icon matListItemIcon>{{ fav.icon }}</mat-icon>
+                    <span matListItemTitle>{{ fav.label | t }}</span>
+                    <button matListItemMeta type="button" class="nav-pin-btn is-pinned"
+                            [attr.aria-label]="'nav.rimuoviPreferito' | t"
+                            [matTooltip]="'nav.rimuoviPreferito' | t"
+                            (click)="toggleFavorite(fav.route!, $event)">
+                      <mat-icon>star</mat-icon>
+                    </button>
+                  </a>
+                }
+              </div>
+            }
           } @else {
             <mat-expansion-panel class="sidenav-panel">
               <mat-expansion-panel-header>
@@ -117,6 +137,15 @@
                 <a mat-list-item [routerLink]="child.route" routerLinkActive="active-link" class="sub-item" (click)="closeOnMobile()">
                   <mat-icon matListItemIcon>{{ child.icon }}</mat-icon>
                   <span matListItemTitle>{{ child.label | t }}</span>
+                  @if (child.route) {
+                    <button matListItemMeta type="button" class="nav-pin-btn"
+                            [class.is-pinned]="isFavorite(child.route)"
+                            [attr.aria-label]="(isFavorite(child.route) ? 'nav.rimuoviPreferito' : 'nav.fissaPreferito') | t"
+                            [matTooltip]="(isFavorite(child.route) ? 'nav.rimuoviPreferito' : 'nav.fissaPreferito') | t"
+                            (click)="toggleFavorite(child.route, $event)">
+                      <mat-icon>{{ isFavorite(child.route) ? 'star' : 'star_border' }}</mat-icon>
+                    </button>
+                  }
                 </a>
               }
             </mat-expansion-panel>
@@ -263,13 +292,15 @@
           <span>Server non raggiungibile — controlla la connessione o che il backend sia attivo.</span>
         </div>
       }
-      @if (backupAlert) {
-        <div class="pwa-banner pwa-banner--update">
+      @if (backupAlert && !isOnDashboard) {
+        <div class="pwa-banner pwa-banner--backup">
           <mat-icon>backup</mat-icon>
           <span>È da un po' che non esegui un backup dei tuoi dati.</span>
-          <button mat-button type="button" (click)="goBackupSettings()">Esegui backup</button>
-          <button mat-button type="button" (click)="dismissBackupAlert()">Più tardi</button>
-          <button mat-button type="button" (click)="disableBackupAlert()">Non mostrare più</button>
+          <div class="pwa-banner-actions">
+            <button mat-flat-button color="primary" type="button" (click)="goBackupSettings()">Esegui backup</button>
+            <button mat-button type="button" (click)="dismissBackupAlert()">Più tardi</button>
+            <button mat-button type="button" (click)="disableBackupAlert()">Non mostrare più</button>
+          </div>
         </div>
       }
       @if (offline && update.disponibile(); as upd) {

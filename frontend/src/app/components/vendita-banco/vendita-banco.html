@@ -139,7 +139,7 @@
                 <button mat-stroked-button type="button" (click)="scannerBarcode()" [title]="'venditaBanco.scansionaTooltip' | t">
                   <mat-icon>qr_code_scanner</mat-icon> {{ 'venditaBanco.scansiona' | t }}
                 </button>
-                <button mat-flat-button color="primary" type="button" (click)="addRiga()">
+                <button mat-stroked-button color="primary" class="add-riga-btn" type="button" (click)="addRiga()">
                   <mat-icon>add</mat-icon> {{ 'venditaBanco.aggiungiRiga' | t }}
                 </button>
               </div>

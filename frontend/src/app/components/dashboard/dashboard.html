@@ -2,8 +2,30 @@
   <div class="page-header">
     <h1 class="page-title">{{ 'nav.dashboard' | t }}</h1>
 
+    <button mat-flat-button color="primary" type="button" [matMenuTriggerFor]="quickCreateMenu" class="dash-action">
+      <mat-icon>add</mat-icon>
+      <span>{{ 'dashboard.nuovoDocumento' | t }}</span>
+    </button>
+    <mat-menu #quickCreateMenu="matMenu">
+      <button mat-menu-item type="button" (click)="nuovoRapido('/fatture')">
+        <mat-icon>receipt_long</mat-icon> {{ 'dashboard.quick.fattura' | t }}
+      </button>
+      <button mat-menu-item type="button" (click)="nuovoRapido('/ddt')">
+        <mat-icon>local_shipping</mat-icon> {{ 'dashboard.quick.ddt' | t }}
+      </button>
+      <button mat-menu-item type="button" (click)="nuovoRapido('/preventivi')">
+        <mat-icon>description</mat-icon> {{ 'dashboard.quick.preventivo' | t }}
+      </button>
+      <button mat-menu-item type="button" (click)="nuovoRapido('/ordini')">
+        <mat-icon>shopping_cart</mat-icon> {{ 'dashboard.quick.ordine' | t }}
+      </button>
+      <button mat-menu-item type="button" (click)="nuovoRapido('/clienti', 'prefill')">
+        <mat-icon>person_add</mat-icon> {{ 'dashboard.quick.cliente' | t }}
+      </button>
+    </mat-menu>
+
     @if (!editMode) {
-      <button mat-flat-button type="button" (click)="toggleEdit()"
+      <button mat-stroked-button type="button" (click)="toggleEdit()"
               [matTooltip]="'dashboard.tooltipDragReorder' | t" class="dash-action">
         <mat-icon>edit</mat-icon>
         <span>{{ 'dashboard.edit' | t }}</span>
