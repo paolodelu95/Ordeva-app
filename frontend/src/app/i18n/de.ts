@@ -4880,4 +4880,7 @@ export const DE: Record<string, string> = {
   'documento.creaClienteNome': "Neuer Kunde «{{nome}}»",
   'documento.creaFornitoreNome': "Neuer Lieferant «{{nome}}»",
   'documento.righe.duplicaRiga': "Zeile duplizieren",
+  'documento.anteprima': "Vorschau",
+  'stampa.anteprima.bozza': "Ungespeicherter Entwurf",
+  'stampa.anteprima.subBozza': "Live-Vorschau — das Dokument wurde noch nicht gespeichert",
 };

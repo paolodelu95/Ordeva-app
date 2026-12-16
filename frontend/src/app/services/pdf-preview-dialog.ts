@@ -19,6 +19,13 @@ import { environment } from '../../environments/environment';
   styles: [`
     .pdf-frame-wrap { height: 76vh; }
     .pdf-frame { width: 100%; height: 100%; border: none; }
+    .pdf-bozza-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      margin-left: 8px; padding: 2px 8px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.03em;
+      background: var(--warning-soft); color: var(--warning-on);
+      vertical-align: middle;
+    }
     .pdf-footer {
       display: flex; justify-content: flex-end; gap: 8px;
       padding: 12px 20px; border-top: 1px solid var(--border-subtle);
@@ -28,8 +35,13 @@ import { environment } from '../../environments/environment';
     <div mat-dialog-title class="dialog-hero">
       <div class="dialog-hero-icon"><mat-icon>picture_as_pdf</mat-icon></div>
       <div class="dialog-hero-text">
-        <span class="dialog-hero-title">{{ data.filename }}</span>
-        <span class="dialog-hero-sub">{{ i18n.t('stampa.anteprima.titolo') }}</span>
+        <span class="dialog-hero-title">
+          {{ data.filename }}
+          @if (data.isBozza) {
+            <span class="pdf-bozza-chip">{{ i18n.t('stampa.anteprima.bozza') }}</span>
+          }
+        </span>
+        <span class="dialog-hero-sub">{{ i18n.t(data.isBozza ? 'stampa.anteprima.subBozza' : 'stampa.anteprima.titolo') }}</span>
       </div>
       <button mat-icon-button type="button" mat-dialog-close [attr.aria-label]="i18n.t('comune.chiudi')"><mat-icon>close</mat-icon></button>
     </div>
@@ -56,7 +68,7 @@ export class PdfPreviewDialogComponent {
   stampando = false;
 
   constructor(
-    @Inject(MAT_DIALOG_DATA) public data: { pdf: jsPDF; filename: string },
+    @Inject(MAT_DIALOG_DATA) public data: { pdf: jsPDF; filename: string; isBozza?: boolean },
     sanitizer: DomSanitizer
   ) {
     this.safeUrl = sanitizer.bypassSecurityTrustResourceUrl(data.pdf.output('bloburl') as unknown as string);

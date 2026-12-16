@@ -368,6 +368,9 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
         </div>
       }
       <button mat-button mat-dialog-close>{{ 'fatture.dialog.annulla' | t }}</button>
+      <button mat-stroked-button type="button" (click)="anteprima()">
+        <mat-icon>visibility</mat-icon> {{ 'documento.anteprima' | t }}
+      </button>
       @if (data?.id) {
         <button mat-stroked-button type="button" (click)="esportaPdf()">
           <mat-icon>print</mat-icon> {{ 'fatture.dialog.esportaPdf' | t }}
@@ -841,6 +844,19 @@ export class OrdineDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   // Visibile solo per ordini già salvati (data?.id presente).
   esportaPdf() {
     if (this.data?.id) this.printSvc.printOrdine(this.data.id);
+  }
+
+  anteprima() {
+    const cv = this.clienteCtrl.value;
+    const fv = this.fornitoreCtrl.value;
+    this.printSvc.previewOrdineDraft({
+      ...this.data,
+      ...this.form.value,
+      tipo: this.isFornitore ? 'FORNITORE' : 'CLIENTE',
+      cliente: !this.isFornitore && cv && typeof cv !== 'string' ? cv : null,
+      fornitore: this.isFornitore && fv && typeof fv !== 'string' ? fv : null,
+      righe: righeDaSalvare(this.righe),
+    });
   }
 }
 

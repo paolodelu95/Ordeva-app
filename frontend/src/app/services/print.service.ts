@@ -233,13 +233,73 @@ export class PrintService {
 
   // ── Preview / build entry points ────────────────────────────────────────────
 
-  private showPreview(pdf: jsPDF, filename: string) {
+  private showPreview(pdf: jsPDF, filename: string, isBozza = false) {
     this.dialog.open(PdfPreviewDialogComponent, {
-      data: { pdf, filename },
+      data: { pdf, filename, isBozza },
       width: '900px',
       maxWidth: '98vw',
       height: '92vh',
       panelClass: 'pdf-preview-panel',
+    });
+  }
+
+  /** Anteprima live di una bozza/modifica di Fattura senza salvare nel DB. */
+  previewFatturaDraft(doc: any) {
+    this.ds.getAzienda().subscribe({
+      next: async az => {
+        const pdf = await this.buildFattura(doc, az);
+        const num = (doc.numero || 'bozza').toString().replace(/[\/\\:]/g, '-');
+        this.showPreview(pdf, `Anteprima_Fattura_${num}.pdf`, !doc.id);
+      },
+      error: () => {},
+    });
+  }
+
+  /** Anteprima live di una bozza/modifica di DDT senza salvare nel DB. */
+  previewDdtDraft(doc: any, conPrezzi?: boolean) {
+    this.ds.getAzienda().subscribe({
+      next: async az => {
+        const pdf = await this.buildDdt(doc, az, conPrezzi ?? (az.templateConfig?.ddtPrezzi !== false));
+        const num = (doc.numero || 'bozza').toString().replace(/[\/\\:]/g, '-');
+        this.showPreview(pdf, `Anteprima_DDT_${num}.pdf`, !doc.id);
+      },
+      error: () => {},
+    });
+  }
+
+  /** Anteprima live di una bozza/modifica di Preventivo senza salvare nel DB. */
+  previewPreventivoDraft(doc: any) {
+    this.ds.getAzienda().subscribe({
+      next: async az => {
+        const pdf = await this.buildPreventivo(doc, az);
+        const num = (doc.numero || 'bozza').toString().replace(/[\/\\:]/g, '-');
+        this.showPreview(pdf, `Anteprima_Preventivo_${num}.pdf`, !doc.id);
+      },
+      error: () => {},
+    });
+  }
+
+  /** Anteprima live di una bozza/modifica di Ordine (cliente/fornitore) senza salvare nel DB. */
+  previewOrdineDraft(doc: any) {
+    this.ds.getAzienda().subscribe({
+      next: async az => {
+        const pdf = await this.buildOrdine(doc, az);
+        const num = (doc.numero || 'bozza').toString().replace(/[\/\\:]/g, '-');
+        this.showPreview(pdf, `Anteprima_Ordine_${num}.pdf`, !doc.id);
+      },
+      error: () => {},
+    });
+  }
+
+  /** Anteprima live di una bozza/modifica di Nota di credito senza salvare nel DB. */
+  previewNotaCreditoDraft(doc: any) {
+    this.ds.getAzienda().subscribe({
+      next: async az => {
+        const pdf = await this.buildNotaCredito(doc, az);
+        const num = (doc.numero || 'bozza').toString().replace(/[\/\\:]/g, '-');
+        this.showPreview(pdf, `Anteprima_NotaCredito_${num}.pdf`, !doc.id);
+      },
+      error: () => {},
     });
   }
 
@@ -1500,7 +1560,7 @@ export class PrintService {
     return [
       [c.via, [c.cap, c.citta, c.provincia ? `(${c.provincia})` : ''].filter(Boolean).join(' ')].filter(Boolean).join(', '),
       c.pIva ? `${this.i18n.t('stampa.label.piva')}: ${c.pIva}` : '',
-      c.codFiscale ? `${this.i18n.t('stampa.label.cf')}: ${c.codFiscale}` : '',
+      (c.codFiscale || c.codiceFiscale) ? `${this.i18n.t('stampa.label.cf')}: ${c.codFiscale || c.codiceFiscale}` : '',
       c.email || '',
       c.telefono ? `${this.i18n.t('stampa.label.tel')}: ${c.telefono}` : '',
     ].filter(Boolean) as string[];

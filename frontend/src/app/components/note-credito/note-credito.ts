@@ -345,7 +345,15 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
       </div>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
+      <div class="dialog-footer-total">
+        <span class="dft-label">{{ 'fatture.dialog.totale' | t }}</span>
+        <span class="dft-val">{{ totale | currency:'EUR':'symbol':'1.2-2':'it' }}</span>
+        <span class="dft-sub">({{ 'fatture.dialog.imponibile' | t }} {{ imponibile | currency:'EUR':'symbol':'1.2-2':'it' }})</span>
+      </div>
       <button mat-button mat-dialog-close>{{ 'fatture.dialog.annulla' | t }}</button>
+      <button mat-stroked-button type="button" (click)="anteprima()">
+        <mat-icon>visibility</mat-icon> {{ 'documento.anteprima' | t }}
+      </button>
       @if (data?.id) {
         <button mat-stroked-button type="button" (click)="printFromDialog()">
           <mat-icon>print</mat-icon> {{ 'fatture.dialog.esportaPdf' | t }}</button>
@@ -738,6 +746,19 @@ export class NotaCreditoDialogComponent implements OnInit, AfterViewInit, OnDest
   }
 
   printFromDialog() { if (this.data?.id) this.printSvcDialog.printNotaCredito(this.data.id); }
+
+  anteprima() {
+    const v = this.clienteCtrl.value;
+    const cliente = v && typeof v !== 'string' ? (v as Cliente) : null;
+    const fatt = this.allFatture.find(f => f.id === this.form.value.fatturaId);
+    this.printSvcDialog.previewNotaCreditoDraft({
+      ...this.data,
+      ...this.form.value,
+      cliente,
+      fatturaNumeroColl: fatt?.numero || (this.data as any)?.fatturaNumero || '',
+      righe: this.conCodiceIva(righeDaSalvare(this.righe)),
+    });
+  }
 
   save() {
     this.submitted = true;

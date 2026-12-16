@@ -517,6 +517,9 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
       </mat-checkbox>
       <span style="flex:1"></span>
       <button mat-button mat-dialog-close>{{ 'fatture.dialog.annulla' | t }}</button>
+      <button mat-stroked-button type="button" (click)="anteprima()">
+        <mat-icon>visibility</mat-icon> {{ 'documento.anteprima' | t }}
+      </button>
       <button mat-stroked-button type="button" (click)="salvaEStampa()"
               [disabled]="locked || documentoForm.get('numero')?.hasError('numeroDuplicato') || salvandoEStampando"
               [matTooltip]="documentoForm.get('numero')?.hasError('numeroDuplicato') ? ('fatture.dialog.numeroEsistente' | t) : (locked ? ('fatture.dialog.sbloccaTooltip' | t) : '')">
@@ -1167,6 +1170,19 @@ export class DdtDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!this.data?.id) return;
     this.ricordaPrezziCliente();
     this.printSvcDialog.printDdt(this.data.id, this.conPrezzi);
+  }
+
+  anteprima() {
+    const isForn = this.tipoControparte === 'FORNITORE';
+    const cv = this.clienteCtrl.value;
+    const fv = this.fornitoreCtrl.value;
+    const controparte = isForn
+      ? (fv && typeof fv !== 'string' ? fv : null)
+      : (cv && typeof cv !== 'string' ? cv : null);
+    this.printSvcDialog.previewDdtDraft({
+      ...this.buildResult(),
+      cliente: controparte,
+    }, this.conPrezzi);
   }
 
   /** Autosalvataggio bozza (solo documento nuovo): ripristino su conferma + salvataggio periodico. */

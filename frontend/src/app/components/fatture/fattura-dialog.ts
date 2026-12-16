@@ -679,6 +679,9 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
         <span class="dft-sub">({{ 'fatture.dialog.imponibile' | t }} {{ imponibile | currency:'EUR':'symbol':'1.2-2':'it' }})</span>
       </div>
       <button mat-button mat-dialog-close>{{ 'fatture.dialog.annulla' | t }}</button>
+      <button mat-stroked-button type="button" (click)="anteprima()">
+        <mat-icon>visibility</mat-icon> {{ 'documento.anteprima' | t }}
+      </button>
       <button mat-stroked-button type="button" (click)="salvaEStampa()"
               [disabled]="locked || form.get('numero')?.hasError('numeroDuplicato') || salvandoEStampando"
               [matTooltip]="form.get('numero')?.hasError('numeroDuplicato') ? ('fatture.dialog.numeroEsistente' | t) : (locked ? ('fatture.dialog.sbloccaTooltip' | t) : '')">
@@ -1558,6 +1561,18 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
   }
 
   printFromDialog() { if (this.data?.id) this.printSvcDialog.printFattura(this.data.id); }
+
+  anteprima() {
+    const v = this.clienteCtrl.value;
+    const cliente = v && typeof v !== 'string' ? (v as Cliente) : null;
+    this.printSvcDialog.previewFatturaDraft({
+      ...this.buildResult(),
+      cliente,
+      tipoPagamentoNome: this.tipoPagamentoSelezionato?.nome || '',
+      pagamenti: this.pagamenti,
+      ddtCollegati: this.linkedDdts.map(d => ({ id: d.id, numero: d.numero, data: d.dataEmissione })),
+    });
+  }
 
   /** Autosalvataggio bozza (solo documento nuovo): ripristino su conferma + salvataggio periodico. */
   private setupBozza() {

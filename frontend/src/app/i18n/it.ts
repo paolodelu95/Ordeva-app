@@ -4881,4 +4881,7 @@ export const IT: Record<string, string> = {
   'documento.creaClienteNome': "Nuovo cliente «{{nome}}»",
   'documento.creaFornitoreNome': "Nuovo fornitore «{{nome}}»",
   'documento.righe.duplicaRiga': "Duplica riga",
+  'documento.anteprima': "Anteprima",
+  'stampa.anteprima.bozza': "Bozza non salvata",
+  'stampa.anteprima.subBozza': "Anteprima dal vivo — il documento non è ancora stato salvato",
 };

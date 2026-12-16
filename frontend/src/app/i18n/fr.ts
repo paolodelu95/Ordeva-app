@@ -4880,4 +4880,7 @@ export const FR: Record<string, string> = {
   'documento.creaClienteNome': "Nouveau client « {{nome}} »",
   'documento.creaFornitoreNome': "Nouveau fournisseur « {{nome}} »",
   'documento.righe.duplicaRiga': "Dupliquer la ligne",
+  'documento.anteprima': "Aperçu",
+  'stampa.anteprima.bozza': "Brouillon non enregistré",
+  'stampa.anteprima.subBozza': "Aperçu en direct — le document n'a pas encore été enregistré",
 };

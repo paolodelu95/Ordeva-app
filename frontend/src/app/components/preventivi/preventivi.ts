@@ -356,6 +356,9 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
         <span class="dft-sub">({{ 'fatture.dialog.imponibile' | t }} {{ imponibile | currency:'EUR':'symbol':'1.2-2':'it' }})</span>
       </div>
       <button mat-button mat-dialog-close>{{ 'fatture.dialog.annulla' | t }}</button>
+      <button mat-stroked-button type="button" (click)="anteprima()">
+        <mat-icon>visibility</mat-icon> {{ 'documento.anteprima' | t }}
+      </button>
       @if (data?.id) {
         <button mat-stroked-button type="button" (click)="printFromDialog()">
           <mat-icon>print</mat-icon> {{ 'fatture.dialog.esportaPdf' | t }}</button>
@@ -774,6 +777,17 @@ export class PreventivoDialogComponent implements OnInit, AfterViewInit, OnDestr
       // Anteprima con il toggle immagini corrente, anche se non ancora salvato.
       this.printSvcDialog.printPreventivo(this.data.id, { stampaImmagini: this.form.value.stampaImmagini });
     }
+  }
+
+  anteprima() {
+    const v = this.clienteCtrl.value;
+    const cliente = v && typeof v !== 'string' ? (v as Cliente) : null;
+    this.printSvcDialog.previewPreventivoDraft({
+      ...this.data,
+      ...this.form.value,
+      cliente,
+      righe: righeDaSalvare(this.righe),
+    });
   }
 
   save() {
