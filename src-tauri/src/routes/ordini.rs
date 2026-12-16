@@ -1,5 +1,7 @@
-//! /api/ordini — ordini cliente/fornitore con conversione in DDT. Parità con routes/ordini.js.
-//! Nota: la conversione ordine→DDT NON movimenta il magazzino (come Node).
+//! /api/ordini — ordini cliente/fornitore con conversione in DDT.
+//! Come per `preventivi::converti(Conv::Ddt)`, la conversione ordine→DDT
+//! emette il DDT e scarica il magazzino nella stessa transazione (l'ordine
+//! cliente impegna la merce senza scaricarla; la fattura da DDT non riscarica).
 
 use std::collections::HashMap;
 
@@ -15,6 +17,7 @@ use crate::audit::audit;
 use crate::db::AppState;
 use crate::error::{ApiError, ApiResult};
 use crate::numerazione::get_next_numero;
+use crate::stock::{applica_righe_stock, check_riordino, StockCtx};
 use crate::web::{num, oggi, opt_num, raw_opt, str_def, tenant_conn};
 
 pub fn routes() -> Router<AppState> {
@@ -219,22 +222,56 @@ async fn to_ddt(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult
             continue;
         }
         tx.execute(
-            "INSERT INTO ddt_righe (ddt_id, prodotto_id, descrizione, quantita, prezzo, sconto, iva, unita_misura, variante_id, variante_taglia, variante_colore) \
-             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)",
-            (
+            "INSERT INTO ddt_righe (ddt_id, prodotto_id, codice_prodotto, descrizione, quantita, prezzo, sconto, iva, unita_misura, variante_id, variante_taglia, variante_colore, tipo) \
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13)",
+            params![
                 ddt_id,
                 r.get("prodottoId").and_then(Value::as_i64).filter(|&v| v != 0),
+                r.get("codiceProdotto").and_then(Value::as_str).unwrap_or(""),
                 r.get("descrizione").and_then(Value::as_str).map(str::to_string),
                 r.get("quantita").and_then(Value::as_f64),
                 r.get("prezzo").and_then(Value::as_f64),
                 r.get("sconto").and_then(Value::as_f64).unwrap_or(0.0),
                 r.get("iva").and_then(Value::as_f64),
-                r.get("unitaMisura").and_then(Value::as_str).unwrap_or("").to_string(),
+                r.get("unitaMisura").and_then(Value::as_str).unwrap_or(""),
                 r.get("varianteId").and_then(Value::as_i64).filter(|&v| v != 0),
-                r.get("varianteTaglia").and_then(Value::as_str).unwrap_or("").to_string(),
-                r.get("varianteColore").and_then(Value::as_str).unwrap_or("").to_string(),
-            ),
+                r.get("varianteTaglia").and_then(Value::as_str).unwrap_or(""),
+                r.get("varianteColore").and_then(Value::as_str).unwrap_or(""),
+                r.get("tipo").and_then(Value::as_str).unwrap_or("PRODOTTO"),
+            ],
         )?;
+    }
+    // Il DDT emesso consegna fisicamente la merce: scarica il magazzino come un
+    // DDT creato a mano o da preventivo, evitando sia la deriva dell'inventario
+    // sia doppi accrediti se il DDT viene poi annullato o eliminato.
+    if !righe.is_empty() {
+        let cliente_nome = cliente_id
+            .and_then(|cid| {
+                tx.query_row("SELECT ragione_sociale FROM clienti WHERE id=?1", [cid], |r| {
+                    r.get::<_, Option<String>>(0)
+                })
+                .optional()
+                .ok()
+                .flatten()
+                .flatten()
+            })
+            .unwrap_or_default();
+        let ctx = StockCtx {
+            causale: "DDT".into(),
+            documento_tipo: "DDT".into(),
+            documento_id: Some(ddt_id),
+            documento_numero: numero.clone(),
+            cliente_id,
+            cliente_nome,
+            ..Default::default()
+        };
+        applica_righe_stock(&tx, &righe, -1, &ctx)?;
+        let pids: Vec<i64> = righe
+            .iter()
+            .filter_map(|r| r.get("prodottoId").and_then(Value::as_i64))
+            .filter(|&v| v != 0)
+            .collect();
+        check_riordino(&tx, &pids)?;
     }
     tx.execute("UPDATE ordini SET stato='EVASO' WHERE id=?1", [id])?;
     tx.commit().map_err(ApiError::from)?;

@@ -28,6 +28,8 @@ mod server;
 mod stock;
 mod web;
 mod xml;
+#[cfg(test)]
+mod ciclo_attivo_tests;
 
 // Menu nativo solo su macOS (barra globale in cima allo schermo): su Windows e
 // Linux non lo creiamo, quindi questi import servono solo lì.
