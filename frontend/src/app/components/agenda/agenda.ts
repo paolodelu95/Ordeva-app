@@ -532,7 +532,7 @@ export class TodoDialogComponent {
                     @for (e of eventiDelGiorno(cell.iso).slice(0, 3); track e.id) {
                       <div class="cal-event"
                            [style.background]="e.colore"
-                           [style.color]="testoSu(e.colore)"
+                           [class.cal-event--ink]="usaTestoScuro(e.colore)"
                            [title]="eventTooltip(e)"
                            (click)="$event.stopPropagation(); apriEvento(e)">
                         @if (e.condiviso && e.source === 'APPUNTAMENTO') { 👥 }
@@ -773,7 +773,8 @@ export class TodoDialogComponent {
     .cal-cell.oggi .cal-num { background: var(--warning-on); color: var(--bg-surface); }
     .cal-num { font-size: 12px; font-weight: 600; width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
     .cal-eventi { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
-    .cal-event { font-size: 10px; color: #fff; padding: 1px 5px; border-radius: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+    .cal-event { font-size: 10px; color: var(--text-inverse); padding: 1px 5px; border-radius: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+    .cal-event.cal-event--ink { color: var(--ink-on-bright); }
     .cal-event:hover { opacity: 0.85; }
     .cal-more { font-size: 10px; color: var(--text-tertiary, #64748b); padding-left: 4px; }
 
@@ -783,11 +784,11 @@ export class TodoDialogComponent {
 
     .todo-row { display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; border: 1px solid var(--border-subtle, #e2e8f0); border-radius: 8px; background: var(--bg-surface, #fff); }
     .todo-row.done { opacity: 0.5; text-decoration: line-through; }
-    .todo-row.alta { border-left: 3px solid #dc2626; }
-    .pri { display: inline-block; padding: 1px 6px; border-radius: 10px; font-size: 10px; font-weight: 700; margin-left: 6px; background: #e2e8f0; color: #475569; }
-    .pri.pri-alta { background: #fee2e2; color: #991b1b; }
-    .pri.pri-media { background: #fef3c7; color: #92400e; }
-    .cat { display: inline-block; padding: 1px 6px; border-radius: 10px; font-size: 10px; background: #dbeafe; color: #1e40af; margin-left: 4px; }
+    .todo-row.alta { border-left: 3px solid var(--danger); }
+    .pri { display: inline-block; padding: 1px 6px; border-radius: 10px; font-size: 10px; font-weight: 700; margin-left: 6px; background: var(--bg-subtle); color: var(--text-secondary); }
+    .pri.pri-alta { background: var(--danger-soft); color: var(--danger-on); }
+    .pri.pri-media { background: var(--warning-soft); color: var(--warning-on); }
+    .cat { display: inline-block; padding: 1px 6px; border-radius: 10px; font-size: 10px; background: var(--info-soft); color: var(--info-on); margin-left: 4px; }
 
     @media (max-width: 700px) {
       .cal-toolbar { gap: 6px; }
@@ -940,19 +941,19 @@ export class AgendaComponent implements OnInit {
     return map[p ?? ''] || p || '';
   }
 
-  /** Testo leggibile sul colore dell'evento, che sceglie l'utente: bianco fisso
-   *  faceva 2,1:1 sull'arancio e 3,3:1 sul verde. Si prende quello dei due
-   *  (bianco o quasi nero) che contrasta di più con lo sfondo. */
-  testoSu(colore: string | undefined): string {
+  /** True se sul colore dello sfondo evento serve testo scuro (invece di bianco):
+   *  usa una classe CSS dedicata (`--ink-on-bright`) invece di `[style.color]="'#0f172a'"`
+   *  perché la rete di sicurezza inline di styles.scss riscrive `#0f172a` su
+   *  `var(--text-primary)` (bianco in tema scuro), rompendo il contrasto su sfondi chiari. */
+  usaTestoScuro(colore: string | undefined): boolean {
     const m = /^#?([0-9a-f]{6})$/i.exec((colore || '').trim());
-    if (!m) return '#fff';
+    if (!m) return false;
     const lin = (i: number) => {
       const v = parseInt(m[1].slice(i, i + 2), 16) / 255;
       return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
     };
     const l = 0.2126 * lin(0) + 0.7152 * lin(2) + 0.0722 * lin(4);
-    // Contrasto col bianco (1,05/(l+0,05)) contro quello col quasi nero #0f172a (l≈0,0083).
-    return 1.05 / (l + 0.05) >= (l + 0.05) / 0.0583 ? '#fff' : '#0f172a';
+    return 1.05 / (l + 0.05) < (l + 0.05) / 0.0583;
   }
 
   eventTooltip(e: CalEvent): string {

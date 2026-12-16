@@ -14,10 +14,10 @@
 // ── Sidenav ──────────────────────────────────────────────────────────────────
 .sidenav {
   width: var(--sidenav-width);
-  background: #0e2a38;
+  background: var(--sidenav-bg);
   background-image:
     radial-gradient(circle at top right, rgba(21, 164, 162, 0.10), transparent 50%),
-    linear-gradient(180deg, #0e2a38 0%, #0a1f2a 100%);
+    linear-gradient(180deg, var(--sidenav-bg) 0%, var(--sidenav-bg-end) 100%);
   border-right: 1px solid rgba(255, 255, 255, 0.05);
   transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   overflow-y: auto;
@@ -44,14 +44,14 @@
     position: sticky;
     top: 0;
     z-index: 2;
-    background: linear-gradient(180deg, #0e2a38 0%, rgba(14, 42, 56, 0.95) 100%);
+    background: linear-gradient(180deg, var(--sidenav-bg) 0%, var(--sidenav-bg-fade) 100%);
     -webkit-backdrop-filter: blur(8px);
     backdrop-filter: blur(8px);
     border-bottom: 1px solid rgba(255, 255, 255, 0.05);
   }
 
   .sidenav-title {
-    background: linear-gradient(135deg, #ffffff 0%, #5eead4 100%);
+    background: linear-gradient(135deg, var(--text-inverse) 0%, var(--sidenav-brand-end) 100%);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -62,7 +62,7 @@
   }
 
   .sidenav-sub {
-    color: #64748b;
+    color: var(--sidenav-muted);
     font-size: 12px;
     margin-top: 3px;
     white-space: nowrap;
@@ -72,7 +72,7 @@
   }
 
   .collapsed-logo {
-    color: #128498;
+    color: var(--brand-mid);
     font-size: 24px;
     display: flex;
     align-items: center;
@@ -93,7 +93,7 @@
       justify-content: center;
       width: 48px;
       height: 44px;
-      color: #94a3b8;
+      color: var(--sidenav-muted);
       text-decoration: none;
       border-radius: 10px;
       cursor: pointer;
@@ -108,15 +108,15 @@
 
       &:hover {
         background: rgba(255, 255, 255, 0.06);
-        color: #e2e8f0;
-        mat-icon { color: #e2e8f0; }
+        color: var(--sidenav-text-hover);
+        mat-icon { color: var(--sidenav-text-hover); }
       }
 
       &.active-link {
-        background: linear-gradient(135deg, #11769b 0%, #15a4a2 100%);
-        color: white;
+        background: linear-gradient(135deg, var(--primary) 0%, var(--brand-teal) 100%);
+        color: var(--text-inverse);
         box-shadow: 0 4px 12px -2px rgba(17, 118, 155, 0.50);
-        mat-icon { color: white; }
+        mat-icon { color: var(--text-inverse); }
       }
     }
   }
@@ -126,7 +126,7 @@
     padding: 12px 10px 24px !important;
 
     a[mat-list-item] {
-      color: #cbd5e1;
+      color: var(--sidenav-text);
       border-radius: 10px !important;
       margin: 2px 0;
       white-space: nowrap;
@@ -146,21 +146,21 @@
         letter-spacing: -0.005em;
       }
 
-      mat-icon { color: #64748b; font-size: 20px; transition: color 0.15s; }
+      mat-icon { color: var(--sidenav-icon-muted); font-size: 20px; transition: color 0.15s; }
 
       &:hover {
         background: rgba(255, 255, 255, 0.05) !important;
-        color: #ffffff !important;
-        mat-icon { color: #cbd5e1; }
+        color: var(--text-inverse) !important;
+        mat-icon { color: var(--sidenav-text); }
       }
 
       &.active-link {
         background: linear-gradient(135deg, rgba(17, 118, 155, 0.95) 0%, rgba(21, 164, 162, 0.95) 100%) !important;
-        color: white !important;
+        color: var(--text-inverse) !important;
         font-weight: 600 !important;
         box-shadow: 0 4px 12px -2px rgba(17, 118, 155, 0.40);
-        mat-icon { color: white !important; }
-        .mdc-list-item__primary-text { color: white !important; }
+        mat-icon { color: var(--text-inverse) !important; }
+        .mdc-list-item__primary-text { color: var(--text-inverse) !important; }
       }
 
       &.sub-item {
@@ -185,7 +185,7 @@
     }
 
     mat-expansion-panel-header {
-      color: #cbd5e1;
+      color: var(--sidenav-text);
       padding: 0 14px !important;
       height: 42px !important;
       background: transparent !important;
@@ -196,7 +196,7 @@
     }
 
     mat-panel-title {
-      color: #cbd5e1;
+      color: var(--sidenav-text);
       font-size: 14px;
       font-weight: 500;
       display: flex;
@@ -209,7 +209,7 @@
 
     .panel-icon {
       font-size: 20px;
-      color: #64748b;
+      color: var(--sidenav-icon-muted);
       width: 20px;
       height: 20px;
       line-height: 20px;
@@ -288,7 +288,7 @@
     flex-shrink: 0;              // niente shrink: la misura per l'overflow resta corretta
     border: none;
     background: transparent;
-    color: #94a3b8;
+    color: var(--sidenav-muted);
     border-radius: 9px;
     font-size: 13px;
     font-weight: 600;
@@ -301,13 +301,13 @@
     mat-icon { font-size: 19px; width: 19px; height: 19px; color: inherit; flex-shrink: 0; }
     .top-nav-caret { font-size: 16px; width: 16px; height: 16px; opacity: 0.6; margin-left: -3px; }
 
-    &:hover { background: rgba(255, 255, 255, 0.06); color: #e2e8f0; }
+    &:hover { background: rgba(255, 255, 255, 0.06); color: var(--sidenav-text-hover); }
     &.active-link {
       // Tinta piena invece del gradiente diagonale + glow: più sobria/professionale,
       // e con il padding qui sopra il riempimento pieno si vede subito, niente
       // più "pillola sottile".
-      background: #11769b;
-      color: #fff;
+      background: var(--primary);
+      color: var(--text-inverse);
       box-shadow: 0 2px 6px -2px rgba(17, 118, 155, 0.45);
     }
   }
@@ -372,8 +372,8 @@
     width: 34px;
     height: 34px;
     border-radius: var(--radius-md);
-    background: linear-gradient(135deg, #0e6480 0%, #11769b 50%, #0891b2 100%);
-    color: white;
+    background: linear-gradient(135deg, var(--primary-hover) 0%, var(--primary) 50%, var(--brand-cyan) 100%);
+    color: var(--text-inverse);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -683,8 +683,8 @@
     position: absolute;
     top: 4px;
     right: 4px;
-    background: #dc2626;
-    color: #fff;
+    background: var(--danger);
+    color: var(--text-inverse);
     border-radius: 99px;
     font-size: 10px;
     font-weight: 800;
@@ -764,8 +764,8 @@
     background: var(--bg-subtle);
     color: var(--text-secondary);
 
-    &.notif-tipo-entrata { background: #dcfce7; color: #15803d; }
-    &.notif-tipo-uscita  { background: #fee2e2; color: #b91c1c; }
+    &.notif-tipo-entrata { background: var(--success-soft); color: var(--success-on); }
+    &.notif-tipo-uscita  { background: var(--danger-soft); color: var(--danger-on); }
   }
 
   .notif-controparte {
@@ -793,7 +793,7 @@
   .notif-scadenza {
     font-size: 12px;
     color: var(--text-tertiary);
-    &.notif-scaduto { color: #dc2626; font-weight: 600; }
+    &.notif-scaduto { color: var(--danger-on); font-weight: 600; }
   }
 
   // ── Promemoria agenda ──
@@ -877,13 +877,13 @@
   margin-left: auto;
 
   &.warn {
-    background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-    color: white;
+    background: linear-gradient(135deg, var(--danger) 0%, var(--danger-on) 100%);
+    color: var(--text-inverse);
     box-shadow: 0 2px 8px -2px rgba(239, 68, 68, 0.5);
   }
   &.info {
-    background: linear-gradient(135deg, #0e6480 0%, #11769b 100%);
-    color: white;
+    background: linear-gradient(135deg, var(--primary-hover) 0%, var(--primary) 100%);
+    color: var(--text-inverse);
     box-shadow: 0 2px 8px -2px rgba(17, 118, 155, 0.5);
   }
 }
@@ -909,70 +909,26 @@
   }
 
   &--install {
-    background: linear-gradient(90deg, #e6f1f6 0%, #cde3ec 100%);
-    color: #155e75;
-    border-bottom-color: #c7d2fe;
-    mat-icon { color: #0e6480; }
+    background: var(--primary-soft);
+    color: var(--primary-hover);
+    border-bottom-color: var(--primary-soft-hover);
+    mat-icon { color: var(--primary); }
   }
   &--update {
-    background: linear-gradient(90deg, #f0fdf4 0%, #dcfce7 100%);
-    color: #14532d;
-    border-bottom-color: #bbf7d0;
-    mat-icon { color: #16a34a; }
+    background: var(--success-soft);
+    color: var(--success-on);
+    border-bottom-color: color-mix(in srgb, var(--success) 30%, transparent);
+    mat-icon { color: var(--success-on); }
   }
-  &--offline {
-    background: linear-gradient(90deg, #fefce8 0%, #fef3c7 100%);
-    color: #78350f;
-    border-bottom-color: #fde68a;
-    mat-icon { color: #d97706; }
-  }
-  &--verify {
-    background: linear-gradient(90deg, #fffbeb 0%, #fef3c7 100%);
-    color: #78350f;
-    border-bottom-color: #fcd34d;
-    mat-icon { color: #b45309; }
-  }
+  &--offline,
+  &--verify,
   &--trial {
-    background: linear-gradient(90deg, #fff7ed 0%, #ffedd5 100%);
-    color: #7c2d12;
-    border-bottom-color: #fdba74;
-    mat-icon { color: #c2410c; }
+    background: var(--warning-soft);
+    color: var(--warning-on);
+    border-bottom-color: color-mix(in srgb, var(--warning) 35%, transparent);
+    mat-icon { color: var(--warning-on); }
     a { color: inherit; text-decoration: none; }
     b { font-weight: 700; }
-  }
-}
-
-.dark-mode .pwa-banner {
-  &--install {
-    background: linear-gradient(90deg, rgba(17, 118, 155, 0.18) 0%, rgba(21, 164, 162, 0.10) 100%);
-    color: #c7d2fe;
-    border-bottom-color: rgba(21, 164, 162, 0.30);
-    mat-icon { color: #a5b4fc; }
-  }
-  &--update {
-    background: linear-gradient(90deg, rgba(16, 185, 129, 0.18) 0%, rgba(34, 197, 94, 0.10) 100%);
-    color: #bbf7d0;
-    border-bottom-color: rgba(34, 197, 94, 0.30);
-    mat-icon { color: #6ee7b7; }
-  }
-  &--offline {
-    background: linear-gradient(90deg, rgba(245, 158, 11, 0.15) 0%, rgba(217, 119, 6, 0.10) 100%);
-    color: #fde68a;
-    border-bottom-color: rgba(245, 158, 11, 0.30);
-    mat-icon { color: #fbbf24; }
-  }
-  &--verify {
-    background: linear-gradient(90deg, rgba(245, 158, 11, 0.18) 0%, rgba(217, 119, 6, 0.10) 100%);
-    color: #fde68a;
-    border-bottom-color: rgba(252, 211, 77, 0.30);
-    mat-icon { color: #fbbf24; }
-  }
-  &--trial {
-    background: linear-gradient(90deg, rgba(249, 115, 22, 0.20) 0%, rgba(234, 88, 12, 0.10) 100%);
-    color: #fed7aa;
-    border-bottom-color: rgba(253, 186, 116, 0.30);
-    mat-icon { color: #fdba74; }
-    a { color: inherit; }
   }
 }
 

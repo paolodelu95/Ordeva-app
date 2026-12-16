@@ -24,14 +24,14 @@
   gap: 12px;
   padding: 12px;
   border-radius: 10px;
-  background: var(--bg-surface, #fff);
-  border: 1px solid var(--border-subtle, #e2e8f0);
-  border-left: 3px solid #3b82f6;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--info);
   text-decoration: none;
   color: inherit;
   transition: transform 0.1s, box-shadow 0.1s;
 
-  &.m-card-danger { border-left-color: #dc2626; }
+  &.m-card-danger { border-left-color: var(--danger); }
 
   &:active { transform: scale(0.99); box-shadow: 0 1px 2px rgba(0,0,0,0.04); }
 }
@@ -41,11 +41,11 @@
   display: flex; flex-direction: column; gap: 4px;
 }
 .m-card-title {
-  font-weight: 700; font-size: 14px; color: var(--text-primary, #0f172a);
+  font-weight: 700; font-size: 14px; color: var(--text-primary);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .m-card-sub {
-  font-size: 12px; color: var(--text-secondary, #64748b);
+  font-size: 12px; color: var(--text-secondary);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .m-card-side {
@@ -55,11 +55,11 @@
 }
 .m-card-num {
   font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums;
-  color: var(--text-primary, #0f172a);
+  color: var(--text-primary);
   white-space: nowrap;
 }
 .m-card-num-sub {
-  font-size: 12px; color: var(--text-tertiary, #94a3b8);
+  font-size: 12px; color: var(--text-tertiary);
   white-space: nowrap;
 }
 
@@ -277,9 +277,9 @@
 
 
   .btn-fattura {
-    background: rgba(21, 164, 162, 0.16) !important;
-    color: #a5b4fc !important;
-    &:hover { background: rgba(21, 164, 162, 0.24) !important; }
+    background: var(--primary-soft) !important;
+    color: var(--primary-hover) !important;
+    &:hover { background: var(--primary-soft-hover) !important; }
   }
 }
 

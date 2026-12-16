@@ -144,7 +144,7 @@
 
   .ed-pname { font-weight: 600; }
   .ed-pcode { font-family: monospace; }
-  .cod-td { font-family: monospace; font-size: 12px; color: #0e6480; white-space: nowrap; }
+  .cod-td { font-family: monospace; font-size: 12px; color: var(--primary-hover); white-space: nowrap; }
 
   // ── Righe sezione (divisori) ──
   .sez-row {
@@ -206,7 +206,7 @@
   }
 
   .del-icon { font-size: 18px; color: var(--text-tertiary); }
-  button:hover .del-icon { color: #dc2626; }
+  button:hover .del-icon { color: var(--danger-on); }
 }
 
 .cell-input {

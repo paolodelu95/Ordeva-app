@@ -12,6 +12,7 @@ import { ApiService } from '../../services/api.service';
 import { I18nService } from '../../services/i18n.service';
 import { TPipe } from '../../pipes/t.pipe';
 import { ordinaPer } from '../../utils/ordina';
+import { fmtDataOra } from '../../utils/format';
 
 interface AuditEntry {
   id: number;
@@ -92,9 +93,9 @@ interface AuditEntry {
     .when { white-space: nowrap; color: var(--text-secondary); font-size: 12px; }
     .payload { color: var(--text-secondary); font-size: 12px; max-width: 480px; word-break: break-word; }
     .action-chip { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; }
-    .action-create { background: #dcfce7; color: #15803d; }
-    .action-update { background: #dbeafe; color: #2563eb; }
-    .action-delete { background: #fee2e2; color: #b91c1c; }
+    .action-create { background: var(--success-soft); color: var(--success-on); }
+    .action-update { background: var(--info-soft); color: var(--info-on); }
+    .action-delete { background: var(--danger-soft); color: var(--danger-on); }
     @media (max-width: 600px) {
       .audit-table th, .audit-table td { padding: 8px 6px; }
       .payload { display: none; }
@@ -135,13 +136,8 @@ export class StoricoComponent implements OnInit {
     this.filtered = data;
   }
 
-  private readonly LOCALE_MAP: Record<string, string> = { it: 'it-IT', en: 'en-US', fr: 'fr-FR', de: 'de-DE', es: 'es-ES' };
-
   formatDate(iso: string): string {
-    if (!iso) return '';
-    const d = new Date(iso.replace(' ', 'T') + 'Z');
-    const locale = this.LOCALE_MAP[this.i18n.lang() ?? 'it'] || 'it-IT';
-    return d.toLocaleString(locale, { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+    return fmtDataOra(iso, this.i18n.lang(), true);
   }
 
   azioneLabel(action: string): string {

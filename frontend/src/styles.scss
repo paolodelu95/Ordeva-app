@@ -107,6 +107,7 @@ button, input, select, textarea, [role="button"] { font-family: inherit; }
   --text-tertiary: #5f6b7a;  // ~5.4:1  (era #94a3b8 = 2.6:1, sotto soglia)
   --text-muted: #646e7c;     // ~5.0:1  (era #b6bdc9 = 1.8:1, sotto soglia)
   --text-inverse: #ffffff;
+  --ink-on-bright: #0f172a;  // testo scuro su badge/chip saturi (invariante chiaro/scuro)
 
   // Allinea il token Material per testo/icone di media enfasi (mat-hint, label,
   // header tabella, sottotitoli) alla nostra palette accessibile: di default è
@@ -123,6 +124,17 @@ button, input, select, textarea, [role="button"] { font-family: inherit; }
   --brand-teal: #15a4a2;
   --brand-mid: #128498;
   --brand-dark: #0e2a38;
+  --brand-cyan: #0891b2;
+
+  // Sidenav (sempre scura in entrambi i temi — definita qui per azzerare gli hex nei componenti)
+  --sidenav-bg: #0e2a38;
+  --sidenav-bg-end: #0a1f2a;
+  --sidenav-bg-fade: rgba(14, 42, 56, 0.95);
+  --sidenav-brand-end: #5eead4;
+  --sidenav-text: #cbd5e1;
+  --sidenav-text-hover: #e2e8f0;
+  --sidenav-muted: #94a3b8;
+  --sidenav-icon-muted: #7c93a8;
 
   --success: #10b981;
   --success-soft: #d1fae5;
@@ -209,7 +221,7 @@ button, input, select, textarea, [role="button"] { font-family: inherit; }
   --text-primary: #f1f5f9;
   --text-secondary: #cbd5e1;
   --text-tertiary: #94a3b8;
-  --text-muted: #64748b;
+  --text-muted: #8a99ad;     // ~5.8:1 su #111827 (era #64748b = 3.7:1, sotto soglia AA)
   // su fondo scuro il testo di media enfasi torna chiaro (alto contrasto)
   --mat-sys-on-surface-variant: #94a3b8;
 

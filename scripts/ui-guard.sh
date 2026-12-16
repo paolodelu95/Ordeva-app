@@ -80,7 +80,51 @@ elif [ "$controllo_hero_ok" = 1 ]; then
   echo -e "${GREEN}✓ intestazione dei dialog: tutte .dialog-hero${RESET}"
 fi
 
-# ── 2. Bottoni-icona senza aria-label o title — informativo ─────────────────────
+# ── 2. Colori esadecimali nei .scss dei componenti — BLOCCANTE (deve essere 0) ──
+# Tutti i token colore vivono in frontend/src/styles.scss (chiaro + scuro).
+# I .scss dei componenti usano solo variabili CSS così il tema scuro e i contrasti
+# restano coerenti ovunque.
+hex_scss_files=$(grep -rlEo '#[0-9a-fA-F]{3,8}\b' "$FRONTEND" --include='*.scss' 2>/dev/null || true)
+hex_scss=$(echo -n "$hex_scss_files" | grep -c . || true)
+if [ "$hex_scss" -gt 0 ]; then
+  echo -e "${RED}✗ file .scss di componenti con colori esadecimali (usa i token di styles.scss): $hex_scss${RESET}"
+  echo "$hex_scss_files" | sed 's/^/    /'
+  fail=1
+else
+  echo -e "${GREEN}✓ token colore nei .scss dei componenti: 0 colori fissi${RESET}"
+fi
+
+# ── 2-bis. Parità chiavi i18n (it/en/fr/es/de) — BLOCCANTE ─────────────────────
+# Ogni chiave presente in it.ts deve esistere in tutte le altre lingue (e viceversa),
+# evitando etichette grezze o traduzioni mancanti nell'app multilingua.
+if i18n_diff=$(python3 - "$FRONTEND/i18n" <<'PY'
+import os, re, sys
+root = sys.argv[1]
+def keys(lang):
+    with open(os.path.join(root, f"{lang}.ts"), encoding="utf-8") as f:
+        return set(re.findall(r"^\s*'([^']+)'", f.read(), re.M))
+base = keys("it")
+errs = []
+for lang in ("en", "fr", "es", "de"):
+    cur = keys(lang)
+    miss, extra = sorted(base - cur), sorted(cur - base)
+    if miss:
+        errs.append(f"{lang}.ts: mancano {len(miss)} chiavi ({', '.join(miss[:5])}{'…' if len(miss) > 5 else ''})")
+    if extra:
+        errs.append(f"{lang}.ts: {len(extra)} chiavi extra non presenti in it.ts ({', '.join(extra[:5])}{'…' if len(extra) > 5 else ''})")
+if errs:
+    print("\n".join(errs))
+    sys.exit(1)
+PY
+); then
+  echo -e "${GREEN}✓ parità chiavi i18n (it/en/fr/es/de): allineate${RESET}"
+else
+  echo -e "${RED}✗ disallineamento chiavi i18n:${RESET}"
+  echo "$i18n_diff" | sed 's/^/    /'
+  fail=1
+fi
+
+# ── 3. Bottoni-icona senza aria-label o title — informativo ─────────────────────
 # Il grep sovrastima: `title` è un nome accessibile valido quanto `aria-label`, e
 # l'attributo può stare su una riga diversa da `mat-icon-button`. La misura vera si
 # fa sul DOM reso (vedi la sonda in HANDOFF-UI-UX.md o scripts/preview-smoke.mjs);
@@ -95,15 +139,6 @@ if [ "$mostra_tutto" = 1 ]; then
   else
     echo -e "${GREEN}✓ bottoni-icona: nessun sospetto grezzo${RESET}"
   fi
-fi
-
-# ── 3. Colori esadecimali fuori dai token — informativo (B.4 non ancora fatta) ──
-# Obiettivo: nessun colore letterale fuori da styles.scss. Oggi il numero è alto
-# perché B.4 (pass sui token colore) non è ancora stata eseguita: non bloccante
-# finché non lo è, altrimenti il presidio impedirebbe qualunque commit.
-if [ "$mostra_tutto" = 1 ]; then
-  hex_scss=$(grep -rlEo '#[0-9a-fA-F]{3,8}\b' "$FRONTEND" --include='*.scss' 2>/dev/null | wc -l | tr -d ' ')
-  echo -e "${YELLOW}~ file .scss di componenti con colori esadecimali: $hex_scss${RESET} ${DIM}(informativo — B.4, non ancora fatta)${RESET}"
 fi
 
 # ── 4. Scritture senza ramo error: — informativo (mitigato da GlobalErrorHandler) ─
