@@ -101,6 +101,28 @@ fn alert_due(state: &AppState, cfg: &Value) -> bool {
     overdue && !dismissed_recently
 }
 
+/// Sintesi proattiva dello stato di salute del backup per la Dashboard:
+/// - `no_data`: archivio appena creato, nessun falso allarme;
+/// - `dir_missing`: cartella configurata ma non più esistente/raggiungibile (disco/cloud staccato);
+/// - `unconfigured`: ci sono dati e l'avviso è dovuto, ma non è impostata alcuna cartella;
+/// - `overdue`: cartella valida ma nessun backup recente entro `alertDays`;
+/// - `ok`: tutto in ordine.
+fn evaluate_backup_health(has_data: bool, dir_configured: bool, dir_accessible: bool, due: bool) -> &'static str {
+    if !has_data {
+        return "no_data";
+    }
+    if dir_configured && !dir_accessible {
+        return "dir_missing";
+    }
+    if !dir_configured && due {
+        return "unconfigured";
+    }
+    if due {
+        return "overdue";
+    }
+    "ok"
+}
+
 /// publicCfg: cfg senza encSalt + campi derivati.
 fn public_cfg(state: &AppState, cfg: &Value) -> Value {
     let mut out = serde_json::Map::new();
@@ -115,8 +137,18 @@ fn public_cfg(state: &AppState, cfg: &Value) -> Value {
         Some(_) => json!(days_since(cfg.get("lastAt")).floor() as i64),
         None => Value::Null,
     };
+    let dir_str = cfg.get("dir").and_then(Value::as_str).unwrap_or("").trim();
+    let dir_configured = !dir_str.is_empty();
+    let dir_accessible = dir_configured && std::path::Path::new(dir_str).is_dir();
+    let has_data = ha_dati(state);
+    let due = alert_due(state, cfg);
+    let health = evaluate_backup_health(has_data, dir_configured, dir_accessible, due);
     out.insert("daysSinceLast".into(), days_since_last);
-    out.insert("alertDue".into(), json!(alert_due(state, cfg)));
+    out.insert("alertDue".into(), json!(due));
+    out.insert("dirConfigured".into(), json!(dir_configured));
+    out.insert("dirAccessible".into(), json!(dir_accessible));
+    out.insert("hasData".into(), json!(has_data));
+    out.insert("backupHealth".into(), json!(health));
     out.insert("passwordSet".into(), json!(password_set(state)));
     out.insert("keyReady".into(), json!(bk::get_key(state).is_some()));
     Value::Object(out)
@@ -256,4 +288,21 @@ async fn restore(State(state): State<AppState>, Json(b): Json<Value>) -> ApiResu
         "allegati": esito.allegati,
         "cartellaBackupMancante": esito.cartella_backup_mancante,
     })))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn backup_health_copre_tutti_gli_stati() {
+        assert_eq!(evaluate_backup_health(false, false, false, true), "no_data");
+        assert_eq!(evaluate_backup_health(false, true, false, false), "no_data");
+        assert_eq!(evaluate_backup_health(true, true, false, false), "dir_missing");
+        assert_eq!(evaluate_backup_health(true, true, false, true), "dir_missing");
+        assert_eq!(evaluate_backup_health(true, false, false, true), "unconfigured");
+        assert_eq!(evaluate_backup_health(true, true, true, true), "overdue");
+        assert_eq!(evaluate_backup_health(true, true, true, false), "ok");
+        assert_eq!(evaluate_backup_health(true, false, false, false), "ok");
+    }
 }

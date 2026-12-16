@@ -182,6 +182,8 @@ export interface Azienda {
 }
 
 /** Configurazione e stato del backup giornaliero (edizione offline). */
+export type BackupHealth = 'ok' | 'no_data' | 'unconfigured' | 'dir_missing' | 'overdue';
+
 export interface BackupConfig {
   dir: string;
   enabled: boolean;
@@ -194,6 +196,10 @@ export interface BackupConfig {
   alertDismissedAt: string | null;
   daysSinceLast: number | null;
   alertDue: boolean;
+  dirConfigured?: boolean;
+  dirAccessible?: boolean;
+  hasData?: boolean;
+  backupHealth?: BackupHealth;
   passwordSet: boolean;
   keyReady: boolean;
 }

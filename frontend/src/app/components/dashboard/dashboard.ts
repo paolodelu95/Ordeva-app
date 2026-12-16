@@ -20,7 +20,7 @@ import { Chart, registerables } from 'chart.js';
 import { DataService } from '../../services/data.service';
 import { UpdateService } from '../../services/update.service';
 import { environment } from '../../../environments/environment';
-import { Prodotto, Ddt, Fattura, Acquisto, TipoPagamento,
+import { Prodotto, Ddt, Fattura, Acquisto, TipoPagamento, BackupConfig, BackupHealth,
          StatsVenditeMensili, StatsTopProdotto, StatsCashflow, StatsKpiAnno } from '../../models';
 import { getSdiSeenIds } from '../../utils/sdi-letture';
 import { I18nService } from '../../services/i18n.service';
@@ -61,12 +61,14 @@ interface DashboardTodoItem {
   stato: string;
   priorita?: string;
   scadenza?: string | null;
+  categoria?: string | null;
 }
 
 interface DashboardAgendaEvent {
   id?: string | number;
   titolo?: string;
-  inizio?: string;
+  inizio: string;
+  tuttoGiorno?: boolean;
   data?: string;
   colore?: string;
   source?: string;
@@ -139,6 +141,8 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   nScadute = 0;         // fatture emesse scadute
   nDaInviareSdi = 0;    // fatture emesse non ancora inviate allo SDI
   nSdiNonLette = 0;     // fatture passive ricevute non ancora viste
+  backupHealth: BackupHealth | null = null;
+  backupDaysSinceLast: number | null = null;
   cashflow306090: {
     saldoOggi: number;
     bucket30: { in: number; out: number; saldo: number };
@@ -146,7 +150,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     bucket90: { in: number; out: number; saldo: number };
   } = { saldoOggi: 0, bucket30: { in: 0, out: 0, saldo: 0 }, bucket60: { in: 0, out: 0, saldo: 0 }, bucket90: { in: 0, out: 0, saldo: 0 } };
 
-  agendaImminenti: { eventi: DashboardAgendaEvent[] } = { eventi: [] };
+  agendaImminenti: { da: string; a: string; eventi: DashboardAgendaEvent[] } = { da: '', a: '', eventi: [] };
   todoList: DashboardTodoItem[] = [];
   /** Quante letture della dashboard sono fallite nell'ultimo caricamento. */
   lettureFallite = 0;
@@ -220,12 +224,13 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
       vendite: safe(this.ds.getVenditeMensili(), []),
       top: safe(this.ds.getTopProdotti(), []),
       cashflow: safe(this.ds.getCashflow(), this.cashflow),
-      forecast: safe(this.ds.getCashflowForecast(60), { items: [], saldoFinale: 0, totEntrate: 0, totUscite: 0 }),
+      forecast: safe(this.ds.getCashflowForecast(60), { giorni: 60, items: [], saldoFinale: 0, totEntrate: 0, totUscite: 0 }),
       kpi: safe(this.ds.getKpiAnno(), this.kpi),
       cf306090: safe(this.ds.getCashflow306090(), this.cashflow306090),
       agenda: safe(this.ds.getAgendaImminenti(7), this.agendaImminenti),
       todoList: safe(this.ds.getTodoList(), []),
       sdiRicevute: safe(this.ds.getSdiRicevute(), []),
+      backupCfg: this.offline ? safe<BackupConfig | null>(this.ds.getBackupConfig(), null) : of(null),
     }).subscribe({
       next: r => {
         this.prodottiCount = r.count;
@@ -257,6 +262,8 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
         this.nDaInviareSdi = (r.fatture || []).filter((f: Fattura) => this.isDaInviareSdi(f)).length;
         const seen = getSdiSeenIds();
         this.nSdiNonLette = (r.sdiRicevute || []).filter((x: { id?: number | string }) => !seen.has(Number(x.id))).length;
+        this.backupHealth = r.backupCfg?.backupHealth ?? null;
+        this.backupDaysSinceLast = r.backupCfg?.daysSinceLast ?? null;
         this.dataReady = true;
         this.cdr.markForCheck();
         this.tryRenderCharts();

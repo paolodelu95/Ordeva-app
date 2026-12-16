@@ -227,6 +227,10 @@ export const FR: Record<string, string> = {
   'dashboard.alert.documentoDaFatturare.one': '{{n}} bon de livraison à facturer',
   'dashboard.alert.documentoDaFatturare.other': '{{n}} bons de livraison à facturer',
   'dashboard.alert.daRiordinare': '{{n}} à réapprovisionner',
+  'dashboard.alert.backupDirMissing': 'Dossier de sauvegarde inaccessible',
+  'dashboard.alert.backupUnconfigured': 'Sauvegarde automatique non configurée',
+  'dashboard.alert.backupOverdue': 'Sauvegarde en retard de {{n}} jours',
+  'dashboard.alert.backupNeverRun': 'Aucune sauvegarde effectuée',
   'dashboard.noAlerts': 'Aucune alerte pour le moment',
 
   'dashboard.kpi.prodottiMagazzino': 'Produits en stock',

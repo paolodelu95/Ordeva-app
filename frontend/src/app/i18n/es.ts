@@ -227,6 +227,10 @@ export const ES: Record<string, string> = {
   'dashboard.alert.documentoDaFatturare.one': '{{n}} albarán por facturar',
   'dashboard.alert.documentoDaFatturare.other': '{{n}} albaranes por facturar',
   'dashboard.alert.daRiordinare': '{{n}} por reponer',
+  'dashboard.alert.backupDirMissing': 'Carpeta de copia de seguridad inaccesible',
+  'dashboard.alert.backupUnconfigured': 'Copia automática no configurada',
+  'dashboard.alert.backupOverdue': 'Copia sin actualizar desde hace {{n}} días',
+  'dashboard.alert.backupNeverRun': 'Aún no se ha realizado ninguna copia',
   'dashboard.noAlerts': 'Sin avisos por el momento',
 
   'dashboard.kpi.prodottiMagazzino': 'Productos en almacén',

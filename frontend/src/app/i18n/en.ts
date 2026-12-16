@@ -227,6 +227,10 @@ export const EN: Record<string, string> = {
   'dashboard.alert.documentoDaFatturare.one': '{{n}} delivery note to invoice',
   'dashboard.alert.documentoDaFatturare.other': '{{n}} delivery notes to invoice',
   'dashboard.alert.daRiordinare': '{{n}} to reorder',
+  'dashboard.alert.backupDirMissing': 'Backup folder unreachable',
+  'dashboard.alert.backupUnconfigured': 'Automatic backup not configured',
+  'dashboard.alert.backupOverdue': 'Backup overdue by {{n}} days',
+  'dashboard.alert.backupNeverRun': 'No backup run yet',
   'dashboard.noAlerts': 'No alerts at the moment',
 
   'dashboard.kpi.prodottiMagazzino': 'Products in stock',

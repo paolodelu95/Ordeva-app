@@ -91,8 +91,28 @@
 
           <!-- ── Widget: Alerts ─────────────────────────────────────────── -->
           @if (w.id === 'alerts') {
-            @if (nScadute > 0 || nDaIncassare > 0 || nDaPagare > 0 || nDaInviareSdi > 0 || nSdiNonLette > 0 || ddtDaFatturare.length > 0 || prodottiSottoSoglia.length > 0) {
+            @if (nScadute > 0 || nDaIncassare > 0 || nDaPagare > 0 || nDaInviareSdi > 0 || nSdiNonLette > 0 || ddtDaFatturare.length > 0 || prodottiSottoSoglia.length > 0 || backupHealth === 'dir_missing' || backupHealth === 'unconfigured' || backupHealth === 'overdue') {
               <div class="alert-strip">
+                @if (backupHealth === 'dir_missing') {
+                  <a class="alert-chip is-danger" [routerLink]="['/impostazioni']" [queryParams]="{ sezione: 'backup' }">
+                    <mat-icon>cloud_off</mat-icon>
+                    {{ 'dashboard.alert.backupDirMissing' | t }}
+                  </a>
+                } @else if (backupHealth === 'unconfigured') {
+                  <a class="alert-chip is-warning" [routerLink]="['/impostazioni']" [queryParams]="{ sezione: 'backup' }">
+                    <mat-icon>backup</mat-icon>
+                    {{ 'dashboard.alert.backupUnconfigured' | t }}
+                  </a>
+                } @else if (backupHealth === 'overdue') {
+                  <a class="alert-chip is-warning" [routerLink]="['/impostazioni']" [queryParams]="{ sezione: 'backup' }">
+                    <mat-icon>history</mat-icon>
+                    @if (backupDaysSinceLast != null) {
+                      {{ 'dashboard.alert.backupOverdue' | t:{ n: backupDaysSinceLast } }}
+                    } @else {
+                      {{ 'dashboard.alert.backupNeverRun' | t }}
+                    }
+                  </a>
+                }
                 @if (nScadute > 0) {
                   <a class="alert-chip is-danger" [routerLink]="['/fatture']">
                     <mat-icon>warning</mat-icon>

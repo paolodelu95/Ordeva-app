@@ -227,6 +227,10 @@ export const IT: Record<string, string> = {
   'dashboard.alert.documentoDaFatturare.one': '{{n}} documento di trasporto da fatturare',
   'dashboard.alert.documentoDaFatturare.other': '{{n}} documenti di trasporto da fatturare',
   'dashboard.alert.daRiordinare': '{{n}} da riordinare',
+  'dashboard.alert.backupDirMissing': 'Cartella backup non raggiungibile',
+  'dashboard.alert.backupUnconfigured': 'Backup automatico non configurato',
+  'dashboard.alert.backupOverdue': 'Backup non aggiornato da {{n}} giorni',
+  'dashboard.alert.backupNeverRun': 'Nessun backup ancora eseguito',
   'dashboard.noAlerts': 'Nessun avviso al momento',
 
   'dashboard.kpi.prodottiMagazzino': 'Prodotti a magazzino',

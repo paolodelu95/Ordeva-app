@@ -227,6 +227,10 @@ export const DE: Record<string, string> = {
   'dashboard.alert.documentoDaFatturare.one': '{{n}} zu fakturierender Lieferschein',
   'dashboard.alert.documentoDaFatturare.other': '{{n}} zu fakturierende Lieferscheine',
   'dashboard.alert.daRiordinare': '{{n}} nachzubestellen',
+  'dashboard.alert.backupDirMissing': 'Backup-Ordner nicht erreichbar',
+  'dashboard.alert.backupUnconfigured': 'Automatisches Backup nicht konfiguriert',
+  'dashboard.alert.backupOverdue': 'Backup seit {{n}} Tagen überfällig',
+  'dashboard.alert.backupNeverRun': 'Noch kein Backup erstellt',
   'dashboard.noAlerts': 'Derzeit keine Hinweise',
 
   'dashboard.kpi.prodottiMagazzino': 'Produkte im Lager',
