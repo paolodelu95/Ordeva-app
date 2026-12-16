@@ -58,6 +58,7 @@ import { selezionabili } from '../../utils/anagrafiche';
 import { righeDaSalvare } from '../../utils/righe-documento';
 import { gestitoAScorta, quantitaScaricate, avvisoScorta, AvvisoScorta } from '../../utils/scorta';
 import { isoOggi } from '../../utils/data-locale';
+import { fmtImporto } from '../../utils/format';
 import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
 
 interface DdtItem { ddt: any; checked: boolean; }
@@ -1193,9 +1194,10 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
 
   tooltipSottocosto(riga: any): string {
     const costo = this.costi.costo(riga?.prodottoId) ?? 0;
+    const lang = this.i18n.lang();
     return this.i18n.t('comune.sottocostoDettaglio', {
-      costo: costo.toFixed(2),
-      perdita: this.costi.perdita(riga?.prodottoId, this.prezzoNetto(riga)).toFixed(2),
+      costo: fmtImporto(costo, lang),
+      perdita: fmtImporto(this.costi.perdita(riga?.prodottoId, this.prezzoNetto(riga)), lang),
     });
   }
 
@@ -1818,7 +1820,7 @@ function salvaFatturaConControlli(ctx: {
     if (dup) {
       confirm.ask({
         title: i18n.t('fatture.msg.possibileDuplicatoTitle'),
-        message: i18n.t('fatture.msg.possibileDuplicatoMessage', { numero: dup.numero!, importo: tot.toFixed(2) }),
+        message: i18n.t('fatture.msg.possibileDuplicatoMessage', { numero: dup.numero!, importo: fmtImporto(tot, i18n.lang()) }),
         confirmText: i18n.t('fatture.msg.creaComunque'), danger: true,
       }).then((ok: boolean) => { if (ok) conInsoluti(); else onAnnullato?.(); });
       return;

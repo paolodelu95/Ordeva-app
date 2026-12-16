@@ -13,6 +13,7 @@ import { Chart, registerables } from 'chart.js';
 import { DataService } from '../../services/data.service';
 import { ExcelService } from '../../services/excel.service';
 import { I18nService } from '../../services/i18n.service';
+import { fmtEuro as fmtEuroFull } from '../../utils/format';
 import { TPipe } from '../../pipes/t.pipe';
 import { TnPipe } from '../../pipes/tn.pipe';
 
@@ -241,7 +242,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
         responsive: true, maintainAspectRatio: false,
         plugins: {
           legend: { position: 'right', labels: { boxWidth: 12, font: { size: 11 } } },
-          tooltip: { callbacks: { label: (ctx) => ` €${(ctx.raw as number).toLocaleString('it')}` } }
+          tooltip: { callbacks: { label: (ctx) => ` ${fmtEuroFull(Number(ctx.raw ?? 0), this.i18n.lang())}` } }
         }
       }
     }));

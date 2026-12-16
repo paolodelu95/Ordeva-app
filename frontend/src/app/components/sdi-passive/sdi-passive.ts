@@ -21,6 +21,7 @@ import { TPipe } from '../../pipes/t.pipe';
 import { EmptyStateComponent } from '../shared/empty-state';
 import { LoadingSkeletonComponent } from '../shared/loading-skeleton';
 import { isoOggi } from '../../utils/data-locale';
+import { fmtImporto } from '../../utils/format';
 
 interface Ricevuta {
   id: number;
@@ -274,7 +275,7 @@ export class SdiPassiveComponent implements OnInit {
       if (!result?.registered) return;
       const parts: string[] = [];
       if (result.arrivo) parts.push(this.i18n.t('sdiPassive.msg.arrivoMerce', { numero: result.arrivo.numero }));
-      if (result.pagamento) parts.push(this.i18n.t('sdiPassive.msg.pagamentoImporto', { importo: result.pagamento.importo.toFixed(2) }));
+      if (result.pagamento) parts.push(this.i18n.t('sdiPassive.msg.pagamentoImporto', { importo: fmtImporto(result.pagamento.importo, this.i18n.lang()) }));
       this.snack.open(this.i18n.t('sdiPassive.msg.registrato', { parts: parts.join(' + ') || this.i18n.t('sdiPassive.msg.nessunaOperazione') }), this.i18n.t('sdiPassive.msg.ok'), { duration: 4500, panelClass: 'snack-ok' });
       this.load();
     });

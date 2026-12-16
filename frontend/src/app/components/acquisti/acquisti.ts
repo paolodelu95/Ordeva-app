@@ -52,6 +52,7 @@ import { TnPipe } from '../../pipes/tn.pipe';
 import { selezionabili } from '../../utils/anagrafiche';
 import { righeDaSalvare } from '../../utils/righe-documento';
 import { isoOggi } from '../../utils/data-locale';
+import { fmtImporto } from '../../utils/format';
 
 @Component({
   selector: 'app-acquisto-dialog',
@@ -844,7 +845,7 @@ export class AcquistiComponent implements OnInit, AfterViewInit {
       if (!result?.registered) return;
       const parts: string[] = [];
       if (result.arrivo) parts.push(this.i18n.t('acquisti.msg.arrivoMercePart', { numero: result.arrivo.numero }));
-      if (result.pagamento) parts.push(this.i18n.t('acquisti.msg.pagamentoPart', { importo: result.pagamento.importo.toFixed(2) }));
+      if (result.pagamento) parts.push(this.i18n.t('acquisti.msg.pagamentoPart', { importo: fmtImporto(result.pagamento.importo, this.i18n.lang()) }));
       this.snack.open(this.i18n.t('acquisti.msg.registrato', { parts: parts.join(' + ') || this.i18n.t('acquisti.msg.nessunaOperazione') }), 'OK', { duration: 4500, panelClass: 'snack-ok' });
       this.load();
     });

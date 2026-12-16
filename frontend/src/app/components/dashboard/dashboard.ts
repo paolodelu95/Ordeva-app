@@ -27,6 +27,7 @@ import { I18nService } from '../../services/i18n.service';
 import { TPipe } from '../../pipes/t.pipe';
 import { TnPipe } from '../../pipes/tn.pipe';
 import { isoOggi, isoLocale } from '../../utils/data-locale';
+import { fmtEuro } from '../../utils/format';
 
 Chart.register(...registerables);
 
@@ -349,7 +350,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
             beginAtZero: true,
             ticks: {
               precision: 0,
-              callback: (v: any) => `€${Number(v).toLocaleString('it-IT', { maximumFractionDigits: 0 })}`,
+              callback: (v: any) => fmtEuro(Number(v), this.i18n.lang(), 0),
             },
           },
           x: { ticks: { maxTicksLimit: 8 } }
@@ -380,7 +381,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
         responsive: true,
         maintainAspectRatio: false,
         plugins: { legend: { display: false } },
-        scales: { y: { beginAtZero: true, ticks: { callback: (v: any) => `€${Number(v).toLocaleString('it-IT')}` } } }
+        scales: { y: { beginAtZero: true, ticks: { callback: (v: any) => fmtEuro(Number(v), this.i18n.lang(), 0) } } }
       }
     });
   }

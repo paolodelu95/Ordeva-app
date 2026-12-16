@@ -34,6 +34,7 @@ import { selezionabili } from '../../utils/anagrafiche';
 import { clienteMatch } from '../../utils/cliente-match';
 import { righeDaSalvare } from '../../utils/righe-documento';
 import { isoOggi } from '../../utils/data-locale';
+import { fmtEuro, fmtImporto } from '../../utils/format';
 
 interface RigaVendita extends RigaDocumento {
   varianteId?: number | null;
@@ -575,9 +576,10 @@ export class VenditaBancoComponent implements OnInit, AfterViewInit {
 
   tooltipSottocosto(r: any): string {
     const costo = this.costi.costo(r?.prodottoId) ?? 0;
+    const lang = this.i18n.lang();
     return this.i18n.t('comune.sottocostoDettaglio', {
-      costo: costo.toFixed(2),
-      perdita: this.costi.perdita(r?.prodottoId, this.nettoScontato(r)).toFixed(2),
+      costo: fmtImporto(costo, lang),
+      perdita: fmtImporto(this.costi.perdita(r?.prodottoId, this.nettoScontato(r)), lang),
     });
   }
 
@@ -605,10 +607,10 @@ export class VenditaBancoComponent implements OnInit, AfterViewInit {
         this.snack.open(this.i18n.t('venditaBanco.msg.importoTuttiMetodi'), '', { duration: 2500 }); return;
       }
       if (this.rimanenteAllocare > 0.01) {
-        this.snack.open(this.i18n.t('venditaBanco.msg.importoNonCompleto', { importo: `€${this.rimanenteAllocare.toFixed(2)}` }), '', { duration: 2500 }); return;
+        this.snack.open(this.i18n.t('venditaBanco.msg.importoNonCompleto', { importo: fmtEuro(this.rimanenteAllocare, this.i18n.lang()) }), '', { duration: 2500 }); return;
       }
       if (this.rimanenteAllocare < -0.01) {
-        this.snack.open(this.i18n.t('venditaBanco.msg.importoEccesso', { importo: `€${(-this.rimanenteAllocare).toFixed(2)}` }), '', { duration: 2500 }); return;
+        this.snack.open(this.i18n.t('venditaBanco.msg.importoEccesso', { importo: fmtEuro(-this.rimanenteAllocare, this.i18n.lang()) }), '', { duration: 2500 }); return;
       }
     }
 

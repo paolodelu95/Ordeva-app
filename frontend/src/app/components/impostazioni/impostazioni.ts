@@ -7,6 +7,7 @@ import { MarketplaceCanaliComponent } from '../marketplace/marketplace-canali';
 import { ConfirmService } from '../shared/confirm-dialog';
 import { LayoutService, NavLayout, Density } from '../../services/layout.service';
 import { I18nService, Lang, LANGS } from '../../services/i18n.service';
+import { fmtDataOra } from '../../utils/format';
 import { TPipe } from '../../pipes/t.pipe';
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -1741,7 +1742,7 @@ export class ImpostazioniComponent implements OnInit, OnDestroy {
 
   /** Ripristina i dati da uno snapshot (con copia di sicurezza dell'attuale). */
   async restoreSnapshot(s: { name: string; mtime: string }) {
-    const quando = new Date(s.mtime).toLocaleString('it-IT');
+    const quando = fmtDataOra(s.mtime, this.i18n.lang());
     if (!await this.confirm.delete(this.i18n.t('impostazioni.msg.riportareSnapshot', { quando }))) return;
     this.snapBusy = true;
     this.ds.restoreSnapshot(s.name).subscribe({
