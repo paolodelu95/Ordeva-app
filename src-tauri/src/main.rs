@@ -373,7 +373,7 @@ fn bring_up(
     let state = AppState::init(data_dir, config_path)?;
     if let Some(pw) = gate_pw {
         // Archivio protetto: la password cifra i BACKUP (il DB di lavoro resta in chiaro).
-        *state.atrest_password.lock().unwrap() = Some(pw.clone());
+        *crate::db::lock_mutex(&state.atrest_password) = Some(pw.clone());
         if let Ok(salt) = backup::ensure_salt(&state) {
             backup::set_key_from_password(&state, &pw, &salt);
         }
@@ -511,6 +511,11 @@ async fn handle_locked(
         .status(200)
         .header("Content-Type", "text/html; charset=utf-8")
         .header("Cache-Control", "no-cache")
+        .header("X-Content-Type-Options", "nosniff")
+        .header(
+            "Content-Security-Policy",
+            "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+        )
         .body(Cow::Borrowed(PICKER_HTML.as_bytes()))
         .expect("pagina selettore valida")
 }

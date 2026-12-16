@@ -8,7 +8,10 @@
 use std::borrow::Cow;
 use std::path::PathBuf;
 
-use axum::http::{header::CACHE_CONTROL, HeaderValue};
+use axum::http::{
+    header::{CACHE_CONTROL, CONTENT_SECURITY_POLICY, X_CONTENT_TYPE_OPTIONS},
+    HeaderValue,
+};
 use axum::{routing::get, Json, Router};
 use serde_json::{json, Value};
 use tower::ServiceBuilder;
@@ -105,9 +108,14 @@ async fn healthz() -> Json<Value> {
     Json(json!({ "ok": true, "version": env!("CARGO_PKG_VERSION") }))
 }
 
+/// Content Security Policy della SPA desktop (allineata a `tauri.conf.json`):
+/// nessuno script o risorsa da origini esterne; consente `'wasm-unsafe-eval'` e `blob:`
+/// per Tesseract WASM, pdf.js worker e anteprima PDF inline, più gli endpoint IPC di Tauri.
+const SPA_CSP: &str = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: ipc: http://ipc.localhost https://ipc.localhost ordeva://localhost http://ordeva.localhost; worker-src 'self' blob:; frame-src 'self' blob: data:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
+
 /// Servizio che serve la SPA da `dir`, con fallback su index.html.
-/// Estratto da build_router perché il MIME dei file serviti qui è testabile
-/// (e critico: vedi il test in fondo al file).
+/// Estratto da build_router perché il MIME e gli header di sicurezza sono testabili
+/// (e critici: vedi i test in fondo al file).
 fn spa_service(dir: &std::path::Path) -> impl tower::Service<
     axum::http::Request<axum::body::Body>,
     Response = axum::http::Response<tower_http::services::fs::ServeFileSystemResponseBody>,
@@ -120,6 +128,14 @@ fn spa_service(dir: &std::path::Path) -> impl tower::Service<
         .layer(SetResponseHeaderLayer::overriding(
             CACHE_CONTROL,
             HeaderValue::from_static("no-cache"),
+        ))
+        .layer(SetResponseHeaderLayer::overriding(
+            CONTENT_SECURITY_POLICY,
+            HeaderValue::from_static(SPA_CSP),
+        ))
+        .layer(SetResponseHeaderLayer::overriding(
+            X_CONTENT_TYPE_OPTIONS,
+            HeaderValue::from_static("nosniff"),
         ))
         .service(ServeDir::new(dir).fallback(ServeFile::new(dir.join("index.html"))))
 }
@@ -183,6 +199,36 @@ mod tests {
         );
         assert!(wasm.contains("wasm"), "il core di Tesseract (.wasm) è servito come `{wasm}`");
         assert!(js.contains("javascript"), "il worker di Tesseract (.js) è servito come `{js}`");
+    }
+
+    #[tokio::test]
+    async fn spa_invia_header_csp_e_nosniff() {
+        let dir = std::env::temp_dir().join(format!("ordeva-csp-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("index.html"), "<!doctype html><html></html>").unwrap();
+
+        let res = spa_service(&dir)
+            .oneshot(Request::builder().uri("/").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+        let csp = res
+            .headers()
+            .get(CONTENT_SECURITY_POLICY)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("")
+            .to_string();
+        let nosniff = res
+            .headers()
+            .get(X_CONTENT_TYPE_OPTIONS)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("")
+            .to_string();
+        let _ = std::fs::remove_dir_all(&dir);
+
+        assert!(csp.contains("default-src 'self'"), "CSP assente o permissiva: {csp}");
+        assert!(csp.contains("object-src 'none'"), "CSP deve bloccare object-src: {csp}");
+        assert!(!csp.contains("script-src 'self' 'unsafe-inline'"), "script-src non deve consentire unsafe-inline: {csp}");
+        assert_eq!(nosniff, "nosniff");
     }
 }
 
