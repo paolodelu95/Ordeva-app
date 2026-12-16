@@ -85,7 +85,7 @@ async fn list(
         _ => return Ok(Json(json!([]))),
     };
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
         "SELECT id, nome_file, percorso, dimensione, mime_type, created_at
          FROM allegati WHERE documento_tipo=? AND documento_id=? ORDER BY created_at DESC",
@@ -154,7 +154,7 @@ async fn upload(
     let size = data.len() as i64;
 
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "INSERT INTO allegati (documento_tipo, documento_id, nome_file, percorso, dimensione, mime_type) VALUES (?,?,?,?,?,?)",
         params![tipo, id, original, stored_name, size, mimetype],
@@ -171,7 +171,7 @@ async fn upload(
 
 async fn remove(State(state): State<AppState>, AxPath(id): AxPath<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let percorso: Option<String> = conn
         .query_row("SELECT percorso FROM allegati WHERE id=?", params![id], |r| r.get(0))
         .ok();
@@ -192,7 +192,7 @@ async fn download(State(state): State<AppState>, AxPath(id): AxPath<i64>) -> Res
             Ok(c) => c,
             Err(_) => return (StatusCode::INTERNAL_SERVER_ERROR, "Errore").into_response(),
         };
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         conn.query_row("SELECT nome_file, percorso, mime_type FROM allegati WHERE id=?", params![id], |r| {
             Ok((
                 r.get::<_, Option<String>>(0)?.unwrap_or_default(),

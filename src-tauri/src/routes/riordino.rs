@@ -17,7 +17,7 @@ pub fn routes() -> Router<AppState> {
 
 async fn proposte(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
         "SELECT p.id, p.descrizione, p.codice, p.quantita, p.soglia_minima, p.riordino_quantita, \
                 p.prezzo_acquisto, p.prezzo, p.iva, p.unita_misura, \
@@ -83,7 +83,7 @@ async fn genera(State(state): State<AppState>, Json(b): Json<Value>) -> ApiResul
     let mut order: Vec<i64> = Vec::new();
     let mut groups: std::collections::HashMap<i64, Vec<&Value>> = std::collections::HashMap::new();
     for it in &items {
-        let fid = it.get("fornitoreId").and_then(Value::as_i64).unwrap();
+        let Some(fid) = it.get("fornitoreId").and_then(Value::as_i64) else { continue; };
         if !groups.contains_key(&fid) {
             order.push(fid);
         }
@@ -92,7 +92,7 @@ async fn genera(State(state): State<AppState>, Json(b): Json<Value>) -> ApiResul
 
     let oggi = oggi();
     let arc = tenant_conn(&state)?;
-    let mut guard = arc.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&arc);
     let tx = guard.transaction().map_err(ApiError::from)?;
     let mut created: Vec<Value> = Vec::new();
 
@@ -111,7 +111,7 @@ async fn genera(State(state): State<AppState>, Json(b): Json<Value>) -> ApiResul
         )?;
         let ordine_id = tx.last_insert_rowid();
         for r in righe {
-            let pid = r.get("prodottoId").and_then(Value::as_i64).unwrap();
+            let Some(pid) = r.get("prodottoId").and_then(Value::as_i64) else { continue; };
             let prod = tx
                 .query_row("SELECT codice, descrizione, prezzo_acquisto, prezzo, iva FROM prodotti WHERE id=?1", [pid], |x| {
                     Ok((

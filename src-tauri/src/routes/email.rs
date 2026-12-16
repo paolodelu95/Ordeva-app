@@ -235,9 +235,9 @@ pub(crate) fn send_mail_with_attachment(
 
 async fn test_smtp(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     use lettre::transport::smtp::authentication::Credentials;
-    use lettre::{SmtpTransport, Transport};
+    use lettre::SmtpTransport;
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let cfg = read_smtp(&conn).filter(|c| !c.host.is_empty() && !c.user.is_empty());
     let cfg = match cfg {
         Some(c) => c,
@@ -261,9 +261,12 @@ async fn test_smtp(State(state): State<AppState>) -> ApiResult<Json<Value>> {
 }
 
 async fn send_generic(State(state): State<AppState>, Json(b): Json<Value>) -> ApiResult<Json<Value>> {
-    let to = b.get("to");
+    let to = b.get("to").filter(|v| !v.is_null());
     let subject = b.get("subject").and_then(Value::as_str).unwrap_or("");
-    if to.map(|v| v.is_null()).unwrap_or(true) || subject.is_empty() {
+    let Some(to_val) = to else {
+        return Err(ApiError::Status(StatusCode::BAD_REQUEST, "to e subject obbligatori".into()));
+    };
+    if subject.is_empty() {
         return Err(ApiError::Status(StatusCode::BAD_REQUEST, "to e subject obbligatori".into()));
     }
     if subject.contains('\r') || subject.contains('\n') {
@@ -271,8 +274,8 @@ async fn send_generic(State(state): State<AppState>, Json(b): Json<Value>) -> Ap
     }
     let html = b.get("html").and_then(Value::as_str).unwrap_or("");
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
-    let res = assert_safe_recipient(to).and_then(|_| smtp_send(&conn, to.unwrap(), subject, html));
+    let conn = crate::db::lock_conn(&conn);
+    let res = assert_safe_recipient(Some(to_val)).and_then(|_| smtp_send(&conn, to_val, subject, html));
     match res {
         Ok(()) => Ok(Json(json!({ "ok": true }))),
         Err(msg) => {
@@ -302,13 +305,13 @@ fn doc_send(
     with_total: bool,
 ) -> Result<(StatusCode, Value), (StatusCode, String)> {
     let conn = tenant_conn(state).map_err(|_| (StatusCode::INTERNAL_SERVER_ERROR, "Errore database".to_string()))?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let row = conn
         .query_row(head_sql, params![id], |r| {
             Ok((r.get::<_, Option<String>>("numero")?.unwrap_or_default(), r.get::<_, Option<String>>("dest_email")?))
         })
         .ok();
-    let (numero, dest_email) = match row {
+    let (_numero, dest_email) = match row {
         Some(x) => x,
         None => return Err((StatusCode::NOT_FOUND, not_found.to_string())),
     };
@@ -454,7 +457,7 @@ fn num_of(state: &AppState, table: &str, id: i64) -> String {
     tenant_conn(state)
         .ok()
         .and_then(|c| {
-            let c = c.lock().unwrap();
+            let c = crate::db::lock_conn(&c);
             c.query_row(&format!("SELECT numero FROM {table} WHERE id=?"), params![id], |r| r.get::<_, Option<String>>(0)).ok().flatten()
         })
         .unwrap_or_default()
@@ -466,7 +469,7 @@ async fn send_sollecito(
     Json(b): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let is_fat = tipo == "fattura";
     let row = if is_fat {
         conn.query_row(
@@ -537,7 +540,7 @@ async fn preview(
     Json(b): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let rag = conn.query_row("SELECT ragione_sociale FROM azienda WHERE id=1", [], |r| r.get::<_, Option<String>>(0)).ok().flatten().unwrap_or_default();
     let note = b.get("note").and_then(Value::as_str);
     let corpo = match note {
@@ -657,7 +660,7 @@ async fn storico_solleciti(
     Path((tipo, id)): Path<(String, i64)>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
         "SELECT id, documento_tipo, documento_id, email_destinatario, data_invio, esito FROM solleciti
          WHERE documento_tipo=? AND documento_id=? ORDER BY data_invio DESC",

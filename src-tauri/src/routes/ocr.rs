@@ -73,7 +73,7 @@ async fn fattura_testo(State(state): State<AppState>, Json(b): Json<Value>) -> A
 
     let (piva_azienda, nome_azienda) = {
         let conn = tenant_conn(&state)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         azienda(&conn)
     };
 
@@ -107,7 +107,7 @@ async fn fattura_testo(State(state): State<AppState>, Json(b): Json<Value>) -> A
     // legati a un acquisto: quelli fatturati non vanno collegati due volte.
     let (arrivi, layout) = {
         let conn = tenant_conn(&state)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         let fornitore = trova_fornitore(&conn, &f.fornitore, &f.p_iva_fornitore)?;
         let fid = fornitore.as_ref().map(|(id, _)| *id);
         let mut trovati_arrivi: Vec<Value> = Vec::new();
@@ -239,7 +239,7 @@ fn ruoli_dedotti(righe: &[Value]) -> Value {
 /// GET /api/ocr/layout?fornitoreId=..&tipo=.. — ruoli colonne memorizzati.
 async fn layout_get(State(state): State<AppState>, Query(q): Query<LayoutQuery>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let tipo = q.tipo.unwrap_or_else(|| "FATTURA".into());
     Ok(Json(json!({ "ruoli": layout_riga(&conn, q.fornitore_id, &tipo)? })))
 }
@@ -258,7 +258,7 @@ async fn layout_save(State(state): State<AppState>, Json(b): Json<Value>) -> Api
         .unwrap_or_default();
 
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "INSERT INTO fornitore_layout_riga (fornitore_id, tipo_documento, ruoli) VALUES (?1,?2,?3) \
          ON CONFLICT(fornitore_id, tipo_documento) DO UPDATE SET ruoli=excluded.ruoli",
@@ -332,7 +332,7 @@ async fn analizza_righe(State(state): State<AppState>, Json(b): Json<Value>) -> 
     let numero = web::str_field(&b, "numero");
 
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
 
     let f = trova_fornitore(&conn, &fornitore, &p_iva)?;
     let fornitore_id = f.as_ref().map(|(id, _)| *id);
@@ -428,7 +428,7 @@ async fn conferma_ddt(State(state): State<AppState>, Json(b): Json<Value>) -> Ap
     }
 
     let conn = tenant_conn(&state)?;
-    let mut conn = conn.lock().unwrap();
+    let mut conn = crate::db::lock_conn(&conn);
 
     let fornitore_id = match trova_fornitore(&conn, &fornitore, &p_iva)? {
         Some((id, _)) => id,
@@ -618,7 +618,7 @@ async fn conferma(State(state): State<AppState>, Json(b): Json<Value>) -> ApiRes
     }
 
     let conn = tenant_conn(&state)?;
-    let mut conn = conn.lock().unwrap();
+    let mut conn = crate::db::lock_conn(&conn);
 
     // Fornitore: si riusa quello esistente, altrimenti si crea con i dati letti.
     let fornitore_id = match trova_fornitore(&conn, &fornitore, &p_iva)? {

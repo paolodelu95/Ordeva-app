@@ -186,10 +186,16 @@ fn insoluti(c: &Connection, q: &str) -> Value {
         Some(cid) => (format!("{base} AND f.cliente_id=?"), vec![rusqlite::types::Value::Integer(cid)]),
         None => (base, vec![]),
     };
-    let mut stmt = c.prepare(&sql).unwrap();
-    let tots: Vec<f64> = stmt
-        .query_map(rusqlite::params_from_iter(bind.iter()), |r| r.get::<_, Option<f64>>(0).map(|x| x.unwrap_or(0.0)))
-        .map(|m| m.filter_map(|x| x.ok()).collect())
+    let tots: Vec<f64> = c
+        .prepare(&sql)
+        .ok()
+        .and_then(|mut stmt| {
+            stmt.query_map(rusqlite::params_from_iter(bind.iter()), |r| {
+                r.get::<_, Option<f64>>(0).map(|x| x.unwrap_or(0.0))
+            })
+            .ok()
+            .map(|m| m.filter_map(|x| x.ok()).collect())
+        })
         .unwrap_or_default();
     let n = tots.len();
     let tot: f64 = tots.iter().sum();
@@ -202,12 +208,14 @@ fn insoluti(c: &Connection, q: &str) -> Value {
 }
 
 fn sotto_scorta(c: &Connection) -> Value {
-    let mut stmt = c
+    let codici: Vec<String> = c
         .prepare("SELECT codice FROM prodotti WHERE soglia_minima>0 AND quantita<soglia_minima ORDER BY quantita ASC, codice")
-        .unwrap();
-    let codici: Vec<String> = stmt
-        .query_map([], |r| r.get::<_, Option<String>>(0).map(|x| x.unwrap_or_default()))
-        .map(|m| m.filter_map(|x| x.ok()).collect())
+        .ok()
+        .and_then(|mut stmt| {
+            stmt.query_map([], |r| r.get::<_, Option<String>>(0).map(|x| x.unwrap_or_default()))
+                .ok()
+                .map(|m| m.filter_map(|x| x.ok()).collect())
+        })
         .unwrap_or_default();
     let n = codici.len();
     let primi = codici.iter().take(3).cloned().collect::<Vec<_>>().join(", ");
@@ -237,15 +245,17 @@ fn giacenza(c: &Connection, cercato: &str) -> Value {
 }
 
 fn debiti_fornitori(c: &Connection) -> Value {
-    let mut stmt = c
+    let tots: Vec<f64> = c
         .prepare(
             "SELECT COALESCE((SELECT SUM(ar.quantita*ar.prezzo*(1-COALESCE(ar.sconto,0)/100)*(1+ar.iva/100)) FROM acquisti_righe ar WHERE ar.acquisto_id=a.id),0) AS totale
              FROM acquisti a WHERE a.stato NOT IN ('PAGATO','PAGATA','ANNULLATO','ANNULLATA')",
         )
-        .unwrap();
-    let tots: Vec<f64> = stmt
-        .query_map([], |r| r.get::<_, Option<f64>>(0).map(|x| x.unwrap_or(0.0)))
-        .map(|m| m.filter_map(|x| x.ok()).collect())
+        .ok()
+        .and_then(|mut stmt| {
+            stmt.query_map([], |r| r.get::<_, Option<f64>>(0).map(|x| x.unwrap_or(0.0)))
+                .ok()
+                .map(|m| m.filter_map(|x| x.ok()).collect())
+        })
         .unwrap_or_default();
     let n = tots.len();
     let tot: f64 = tots.iter().sum();

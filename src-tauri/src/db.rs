@@ -13,10 +13,33 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use anyhow::{Context, Result};
 use rusqlite::Connection;
+
+/// Acquisisce un `Mutex` recuperando da un eventuale `PoisonError`: se un handler
+/// precedente è andato in panic mentre deteneva il lock, l'intera sessione desktop
+/// non resta bloccata con panic a cascata su ogni richiesta successiva.
+pub fn lock_mutex<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|poisoned| {
+        tracing::error!("mutex avvelenato dopo un panic precedente: ripristino del lock");
+        poisoned.into_inner()
+    })
+}
+
+/// Acquisisce un `Mutex<Connection>` SQLite recuperando da un eventuale `PoisonError`
+/// e annullando un'eventuale transazione rimasta aperta prima del panic.
+pub fn lock_conn(m: &Mutex<Connection>) -> MutexGuard<'_, Connection> {
+    m.lock().unwrap_or_else(|poisoned| {
+        tracing::error!("mutex SQLite avvelenato dopo un panic precedente: rollback eventuale transazione");
+        let conn = poisoned.into_inner();
+        if !conn.is_autocommit() {
+            let _ = conn.execute_batch("ROLLBACK;");
+        }
+        conn
+    })
+}
 
 /// Tenant unico in edizione offline.
 pub const DEFAULT_TENANT: &str = "default";
@@ -169,12 +192,12 @@ impl AppState {
     /// Necessario perché, con un solo file, sovrascriverlo mentre una connessione SQLite
     /// è aperta corromperebbe il database. Tiene il lock auth per tutta l'operazione.
     pub fn with_dbs_closed<R>(&self, f: impl FnOnce() -> Result<R>) -> Result<R> {
-        let mut guard = self.auth.lock().unwrap();
+        let mut guard = crate::db::lock_conn(&self.auth);
         // Rilascia il file: sostituisce temporaneamente la connessione reale con una
         // in-memory, così il vecchio handle su ordeva.db viene chiuso.
         *guard = Connection::open_in_memory().context("conn temporanea in-memory")?;
         // Anche il tenant default deve essere chiuso prima di toccare il file.
-        self.tenants.lock().unwrap().remove(DEFAULT_TENANT);
+        crate::db::lock_mutex(&self.tenants).remove(DEFAULT_TENANT);
 
         let res = f();
 
@@ -189,7 +212,7 @@ impl AppState {
     /// Crea (se assenti) il tenant "default" e l'utente "local" OWNER, come fa
     /// il bootstrap di server.js in OFFLINE_MODE.
     fn bootstrap_offline(&self) -> Result<()> {
-        let auth = self.auth.lock().unwrap();
+        let auth = crate::db::lock_conn(&self.auth);
         auth.execute(
             "INSERT OR IGNORE INTO tenants (slug, nome, attivo, stato, piano) \
              VALUES (?1, 'Default', 1, 'attiva', 'pro')",
@@ -209,7 +232,7 @@ impl AppState {
 
     /// Esegue una closure con la connessione "auth" (stesso file `ordeva.db`).
     pub fn with_auth<T>(&self, f: impl FnOnce(&Connection) -> Result<T>) -> Result<T> {
-        let conn = self.auth.lock().unwrap();
+        let conn = crate::db::lock_conn(&self.auth);
         f(&conn)
     }
 
@@ -224,19 +247,13 @@ impl AppState {
         }
     }
 
-    /// Rimuove dalla cache la connessione del tenant (la chiude se è l'ultimo
-    /// riferimento). Serve prima di sovrascrivere il file in un ripristino.
-    pub fn evict_tenant(&self, slug: &str) {
-        self.tenants.lock().unwrap().remove(slug);
-    }
-
     /// Restituisce la connessione (cache) per un tenant, aprendola e applicando
     /// lo schema al primo accesso. Valida lo slug come fa openTenantDb().
     pub fn tenant_conn(&self, slug: &str) -> Result<Arc<Mutex<Connection>>> {
         if !valid_slug(slug) {
             anyhow::bail!("slug tenant non valido: {slug}");
         }
-        let mut cache = self.tenants.lock().unwrap();
+        let mut cache = crate::db::lock_mutex(&self.tenants);
         if let Some(conn) = cache.get(slug) {
             return Ok(conn.clone());
         }
@@ -318,7 +335,7 @@ impl AppState {
         f: impl FnOnce(&Connection) -> Result<T>,
     ) -> Result<T> {
         let conn = self.tenant_conn(slug)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         f(&conn)
     }
 }
@@ -708,5 +725,38 @@ mod tests {
             .with_tenant(DEFAULT_TENANT, |c| Ok(c.query_row("SELECT COUNT(*) FROM clienti WHERE ragione_sociale='Segreto'", [], |r| r.get(0))?))
             .unwrap();
         assert_eq!(n, 1, "i dati sopravvivono al ciclo cifra/sblocca");
+    }
+
+    #[test]
+    fn lock_mutex_recupera_dopo_panic() {
+        let m = Arc::new(Mutex::new(42usize));
+        let m2 = m.clone();
+        let _ = std::thread::spawn(move || {
+            let mut g = m2.lock().unwrap();
+            *g = 99;
+            panic!("panic simulato dentro il lock");
+        })
+        .join();
+        assert!(m.is_poisoned());
+        assert_eq!(*lock_mutex(&m), 99);
+    }
+
+    #[test]
+    fn lock_conn_recupera_e_fa_rollback_dopo_panic() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch("CREATE TABLE t (x INTEGER);").unwrap();
+        let m = Arc::new(Mutex::new(conn));
+        let m2 = m.clone();
+        let _ = std::thread::spawn(move || {
+            let c = m2.lock().unwrap();
+            c.execute_batch("BEGIN; INSERT INTO t VALUES (1);").unwrap();
+            panic!("panic con transazione aperta");
+        })
+        .join();
+        assert!(m.is_poisoned());
+        let c = lock_conn(&m);
+        assert!(c.is_autocommit(), "la transazione pendente deve essere stata annullata");
+        let cnt: i64 = c.query_row("SELECT COUNT(*) FROM t", [], |r| r.get(0)).unwrap();
+        assert_eq!(cnt, 0);
     }
 }

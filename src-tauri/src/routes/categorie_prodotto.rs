@@ -20,7 +20,7 @@ pub fn routes() -> Router<AppState> {
 
 async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt =
         conn.prepare("SELECT id, nome, aliquota_iva_id FROM categorie_prodotto ORDER BY nome")?;
     let rows = stmt
@@ -37,7 +37,7 @@ async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
 
 async fn create(State(state): State<AppState>, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "INSERT INTO categorie_prodotto (nome, aliquota_iva_id) VALUES (?1, ?2)",
         params![str_field(&body, "nome"), opt_i64(&body, "aliquotaIvaId")],
@@ -51,7 +51,7 @@ async fn update(
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "UPDATE categorie_prodotto SET nome=?1, aliquota_iva_id=?2 WHERE id=?3",
         params![str_field(&body, "nome"), opt_i64(&body, "aliquotaIvaId"), id],
@@ -61,7 +61,7 @@ async fn update(
 
 async fn remove(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute("DELETE FROM categorie_prodotto WHERE id=?1", params![id])?;
     Ok(Json(json!({ "success": true })))
 }

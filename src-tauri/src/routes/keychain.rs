@@ -63,12 +63,12 @@ fn decifra(chiave: [u8; 32], dati: &[u8]) -> ApiResult<String> {
 
 async fn stato(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let configurato: bool = conn
         .query_row("SELECT 1 FROM keychain_config WHERE id=1 AND password_hash!=''", [], |_| Ok(true))
         .optional()?
         .unwrap_or(false);
-    let sbloccato = state.keychain_key.lock().unwrap().is_some();
+    let sbloccato = crate::db::lock_mutex(&state.keychain_key).is_some();
     Ok(Json(json!({ "configurato": configurato, "sbloccato": sbloccato })))
 }
 
@@ -82,7 +82,7 @@ async fn imposta(State(state): State<AppState>, Json(req): Json<ImpostaReq>) -> 
         return Err(ApiError::bad_request("La master password deve avere almeno 8 caratteri"));
     }
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let già_configurato: bool = conn
         .query_row("SELECT 1 FROM keychain_config WHERE id=1 AND password_hash!=''", [], |_| Ok(true))
         .optional()?
@@ -99,7 +99,7 @@ async fn imposta(State(state): State<AppState>, Json(req): Json<ImpostaReq>) -> 
          ON CONFLICT(id) DO UPDATE SET password_hash=excluded.password_hash, salt=excluded.salt",
         params![hash, salt.to_vec()],
     )?;
-    *state.keychain_key.lock().unwrap() = Some(chiave);
+    *crate::db::lock_mutex(&state.keychain_key) = Some(chiave);
     Ok(Json(json!({ "configurato": true, "sbloccato": true })))
 }
 
@@ -111,7 +111,7 @@ struct SbloccaReq {
 async fn sblocca(State(state): State<AppState>, Json(req): Json<SbloccaReq>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
     let (hash, salt): (String, Vec<u8>) = {
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         conn.query_row("SELECT password_hash, salt FROM keychain_config WHERE id=1", [], |r| Ok((r.get(0)?, r.get(1)?)))
             .optional()?
             .ok_or_else(|| ApiError::conflict("Portachiavi non ancora configurato"))?
@@ -120,12 +120,12 @@ async fn sblocca(State(state): State<AppState>, Json(req): Json<SbloccaReq>) -> 
         return Err(ApiError::Status(StatusCode::UNAUTHORIZED, "Password errata".into()));
     }
     let chiave = derive_key_raw(&req.password, &salt).map_err(ApiError::Internal)?;
-    *state.keychain_key.lock().unwrap() = Some(chiave);
+    *crate::db::lock_mutex(&state.keychain_key) = Some(chiave);
     Ok(Json(json!({ "sbloccato": true })))
 }
 
 async fn blocca(State(state): State<AppState>) -> ApiResult<Json<Value>> {
-    *state.keychain_key.lock().unwrap() = None;
+    *crate::db::lock_mutex(&state.keychain_key) = None;
     Ok(Json(json!({ "sbloccato": false })))
 }
 
@@ -140,7 +140,7 @@ async fn cambia_password(State(state): State<AppState>, Json(req): Json<CambiaPa
         return Err(ApiError::bad_request("La nuova master password deve avere almeno 8 caratteri"));
     }
     let conn = tenant_conn(&state)?;
-    let mut guard = conn.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&conn);
     let (hash, salt_vecchio): (String, Vec<u8>) = guard
         .query_row("SELECT password_hash, salt FROM keychain_config WHERE id=1", [], |r| Ok((r.get(0)?, r.get(1)?)))
         .optional()?
@@ -180,7 +180,7 @@ async fn cambia_password(State(state): State<AppState>, Json(req): Json<CambiaPa
     )?;
     tx.commit().map_err(ApiError::from)?;
 
-    *state.keychain_key.lock().unwrap() = Some(chiave_nuova);
+    *crate::db::lock_mutex(&state.keychain_key) = Some(chiave_nuova);
     Ok(Json(json!({ "success": true })))
 }
 
@@ -188,7 +188,7 @@ async fn cambia_password(State(state): State<AppState>, Json(req): Json<CambiaPa
 
 async fn list_entries(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
         "SELECT id, titolo, username, url, categoria, updated_at FROM keychain_entries ORDER BY titolo COLLATE NOCASE",
     )?;
@@ -233,7 +233,7 @@ async fn create_entry(State(state): State<AppState>, Json(req): Json<EntryReq>) 
     }
     let chiave = chiave_sessione(&state)?;
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let salt = salt_corrente(&conn)?;
     let pw_cifrata = cifra(&chiave, &salt, &req.password)?;
     let note_cifrata = (!req.note.is_empty()).then(|| cifra(&chiave, &salt, &req.note)).transpose()?;
@@ -251,7 +251,7 @@ async fn update_entry(State(state): State<AppState>, Path(id): Path<i64>, Json(r
     }
     let chiave = chiave_sessione(&state)?;
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let salt = salt_corrente(&conn)?;
     let pw_cifrata = cifra(&chiave, &salt, &req.password)?;
     let note_cifrata = (!req.note.is_empty()).then(|| cifra(&chiave, &salt, &req.note)).transpose()?;
@@ -271,7 +271,7 @@ async fn delete_entry(State(state): State<AppState>, Path(id): Path<i64>) -> Api
     // alla cieca solo perché ha accesso all'app.
     chiave_sessione(&state)?;
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute("DELETE FROM keychain_entries WHERE id=?1", [id])?;
     Ok(Json(json!({ "success": true })))
 }
@@ -279,7 +279,7 @@ async fn delete_entry(State(state): State<AppState>, Path(id): Path<i64>) -> Api
 async fn rivela_entry(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let chiave = chiave_sessione(&state)?;
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let (pw_cifrata, note_cifrata): (Vec<u8>, Option<Vec<u8>>) = conn
         .query_row("SELECT password_cifrata, note_cifrata FROM keychain_entries WHERE id=?1", [id], |r| Ok((r.get(0)?, r.get(1)?)))
         .optional()?

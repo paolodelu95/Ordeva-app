@@ -28,7 +28,7 @@ async fn by_entity(
     Path((entity_type, entity_id)): Path<(String, String)>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
         "SELECT id, entity_type, entity_id, action, payload, created_at
          FROM audit_log
@@ -52,7 +52,7 @@ async fn recent(
         .unwrap_or(50)
         .clamp(1, 200);
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
         "SELECT id, entity_type, entity_id, action, payload, created_at
          FROM audit_log ORDER BY created_at DESC, id DESC LIMIT ?",

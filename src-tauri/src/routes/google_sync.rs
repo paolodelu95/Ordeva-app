@@ -71,7 +71,7 @@ fn google_credenziali() -> Result<(String, String), ApiError> {
 
 async fn get_config(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let row = conn
         .query_row(
             "SELECT access_token, account_label, calendar_attivo, calendar_ultima_sync, tasks_attivo, tasks_ultima_sync, connessione_in_corso, ultimo_errore FROM google_config WHERE id=1",
@@ -96,7 +96,7 @@ async fn get_config(State(state): State<AppState>) -> ApiResult<Json<Value>> {
 
 async fn disconnetti(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute("DELETE FROM google_config WHERE id=1", [])?;
     conn.execute("DELETE FROM google_calendar_tombstone", [])?;
     conn.execute("DELETE FROM google_tasks_tombstone", [])?;
@@ -105,14 +105,14 @@ async fn disconnetti(State(state): State<AppState>) -> ApiResult<Json<Value>> {
 
 async fn toggle_calendar(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute("UPDATE google_config SET calendar_attivo = CASE calendar_attivo WHEN 1 THEN 0 ELSE 1 END WHERE id=1", [])?;
     Ok(Json(json!({ "success": true })))
 }
 
 async fn toggle_tasks(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute("UPDATE google_config SET tasks_attivo = CASE tasks_attivo WHEN 1 THEN 0 ELSE 1 END WHERE id=1", [])?;
     Ok(Json(json!({ "success": true })))
 }
@@ -171,7 +171,7 @@ async fn connetti(State(state): State<AppState>) -> ApiResult<Json<Value>> {
 
     {
         let conn = tenant_conn(&state)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         conn.execute(
             "INSERT INTO google_config (id, connessione_in_corso, ultimo_errore) VALUES (1,1,NULL) \
              ON CONFLICT(id) DO UPDATE SET connessione_in_corso=1, ultimo_errore=NULL",
@@ -188,7 +188,7 @@ async fn connetti(State(state): State<AppState>) -> ApiResult<Json<Value>> {
             Ok(c) => c,
             Err(_) => return,
         };
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         match esito {
             Ok(()) => {
                 let _ = conn.execute("UPDATE google_config SET connessione_in_corso=0, ultimo_errore=NULL WHERE id=1", []);
@@ -248,7 +248,7 @@ async fn completa_collegamento(
     };
 
     let conn = tenant_conn(state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "INSERT INTO google_config (id, access_token, refresh_token, account_label) VALUES (1,?1,?2,?3) \
          ON CONFLICT(id) DO UPDATE SET access_token=excluded.access_token, \
@@ -301,7 +301,7 @@ async fn rinnova_access_token(state: &AppState) -> ApiResult<String> {
     let (client_id, client_secret) = google_credenziali()?;
     let refresh_token = {
         let conn = tenant_conn(state)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         conn.query_row("SELECT refresh_token FROM google_config WHERE id=1", [], |r| r.get::<_, Option<String>>(0))
             .optional()?
             .flatten()
@@ -324,7 +324,7 @@ async fn rinnova_access_token(state: &AppState) -> ApiResult<String> {
     }
     let tok: GoogleTokenResponse = resp.json().await.map_err(|e| ApiError::Status(axum::http::StatusCode::BAD_GATEWAY, format!("risposta Google non valida: {e}")))?;
     let conn = tenant_conn(state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute("UPDATE google_config SET access_token=?1 WHERE id=1", params![tok.access_token])?;
     Ok(tok.access_token)
 }
@@ -366,7 +366,7 @@ struct GEventTime {
 async fn sync_calendar(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let (attivo, mut access_token, sync_token) = {
         let conn = tenant_conn(&state)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         let row: (i64, String) = conn
             .query_row("SELECT calendar_attivo, calendar_sync_token FROM google_config WHERE id=1", [], |r| {
                 Ok((r.get::<_, Option<i64>>(0)?.unwrap_or(0), r.get::<_, Option<String>>(1)?.unwrap_or_default()))
@@ -382,7 +382,7 @@ async fn sync_calendar(State(state): State<AppState>) -> ApiResult<Json<Value>> 
     // ── 1. Push locale → Google ──
     let righe_da_creare: Vec<(i64, String, String, String, String, i64, String)> = {
         let conn = tenant_conn(&state)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         let mut stmt = conn.prepare(
             "SELECT id, titolo, descrizione, inizio, COALESCE(fine,''), tutto_giorno, luogo FROM appuntamenti WHERE google_event_id IS NULL",
         )?;
@@ -397,7 +397,7 @@ async fn sync_calendar(State(state): State<AppState>) -> ApiResult<Json<Value>> 
         match google_json::<GEvent>(&state, &mut access_token, reqwest::Method::POST, "https://www.googleapis.com/calendar/v3/calendars/primary/events", Some(&body)).await {
             Ok(ev) => {
                 let conn = tenant_conn(&state)?;
-                let conn = conn.lock().unwrap();
+                let conn = crate::db::lock_conn(&conn);
                 conn.execute("UPDATE appuntamenti SET google_event_id=?1, google_etag=?2 WHERE id=?3", params![ev.id, ev.etag, id])?;
                 creati += 1;
             }
@@ -407,7 +407,7 @@ async fn sync_calendar(State(state): State<AppState>) -> ApiResult<Json<Value>> 
 
     let righe_da_aggiornare: Vec<(i64, String, String, String, String, i64, String, String)> = {
         let conn = tenant_conn(&state)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         let mut stmt = conn.prepare(
             "SELECT id, titolo, descrizione, inizio, COALESCE(fine,''), tutto_giorno, google_event_id, luogo FROM appuntamenti \
              WHERE google_event_id IS NOT NULL AND (updated_at > COALESCE((SELECT calendar_ultima_sync FROM google_config WHERE id=1), '1970-01-01'))",
@@ -428,7 +428,7 @@ async fn sync_calendar(State(state): State<AppState>) -> ApiResult<Json<Value>> 
 
     let tombstone: Vec<String> = {
         let conn = tenant_conn(&state)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         let mut stmt = conn.prepare("SELECT google_event_id FROM google_calendar_tombstone")?;
         let righe = stmt.query_map([], |r| r.get(0))?.collect::<Result<Vec<_>, _>>()?;
         righe
@@ -441,7 +441,7 @@ async fn sync_calendar(State(state): State<AppState>) -> ApiResult<Json<Value>> 
     }
     {
         let conn = tenant_conn(&state)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         conn.execute("DELETE FROM google_calendar_tombstone", [])?;
     }
 
@@ -480,7 +480,7 @@ async fn sync_calendar(State(state): State<AppState>) -> ApiResult<Json<Value>> 
 
     {
         let conn = tenant_conn(&state)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         conn.execute(
             "UPDATE google_config SET calendar_sync_token=?1, calendar_ultima_sync=datetime('now') WHERE id=1",
             params![nuovo_sync_token],
@@ -501,7 +501,7 @@ fn evento_google_da_riga(titolo: &str, descrizione: &str, luogo: &str, inizio: &
 
 fn applica_evento_google(state: &AppState, ev: &GEvent) -> ApiResult<()> {
     let conn = tenant_conn(state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let esistente: Option<(i64, String)> = conn
         .query_row("SELECT id, updated_at FROM appuntamenti WHERE google_event_id=?1", params![ev.id], |r| Ok((r.get(0)?, r.get(1)?)))
         .optional()?;
@@ -575,7 +575,7 @@ struct GTask {
 async fn sync_tasks(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let (mut access_token, ultima_sync) = {
         let conn = tenant_conn(&state)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         let row: (i64, Option<String>) = conn
             .query_row("SELECT tasks_attivo, tasks_ultima_sync FROM google_config WHERE id=1", [], |r| Ok((r.get::<_, Option<i64>>(0)?.unwrap_or(0), r.get(1)?)))
             .optional()?
@@ -589,7 +589,7 @@ async fn sync_tasks(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     // 1. Push locale → Google
     let da_creare: Vec<(i64, String, String, Option<String>)> = {
         let conn = tenant_conn(&state)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         let mut stmt = conn.prepare("SELECT id, titolo, descrizione, scadenza FROM todo WHERE google_task_id IS NULL")?;
         let righe = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?.collect::<Result<Vec<_>, _>>()?;
         righe
@@ -603,7 +603,7 @@ async fn sync_tasks(State(state): State<AppState>) -> ApiResult<Json<Value>> {
         if let Ok(resp) = chiamata_google(&state, &mut access_token, reqwest::Method::POST, "https://tasks.googleapis.com/tasks/v1/lists/@default/tasks", Some(&body)).await {
             if let Ok(t) = resp.json::<GTask>().await {
                 let conn = tenant_conn(&state)?;
-                let conn = conn.lock().unwrap();
+                let conn = crate::db::lock_conn(&conn);
                 conn.execute("UPDATE todo SET google_task_id=?1 WHERE id=?2", params![t.id, id])?;
                 creati += 1;
             }
@@ -612,7 +612,7 @@ async fn sync_tasks(State(state): State<AppState>) -> ApiResult<Json<Value>> {
 
     let da_aggiornare: Vec<(String, String, String, Option<String>, String)> = {
         let conn = tenant_conn(&state)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         let mut stmt = conn.prepare(
             "SELECT google_task_id, titolo, descrizione, scadenza, stato FROM todo \
              WHERE google_task_id IS NOT NULL AND (updated_at > COALESCE((SELECT tasks_ultima_sync FROM google_config WHERE id=1), '1970-01-01'))",
@@ -634,7 +634,7 @@ async fn sync_tasks(State(state): State<AppState>) -> ApiResult<Json<Value>> {
 
     let tombstone: Vec<String> = {
         let conn = tenant_conn(&state)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         let mut stmt = conn.prepare("SELECT google_task_id FROM google_tasks_tombstone")?;
         let righe = stmt.query_map([], |r| r.get(0))?.collect::<Result<Vec<_>, _>>()?;
         righe
@@ -647,7 +647,7 @@ async fn sync_tasks(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     }
     {
         let conn = tenant_conn(&state)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         conn.execute("DELETE FROM google_tasks_tombstone", [])?;
     }
 
@@ -668,7 +668,7 @@ async fn sync_tasks(State(state): State<AppState>) -> ApiResult<Json<Value>> {
 
     {
         let conn = tenant_conn(&state)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         conn.execute("UPDATE google_config SET tasks_ultima_sync=datetime('now') WHERE id=1", [])?;
     }
     Ok(Json(json!({ "creati": creati, "aggiornati": aggiornati, "eliminati": eliminati, "importati": importati })))
@@ -676,7 +676,7 @@ async fn sync_tasks(State(state): State<AppState>) -> ApiResult<Json<Value>> {
 
 fn applica_task_google(state: &AppState, t: &GTask) -> ApiResult<()> {
     let conn = tenant_conn(state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let esistente: Option<(i64, String)> = conn
         .query_row("SELECT id, updated_at FROM todo WHERE google_task_id=?1", params![t.id], |r| Ok((r.get(0)?, r.get(1)?)))
         .optional()?;

@@ -33,7 +33,7 @@ const INS_FATT: &str = "INSERT INTO fatture (numero, data_emissione, cliente_id,
 
 async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
         "SELECT f.*, c.ragione_sociale as cliente_nome FROM fatture f LEFT JOIN clienti c ON f.cliente_id = c.id ORDER BY f.data_emissione DESC",
     )?;
@@ -43,7 +43,7 @@ async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
 
 async fn detail(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let dto = conn
         .query_row(
             "SELECT f.*, c.ragione_sociale as cliente_nome FROM fatture f LEFT JOIN clienti c ON f.cliente_id = c.id WHERE f.id=?1",
@@ -74,7 +74,7 @@ async fn create(State(state): State<AppState>, Json(f): Json<Value>) -> ApiResul
         return Err(ApiError::bad_request("Il numero del documento è obbligatorio"));
     }
     let arc = tenant_conn(&state)?;
-    let mut guard = arc.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&arc);
     if guard.query_row("SELECT id FROM fatture WHERE numero=?1", [numero], |_| Ok(())).optional()?.is_some() {
         return Err(ApiError::conflict(format!("Il numero {numero} è già utilizzato da un altro documento")));
     }
@@ -105,7 +105,7 @@ async fn update(
         return Err(ApiError::bad_request("Il numero del documento è obbligatorio"));
     }
     let arc = tenant_conn(&state)?;
-    let mut guard = arc.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&arc);
     if guard.query_row("SELECT id FROM fatture WHERE numero=?1 AND id!=?2", params![numero, id], |_| Ok(())).optional()?.is_some() {
         return Err(ApiError::conflict(format!("Il numero {numero} è già utilizzato da un altro documento")));
     }
@@ -118,7 +118,7 @@ async fn update(
 
 async fn remove(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let arc = tenant_conn(&state)?;
-    let mut guard = arc.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&arc);
     let tx = guard.transaction().map_err(ApiError::from)?;
     let exists = tx.query_row("SELECT 1 FROM fatture WHERE id=?1", [id], |_| Ok(())).optional()?.is_some();
     if exists {
@@ -150,7 +150,7 @@ async fn da_ddt(State(state): State<AppState>, Json(b): Json<Value>) -> ApiResul
         None => return Err(ApiError::bad_request("items richiesto")),
     };
     let arc = tenant_conn(&state)?;
-    let mut guard = arc.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&arc);
     let tx = guard.transaction().map_err(ApiError::from)?;
     let mut created: Vec<Value> = Vec::new();
     for item in &items {
@@ -209,7 +209,7 @@ async fn da_ddt(State(state): State<AppState>, Json(b): Json<Value>) -> ApiResul
 
 async fn print(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let dto = conn
         .query_row(
             "SELECT f.*, c.ragione_sociale as c_nome, c.via as c_via, c.cap as c_cap, c.citta as c_citta, c.provincia as c_provincia, \
@@ -253,7 +253,7 @@ async fn patch_stato(
 ) -> ApiResult<Json<Value>> {
     let stato = b.get("stato").and_then(Value::as_str);
     let arc = tenant_conn(&state)?;
-    let mut guard = arc.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&arc);
     let tx = guard.transaction().map_err(ApiError::from)?;
     let before: Option<String> = tx.query_row("SELECT stato FROM fatture WHERE id=?1", [id], |r| r.get(0)).optional()?.flatten();
     tx.execute("UPDATE fatture SET stato=?1 WHERE id=?2", params![stato, id])?;
@@ -280,7 +280,7 @@ async fn patch_stato_sdi(
         return Err(ApiError::bad_request(format!("Stato SDI non valido: {orig}")));
     }
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let f = conn
         .query_row("SELECT stato_sdi, data_invio_sdi, id_trasmissione_sdi FROM fatture WHERE id=?1", [id], |r| {
             Ok((r.get::<_,Option<String>>(0)?.unwrap_or_default(), r.get::<_,Option<String>>(1)?.unwrap_or_default(), r.get::<_,Option<String>>(2)?.unwrap_or_default()))

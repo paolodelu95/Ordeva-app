@@ -16,7 +16,7 @@ use serde_json::{json, Value};
 use crate::db::AppState;
 use crate::error::ApiResult;
 use crate::routes::fatture::SQL_STORNATO;
-use crate::web::{anno, days_in_month, iso_of_days, num, oggi, tenant_conn, today_days};
+use crate::web::{anno, days_in_month, iso_of_days, num, tenant_conn};
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -82,7 +82,7 @@ fn round1(x: f64) -> f64 {
 
 async fn vendite_mensili(State(s): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&s)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     // UNION con vendite_banco (banco + import marketplace, canale EBAY/AMAZON):
     // altrimenti quelle vendite scaricano il magazzino ma restano invisibili qui.
     let mut stmt = conn.prepare(&format!(
@@ -111,7 +111,7 @@ async fn vendite_mensili(State(s): State<AppState>) -> ApiResult<Json<Value>> {
 
 async fn acquisti_mensili(State(s): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&s)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
         "SELECT substr(a.data_emissione,1,7) as mese, COALESCE(SUM(ar.quantita * ar.prezzo * (1-COALESCE(ar.sconto,0)/100)),0) as imponibile \
          FROM acquisti a JOIN acquisti_righe ar ON ar.acquisto_id = a.id \
@@ -127,7 +127,7 @@ async fn acquisti_mensili(State(s): State<AppState>) -> ApiResult<Json<Value>> {
 async fn top_prodotti(State(s): State<AppState>, Query(q): Q) -> ApiResult<Json<Value>> {
     let anno = anno_q(&q);
     let conn = tenant_conn(&s)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
         "WITH righe AS ( \
             SELECT substr(f.data_emissione,1,4) as anno, fr.prodotto_id, fr.quantita, fr.prezzo, fr.sconto \
@@ -159,7 +159,7 @@ async fn top_prodotti(State(s): State<AppState>, Query(q): Q) -> ApiResult<Json<
 async fn top_clienti(State(s): State<AppState>, Query(q): Q) -> ApiResult<Json<Value>> {
     let anno = anno_q(&q);
     let conn = tenant_conn(&s)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     // Raggruppato per nome (non per id): le vendite_banco/marketplace non hanno un
     // cliente_id, solo un nome testuale — unico modo per unificarle con le fatture.
     let mut stmt = conn.prepare(
@@ -207,7 +207,7 @@ fn con_margine(mut base: Value, ricavo: f64, costo: f64) -> Value {
 async fn margini(State(s): State<AppState>, Query(q): Q) -> ApiResult<Json<Value>> {
     let anno = anno_q(&q);
     let conn = tenant_conn(&s)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut sp = conn.prepare(
         "WITH v AS ( \
             SELECT fr.prodotto_id, fr.quantita, fr.prezzo, fr.sconto \
@@ -267,7 +267,7 @@ async fn margini(State(s): State<AppState>, Query(q): Q) -> ApiResult<Json<Value
 
 async fn cashflow(State(s): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&s)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     // Il residuo toglie anche lo stornato: la quota coperta da una nota di
     // credito non si incasserà mai.
     let da_incassare: f64 = conn.query_row(
@@ -295,7 +295,7 @@ fn forecast_rows(conn: &Connection, entrata: bool) -> rusqlite::Result<Vec<(Stri
 async fn cashflow_forecast(State(s): State<AppState>, Query(q): Q) -> ApiResult<Json<Value>> {
     let giorni: i64 = q.get("giorni").and_then(|g| g.parse().ok()).unwrap_or(60).clamp(7, 180);
     let conn = tenant_conn(&s)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let (oggi_d, oggi_iso) = oggi_node(&conn);
     // Node confronta `new Date(d) > fine` (istanti): con fuso UTC+ equivale a
     // includere solo d < (oggi+giorni). Quindi salta quando d >= fine_iso.
@@ -332,7 +332,7 @@ async fn cashflow_forecast(State(s): State<AppState>, Query(q): Q) -> ApiResult<
 
 async fn cashflow_306090(State(s): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&s)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let (oggi_d, oggi_iso) = oggi_node(&conn);
     let d30 = iso_of_days(oggi_d + 30);
     let d60 = iso_of_days(oggi_d + 60);
@@ -360,7 +360,7 @@ async fn cashflow_306090(State(s): State<AppState>) -> ApiResult<Json<Value>> {
 async fn kpi_anno(State(s): State<AppState>, Query(q): Q) -> ApiResult<Json<Value>> {
     let anno = anno_q(&q);
     let conn = tenant_conn(&s)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let fat: f64 = conn.query_row(
         "SELECT COALESCE(SUM(q*prezzo*(1-COALESCE(sconto,0)/100)*(1+iva/100)),0) FROM ( \
            SELECT fr.quantita AS q, fr.prezzo, fr.sconto, fr.iva FROM fatture f JOIN fatture_righe fr ON fr.fattura_id=f.id \
@@ -388,7 +388,7 @@ fn trim_periodo(q: &HashMap<String, String>) -> (i64, i64, String, String) {
 async fn iva_trimestre(State(s): State<AppState>, Query(q): Q) -> ApiResult<Json<Value>> {
     let (anno, trim, from, to) = trim_periodo(&q);
     let conn = tenant_conn(&s)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let vend = iva_per_aliquota(&conn, true, &from, &to)?;
     let acq = iva_per_aliquota(&conn, false, &from, &to)?;
     let iva_debito: f64 = vend.iter().map(|(_, _, i)| i).sum();
@@ -461,7 +461,7 @@ async fn lipe_xml(State(s): State<AppState>, Query(q): Q) -> ApiResult<Response>
     let to = format!("{anno}-{m_end:02}-{last:02}");
 
     let conn = tenant_conn(&s)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     // VP2/VP4 si leggono dalla stessa funzione della liquidazione, così LIPE e
     // prospetto IVA non possono divergere (autofatture incluse, note di credito
     // sottratte).
@@ -498,7 +498,7 @@ async fn esterometro_csv(State(s): State<AppState>, Query(q): Q) -> ApiResult<Re
     let data_da = q.get("dataDa").cloned().unwrap_or_else(|| format!("{y}-01-01"));
     let data_a = q.get("dataA").cloned().unwrap_or_else(|| format!("{y}-12-31"));
     let conn = tenant_conn(&s)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut lines: Vec<String> = vec!["Tipo;Numero;Data;Controparte;PartitaIVA;CodiceFiscale;Paese;Imponibile;IVA;Totale".to_string()];
     let mut sv = conn.prepare(
         "SELECT f.numero, f.data_emissione, c.ragione_sociale, c.p_iva, c.codice_fiscale, c.stato, COALESCE(SUM(fr.quantita*fr.prezzo*(1-COALESCE(fr.sconto,0)/100)),0) as imp, COALESCE(SUM(fr.quantita*fr.prezzo*(1-COALESCE(fr.sconto,0)/100)*(fr.iva/100)),0) as iva FROM fatture f JOIN clienti c ON c.id=f.cliente_id LEFT JOIN fatture_righe fr ON fr.fattura_id=f.id WHERE c.estero=1 AND f.data_emissione BETWEEN ?1 AND ?2 AND f.stato != 'ANNULLATA' GROUP BY f.id ORDER BY f.data_emissione, f.numero")?;
@@ -547,7 +547,7 @@ async fn export_contabile(State(s): State<AppState>, Query(q): Q) -> ApiResult<J
     let data_da = q.get("dataDa").cloned().unwrap_or_else(|| format!("{y}-01-01"));
     let data_a = q.get("dataA").cloned().unwrap_or_else(|| format!("{y}-12-31"));
     let conn = tenant_conn(&s)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut sv = conn.prepare(
         "SELECT f.id, f.numero, f.data_emissione, f.stato, c.ragione_sociale as controparte, c.p_iva as piva, c.codice_fiscale as cf, COALESCE(SUM(fr.quantita*fr.prezzo*(1-COALESCE(fr.sconto,0)/100)),0) as imponibile, COALESCE(SUM(fr.quantita*fr.prezzo*(1-COALESCE(fr.sconto,0)/100)*(fr.iva/100)),0) as iva, COALESCE(SUM(fr.quantita*fr.prezzo*(1-COALESCE(fr.sconto,0)/100)*(1+fr.iva/100)),0) as totale FROM fatture f LEFT JOIN clienti c ON c.id=f.cliente_id LEFT JOIN fatture_righe fr ON fr.fattura_id=f.id WHERE f.data_emissione BETWEEN ?1 AND ?2 AND f.stato != 'ANNULLATA' GROUP BY f.id ORDER BY f.data_emissione, f.numero")?;
     let mut vendite: Vec<(Value, f64, f64, f64)> = sv.query_map(params![data_da, data_a], |r| Ok(contabile_dto(r, "VENDITA", true)))?.collect::<Result<Vec<_>, _>>()?;
@@ -620,7 +620,7 @@ async fn bi(State(s): State<AppState>, Query(q): Q) -> ApiResult<Json<Value>> {
     let anno = anno_q(&q);
     let anno_prec = (anno.parse::<i64>().unwrap_or(0) - 1).to_string();
     let conn = tenant_conn(&s)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
 
     let fattura_mensile = qmap(&conn,
         "SELECT substr(data,1,7) as mese, COALESCE(SUM(q*prezzo*(1-COALESCE(sconto,0)/100)*(1+iva/100)),0) as fatturato, COALESCE(SUM(q*prezzo*(1-COALESCE(sconto,0)/100)),0) as imponibile FROM ( \

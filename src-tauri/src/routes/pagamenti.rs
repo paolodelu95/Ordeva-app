@@ -35,7 +35,7 @@ async fn list(
         _ => "",
     };
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let sql = format!(
         "SELECT p.*, f.numero as fattura_numero, c.ragione_sociale as cliente_nome, \
                 a.numero as acquisto_numero, forn.ragione_sociale as fornitore_nome, tp.nome as tipo_pagamento_nome, \
@@ -78,7 +78,7 @@ async fn list(
 
 async fn scadenzario(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut items: Vec<Value> = Vec::new();
     // `importo_totale` è al netto delle note di credito: la quota stornata non è
     // più esigibile e non deve comparire fra le scadenze da incassare.
@@ -171,7 +171,7 @@ fn collect_scad(stmt: &mut rusqlite::Statement, tipo_entry: &str, out: &mut Vec<
 
 async fn create(State(state): State<AppState>, Json(p): Json<Value>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     if let Some(e) = validate_pagamento(&conn, &p, None)? {
         return Err(ApiError::bad_request(e));
     }
@@ -206,7 +206,7 @@ async fn update(
     Json(p): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     if let Some(e) = validate_pagamento(&conn, &p, Some(id))? {
         return Err(ApiError::bad_request(e));
     }
@@ -236,7 +236,7 @@ async fn update(
 
 async fn remove(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let pag = conn
         .query_row("SELECT fattura_id, acquisto_id FROM pagamenti WHERE id=?1", [id], |r| Ok((r.get::<_, Option<i64>>(0)?, r.get::<_, Option<i64>>(1)?)))
         .optional()?;
@@ -252,7 +252,7 @@ async fn remove(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult
 /// non richiede di ricostruire l'intero payload del pagamento.
 async fn salda(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let pag = conn
         .query_row("SELECT fattura_id, acquisto_id FROM pagamenti WHERE id=?1", [id], |r| Ok((r.get::<_, Option<i64>>(0)?, r.get::<_, Option<i64>>(1)?)))
         .optional()?;

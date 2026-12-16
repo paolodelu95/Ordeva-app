@@ -118,7 +118,7 @@ async fn importa(State(state): State<AppState>, body: Bytes) -> ApiResult<Json<V
     }
 
     let arc = tenant_conn(&state)?;
-    let conn = arc.lock().unwrap();
+    let conn = crate::db::lock_conn(&arc);
     Ok(Json(registra_notifica(&conn, &xml, &nome_caricato)?))
 }
 
@@ -324,7 +324,7 @@ fn numero_da_nome_file(nome: &str) -> Option<String> {
 /// quelli che richiedono un intervento.
 async fn elenco(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
 
     let mut righe: Vec<Value> = Vec::new();
     for (tipo, tab) in DOCUMENTI {
@@ -403,7 +403,7 @@ async fn per_documento(
         return Err(ApiError::bad_request("Tipo di documento non valido"));
     }
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
         "SELECT tipo, identificativo_sdi, nome_file, data, descrizione, errori, created_at \
            FROM sdi_notifiche WHERE documento_tipo=?1 AND documento_id=?2 ORDER BY id",

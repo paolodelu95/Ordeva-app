@@ -74,7 +74,7 @@ fn to_dto(r: &Row) -> rusqlite::Result<Value> {
 
 async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
         "SELECT c.*,
           (SELECT MAX(f.data_emissione) FROM fatture f WHERE f.cliente_id = c.id) AS ultimo_acquisto,
@@ -116,7 +116,7 @@ async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
 
 async fn count(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let n: i64 = conn.query_row("SELECT COUNT(*) FROM clienti", [], |r| r.get(0))?;
     Ok(Json(json!(n)))
 }
@@ -134,14 +134,14 @@ async fn check_piva(
         return Ok(Json(json!({ "exists": false })));
     }
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let id = find_by_piva(&conn, &clean, q.get("excludeId").and_then(|s| s.parse().ok()))?;
     Ok(Json(json!({ "exists": id.is_some(), "id": id })))
 }
 
 async fn detail(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.query_row("SELECT * FROM clienti WHERE id=?1", [id], |r| to_dto(r))
         .optional()?
         .map(Json)
@@ -154,7 +154,7 @@ async fn create(State(state): State<AppState>, Json(c): Json<Value>) -> ApiResul
     }
     let piva = norm_piva(&c);
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     if let Some(p) = piva.as_deref().filter(|p| !p.is_empty()) {
         if let Some(dup) = find_by_piva(&conn, p, None)? {
             return Err(ApiError::Body(
@@ -208,7 +208,7 @@ async fn update(
     }
     let piva = norm_piva(&c);
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     if let Some(p) = piva.as_deref().filter(|p| !p.is_empty()) {
         if let Some(dup) = find_by_piva(&conn, p, Some(id))? {
             return Err(ApiError::Body(
@@ -254,7 +254,7 @@ async fn update(
 
 async fn remove(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let cnt = |t: &str| -> rusqlite::Result<i64> {
         conn.query_row(
             &format!("SELECT COUNT(*) FROM {t} WHERE cliente_id=?1"),
@@ -291,7 +291,7 @@ async fn patch_nascosto(
 ) -> ApiResult<Json<Value>> {
     let nascosto = flag(&b, "nascosto");
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let n = conn.execute("UPDATE clienti SET nascosto=?1 WHERE id=?2", params![nascosto, id])?;
     if n == 0 {
         return Err(ApiError::not_found("Cliente non trovato"));
@@ -310,7 +310,7 @@ async fn patch_avviso_insoluti(
 ) -> ApiResult<Json<Value>> {
     let attivo = flag(&b, "attivo");
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let n = conn.execute(
         "UPDATE clienti SET avviso_insoluti=?1 WHERE id=?2",
         params![attivo, id],
@@ -336,7 +336,7 @@ async fn patch_ddt_prezzi(
         _ => None,
     };
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let n = conn.execute("UPDATE clienti SET ddt_prezzi=?1 WHERE id=?2", params![valore, id])?;
     if n == 0 {
         return Err(ApiError::not_found("Cliente non trovato"));
@@ -378,7 +378,7 @@ async fn righe_documenti(
         return Ok(Json(json!({})));
     }
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     Ok(Json(righe_per_documento(&conn, tabelle, &clienti)?))
 }
 
@@ -437,7 +437,7 @@ async fn top_prodotti(
         .unwrap_or(5)
         .clamp(1, 20);
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
         "SELECT p.id, p.codice, p.descrizione, p.prezzo, p.iva, p.unita_misura,
                COUNT(*) as occorrenze, SUM(fr.quantita) as quantita_totale, MAX(f.data_emissione) as ultima_vendita
@@ -471,7 +471,7 @@ async fn fatture_insolute(
     Path(id): Path<i64>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     // Quanto resta DAVVERO da incassare, con la stessa regola dello scadenzario:
     // totale − incassi già registrati − quanto stornato da note di credito.
     // Prima si sottraeva solo lo stornato, quindi dopo un acconto l'avviso
@@ -524,7 +524,7 @@ async fn import(State(state): State<AppState>, Json(body): Json<Value>) -> ApiRe
     let records = body.as_array().cloned().unwrap_or_default();
     let (mut created, mut updated, mut skipped) = (0i64, 0i64, 0i64);
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     for c in &records {
         if str_def(c, "ragioneSociale").trim().is_empty() {
             skipped += 1;
@@ -587,7 +587,7 @@ async fn indirizzi_list(
     Path(id): Path<i64>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
         "SELECT id, cliente_id, nome, via, cap, citta, provincia, stato FROM clienti_indirizzi WHERE cliente_id=?1 ORDER BY id",
     )?;
@@ -614,7 +614,7 @@ async fn indirizzi_create(
     Json(a): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "INSERT INTO clienti_indirizzi (cliente_id, nome, via, cap, citta, provincia, stato) VALUES (?1,?2,?3,?4,?5,?6,?7)",
         params![
@@ -636,7 +636,7 @@ async fn indirizzi_update(
     Json(a): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "UPDATE clienti_indirizzi SET nome=?1, via=?2, cap=?3, citta=?4, provincia=?5, stato=?6 WHERE id=?7 AND cliente_id=?8",
         params![
@@ -658,7 +658,7 @@ async fn indirizzi_remove(
     Path((cliente_id, ind_id)): Path<(i64, i64)>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute("UPDATE ddt SET destinazione_id=NULL WHERE destinazione_id=?1", [ind_id])?;
     conn.execute(
         "DELETE FROM clienti_indirizzi WHERE id=?1 AND cliente_id=?2",

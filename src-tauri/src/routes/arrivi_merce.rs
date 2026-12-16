@@ -23,7 +23,7 @@ pub fn routes() -> Router<AppState> {
 
 async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
         "SELECT am.*, f.ragione_sociale as fornitore_nome FROM arrivi_merce am \
          LEFT JOIN fornitori f ON am.fornitore_id = f.id ORDER BY am.data DESC, am.id DESC",
@@ -36,7 +36,7 @@ async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
 
 async fn detail(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let dto = conn
         .query_row(
             "SELECT am.*, f.ragione_sociale as fornitore_nome FROM arrivi_merce am \
@@ -60,7 +60,7 @@ async fn create(State(state): State<AppState>, Json(d): Json<Value>) -> ApiResul
         return Err(ApiError::bad_request("Il numero del documento è obbligatorio"));
     }
     let arc = tenant_conn(&state)?;
-    let mut guard = arc.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&arc);
     if guard.query_row("SELECT id FROM arrivi_merce WHERE numero=?1", [numero], |_| Ok(())).optional()?.is_some() {
         return Err(ApiError::conflict(format!("Il numero {numero} è già utilizzato da un altro documento")));
     }
@@ -106,7 +106,7 @@ async fn update(
         return Err(ApiError::bad_request("Il numero del documento è obbligatorio"));
     }
     let arc = tenant_conn(&state)?;
-    let mut guard = arc.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&arc);
     if guard
         .query_row("SELECT id FROM arrivi_merce WHERE numero=?1 AND id!=?2", params![numero, id], |_| Ok(()))
         .optional()?
@@ -125,18 +125,21 @@ async fn update(
         })
         .optional()?;
     let vecchie = get_righe(&tx, id)?;
-    if !vecchie.is_empty() && old.as_ref().and_then(|o| o.2.as_deref()) == Some("RICEVUTO") {
-        let (onum, ofid) = old.as_ref().map(|o| (o.0.clone(), o.1)).unwrap();
-        let ctx = StockCtx {
-            causale: "STORNO".into(),
-            documento_tipo: "ARRIVO_MERCE".into(),
-            documento_id: Some(id),
-            documento_numero: onum.unwrap_or_default(),
-            fornitore_id: ofid,
-            fornitore_nome: nome_fornitore(&tx, ofid),
-            ..Default::default()
-        };
-        applica_righe_stock(&tx, &vecchie, -1, &ctx)?;
+    if !vecchie.is_empty() {
+        if let Some((onum, ofid, Some(stato))) = old.as_ref() {
+            if stato == "RICEVUTO" {
+                let ctx = StockCtx {
+                    causale: "STORNO".into(),
+                    documento_tipo: "ARRIVO_MERCE".into(),
+                    documento_id: Some(id),
+                    documento_numero: onum.clone().unwrap_or_default(),
+                    fornitore_id: *ofid,
+                    fornitore_nome: nome_fornitore(&tx, *ofid),
+                    ..Default::default()
+                };
+                applica_righe_stock(&tx, &vecchie, -1, &ctx)?;
+            }
+        }
     }
     let stato = d.get("stato").and_then(Value::as_str).unwrap_or("").to_string();
     tx.execute(
@@ -173,7 +176,7 @@ async fn patch_stato(
 ) -> ApiResult<Json<Value>> {
     let nuovo = b.get("stato").and_then(Value::as_str).unwrap_or("").to_string();
     let arc = tenant_conn(&state)?;
-    let mut guard = arc.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&arc);
     let tx = guard.transaction().map_err(ApiError::from)?;
     let old = tx
         .query_row("SELECT stato, numero, fornitore_id FROM arrivi_merce WHERE id=?1", [id], |r| {
@@ -215,7 +218,7 @@ async fn patch_stato(
 
 async fn remove(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let arc = tenant_conn(&state)?;
-    let mut guard = arc.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&arc);
     let tx = guard.transaction().map_err(ApiError::from)?;
     let arrivo = tx
         .query_row("SELECT stato, numero, fornitore_id FROM arrivi_merce WHERE id=?1", [id], |r| {
@@ -254,7 +257,7 @@ async fn from_acquisto(
     Path(acquisto_id): Path<i64>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let acq = conn
         .query_row(
             "SELECT a.id, a.fornitore_id, a.numero, a.data_emissione, a.note, f.ragione_sociale as fornitore_nome \

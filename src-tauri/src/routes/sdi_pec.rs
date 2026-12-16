@@ -21,7 +21,7 @@ pub fn routes() -> Router<AppState> {
 async fn test(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let cfg = {
         let conn = tenant_conn(&state)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         sdi_pec::leggi_config(&conn).map_err(ApiError::bad_request)?
     };
     let cfg_smtp = cfg.clone();

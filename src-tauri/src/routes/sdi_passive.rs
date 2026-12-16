@@ -122,7 +122,7 @@ async fn import_xml(State(state): State<AppState>, body: Bytes) -> ApiResult<Jso
     };
 
     let conn = tenant_conn(&state)?;
-    let mut conn = conn.lock().unwrap();
+    let mut conn = crate::db::lock_conn(&conn);
 
     // Crea/recupera fornitore.
     let mut fornitore_id: Option<i64> = None;
@@ -144,15 +144,17 @@ async fn import_xml(State(state): State<AppState>, body: Bytes) -> ApiResult<Jso
             )
             .ok();
     }
-    if fornitore_id.is_none() {
-        conn.execute(
-            "INSERT INTO fornitori (ragione_sociale, p_iva, via, cap, citta, provincia, stato, estero)
-             VALUES (?,?,?,?,?,?,?,?)",
-            params![rag_soc, p_iva, sede_ind, sede_cap, sede_com, sede_prov, sede_naz, if id_paese != "IT" { 1 } else { 0 }],
-        )?;
-        fornitore_id = Some(conn.last_insert_rowid());
-    }
-    let fornitore_id = fornitore_id.unwrap();
+    let fornitore_id = match fornitore_id {
+        Some(id) => id,
+        None => {
+            conn.execute(
+                "INSERT INTO fornitori (ragione_sociale, p_iva, via, cap, citta, provincia, stato, estero)
+                 VALUES (?,?,?,?,?,?,?,?)",
+                params![rag_soc, p_iva, sede_ind, sede_cap, sede_com, sede_prov, sede_naz, if id_paese != "IT" { 1 } else { 0 }],
+            )?;
+            conn.last_insert_rowid()
+        }
+    };
 
     // Numero / data dal documento.
     let gen = body_el
@@ -243,7 +245,7 @@ async fn import_xml(State(state): State<AppState>, body: Bytes) -> ApiResult<Jso
 
 async fn ricevute(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
         "SELECT a.id, a.numero, a.data_emissione, a.stato, a.fornitore_id,
                 f.ragione_sociale AS fornitore_nome,

@@ -48,7 +48,7 @@ fn to_dto(r: &Row) -> rusqlite::Result<Value> {
 
 async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare("SELECT * FROM fornitori ORDER BY ragione_sociale")?;
     let rows = stmt
         .query_map([], |r| to_dto(r))?
@@ -69,7 +69,7 @@ async fn check_piva(
         return Ok(Json(json!({ "exists": false })));
     }
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let it = format!("IT{clean}");
     let id: Option<i64> = match q.get("excludeId").and_then(|s| s.parse::<i64>().ok()) {
         Some(ex) => conn
@@ -92,7 +92,7 @@ async fn check_piva(
 
 async fn detail(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let dto = conn
         .query_row("SELECT * FROM fornitori WHERE id=?1", [id], |r| to_dto(r))
         .optional()?;
@@ -106,7 +106,7 @@ async fn create(State(state): State<AppState>, Json(f): Json<Value>) -> ApiResul
     }
     let piva = norm_piva(&f);
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     if let Some(p) = piva.as_deref().filter(|p| !p.is_empty()) {
         if let Some(dup) = find_by_piva(&conn, p, None)? {
             return Err(ApiError::Body(
@@ -152,7 +152,7 @@ async fn update(
     }
     let piva = norm_piva(&f);
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     if let Some(p) = piva.as_deref().filter(|p| !p.is_empty()) {
         if let Some(dup) = find_by_piva(&conn, p, Some(id))? {
             return Err(ApiError::Body(
@@ -209,7 +209,7 @@ fn documenti_collegati(conn: &rusqlite::Connection, id: i64) -> rusqlite::Result
 
 async fn remove(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let conteggi = documenti_collegati(&conn, id)?;
     if conteggi.iter().any(|(_, n)| *n > 0) {
         let counts: serde_json::Map<String, Value> =
@@ -237,7 +237,7 @@ async fn patch_nascosto(
 ) -> ApiResult<Json<Value>> {
     let nascosto = flag(&b, "nascosto");
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let n = conn.execute("UPDATE fornitori SET nascosto=?1 WHERE id=?2", params![nascosto, id])?;
     if n == 0 {
         return Err(ApiError::not_found("Fornitore non trovato"));
@@ -249,7 +249,7 @@ async fn import(State(state): State<AppState>, Json(body): Json<Value>) -> ApiRe
     let records = body.as_array().cloned().unwrap_or_default();
     let (mut created, mut updated, mut skipped) = (0i64, 0i64, 0i64);
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     for f in &records {
         if str_def(f, "ragioneSociale").trim().is_empty() {
             skipped += 1;

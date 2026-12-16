@@ -25,7 +25,7 @@ pub fn routes() -> Router<AppState> {
 
 async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare("SELECT * FROM vendite_banco ORDER BY data DESC, id DESC")?;
     let rows = stmt.query_map([], |r| to_dto(&conn, r))?.collect::<Result<Vec<_>, _>>()?;
     Ok(Json(Value::Array(rows)))
@@ -39,7 +39,7 @@ async fn print(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<
 }
 async fn with_righe(state: AppState, id: i64) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let dto = conn.query_row("SELECT * FROM vendite_banco WHERE id=?1", [id], |r| to_dto(&conn, r)).optional()?;
     let mut dto = dto.ok_or_else(|| ApiError::not_found("Not found"))?;
     dto["righe"] = Value::Array(get_righe(&conn, id)?);
@@ -49,7 +49,7 @@ async fn with_righe(state: AppState, id: i64) -> ApiResult<Json<Value>> {
 async fn create(State(state): State<AppState>, Json(v): Json<Value>) -> ApiResult<Json<Value>> {
     let numero = v.get("numero").and_then(Value::as_str).unwrap_or("");
     let arc = tenant_conn(&state)?;
-    let mut guard = arc.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&arc);
     if guard.query_row("SELECT id FROM vendite_banco WHERE numero=?1", [numero], |_| Ok(())).optional()?.is_some() {
         return Err(ApiError::conflict(format!("Il numero {numero} è già utilizzato da un altro documento")));
     }
@@ -237,7 +237,7 @@ async fn genera_fattura(
     Json(b): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let arc = tenant_conn(&state)?;
-    let mut guard = arc.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&arc);
     let vendita = guard
         .query_row("SELECT data, note FROM vendite_banco WHERE id=?1", [id], |r| {
             Ok((r.get::<_, Option<String>>(0)?, r.get::<_, Option<String>>(1)?))
@@ -278,7 +278,7 @@ async fn genera_fattura(
 
 async fn remove(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let arc = tenant_conn(&state)?;
-    let mut guard = arc.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&arc);
     let tx = guard.transaction().map_err(ApiError::from)?;
     let vendita = tx
         .query_row("SELECT numero, cliente_nome FROM vendite_banco WHERE id=?1", [id], |r| {

@@ -70,7 +70,7 @@ fn next_emissione(prossima: &str, frequenza: &str, giorno_raw: Option<i64>) -> S
 
 async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
         "SELECT fr.*, c.ragione_sociale as cliente_nome
          FROM fatture_ricorrenti fr
@@ -100,7 +100,7 @@ async fn create(State(state): State<AppState>, Json(f): Json<Value>) -> ApiResul
     let note = f.get("note").and_then(Value::as_str).unwrap_or("");
 
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "INSERT INTO fatture_ricorrenti
            (cliente_id, descrizione, frequenza, giorno_emissione, prossima_emissione, attiva, righe, tipo_pagamento_id, note)
@@ -126,7 +126,7 @@ async fn update(
     let note = f.get("note").and_then(Value::as_str).unwrap_or("");
 
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "UPDATE fatture_ricorrenti
          SET cliente_id=?, descrizione=?, frequenza=?, giorno_emissione=?, prossima_emissione=?,
@@ -139,14 +139,14 @@ async fn update(
 
 async fn remove(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute("DELETE FROM fatture_ricorrenti WHERE id=?", params![id])?;
     Ok(Json(json!({ "success": true })))
 }
 
 async fn emetti(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let mut conn = conn.lock().unwrap();
+    let mut conn = crate::db::lock_conn(&conn);
     match emetti_template(&mut conn, id)? {
         Some((fattura_id, numero, nuova_prossima)) => {
             Ok(Json(json!({ "id": fattura_id, "numero": numero, "nuovaProssima": nuova_prossima })))

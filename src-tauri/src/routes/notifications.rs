@@ -14,7 +14,7 @@ pub fn routes() -> Router<AppState> {
 async fn badges(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let oggi = today_days();
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
 
     let mut scadenze_scadute: i64 = 0;
 

@@ -37,7 +37,7 @@ async fn create(State(state): State<AppState>, Json(body): Json<Value>) -> ApiRe
     let pagina = body.get("pagina").and_then(Value::as_str).unwrap_or("");
 
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "INSERT INTO bug_reports (titolo, descrizione, pagina, priorita) VALUES (?, ?, ?, ?)",
         params![titolo, descrizione, pagina, prio],
@@ -47,7 +47,7 @@ async fn create(State(state): State<AppState>, Json(body): Json<Value>) -> ApiRe
 
 async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
         "SELECT id, titolo, descrizione, pagina, priorita, stato, created_at, resolved_at
          FROM bug_reports ORDER BY created_at DESC",
@@ -71,7 +71,7 @@ async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
 
 async fn risolto(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let exists: Option<i64> = conn
         .query_row("SELECT id FROM bug_reports WHERE id=?", params![id], |r| r.get(0))
         .ok();
@@ -87,7 +87,7 @@ async fn risolto(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResul
 
 async fn riapri(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "UPDATE bug_reports SET stato='APERTO', resolved_at=NULL WHERE id=?",
         params![id],
@@ -97,7 +97,7 @@ async fn riapri(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult
 
 async fn remove(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute("DELETE FROM bug_reports WHERE id=?", params![id])?;
     Ok(Json(json!({ "ok": true })))
 }

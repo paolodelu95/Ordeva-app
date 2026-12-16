@@ -55,7 +55,7 @@ fn round2(v: f64) -> f64 {
 
 async fn lista(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
         "SELECT id, nome, email, telefono, base_provvigione, provvigione_default, attivo \
          FROM agenti ORDER BY nome COLLATE NOCASE",
@@ -85,7 +85,7 @@ async fn crea(State(state): State<AppState>, Json(b): Json<AgenteReq>) -> ApiRes
     }
     let base = normalizza_base(b.base_provvigione.as_deref().unwrap_or("IMPONIBILE"));
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "INSERT INTO agenti (nome, email, telefono, base_provvigione, provvigione_default, attivo) \
          VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
@@ -112,7 +112,7 @@ async fn aggiorna(
     }
     let base = normalizza_base(b.base_provvigione.as_deref().unwrap_or("IMPONIBILE"));
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "UPDATE agenti SET nome=?1, email=?2, telefono=?3, base_provvigione=?4, \
          provvigione_default=?5, attivo=?6 WHERE id=?7",
@@ -131,7 +131,7 @@ async fn aggiorna(
 
 async fn elimina(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute("DELETE FROM agenti WHERE id=?1", params![id])?;
     Ok(Json(json!({ "ok": true })))
 }
@@ -153,7 +153,7 @@ async fn provvigioni(
     let a = q.a.filter(|s| !s.is_empty()).unwrap_or_else(|| "9999-12-31".into());
 
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
 
     // Agenti: id -> (nome, base, perc_default)
     let mut agenti: HashMap<i64, (String, String, f64)> = HashMap::new();

@@ -10,7 +10,7 @@ use axum::{
     routing::get,
     Json, Router,
 };
-use rusqlite::{params, OptionalExtension, Row};
+use rusqlite::{params, Row};
 use serde_json::{json, Value};
 
 use crate::db::AppState;
@@ -43,7 +43,7 @@ async fn list(
     Query(q): Query<HashMap<String, String>>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mese = q.get("mese").filter(|m| is_yyyymm(m));
     let sql = if mese.is_some() {
         "SELECT * FROM prima_nota WHERE strftime('%Y-%m', data) = ?1 ORDER BY data DESC, id DESC"
@@ -74,7 +74,7 @@ async fn create(State(state): State<AppState>, Json(b): Json<Value>) -> ApiResul
         return Err(ApiError::bad_request(e));
     }
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "INSERT INTO prima_nota (data, tipo, causale, importo, conto, riferimento_tipo, riferimento_id, note) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",
         params![
@@ -102,7 +102,7 @@ async fn update(
         return Err(ApiError::bad_request(e));
     }
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let changes = conn.execute(
         "UPDATE prima_nota SET data=?1, tipo=?2, causale=?3, importo=?4, conto=?5, riferimento_tipo=?6, riferimento_id=?7, note=?8 WHERE id=?9",
         params![
@@ -126,7 +126,7 @@ async fn update(
 
 async fn remove(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let changes = conn.execute("DELETE FROM prima_nota WHERE id=?1", [id])?;
     if changes == 0 {
         return Err(ApiError::not_found("Registrazione non trovata"));

@@ -94,7 +94,7 @@ fn ebay_credenziali() -> Result<(String, String, String), ApiError> {
 
 async fn list_configs(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
         "SELECT canale, access_token, refresh_token, account_label, attivo, ultima_sync FROM marketplace_config ORDER BY canale",
     )?;
@@ -124,7 +124,7 @@ async fn list_configs(State(state): State<AppState>) -> ApiResult<Json<Value>> {
 /// (vendite_banco.rs) ma aggregata via SQL invece che per singola vendita.
 async fn statistiche(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
         "SELECT vb.data, vb.canale, COUNT(DISTINCT vb.id),
                 COALESCE(SUM(vbr.quantita * vbr.prezzo * (1 - COALESCE(vbr.sconto,0)/100) * (1 + vbr.iva/100)), 0)
@@ -152,7 +152,7 @@ async fn disconnetti(
     axum::extract::Path(canale): axum::extract::Path<String>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute("DELETE FROM marketplace_config WHERE canale=?1", params![canale.to_uppercase()])?;
     Ok(Json(json!({ "success": true })))
 }
@@ -165,7 +165,7 @@ async fn toggle_attivo(
     axum::extract::Path(canale): axum::extract::Path<String>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "UPDATE marketplace_config SET attivo = CASE attivo WHEN 1 THEN 0 ELSE 1 END WHERE canale=?1",
         params![canale.to_uppercase()],
@@ -224,7 +224,7 @@ async fn ebay_exchange_code(State(state): State<AppState>, Json(b): Json<Value>)
         .map_err(|e| ApiError::Status(axum::http::StatusCode::BAD_GATEWAY, format!("risposta eBay non valida: {e}")))?;
 
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "INSERT INTO marketplace_config (canale, access_token, refresh_token, attivo) VALUES ('EBAY',?1,?2,1) \
          ON CONFLICT(canale) DO UPDATE SET access_token=excluded.access_token, refresh_token=COALESCE(excluded.refresh_token, marketplace_config.refresh_token), attivo=1",
@@ -301,7 +301,7 @@ async fn shopify_connetti(State(state): State<AppState>, Json(req): Json<Shopify
     }
 
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "INSERT INTO marketplace_config (canale, access_token, account_label, attivo) VALUES ('SHOPIFY',?1,?2,1) \
          ON CONFLICT(canale) DO UPDATE SET access_token=excluded.access_token, account_label=excluded.account_label, attivo=1",
@@ -434,7 +434,7 @@ async fn amazon_exchange_code(State(state): State<AppState>, Json(b): Json<Value
     let scade_il = (epoch_now() + tok.expires_in.unwrap_or(3600) - 60).to_string();
 
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "INSERT INTO marketplace_config (canale, access_token, refresh_token, token_scade_il, account_label, attivo) \
          VALUES ('AMAZON',?1,?2,?3,?4,1) \
@@ -451,7 +451,7 @@ async fn amazon_exchange_code(State(state): State<AppState>, Json(b): Json<Value
 async fn amazon_access_token(state: &AppState) -> ApiResult<String> {
     let (access, refresh, scade, attivo): (Option<String>, Option<String>, Option<String>, i64) = {
         let conn = tenant_conn(state)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         conn.query_row(
             "SELECT access_token, refresh_token, token_scade_il, attivo FROM marketplace_config WHERE canale='AMAZON'",
             [],
@@ -499,7 +499,7 @@ async fn amazon_access_token(state: &AppState) -> ApiResult<String> {
     let scade_il = (epoch_now() + tok.expires_in.unwrap_or(3600) - 60).to_string();
     {
         let conn = tenant_conn(state)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         conn.execute(
             "UPDATE marketplace_config SET access_token=?1, token_scade_il=?2 WHERE canale='AMAZON'",
             params![tok.access_token, scade_il],
@@ -563,7 +563,7 @@ async fn amazon_sync(State(state): State<AppState>, Json(_b): Json<Value>) -> Ap
     let access_token = amazon_access_token(&state).await?;
     let ultima_sync: Option<String> = {
         let conn = tenant_conn(&state)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         conn.query_row("SELECT ultima_sync FROM marketplace_config WHERE canale='AMAZON'", [], |r| r.get(0))
             .optional()?
             .flatten()
@@ -611,7 +611,7 @@ async fn amazon_sync(State(state): State<AppState>, Json(_b): Json<Value>) -> Ap
         }
         let gia_importato: bool = {
             let conn = tenant_conn(&state)?;
-            let conn = conn.lock().unwrap();
+            let conn = crate::db::lock_conn(&conn);
             conn.query_row(
                 "SELECT 1 FROM vendite_banco WHERE canale='AMAZON' AND riferimento_esterno=?1",
                 params![ordine.amazon_order_id],
@@ -645,7 +645,7 @@ async fn amazon_sync(State(state): State<AppState>, Json(_b): Json<Value>) -> Ap
     }
 
     let conn = tenant_conn(&state)?;
-    let mut guard = conn.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&conn);
     let tx = guard.transaction().map_err(ApiError::from)?;
     let mut importati = 0i64;
     let mut da_abbinare: Vec<RigaDaAbbinare> = Vec::new();
@@ -801,7 +801,7 @@ struct RigaDaAbbinare {
 async fn ebay_sync(State(state): State<AppState>, Json(_b): Json<Value>) -> ApiResult<Json<Value>> {
     let (access_token, ultima_sync) = {
         let conn = tenant_conn(&state)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         let token = ebay_refresh_token_se_serve(&conn)?;
         let ultima: Option<String> = conn
             .query_row("SELECT ultima_sync FROM marketplace_config WHERE canale='EBAY'", [], |r| r.get(0))
@@ -832,7 +832,7 @@ async fn ebay_sync(State(state): State<AppState>, Json(_b): Json<Value>) -> ApiR
         .map_err(|e| ApiError::Status(axum::http::StatusCode::BAD_GATEWAY, format!("risposta eBay non valida: {e}")))?;
 
     let conn = tenant_conn(&state)?;
-    let mut guard = conn.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&conn);
     let tx = guard.transaction().map_err(ApiError::from)?;
 
     let mut importati = 0i64;
@@ -978,7 +978,7 @@ struct ShopifyLineItem {
 async fn shopify_sync(State(state): State<AppState>, Json(_b): Json<Value>) -> ApiResult<Json<Value>> {
     let (access_token, shop, ultima_sync) = {
         let conn = tenant_conn(&state)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         let (access_token, shop) = shopify_credenziali(&conn)?;
         let ultima: Option<String> = conn
             .query_row("SELECT ultima_sync FROM marketplace_config WHERE canale='SHOPIFY'", [], |r| r.get(0))
@@ -1007,7 +1007,7 @@ async fn shopify_sync(State(state): State<AppState>, Json(_b): Json<Value>) -> A
         .map_err(|e| ApiError::Status(axum::http::StatusCode::BAD_GATEWAY, format!("risposta Shopify non valida: {e}")))?;
 
     let conn = tenant_conn(&state)?;
-    let mut guard = conn.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&conn);
     let tx = guard.transaction().map_err(ApiError::from)?;
 
     let mut importati = 0i64;
@@ -1150,7 +1150,7 @@ async fn marketplace_abbina(State(state): State<AppState>, Json(b): Json<Value>)
     let canale = canale_valido(b.get("canale").and_then(Value::as_str).unwrap_or(""))?;
     let abbinamenti = b.get("abbinamenti").and_then(Value::as_array).cloned().unwrap_or_default();
     let conn = tenant_conn(&state)?;
-    let mut guard = conn.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&conn);
     let tx = guard.transaction().map_err(ApiError::from)?;
 
     // Raggruppa per ordine: un ordine può avere più righe da abbinare insieme.

@@ -91,7 +91,7 @@ fn to_dto(r: &Row) -> rusqlite::Result<Value> {
 
 async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare("SELECT * FROM buoni WHERE stato='ATTIVO' ORDER BY data_emissione DESC, id DESC")?;
     let rows = stmt.query_map([], to_dto)?.collect::<Result<Vec<_>, _>>()?;
     Ok(Json(Value::Array(rows)))
@@ -103,7 +103,7 @@ async fn emetti(State(state): State<AppState>, Json(b): Json<Value>) -> ApiResul
         return Err(ApiError::Status(StatusCode::BAD_REQUEST, "L'importo del buono deve essere maggiore di zero".into()));
     }
     let arc = tenant_conn(&state)?;
-    let conn = arc.lock().unwrap();
+    let conn = crate::db::lock_conn(&arc);
     let codice = codice_libero(&conn)?;
     let data_emissione = oggi();
     conn.execute(
@@ -118,7 +118,7 @@ async fn emetti(State(state): State<AppState>, Json(b): Json<Value>) -> ApiResul
 
 async fn detail(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let dto = conn.query_row("SELECT * FROM buoni WHERE id=?1", [id], to_dto).optional()?;
     dto.map(Json).ok_or_else(|| ApiError::not_found("Buono non trovato"))
 }
@@ -129,7 +129,7 @@ async fn print_data(state: State<AppState>, id: Path<i64>) -> ApiResult<Json<Val
 
 async fn verifica(State(state): State<AppState>, Path(codice): Path<String>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let norm = normalizza_codice(&codice);
     let dto = conn.query_row("SELECT * FROM buoni WHERE codice=?1 AND stato='ATTIVO'", [&norm], to_dto).optional()?;
     dto.map(Json).ok_or_else(|| ApiError::not_found("Buono non trovato, già utilizzato o annullato"))
@@ -137,7 +137,7 @@ async fn verifica(State(state): State<AppState>, Path(codice): Path<String>) -> 
 
 async fn annulla(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let arc = tenant_conn(&state)?;
-    let mut guard = arc.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&arc);
     let tx = guard.transaction().map_err(ApiError::from)?;
     let row = tx
         .query_row(
@@ -171,7 +171,7 @@ async fn annulla(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResul
 
 async fn storico(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare("SELECT * FROM buoni_storico ORDER BY COALESCE(data_utilizzo, data_emissione) DESC, id DESC")?;
     let rows = stmt
         .query_map([], |r| {
@@ -208,7 +208,7 @@ fn pdf_dal_corpo(body: &Value) -> Option<(String, Vec<u8>)> {
 
 async fn invia_email(State(state): State<AppState>, Path(id): Path<i64>, Json(b): Json<Value>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let codice: Option<String> = conn.query_row("SELECT codice FROM buoni WHERE id=?1", [id], |r| r.get(0)).optional()?;
     let codice = codice.ok_or_else(|| ApiError::not_found("Buono non trovato"))?;
     let to = b.get("to").cloned().filter(|v| !v.is_null()).ok_or_else(|| ApiError::Status(StatusCode::BAD_REQUEST, "Email destinatario mancante".into()))?;

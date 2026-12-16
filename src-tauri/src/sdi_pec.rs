@@ -357,7 +357,7 @@ fn prepara_invio(conn: &Connection, doc: Documento, xml: &str) -> ApiResult<(Pec
 pub async fn invia_xml(state: &AppState, doc: Documento, xml: String) -> ApiResult<Value> {
     let (cfg, nome, numero) = {
         let conn = tenant_conn(state)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         prepara_invio(&conn, doc, &xml)?
     };
 
@@ -370,7 +370,7 @@ pub async fn invia_xml(state: &AppState, doc: Documento, xml: String) -> ApiResu
 
     {
         let conn = tenant_conn(state)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         // L'identificativo SdI arriva con la prima notifica (sdi_esiti lo
         // registra su id_trasmissione_sdi se vuoto): qui lo si azzera, così
         // anche un reinvio dopo uno scarto prende quello nuovo.
@@ -528,7 +528,7 @@ fn in_attesa(conn: &Connection) -> Vec<String> {
 pub fn ha_invii_in_attesa(state: &AppState) -> bool {
     tenant_conn(state)
         .ok()
-        .map(|c| !in_attesa(&c.lock().unwrap()).is_empty())
+        .map(|c| !in_attesa(&crate::db::lock_conn(&c)).is_empty())
         .unwrap_or(false)
 }
 
@@ -568,7 +568,7 @@ async fn controlla_notifiche_inner(state: &AppState) -> Result<Value, String> {
     let db_ko = |_| "Database non disponibile".to_string();
     let (cfg, ultimo_uid, uid_validity, da_data) = {
         let conn = tenant_conn(state).map_err(db_ko)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         let cfg = leggi_config(&conn)?;
         let attesa = in_attesa(&conn);
         if attesa.is_empty() {
@@ -590,7 +590,7 @@ async fn controlla_notifiche_inner(state: &AppState) -> Result<Value, String> {
     let scarico = scarico?;
 
     let conn = tenant_conn(state).map_err(db_ko)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let aggiornati = registra(&conn, &scarico.notifiche);
     if let Some(addr) = &scarico.indirizzo_sdi {
         let _ = conn.execute(

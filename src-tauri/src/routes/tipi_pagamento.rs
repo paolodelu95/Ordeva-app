@@ -20,7 +20,7 @@ pub fn routes() -> Router<AppState> {
 
 async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
         "SELECT id, nome, conto, giorni_scadenza, fine_mese, immediato, attivo \
          FROM tipi_pagamento ORDER BY id",
@@ -43,7 +43,7 @@ async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
 
 async fn create(State(state): State<AppState>, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "INSERT INTO tipi_pagamento (nome, conto, giorni_scadenza, fine_mese, immediato, attivo) \
          VALUES (?1,?2,?3,?4,?5,?6)",
@@ -65,7 +65,7 @@ async fn update(
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "UPDATE tipi_pagamento SET nome=?1, conto=?2, giorni_scadenza=?3, fine_mese=?4, \
          immediato=?5, attivo=?6 WHERE id=?7",
@@ -84,7 +84,7 @@ async fn update(
 
 async fn remove(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute("DELETE FROM tipi_pagamento WHERE id=?1", params![id])?;
     Ok(Json(json!({ "success": true })))
 }

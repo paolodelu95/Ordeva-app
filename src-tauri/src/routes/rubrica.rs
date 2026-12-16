@@ -89,7 +89,7 @@ async fn lista(
     Query(qs): Query<ListaQuery>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
 
     // Il nome della controparte arriva dal join: l'elenco deve poterlo mostrare e
     // filtrare senza una seconda chiamata per riga.
@@ -167,7 +167,7 @@ async fn crea(State(state): State<AppState>, Json(b): Json<ContattoReq>) -> ApiR
     let (cli, forn) = collegamento(&b);
 
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "INSERT INTO rubrica (nome, telefono, tipo, ruolo, email, note, cliente_id, fornitore_id) \
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
@@ -193,7 +193,7 @@ async fn aggiorna(
     let (cli, forn) = collegamento(&b);
 
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let n = conn.execute(
         "UPDATE rubrica SET nome=?1, telefono=?2, tipo=?3, ruolo=?4, email=?5, note=?6, \
          cliente_id=?7, fornitore_id=?8, updated_at=datetime('now') WHERE id=?9",
@@ -207,7 +207,7 @@ async fn aggiorna(
 
 async fn elimina(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute("DELETE FROM rubrica WHERE id=?1", params![id])?;
     Ok(Json(json!({ "ok": true })))
 }

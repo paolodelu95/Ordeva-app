@@ -42,13 +42,13 @@ pub fn routes() -> Router<AppState> {
 
 async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     Ok(Json(Value::Array(query_dto(&conn, "SELECT * FROM prodotti ORDER BY codice", [])?)))
 }
 
 async fn sotto_soglia(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     Ok(Json(Value::Array(query_dto(
         &conn,
         "SELECT * FROM prodotti WHERE soglia_minima > 0 AND quantita < soglia_minima ORDER BY quantita ASC, codice",
@@ -58,14 +58,14 @@ async fn sotto_soglia(State(state): State<AppState>) -> ApiResult<Json<Value>> {
 
 async fn count(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let n: i64 = conn.query_row("SELECT COUNT(*) FROM prodotti", [], |r| r.get(0))?;
     Ok(Json(json!(n)))
 }
 
 async fn valore(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let v: Option<f64> =
         conn.query_row("SELECT SUM(prezzo * quantita) FROM prodotti", [], |r| r.get(0))?;
     Ok(Json(num(v.unwrap_or(0.0))))
@@ -83,7 +83,7 @@ async fn schede(
         return Ok(Json(json!([])));
     }
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let placeholders = vec!["?"; ids.len()].join(",");
     let sql = format!("SELECT id, codice, descrizione, peso, dimensioni, immagine FROM prodotti WHERE id IN ({placeholders})");
     let mut stmt = conn.prepare(&sql)?;
@@ -106,7 +106,7 @@ async fn schede(
 
 async fn detail(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let row = conn
         .query_row("SELECT * FROM prodotti WHERE id=?1", [id], |r| {
             Ok(to_dto(&conn, r, true))
@@ -121,7 +121,7 @@ async fn fornitori_prodotto(
     Path(id): Path<i64>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
         "SELECT pf.id, pf.fornitore_id, pf.codice_fornitore, pf.prezzo_acquisto, pf.predefinito, \
                 f.ragione_sociale AS fornitore_nome \
@@ -145,7 +145,7 @@ async fn fornitori_prodotto(
 
 async fn codici_alias(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
         "SELECT a.id, a.codice, a.fornitore_id, a.created_at, f.ragione_sociale AS fornitore_nome \
          FROM fornitore_codice_alias a LEFT JOIN fornitori f ON f.id = a.fornitore_id \
@@ -169,7 +169,7 @@ async fn codici_alias(State(state): State<AppState>, Path(id): Path<i64>) -> Api
 
 async fn create(State(state): State<AppState>, Json(p): Json<Value>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let codice = codice_valido(&conn, &p, None)?;
     conn.execute(
         "INSERT INTO prodotti \
@@ -217,7 +217,7 @@ async fn update(
     Json(p): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let codice = codice_valido(&conn, &p, Some(id))?;
     conn.execute(
         "UPDATE prodotti SET categoria=?1, descrizione=?2, prezzo=?3, prezzo_acquisto=?4, \
@@ -268,7 +268,7 @@ async fn update(
 
 async fn remove(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     for t in [
         "ddt_righe", "fatture_righe", "note_credito_righe", "ordini_righe", "preventivi_righe",
         "acquisti_righe", "vendite_banco_righe", "arrivi_merce_righe",
@@ -284,7 +284,7 @@ async fn alias_remove(
     Path(alias_id): Path<i64>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute("DELETE FROM fornitore_codice_alias WHERE id=?1", [alias_id])?;
     Ok(Json(json!({ "success": true })))
 }
@@ -297,7 +297,7 @@ async fn rettifica(
     Json(b): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mag = b.get("magazzinoId").and_then(Value::as_i64);
     let nuova = b.get("quantita").and_then(Value::as_f64);
     let note = b.get("note").and_then(Value::as_str).unwrap_or("");
@@ -321,7 +321,7 @@ async fn rettifica_bulk(
     let body_mag = b.get("magazzinoId").and_then(Value::as_i64);
 
     let arc = tenant_conn(&state)?;
-    let mut conn = arc.lock().unwrap();
+    let mut conn = crate::db::lock_conn(&arc);
     let tx = conn.transaction().map_err(ApiError::from)?;
     let mut movimenti = 0i64;
     for it in &items {
@@ -439,7 +439,7 @@ async fn import(State(state): State<AppState>, Json(body): Json<Value>) -> ApiRe
     };
     let (mut created, mut updated, mut skipped) = (0i64, 0i64, 0i64);
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     for p in &records {
         // Il codice identifica il prodotto: una riga senza non è importabile.
         let codice = imp_str(p, "codice");
@@ -488,7 +488,7 @@ async fn import(State(state): State<AppState>, Json(body): Json<Value>) -> ApiRe
                 use rusqlite::types::Value as SqlValue;
                 let mut sets = Vec::new();
                 let mut binds: Vec<SqlValue> = Vec::new();
-                let mut patch_str = |col: &str, src: &str, sets: &mut Vec<String>, binds: &mut Vec<SqlValue>| -> rusqlite::Result<()> {
+                let patch_str = |col: &str, src: &str, sets: &mut Vec<String>, binds: &mut Vec<SqlValue>| -> rusqlite::Result<()> {
                     if src.is_empty() {
                         return Ok(());
                     }
@@ -562,7 +562,7 @@ async fn import_listino(State(state): State<AppState>, Json(b): Json<Value>) -> 
     let anteprima = matches!(b.get("anteprima"), Some(Value::Bool(true)));
 
     let arc = tenant_conn(&state)?;
-    let mut guard = arc.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&arc);
 
     let result = if anteprima {
         run_import_listino(&guard, fid, &righe, ivato, true)?
@@ -735,7 +735,7 @@ async fn import_listino_match(
     let min_score = b.get("minScore").and_then(Value::as_f64).unwrap_or_else(soglia_min);
 
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let prodotti = load_prod_inputs(&conn)?;
     let gia: HashSet<i64> = {
         let mut stmt = conn.prepare("SELECT prodotto_id FROM prodotto_fornitori WHERE fornitore_id=?1")?;
@@ -770,7 +770,7 @@ async fn import_listino_abbina(
     let ivato = matches!(b.get("ivato"), Some(Value::Bool(true)));
 
     let arc = tenant_conn(&state)?;
-    let mut guard = arc.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&arc);
     let tx = guard.transaction().map_err(ApiError::from)?;
 
     // codici già usati da questo fornitore -> prodotto_id

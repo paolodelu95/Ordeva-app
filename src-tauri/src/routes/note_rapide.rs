@@ -20,7 +20,7 @@ pub fn routes() -> Router<AppState> {
 
 async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare("SELECT * FROM note_rapide ORDER BY ordine, id")?;
     let rows = stmt
         .query_map([], |r| {
@@ -41,7 +41,7 @@ async fn create(State(state): State<AppState>, Json(body): Json<Value>) -> ApiRe
     }
     let ordine = body.get("ordine").and_then(Value::as_i64).unwrap_or(0);
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute("INSERT INTO note_rapide (testo, ordine) VALUES (?,?)", params![testo, ordine])?;
     Ok(Json(json!({ "id": conn.last_insert_rowid() })))
 }
@@ -57,14 +57,14 @@ async fn update(
     }
     let ordine = body.get("ordine").and_then(Value::as_i64).unwrap_or(0);
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute("UPDATE note_rapide SET testo=?, ordine=? WHERE id=?", params![testo, ordine, id])?;
     Ok(Json(json!({ "success": true })))
 }
 
 async fn remove(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute("DELETE FROM note_rapide WHERE id=?", params![id])?;
     Ok(Json(json!({ "success": true })))
 }

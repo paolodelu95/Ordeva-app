@@ -124,18 +124,6 @@ pub fn fisc_values(body: &serde_json::Value) -> (f64, String, String, i64, Strin
     )
 }
 
-/// Le 8 colonne fiscali, nell'ordine usato da INSERT/UPDATE.
-pub const FISC_COLS: [&str; 8] = [
-    "ritenuta_aliquota",
-    "ritenuta_causale",
-    "ritenuta_tipo",
-    "ritenuta_su_cassa",
-    "cassa_tipo",
-    "cassa_aliquota",
-    "cassa_iva",
-    "bollo",
-];
-
 #[cfg(test)]
 mod test_centesimo {
     use super::*;

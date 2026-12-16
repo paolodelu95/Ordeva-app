@@ -15,7 +15,7 @@ pub fn routes() -> Router<AppState> {
 /// GET /api/lavagna — stato completo della bacheca (default: nessun post-it).
 async fn get_board(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let dati: Option<String> = conn
         .query_row("SELECT dati FROM lavagna WHERE id = 1", [], |r| r.get(0))
         .optional()?;
@@ -29,7 +29,7 @@ async fn get_board(State(state): State<AppState>) -> ApiResult<Json<Value>> {
 async fn save_board(State(state): State<AppState>, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
     let dati = serde_json::to_string(&body).unwrap_or_else(|_| "{}".to_string());
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "INSERT INTO lavagna (id, dati) VALUES (1, ?1) ON CONFLICT(id) DO UPDATE SET dati = ?1",
         params![dati],

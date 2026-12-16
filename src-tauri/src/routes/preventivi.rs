@@ -30,7 +30,7 @@ pub fn routes() -> Router<AppState> {
 
 async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
         "SELECT p.*, c.ragione_sociale as cliente_nome FROM preventivi p \
          LEFT JOIN clienti c ON p.cliente_id = c.id ORDER BY p.data_emissione DESC",
@@ -41,7 +41,7 @@ async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
 
 async fn detail(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let dto = conn
         .query_row(
             "SELECT p.*, c.ragione_sociale as cliente_nome FROM preventivi p LEFT JOIN clienti c ON p.cliente_id = c.id WHERE p.id=?1",
@@ -64,7 +64,7 @@ async fn create(State(state): State<AppState>, Json(p): Json<Value>) -> ApiResul
         return Err(ApiError::bad_request("Il numero del documento è obbligatorio"));
     }
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     if conn.query_row("SELECT id FROM preventivi WHERE numero=?1", [numero], |_| Ok(())).optional()?.is_some() {
         return Err(ApiError::conflict(format!("Il numero {numero} è già utilizzato da un altro documento")));
     }
@@ -102,7 +102,7 @@ async fn update(
         return Err(ApiError::bad_request("Il numero del documento è obbligatorio"));
     }
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     if conn.query_row("SELECT id FROM preventivi WHERE numero=?1 AND id!=?2", params![numero, id], |_| Ok(())).optional()?.is_some() {
         return Err(ApiError::conflict(format!("Il numero {numero} è già utilizzato da un altro documento")));
     }
@@ -129,7 +129,7 @@ async fn update(
 
 async fn remove(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let snap = conn
         .query_row("SELECT numero, cliente_id, stato, data_emissione FROM preventivi WHERE id=?1", [id], |r| {
             Ok(json!({
@@ -152,7 +152,7 @@ async fn patch_stato(
     Json(b): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let before: Option<String> = conn
         .query_row("SELECT stato FROM preventivi WHERE id=?1", [id], |r| r.get::<_, Option<String>>(0))
         .optional()?
@@ -165,7 +165,7 @@ async fn patch_stato(
 
 async fn print(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let dto = conn
         .query_row(
             "SELECT p.*, c.ragione_sociale as c_nome, c.via as c_via, c.cap as c_cap, c.citta as c_citta, \
@@ -211,7 +211,7 @@ enum Conv {
 
 async fn convert(state: AppState, id: i64, kind: Conv) -> ApiResult<Json<Value>> {
     let arc = tenant_conn(&state)?;
-    let mut guard = arc.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&arc);
     let (id, numero) = converti(&mut guard, id, kind)?;
     Ok(Json(json!({ "id": id, "numero": numero })))
 }

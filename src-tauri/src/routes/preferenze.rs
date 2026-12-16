@@ -29,7 +29,7 @@ const MAX_VALORE: usize = 256 * 1024;
 /// GET /api/preferenze → { chiave: valore, … }
 async fn leggi(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut st = conn.prepare("SELECT chiave, valore FROM preferenze_ui")?;
     let righe = st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
     let mut out = Map::new();
@@ -50,7 +50,7 @@ async fn salva(State(state): State<AppState>, Json(b): Json<Value>) -> ApiResult
         return Err(ApiError::bad_request("Troppe preferenze in una sola richiesta"));
     }
     let arc = tenant_conn(&state)?;
-    let mut guard = arc.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&arc);
     let tx = guard.transaction().map_err(ApiError::from)?;
     for (k, v) in obj {
         if k.is_empty() || k.len() > MAX_CHIAVE {

@@ -152,7 +152,7 @@ async fn password_set(State(state): State<AppState>, Json(b): Json<PwReq>) -> Ap
     if let Ok(salt) = crate::backup::ensure_salt(&state) {
         crate::backup::set_key_from_password(&state, &b.password, &salt);
     }
-    *state.atrest_password.lock().unwrap() = Some(b.password.clone());
+    *crate::db::lock_mutex(&state.atrest_password) = Some(b.password.clone());
     let _ = archivi::risincronizza_cifrati(&root_dir(&state));
     Ok(Json(json!({ "ok": true })))
 }
@@ -161,7 +161,7 @@ async fn password_set(State(state): State<AppState>, Json(b): Json<PwReq>) -> Ap
 async fn password_remove(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     crate::archivi::remove_pwd(&state.data_dir);
     crate::backup::clear_key(&state);
-    *state.atrest_password.lock().unwrap() = None;
+    *crate::db::lock_mutex(&state.atrest_password) = None;
     let _ = archivi::risincronizza_cifrati(&root_dir(&state));
     Ok(Json(json!({ "ok": true })))
 }

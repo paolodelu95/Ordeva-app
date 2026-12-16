@@ -223,7 +223,7 @@ async fn list(
 ) -> ApiResult<Json<Value>> {
     let y: i64 = q.get("anno").and_then(|s| s.parse().ok()).unwrap_or_else(anno);
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let (periodicita, sostituto) = leggi_config(&conn);
     genera(&conn, y, &periodicita, sostituto)?;
 
@@ -289,7 +289,7 @@ async fn create(State(state): State<AppState>, Json(body): Json<Value>) -> ApiRe
     let importo = body.get("importo").and_then(Value::as_f64);
     let note = str_field(&body, "note");
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "INSERT INTO scadenze_fiscali (data, titolo, categoria, importo, note, auto) \
          VALUES (?1, ?2, ?3, ?4, ?5, 0)",
@@ -305,7 +305,7 @@ async fn update(
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     // Stato (pendente|fatto) sempre aggiornabile; gli altri campi solo se forniti.
     if let Some(stato) = body.get("stato").and_then(Value::as_str) {
         let stato = if stato == "fatto" { "fatto" } else { "pendente" };
@@ -340,7 +340,7 @@ async fn update(
 /// prossimo caricamento: per "toglierle" conviene segnarle "fatto").
 async fn remove(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute("DELETE FROM scadenze_fiscali WHERE id=?1", params![id])?;
     Ok(Json(json!({ "success": true })))
 }
@@ -353,7 +353,7 @@ async fn set_config(State(state): State<AppState>, Json(body): Json<Value>) -> A
     };
     let sostituto = crate::web::bool_field(&body, "sostitutoImposta");
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "UPDATE azienda SET iva_periodicita=?1, sostituto_imposta=?2 WHERE id=1",
         params![periodicita, sostituto as i64],

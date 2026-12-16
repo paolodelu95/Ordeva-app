@@ -101,7 +101,7 @@ pub fn ensure_salt(state: &AppState) -> Result<String> {
 
 /// Deriva e memorizza la chiave AES-256 dalla password + salt (hex). Vuoti → None.
 pub fn set_key_from_password(state: &AppState, password: &str, salt_hex: &str) {
-    let mut slot = state.backup_key.lock().unwrap();
+    let mut slot = crate::db::lock_mutex(&state.backup_key);
     if password.is_empty() || salt_hex.is_empty() {
         *slot = None;
         return;
@@ -113,11 +113,11 @@ pub fn set_key_from_password(state: &AppState, password: &str, salt_hex: &str) {
 }
 
 pub fn get_key(state: &AppState) -> Option<[u8; 32]> {
-    *state.backup_key.lock().unwrap()
+    *crate::db::lock_mutex(&state.backup_key)
 }
 
 pub fn clear_key(state: &AppState) {
-    *state.backup_key.lock().unwrap() = None;
+    *crate::db::lock_mutex(&state.backup_key) = None;
 }
 
 /// scrypt(password, salt) → 32 byte (parità con crypto.scryptSync default).
@@ -461,16 +461,19 @@ pub fn run_external_backup(
     }
 
     let ts = ts_now();
-    let (dest, encrypted) = if encrypt && key.is_some() {
-        let dest = dir.join(format!("ordeva-{ts}.db.enc"));
-        let salt = hex_decode(salt_hex).ok_or_else(|| anyhow!("salt non valido"))?;
-        let plain = std::fs::read(&tmp)?;
-        std::fs::write(&dest, encrypt_buffer(&plain, &key.unwrap(), &salt)?)?;
-        (dest, true)
-    } else {
-        let dest = dir.join(format!("ordeva-{ts}.db"));
-        std::fs::copy(&tmp, &dest)?;
-        (dest, false)
+    let (dest, encrypted) = match (encrypt, key) {
+        (true, Some(k)) => {
+            let dest = dir.join(format!("ordeva-{ts}.db.enc"));
+            let salt = hex_decode(salt_hex).ok_or_else(|| anyhow!("salt non valido"))?;
+            let plain = std::fs::read(&tmp)?;
+            std::fs::write(&dest, encrypt_buffer(&plain, &k, &salt)?)?;
+            (dest, true)
+        }
+        _ => {
+            let dest = dir.join(format!("ordeva-{ts}.db"));
+            std::fs::copy(&tmp, &dest)?;
+            (dest, false)
+        }
     };
     let _ = std::fs::remove_file(&tmp);
     prune(&dir, "ordeva-", EXT_MAX, true);

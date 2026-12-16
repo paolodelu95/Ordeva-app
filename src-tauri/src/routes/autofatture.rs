@@ -62,7 +62,7 @@ const SELECT: &str = "SELECT a.*, f.ragione_sociale AS fornitore_nome, f.stato A
 
 async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(&format!("{SELECT} ORDER BY a.data DESC, a.id DESC"))?;
     let rows = stmt
         .query_map([], |r| to_dto(&conn, r))?
@@ -72,7 +72,7 @@ async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
 
 async fn detail(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut dto = conn
         .query_row(&format!("{SELECT} WHERE a.id=?1"), [id], |r| to_dto(&conn, r))
         .optional()?
@@ -86,7 +86,7 @@ async fn detail(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult
 /// da quella delle fatture di vendita.
 async fn nuovo(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     Ok(Json(json!({
         "numero": get_next_numero(&conn, "autofattura", "autofatture", 0)?,
         "data": oggi(),
@@ -214,7 +214,7 @@ fn campi(b: &Value) -> (String, String, String, Option<i64>, String, String, Str
 
 async fn create(State(state): State<AppState>, Json(b): Json<Value>) -> ApiResult<Json<Value>> {
     let arc = tenant_conn(&state)?;
-    let mut guard = arc.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&arc);
     let id = inserisci(&mut guard, &b)?;
     Ok(Json(json!({ "id": id })))
 }
@@ -255,7 +255,7 @@ async fn update(
     Json(b): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let arc = tenant_conn(&state)?;
-    let mut guard = arc.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&arc);
     solo_se_bozza(&guard, id)?;
     let (numero, data, tipo, fornitore_id, fe_num, fe_data, valuta, cambio, tot_estero, note) = campi(&b);
     if guard
@@ -319,7 +319,7 @@ fn salva_righe(conn: &Connection, id: i64, b: &Value, cambio: f64) -> ApiResult<
 /// perché la conferma è un fatto interno.
 async fn remove(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let (stato_sdi, acquisto): (String, Option<i64>) = conn
         .query_row("SELECT stato_sdi, acquisto_id FROM autofatture WHERE id=?1", [id], |r| {
             Ok((r.get::<_, Option<String>>(0)?.unwrap_or_default(), r.get::<_, Option<i64>>(1)?))
@@ -349,7 +349,7 @@ async fn invia_sdi(State(state): State<AppState>, Path(id): Path<i64>) -> ApiRes
     // `api` è None quando il canale configurato è la PEC diretta.
     let (api, numero, xml_doc) = {
         let conn = tenant_conn(&state)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         let (numero, stato, stato_sdi): (String, String, String) = conn
             .query_row("SELECT numero, stato, stato_sdi FROM autofatture WHERE id=?1", [id], |r| {
                 Ok((
@@ -434,7 +434,7 @@ async fn invia_sdi(State(state): State<AppState>, Path(id): Path<i64>) -> ApiRes
         .unwrap_or_else(|| "0".to_string());
     {
         let conn = tenant_conn(&state)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         conn.execute(
             "UPDATE autofatture SET stato_sdi='INVIATA', data_invio_sdi=?1, id_trasmissione_sdi=?2 WHERE id=?3",
             params![oggi(), id_trasm, id],
@@ -471,7 +471,7 @@ fn solo_se_bozza(conn: &Connection, id: i64) -> ApiResult<()> {
 ///         totaleEstero?, ivaPredefinita?, righe: [...] }
 async fn da_ocr(State(state): State<AppState>, Json(b): Json<Value>) -> ApiResult<Json<Value>> {
     let arc = tenant_conn(&state)?;
-    let mut guard = arc.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&arc);
 
     let valuta = {
         let v = str_field(&b, "valuta").to_uppercase();
@@ -652,7 +652,7 @@ fn controllo(id: &str, esito: &str, params: Value) -> Value {
 /// cosa l'utente deve ancora confermare guardando la fattura estera.
 async fn verifiche(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     Ok(Json(calcola_verifiche(&conn, id)?))
 }
 
@@ -828,7 +828,7 @@ async fn salva_verifiche(
     Json(b): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     solo_se_bozza(&conn, id)?;
     let attuali = conn
         .query_row("SELECT verifiche FROM autofatture WHERE id=?1", [id], |r| {
@@ -868,7 +868,7 @@ async fn salva_verifiche(
 /// collegato, perché l'autofattura va annotata anche nel registro degli acquisti.
 async fn conferma(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let arc = tenant_conn(&state)?;
-    let mut guard = arc.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&arc);
     solo_se_bozza(&guard, id)?;
 
     let v = calcola_verifiche(&guard, id)?;
@@ -950,7 +950,7 @@ fn crea_acquisto_collegato(guard: &mut Connection, id: i64) -> ApiResult<i64> {
 /// registrazioni doppie in contabilità.
 async fn riapri(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     if stato_di(&conn, id)? == "CONFERMATA" {
         let inviata: String = conn
             .query_row("SELECT stato_sdi FROM autofatture WHERE id=?1", [id], |r| {
@@ -992,7 +992,7 @@ fn safe_nome(numero: &str) -> String {
 
 async fn xml(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Response> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let numero: String = conn
         .query_row("SELECT numero FROM autofatture WHERE id=?1", [id], |r| {
             Ok(r.get::<_, Option<String>>(0)?.unwrap_or_default())

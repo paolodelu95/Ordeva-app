@@ -62,7 +62,7 @@ async fn run(State(s): State<AppState>, Json(b): Json<Value>) -> ApiResult<Json<
     }
 
     let conn = tenant_conn(&s)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let (colonne, righe, tot_fields) = exec(&conn, key, &data_da, &data_a)?;
     let totali = aggregate(&righe, &tot_fields);
 

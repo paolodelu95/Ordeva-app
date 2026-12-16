@@ -27,7 +27,7 @@ struct KitReq {
 /// GET /api/kit — elenco dei kit (con le righe), ordinati per nome.
 async fn lista(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
         "SELECT id, nome, righe, creato_il FROM kit ORDER BY nome COLLATE NOCASE",
     )?;
@@ -56,7 +56,7 @@ async fn crea(State(state): State<AppState>, Json(b): Json<KitReq>) -> ApiResult
     }
     let righe = serde_json::to_string(&b.righe).unwrap_or_else(|_| "[]".to_string());
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "INSERT INTO kit (nome, righe, creato_il) VALUES (?1, ?2, datetime('now'))",
         params![nome, righe],
@@ -67,7 +67,7 @@ async fn crea(State(state): State<AppState>, Json(b): Json<KitReq>) -> ApiResult
 /// DELETE /api/kit/:id — elimina un kit.
 async fn elimina(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute("DELETE FROM kit WHERE id = ?1", params![id])?;
     Ok(Json(json!({ "success": true })))
 }

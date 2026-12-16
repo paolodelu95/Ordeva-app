@@ -38,7 +38,7 @@ async fn list(
          LEFT JOIN fornitori f ON m.fornitore_id = f.id WHERE 1=1",
     );
     let mut binds: Vec<SqlValue> = Vec::new();
-    let mut add = |cond: &str, val: String, sql: &mut String, binds: &mut Vec<SqlValue>| {
+    let add = |cond: &str, val: String, sql: &mut String, binds: &mut Vec<SqlValue>| {
         sql.push_str(cond);
         binds.push(SqlValue::Text(val));
     };
@@ -56,7 +56,7 @@ async fn list(
     sql.push_str(" ORDER BY m.data DESC, m.id DESC");
 
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(&sql)?;
     let p: Vec<&dyn ToSql> = binds.iter().map(|v| v as &dyn ToSql).collect();
     let rows = stmt
@@ -94,7 +94,7 @@ async fn storico(
         None => return Err(ApiError::bad_request("Parametro data richiesto (YYYY-MM-DD)")),
     };
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
         "SELECT p.id, p.codice, p.categoria, p.unita_misura, p.soglia_minima, \
            ROUND(p.quantita \

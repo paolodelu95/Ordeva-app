@@ -36,7 +36,7 @@ const ORDER: &str = "ORDER BY
 
 async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let sql = format!(
         "SELECT id, nome, valore, codice, categoria, descrizione, natura, note, predefinito, attiva \
          FROM aliquote_iva {ORDER}"
@@ -63,7 +63,7 @@ async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
 
 async fn create(State(state): State<AppState>, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "INSERT INTO aliquote_iva \
          (nome, valore, codice, categoria, descrizione, natura, note, predefinito, attiva) \
@@ -89,7 +89,7 @@ async fn update(
     Json(body): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "UPDATE aliquote_iva SET nome=?1, valore=?2, codice=?3, categoria=?4, descrizione=?5, \
          natura=?6, note=?7, predefinito=?8, attiva=?9 WHERE id=?10",
@@ -111,7 +111,7 @@ async fn update(
 
 async fn remove(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute("DELETE FROM aliquote_iva WHERE id=?1", params![id])?;
     Ok(Json(json!({ "success": true })))
 }

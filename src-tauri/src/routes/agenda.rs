@@ -158,7 +158,7 @@ async fn list_app(
     binds.extend(vparams.into_iter().map(SV::Integer));
     let mut rows = {
         let conn = tenant_conn(&state)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         let sql = format!(
             "SELECT app.*, c.ragione_sociale AS cliente_nome, f.ragione_sociale AS fornitore_nome
              FROM appuntamenti app
@@ -185,7 +185,7 @@ async fn create_app(State(state): State<AppState>, Json(a): Json<Value>) -> ApiR
         return Err(ApiError::Status(StatusCode::BAD_REQUEST, "titolo e inizio obbligatori".into()));
     }
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "INSERT INTO appuntamenti
          (titolo, descrizione, inizio, fine, tutto_giorno, luogo, cliente_id, fornitore_id, colore, promemoria_min, stato, user_id, condiviso)
@@ -216,7 +216,7 @@ async fn update_app(
 ) -> ApiResult<Json<Value>> {
     let user = CurrentUser::local();
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let cur = conn
         .query_row(
             "SELECT titolo, descrizione, inizio, fine, tutto_giorno, luogo, cliente_id, fornitore_id, colore, promemoria_min, stato, condiviso, user_id FROM appuntamenti WHERE id=?",
@@ -292,7 +292,7 @@ async fn update_app(
 async fn delete_app(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let user = CurrentUser::local();
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let cur: Option<(Option<i64>, Option<String>)> = conn
         .query_row("SELECT user_id, google_event_id FROM appuntamenti WHERE id=?", [id], |r| Ok((r.get(0)?, r.get(1)?)))
         .ok();
@@ -336,7 +336,7 @@ async fn list_todo(
 ) -> ApiResult<Json<Value>> {
     let user = CurrentUser::local();
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut binds: Vec<SV> = vec![SV::Integer(user.id)];
     let mut where_extra = String::new();
     if let Some(stato) = q.get("stato") {
@@ -363,7 +363,7 @@ async fn create_todo(State(state): State<AppState>, Json(t): Json<Value>) -> Api
         return Err(ApiError::Status(StatusCode::BAD_REQUEST, "titolo obbligatorio".into()));
     }
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "INSERT INTO todo (titolo, descrizione, scadenza, priorita, categoria, stato, user_id) VALUES (?,?,?,?,?,?,?)",
         rusqlite::params![
@@ -386,7 +386,7 @@ async fn update_todo(
 ) -> ApiResult<Json<Value>> {
     let user = CurrentUser::local();
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let cur = conn
         .query_row(
             "SELECT titolo, descrizione, scadenza, priorita, categoria, stato, completata_at, user_id FROM todo WHERE id=?",
@@ -448,7 +448,7 @@ async fn update_todo(
 async fn delete_todo(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let user = CurrentUser::local();
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let cur: Option<(Option<i64>, Option<String>)> = conn
         .query_row("SELECT user_id, google_task_id FROM todo WHERE id=?", [id], |r| Ok((r.get(0)?, r.get(1)?)))
         .ok();
@@ -714,7 +714,7 @@ async fn get_calendario(
     let vista = q.get("vista").map(String::as_str).unwrap_or("auto");
     let (va, vt) = build_vis_filters(&state, &user, vista);
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     Ok(Json(Value::Array(calendario(&conn, &da, &a, &va, &vt))))
 }
 
@@ -729,7 +729,7 @@ async fn imminenti(
     let vista = q.get("vista").map(String::as_str).unwrap_or("auto");
     let (va, vt) = build_vis_filters(&state, &user, vista);
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut eventi = calendario(&conn, &da, &a, &va, &vt);
     eventi.truncate(30);
     Ok(Json(json!({ "da": da, "a": a, "eventi": eventi })))
@@ -744,7 +744,7 @@ async fn promemoria(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     binds.extend(vparams.into_iter().map(SV::Integer));
     let mut rows = {
         let conn = tenant_conn(&state)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         let sql = format!(
             "SELECT app.*, c.ragione_sociale AS cliente_nome, f.ragione_sociale AS fornitore_nome
              FROM appuntamenti app
@@ -873,7 +873,7 @@ async fn export_ics(
     let a = q.get("dataA").cloned().unwrap_or_else(|| iso_month_offset(12));
     let eventi = {
         let conn = tenant_conn(&state)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         calendario(&conn, &da, &a, &("1=1".into(), vec![]), &("1=1".into(), vec![]))
     };
     let ics = build_ics(&eventi, "Ordeva Agenda");
@@ -916,7 +916,7 @@ async fn feed_ics(
     }
     let eventi = match tenant_conn(&state) {
         Ok(conn) => {
-            let conn = conn.lock().unwrap();
+            let conn = crate::db::lock_conn(&conn);
             calendario(&conn, &iso_month_offset(-3), &iso_month_offset(12), &("1=1".into(), vec![]), &("1=1".into(), vec![]))
         }
         Err(_) => return (StatusCode::INTERNAL_SERVER_ERROR, "Errore").into_response(),

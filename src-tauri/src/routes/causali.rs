@@ -20,7 +20,7 @@ pub fn routes() -> Router<AppState> {
 
 async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt =
         conn.prepare("SELECT id, nome, ordine, attivo FROM causali_pagamento ORDER BY ordine, nome")?;
     let rows = stmt
@@ -43,7 +43,7 @@ async fn create(State(state): State<AppState>, Json(body): Json<Value>) -> ApiRe
         return Err(ApiError::bad_request("Nome causale mancante"));
     }
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let max: i64 =
         conn.query_row("SELECT COALESCE(MAX(ordine),0) FROM causali_pagamento", [], |r| {
             r.get(0)
@@ -67,7 +67,7 @@ async fn update(
         return Err(ApiError::bad_request("Nome causale mancante"));
     }
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "UPDATE causali_pagamento SET nome=?1 WHERE id=?2",
         params![nome, id],
@@ -77,7 +77,7 @@ async fn update(
 
 async fn remove(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute("DELETE FROM causali_pagamento WHERE id=?1", params![id])?;
     Ok(Json(json!({ "success": true })))
 }

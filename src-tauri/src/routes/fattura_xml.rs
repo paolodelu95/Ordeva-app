@@ -64,7 +64,7 @@ fn pdf_dal_corpo(body: &Value) -> Option<(String, Vec<u8>)> {
 
 async fn get_xml(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Response> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let numero: Option<String> = conn.query_row("SELECT numero FROM fatture WHERE id=?1", [id], |r| r.get(0)).optional()?.flatten();
     let numero = numero.ok_or_else(|| ApiError::not_found("Not found"))?;
     let xml = build_fattura_pa(&conn, id, false).map_err(ApiError::from)?;
@@ -79,7 +79,7 @@ async fn get_xml_con_pdf(
     Json(body): Json<Value>,
 ) -> ApiResult<Response> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let numero: Option<String> = conn.query_row("SELECT numero FROM fatture WHERE id=?1", [id], |r| r.get(0)).optional()?.flatten();
     let numero = numero.ok_or_else(|| ApiError::not_found("Not found"))?;
     let pdf = pdf_dal_corpo(&body);
@@ -103,7 +103,7 @@ fn verifica_peso(xml: &str) -> Result<(), ApiError> {
 
 async fn get_xml_nota(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Response> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let numero: Option<String> = conn.query_row("SELECT numero FROM note_credito WHERE id=?1", [id], |r| r.get(0)).optional()?.flatten();
     let numero = numero.ok_or_else(|| ApiError::not_found("Not found"))?;
     let xml = build_fattura_pa(&conn, id, true).map_err(ApiError::from)?;
@@ -117,7 +117,7 @@ async fn get_xml_nota_con_pdf(
     Json(body): Json<Value>,
 ) -> ApiResult<Response> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let numero: Option<String> = conn.query_row("SELECT numero FROM note_credito WHERE id=?1", [id], |r| r.get(0)).optional()?.flatten();
     let numero = numero.ok_or_else(|| ApiError::not_found("Not found"))?;
     let pdf = pdf_dal_corpo(&body);
@@ -140,7 +140,7 @@ async fn invia(state: AppState, id: i64, is_nota: bool, pdf: Option<(String, Vec
     // Canale PEC diretto verso lo SdI, senza intermediario.
     let provider: String = {
         let conn = tenant_conn(&state)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         conn.query_row("SELECT COALESCE(sdi_provider,'') FROM azienda WHERE id=1", [], |r| r.get(0))
             .optional()?
             .unwrap_or_default()
@@ -148,7 +148,7 @@ async fn invia(state: AppState, id: i64, is_nota: bool, pdf: Option<(String, Vec
     if provider == "PEC" {
         let xml = {
             let conn = tenant_conn(&state)?;
-            let conn = conn.lock().unwrap();
+            let conn = crate::db::lock_conn(&conn);
             let xml = build_fattura_pa_con_pdf(&conn, id, is_nota, pdf.as_ref().map(|(n, d)| (n.as_str(), d.as_slice())))
                 .map_err(ApiError::from)?;
             verifica_peso(&xml)?;
@@ -161,7 +161,7 @@ async fn invia(state: AppState, id: i64, is_nota: bool, pdf: Option<(String, Vec
     // Config SDI + XML costruiti tenendo la connessione solo il minimo indispensabile.
     let (sdi_url, sdi_key, p_iva, numero, xml) = {
         let conn = tenant_conn(&state)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         let (url, key, piva) = conn.query_row("SELECT sdi_api_url, sdi_api_key, p_iva FROM azienda WHERE id=1", [], |r| {
             Ok((
                 r.get::<_, Option<String>>(0)?.unwrap_or_default(),
@@ -204,7 +204,7 @@ async fn invia(state: AppState, id: i64, is_nota: bool, pdf: Option<(String, Vec
         .unwrap_or_else(|| "0".to_string());
     {
         let conn = tenant_conn(&state)?;
-        let conn = conn.lock().unwrap();
+        let conn = crate::db::lock_conn(&conn);
         let table = if is_nota { "note_credito" } else { "fatture" };
         conn.execute(
             &format!("UPDATE {table} SET stato_sdi='INVIATA', data_invio_sdi=?1, id_trasmissione_sdi=?2 WHERE id=?3"),
@@ -230,7 +230,7 @@ async fn validate_doc(state: AppState, id: i64, is_nota: bool) -> ApiResult<Json
     let doc = if is_nota { "Nota di credito" } else { "Fattura" };
 
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let f = conn
         .query_row(
             &format!(
@@ -583,7 +583,7 @@ async fn validate_doc(state: AppState, id: i64, is_nota: bool) -> ApiResult<Json
     }
 
     // XML
-    let mut xml_valido: Value = Value::Null;
+    let xml_valido: Value;
     let mut xml_size = 0i64;
     // Si misura il file COMPLETO, allegati inclusi: prima si controllava l'XML
     // senza, e un PDF pesante passava la verifica per farsi scartare dallo SdI.

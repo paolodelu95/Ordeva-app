@@ -14,7 +14,7 @@ use serde_json::{json, Value};
 use crate::audit::audit;
 use crate::db::AppState;
 use crate::error::{ApiError, ApiResult};
-use crate::stock::{adj_giacenza, magazzino_default_id};
+use crate::stock::adj_giacenza;
 use crate::web::{fmt_num, oggi, oggi_plus, opt_num, tenant_conn};
 
 pub fn routes() -> Router<AppState> {
@@ -40,7 +40,7 @@ fn mag_dto(r: &Row) -> rusqlite::Result<Value> {
 
 async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare("SELECT * FROM magazzini ORDER BY predefinito DESC, nome")?;
     let rows = stmt.query_map([], |r| mag_dto(r))?.collect::<Result<Vec<_>, _>>()?;
     Ok(Json(Value::Array(rows)))
@@ -52,7 +52,7 @@ async fn create(State(state): State<AppState>, Json(m): Json<Value>) -> ApiResul
         return Err(ApiError::bad_request("Nome obbligatorio"));
     }
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let predefinito = matches!(m.get("predefinito"), Some(v) if truthy(v));
     conn.execute(
         "INSERT INTO magazzini (codice, nome, indirizzo, predefinito, attivo) VALUES (?1,?2,?3,?4,?5)",
@@ -78,7 +78,7 @@ async fn update(
     Json(m): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let cur = conn
         .query_row(
             "SELECT codice, nome, indirizzo, attivo FROM magazzini WHERE id=?1",
@@ -119,7 +119,7 @@ async fn update(
 
 async fn remove(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let m = conn
         .query_row("SELECT predefinito, nome FROM magazzini WHERE id=?1", [id], |r| {
             Ok((r.get::<_, Option<i64>>(0)?, r.get::<_, Option<String>>(1)?))
@@ -152,7 +152,7 @@ async fn giacenze(
     Query(q): Query<HashMap<String, String>>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut where_ = vec!["1=1".to_string()];
     let mut binds: Vec<rusqlite::types::Value> = Vec::new();
     if let Some(v) = q.get("magazzinoId").filter(|s| !s.is_empty()) {
@@ -202,7 +202,7 @@ async fn giacenze_prodotto(
     Path(id): Path<i64>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
         "SELECT g.*, m.nome AS magazzino_nome, v.taglia AS variante_taglia, v.colore AS variante_colore \
          FROM giacenze g JOIN magazzini m ON m.id=g.magazzino_id \
@@ -233,7 +233,7 @@ async fn scadenze(
     let giorni: i64 = q.get("giorni").and_then(|s| s.parse().ok()).unwrap_or(30).clamp(0, 3650);
     let limite = oggi_plus(giorni);
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
         "SELECT g.*, p.codice AS prodotto_codice, p.unita_misura, m.nome AS magazzino_nome \
          FROM giacenze g JOIN prodotti p ON p.id=g.prodotto_id JOIN magazzini m ON m.id=g.magazzino_id \
@@ -275,7 +275,7 @@ async fn trasferimento(State(state): State<AppState>, Json(t): Json<Value>) -> A
         return Err(ApiError::bad_request("Quantità non valida"));
     }
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let disp: f64 = conn
         .query_row(
             "SELECT COALESCE(quantita,0) FROM giacenze \

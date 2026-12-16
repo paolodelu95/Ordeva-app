@@ -49,7 +49,7 @@ async fn by_prodotto(
     Path(prodotto_id): Path<String>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn
         .prepare("SELECT * FROM prodotto_varianti WHERE prodotto_id=? ORDER BY taglia, colore")?;
     let rows = stmt
@@ -63,7 +63,7 @@ async fn by_barcode(
     Path(barcode): Path<String>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
 
     // variante con quel barcode
     let var = conn.query_row(

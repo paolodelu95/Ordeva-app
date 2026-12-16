@@ -79,7 +79,7 @@ fn prezzo_dto(r: &Row) -> rusqlite::Result<Value> {
 
 async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
         "SELECT l.*, COUNT(lp.id) AS prezzi_count FROM listini l \
          LEFT JOIN listini_prezzi lp ON lp.listino_id = l.id GROUP BY l.id ORDER BY l.nome",
@@ -96,7 +96,7 @@ async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
 
 async fn detail(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.query_row("SELECT * FROM listini WHERE id=?1", [id], |r| Ok(listino_dto(r)))
         .optional()?
         .map(Json)
@@ -109,7 +109,7 @@ async fn create(State(state): State<AppState>, Json(b): Json<Value>) -> ApiResul
         return Err(ApiError::bad_request("Nome obbligatorio"));
     }
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "INSERT INTO listini (nome, descrizione, sconto_default, attivo, colonne_extra, colonne_standard, colonne_config, stampa_due_colonne, griglia, tema) \
          VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)",
@@ -140,7 +140,7 @@ async fn update(
         return Err(ApiError::bad_request("Nome obbligatorio"));
     }
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     // campi config assenti = preserva i salvati
     let cur = conn
         .query_row(
@@ -206,7 +206,7 @@ async fn update(
 
 async fn remove(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute("UPDATE clienti SET listino_id=NULL WHERE listino_id=?1", [id])?;
     conn.execute("DELETE FROM listini WHERE id=?1", [id])?;
     Ok(Json(json!({ "success": true })))
@@ -216,7 +216,7 @@ async fn remove(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult
 
 async fn prezzi_list(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
         "SELECT lp.*, p.codice AS prodotto_codice, p.prezzo AS prodotto_prezzo_base, \
                 p.iva AS prodotto_iva, p.unita_misura AS prodotto_um, p.categoria AS prodotto_categoria, \
@@ -250,7 +250,7 @@ async fn prezzo_upsert(
         v => Some(sanitize_stili(v).to_string()),
     };
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let ord = next_ordine(&conn, id)?;
     conn.execute(
         "INSERT INTO listini_prezzi (listino_id, prodotto_id, prezzo, sconto, dati_extra, stili, ordine) \
@@ -286,7 +286,7 @@ async fn prezzi_bulk(
     };
     let sconto = opt_real(&b, "sconto");
     let arc = tenant_conn(&state)?;
-    let mut guard = arc.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&arc);
     if guard.query_row("SELECT 1 FROM listini WHERE id=?1", [id], |_| Ok(())).optional()?.is_none() {
         return Err(ApiError::not_found("Listino non trovato"));
     }
@@ -316,7 +316,7 @@ async fn prezzo_update(
     Json(b): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "UPDATE listini_prezzi SET prezzo=?1, sconto=?2 WHERE id=?3 AND listino_id=?4",
         params![opt_real(&b, "prezzo"), opt_real(&b, "sconto"), prezzo_id, id],
@@ -329,7 +329,7 @@ async fn prezzo_remove(
     Path((id, prezzo_id)): Path<(i64, i64)>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute("DELETE FROM listini_prezzi WHERE id=?1 AND listino_id=?2", params![prezzo_id, id])?;
     Ok(Json(json!({ "success": true })))
 }
@@ -338,7 +338,7 @@ async fn prezzo_remove(
 
 async fn sezioni_list(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
         "SELECT id, listino_id, nome, ordine FROM listini_sezioni WHERE listino_id=?1 ORDER BY ordine, id",
     )?;
@@ -358,7 +358,7 @@ async fn sezione_create(
         return Err(ApiError::bad_request("Nome obbligatorio"));
     }
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     if conn.query_row("SELECT 1 FROM listini WHERE id=?1", [id], |_| Ok(())).optional()?.is_none() {
         return Err(ApiError::not_found("Listino non trovato"));
     }
@@ -380,7 +380,7 @@ async fn sezione_update(
         return Err(ApiError::bad_request("Nome obbligatorio"));
     }
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute(
         "UPDATE listini_sezioni SET nome=?1 WHERE id=?2 AND listino_id=?3",
         params![truncate(&nome, 80), sezione_id, id],
@@ -393,7 +393,7 @@ async fn sezione_remove(
     Path((id, sezione_id)): Path<(i64, i64)>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     conn.execute("DELETE FROM listini_sezioni WHERE id=?1 AND listino_id=?2", params![sezione_id, id])?;
     Ok(Json(json!({ "success": true })))
 }
@@ -408,7 +408,7 @@ async fn riordina(
         None => return Err(ApiError::bad_request("items obbligatorio")),
     };
     let arc = tenant_conn(&state)?;
-    let mut guard = arc.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&arc);
     let tx = guard.transaction().map_err(ApiError::from)?;
     for (i, it) in items.iter().take(10000).enumerate() {
         let item_id = it.get("id").and_then(Value::as_i64).unwrap_or(0);
@@ -439,7 +439,7 @@ async fn resolve(
     Path((cliente_id, prodotto_id)): Path<(i64, i64)>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let prodotto = conn
         .query_row("SELECT prezzo, iva FROM prodotti WHERE id=?1", [prodotto_id], |r| {
             Ok((r.get::<_, Option<f64>>(0)?, r.get::<_, Option<f64>>(1)?))

@@ -33,7 +33,7 @@ pub fn run_due_recurring(state: &AppState) {
         Ok(c) => c,
         Err(_) => return,
     };
-    let mut conn = conn.lock().unwrap();
+    let mut conn = crate::db::lock_conn(&conn);
     let today = web::oggi();
     let due: Vec<i64> = {
         let mut stmt = match conn.prepare("SELECT id FROM fatture_ricorrenti WHERE attiva=1 AND prossima_emissione <= ?") {
@@ -64,7 +64,7 @@ pub fn invia_solleciti_automatici(state: &AppState) {
         Ok(c) => c,
         Err(_) => return,
     };
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
 
     // SMTP configurato? Altrimenti niente da fare.
     let (smtp_ok, ragione, from_addr) = conn

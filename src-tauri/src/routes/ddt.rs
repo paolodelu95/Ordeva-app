@@ -45,7 +45,7 @@ const SELECT_DETAIL: &str = "SELECT d.*, c.ragione_sociale as cliente_nome, fo.r
 
 async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(&format!("{SELECT_LIST} ORDER BY d.data_emissione DESC"))?;
     let rows = stmt.query_map([], |r| to_dto(&conn, r))?.collect::<Result<Vec<_>, _>>()?;
     Ok(Json(Value::Array(rows)))
@@ -53,7 +53,7 @@ async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
 
 async fn non_fatturati(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
         "SELECT d.*, c.ragione_sociale as cliente_nome, c.tipo_pagamento_id as cliente_tipo_pagamento_id \
          FROM ddt d LEFT JOIN clienti c ON d.cliente_id = c.id \
@@ -109,7 +109,7 @@ struct VoceContoVendita {
 /// (fuori a zero) non si elencano.
 async fn conto_vendita(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let voci = calcola_conto_vendita(&conn)?;
     Ok(Json(Value::Array(voci)))
 }
@@ -252,7 +252,7 @@ fn calcola_conto_vendita(conn: &Connection) -> rusqlite::Result<Vec<Value>> {
 
 async fn detail(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let dto = conn
         .query_row(&format!("{SELECT_DETAIL} WHERE d.id=?1"), [id], |r| to_dto(&conn, r))
         .optional()?;
@@ -271,7 +271,7 @@ async fn create(State(state): State<AppState>, Json(d): Json<Value>) -> ApiResul
         return Err(ApiError::bad_request("Il numero del documento è obbligatorio"));
     }
     let arc = tenant_conn(&state)?;
-    let mut guard = arc.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&arc);
     if guard.query_row("SELECT id FROM ddt WHERE numero=?1", [numero], |_| Ok(())).optional()?.is_some() {
         return Err(ApiError::conflict(format!("Il numero {numero} è già utilizzato da un altro documento")));
     }
@@ -318,7 +318,7 @@ async fn update(
         return Err(ApiError::bad_request("Il numero del documento è obbligatorio"));
     }
     let arc = tenant_conn(&state)?;
-    let mut guard = arc.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&arc);
     if guard.query_row("SELECT id FROM ddt WHERE numero=?1 AND id!=?2", params![numero, id], |_| Ok(())).optional()?.is_some() {
         return Err(ApiError::conflict(format!("Il numero {numero} è già utilizzato da un altro documento")));
     }
@@ -369,7 +369,7 @@ async fn update(
 
 async fn remove(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let arc = tenant_conn(&state)?;
-    let mut guard = arc.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&arc);
     let tx = guard.transaction().map_err(ApiError::from)?;
     let ddt = tx
         .query_row("SELECT stato, numero, cliente_id FROM ddt WHERE id=?1", [id], |r| {
@@ -410,7 +410,7 @@ async fn patch_stato(
 ) -> ApiResult<Json<Value>> {
     let stato = b.get("stato").and_then(Value::as_str).unwrap_or("").to_string();
     let arc = tenant_conn(&state)?;
-    let mut guard = arc.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&arc);
     let tx = guard.transaction().map_err(ApiError::from)?;
     let vecchio = tx
         .query_row("SELECT stato, numero, cliente_id FROM ddt WHERE id=?1", [id], |r| {
@@ -441,7 +441,7 @@ async fn patch_stato(
 
 async fn to_fattura(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let arc = tenant_conn(&state)?;
-    let mut guard = arc.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&arc);
     let ddt = guard
         .query_row("SELECT tipo, cliente_id, numero FROM ddt WHERE id=?1", [id], |r| {
             Ok((r.get::<_, Option<String>>(0)?, r.get::<_, Option<i64>>(1)?, r.get::<_, Option<String>>(2)?))
@@ -499,7 +499,7 @@ async fn to_fattura(State(state): State<AppState>, Path(id): Path<i64>) -> ApiRe
 
 async fn print(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let row = conn
         .query_row(
             "SELECT d.*, c.ragione_sociale as c_nome, c.via as c_via, c.cap as c_cap, c.citta as c_citta, \

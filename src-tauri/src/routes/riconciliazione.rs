@@ -180,7 +180,7 @@ async fn match_h(State(state): State<AppState>, Json(b): Json<Value>) -> ApiResu
     let a_iso = iso_from_days(tx_days + 60);
 
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     // Cand: (tipoEntry, id, numero, data, controparte, residuo)
     let cand: Vec<(String, i64, String, String, String, f64)> = if is_entrata {
         let mut stmt = conn.prepare(
@@ -257,7 +257,7 @@ fn cand_row(tipo: &'static str) -> impl Fn(&rusqlite::Row) -> rusqlite::Result<(
 async fn conferma_h(State(state): State<AppState>, Json(b): Json<Value>) -> ApiResult<Json<Value>> {
     let items = b.get("transazioni").and_then(Value::as_array).cloned().unwrap_or_default();
     let arc = tenant_conn(&state)?;
-    let mut guard = arc.lock().unwrap();
+    let mut guard = crate::db::lock_conn(&arc);
     let mut creati = 0i64;
     let mut errori: Vec<Value> = Vec::new();
     for it in &items {
@@ -271,14 +271,16 @@ async fn conferma_h(State(state): State<AppState>, Json(b): Json<Value>) -> ApiR
 
 fn conferma_item(conn: &mut Connection, it: &Value) -> Result<(), String> {
     let tipo_entry = it.get("tipoEntry").and_then(Value::as_str).unwrap_or("");
-    let id = it.get("id").and_then(Value::as_i64).filter(|&v| v != 0);
-    let data = it.get("data").and_then(Value::as_str).filter(|s| !s.is_empty());
     let importo_present = it.get("importo").map(|v| !v.is_null()).unwrap_or(false);
-    if tipo_entry.is_empty() || id.is_none() || data.is_none() || !importo_present {
+    let (Some(id), Some(data)) = (
+        it.get("id").and_then(Value::as_i64).filter(|&v| v != 0),
+        it.get("data").and_then(Value::as_str).filter(|s| !s.is_empty()),
+    ) else {
+        return Err("campi mancanti".into());
+    };
+    if tipo_entry.is_empty() || !importo_present {
         return Err("campi mancanti".into());
     }
-    let id = id.unwrap();
-    let data = data.unwrap();
     let importo = it.get("importo").and_then(Value::as_f64).unwrap_or(0.0).abs();
     let is_fatt = tipo_entry == "FATTURA";
     let (fk_col, doc_table, tipo) = if is_fatt { ("fattura_id", "fatture", "ENTRATA") } else { ("acquisto_id", "acquisti", "USCITA") };

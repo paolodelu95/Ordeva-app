@@ -5,7 +5,7 @@
 
 use rusqlite::{Connection, OptionalExtension};
 
-use crate::fiscale::{calcola_totali_fiscali, fisc_from_row, Fisc};
+use crate::fiscale::{calcola_totali_fiscali, fisc_from_row};
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 

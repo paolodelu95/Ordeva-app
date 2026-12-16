@@ -33,7 +33,7 @@ async fn put_notifiche(
 ) -> ApiResult<Json<Value>> {
     let testo = if cfg.is_object() { cfg.to_string() } else { "{}".to_string() };
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     // La riga azienda c'è sempre dopo il primo avvio; se mancasse, l'UPDATE non
     // tocca nulla e l'avviso resta col suo default (acceso): nessun danno.
     conn.execute("UPDATE azienda SET notifiche_config=?1 WHERE id=1", params![testo])?;
@@ -42,7 +42,7 @@ async fn put_notifiche(
 
 async fn get_azienda(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let dto = conn
         .query_row("SELECT * FROM azienda WHERE id=1", [], |r| Ok(to_dto(r)))
         .optional()?;
@@ -55,7 +55,7 @@ async fn put_azienda(
     Json(a): Json<Value>,
 ) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
 
     // Il GET restituisce i segreti mascherati e il form li rimanda indietro così
     // come sono: se arriva la maschera si tiene il valore salvato, altrimenti al
