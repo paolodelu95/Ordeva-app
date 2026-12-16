@@ -50,7 +50,7 @@ fn chiave_sessione(state: &AppState) -> ApiResult<[u8; 32]> {
 }
 
 fn cifra(chiave: &[u8; 32], salt: &[u8], chiaro: &str) -> ApiResult<Vec<u8>> {
-    encrypt_buffer(chiaro.as_bytes(), chiave, salt).map_err(|e| ApiError::Internal(e))
+    encrypt_buffer(chiaro.as_bytes(), chiave, salt).map_err(ApiError::Internal)
 }
 
 fn decifra(chiave: [u8; 32], dati: &[u8]) -> ApiResult<String> {

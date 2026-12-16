@@ -16,7 +16,8 @@ pub fn routes() -> Router<AppState> {
 }
 
 // (descrizione, categoria, prezzo, quantita, soglia, um, codice, iva)
-const PRODOTTI: [(&str, &str, f64, f64, f64, &str, &str, f64); 10] = [
+type DemoProdotto = (&'static str, &'static str, f64, f64, f64, &'static str, &'static str, f64);
+const PRODOTTI: [DemoProdotto; 10] = [
     ("Carta A4 80g", "Cancelleria", 4.90, 150.0, 50.0, "risma", "CAR001", 22.0),
     ("Penna Biro Blu", "Cancelleria", 0.50, 300.0, 100.0, "pz", "PEN001", 22.0),
     ("Toner HP LaserJet", "Informatica", 89.00, 12.0, 5.0, "pz", "TON001", 22.0),
@@ -30,7 +31,8 @@ const PRODOTTI: [(&str, &str, f64, f64, f64, &str, &str, f64); 10] = [
 ];
 
 // (rs, email, tel, via, cap, citta, prov, cf, piva)
-const CLIENTI: [(&str, &str, &str, &str, &str, &str, &str, &str, &str); 5] = [
+type DemoCliente = (&'static str, &'static str, &'static str, &'static str, &'static str, &'static str, &'static str, &'static str, &'static str);
+const CLIENTI: [DemoCliente; 5] = [
     ("Alfa Srl", "amministrazione@alfasrl.it", "02 1234567", "Via Roma 12", "20121", "Milano", "MI", "ALFA00000000000", "IT01234567890"),
     ("Beta SpA", "contabilita@betaspa.it", "06 9876543", "Corso Vittorio 88", "00186", "Roma", "RM", "BETA00000000000", "IT09876543210"),
     ("Gamma Snc", "info@gammasnc.it", "011 5551234", "Via Torino 5", "10121", "Torino", "TO", "GAMM00000000000", "IT05551234567"),
@@ -39,7 +41,8 @@ const CLIENTI: [(&str, &str, &str, &str, &str, &str, &str, &str, &str); 5] = [
 ];
 
 // (rs, email, tel, via, cap, citta, prov, piva)
-const FORNITORI: [(&str, &str, &str, &str, &str, &str, &str, &str); 3] = [
+type DemoFornitore = (&'static str, &'static str, &'static str, &'static str, &'static str, &'static str, &'static str, &'static str);
+const FORNITORI: [DemoFornitore; 3] = [
     ("Forniture Ufficio Nord Srl", "ordini@funord.it", "02 8889990", "Via Bisceglie 45", "20152", "Milano", "MI", "IT11112222333"),
     ("Tech Supply SpA", "vendite@techsupply.it", "049 6667778", "Via Venezia 100", "35121", "Padova", "PD", "IT44445555666"),
     ("MobiliOffice Srl", "info@mobilioffice.it", "039 2223334", "Via Lecco 8", "20900", "Monza", "MB", "IT77778888999"),

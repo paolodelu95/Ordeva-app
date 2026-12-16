@@ -42,7 +42,7 @@ async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
     let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare("SELECT * FROM magazzini ORDER BY predefinito DESC, nome")?;
-    let rows = stmt.query_map([], |r| mag_dto(r))?.collect::<Result<Vec<_>, _>>()?;
+    let rows = stmt.query_map([], mag_dto)?.collect::<Result<Vec<_>, _>>()?;
     Ok(Json(Value::Array(rows)))
 }
 
@@ -271,7 +271,7 @@ async fn trasferimento(State(state): State<AppState>, Json(t): Json<Value>) -> A
     if da == a {
         return Err(ApiError::bad_request("I depositi di origine e destinazione coincidono"));
     }
-    if !(qty > 0.0) {
+    if !qty.is_finite() || qty <= 0.0 {
         return Err(ApiError::bad_request("Quantità non valida"));
     }
     let conn = tenant_conn(&state)?;

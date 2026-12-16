@@ -603,6 +603,7 @@ fn upsert_prezzo_acquisto(
 ///  - `caricaMagazzino`: nessun DDT da collegare e la merce non è mai entrata →
 ///    si genera un arrivo merce insieme alla fattura e si carica il magazzino;
 ///  - nessuno dei due: si registra la sola fattura, come prima.
+///
 /// Per ogni riga abbinata a un prodotto memorizza l'abbinamento (così il documento
 /// successivo dello stesso fornitore parte già collegato) e aggiorna il costo d'acquisto.
 async fn conferma(State(state): State<AppState>, Json(b): Json<Value>) -> ApiResult<Json<Value>> {

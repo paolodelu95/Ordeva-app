@@ -187,10 +187,7 @@ async fn patch_stato(
             ))
         })
         .optional()?;
-    let (old_stato, onum, ofid) = match old {
-        Some(o) => o,
-        None => (None, None, None),
-    };
+    let (old_stato, onum, ofid) = old.unwrap_or_default();
     let righe = get_righe(&tx, id)?;
     let base_ctx = |causale: &str, with_data: bool| StockCtx {
         causale: causale.into(),

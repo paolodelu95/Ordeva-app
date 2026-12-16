@@ -404,6 +404,7 @@ fn bring_up(
 /// - `__archivi`: elenco archivi (con flag cifrato);
 /// - `__apri` {slug,password}: apre (sblocca se cifrato) e avvia l'app;
 /// - `__crea` {nome,password}: crea un nuovo archivio e avvia l'app.
+///
 /// Ogni altra richiesta riceve la pagina del selettore.
 async fn handle_locked(
     app: &tauri::AppHandle,

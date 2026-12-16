@@ -50,7 +50,7 @@ pub fn parse_importo(s: &str) -> Option<f64> {
     let norm = match ultimo_sep {
         Some(i) => {
             let decimali = pulito.len() - i - 1;
-            if decimali >= 1 && decimali <= 2 {
+            if (1..=2).contains(&decimali) {
                 // separatore decimale: via tutti gli altri, quello resta un punto
                 let (int_part, dec_part) = pulito.split_at(i);
                 let int_part: String = int_part.chars().filter(|c| c.is_ascii_digit() || *c == '-').collect();
@@ -69,7 +69,7 @@ pub fn parse_importo(s: &str) -> Option<f64> {
 /// Se `escludi` è valorizzata (la P.IVA dell'azienda che usa il gestionale), la
 /// salta: su una fattura passiva compaiono entrambe, e quella utile è l'altra.
 pub fn trova_piva(testo: &str, escludi: Option<&str>) -> String {
-    let escludi = escludi.map(|p| solo_cifre(p)).unwrap_or_default();
+    let escludi = escludi.map(solo_cifre).unwrap_or_default();
     let bytes: Vec<char> = testo.chars().collect();
     let mut i = 0usize;
     let mut fallback = String::new();
@@ -558,9 +558,6 @@ pub fn analizza_fattura(testo: &str, piva_azienda: Option<&str>, nome_azienda: O
     }
 }
 
-/// Valore di un token che rappresenta SOLO un numero (ammessi €, %, spazi
-/// unificatori e la punteggiatura di contorno). Se contiene lettere → None.
-
 /// Codici e simboli di valuta che i fornitori esteri scrivono accanto a ogni
 /// importo ("200,00 EUR", "$45.00"). Non sono numeri, ma nemmeno la fine della
 /// parte numerica della riga: vanno saltati, non presi per un muro.
@@ -866,9 +863,7 @@ pub fn trova_righe(testo: &str) -> Vec<Value> {
         celle.extend(g.numeri_testo.iter().cloned());
 
         let mut ruoli: Vec<&str> = vec!["codice", "descrizione"];
-        for _ in 0..(max_numeri - g.numeri_testo.len()) {
-            ruoli.push("ignora");
-        }
+        ruoli.resize(2 + (max_numeri - g.numeri_testo.len()), "ignora");
         for (k, t) in g.numeri_testo.iter().enumerate() {
             let valore = numero_puro(t);
             let ruolo = match valore {

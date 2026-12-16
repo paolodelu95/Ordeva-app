@@ -51,7 +51,7 @@ async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare("SELECT * FROM fornitori ORDER BY ragione_sociale")?;
     let rows = stmt
-        .query_map([], |r| to_dto(r))?
+        .query_map([], to_dto)?
         .collect::<Result<Vec<_>, _>>()?;
     Ok(Json(Value::Array(rows)))
 }
@@ -94,7 +94,7 @@ async fn detail(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult
     let conn = tenant_conn(&state)?;
     let conn = crate::db::lock_conn(&conn);
     let dto = conn
-        .query_row("SELECT * FROM fornitori WHERE id=?1", [id], |r| to_dto(r))
+        .query_row("SELECT * FROM fornitori WHERE id=?1", [id], to_dto)
         .optional()?;
     dto.map(Json)
         .ok_or_else(|| ApiError::not_found("Fornitore non trovato"))

@@ -103,7 +103,7 @@ async fn list_configs(State(state): State<AppState>) -> ApiResult<Json<Value>> {
             let access: Option<String> = r.get("access_token")?;
             Ok(json!({
                 "canale": r.get::<_, String>("canale")?,
-                "connesso": access.as_deref().unwrap_or("").is_empty().then_some(false).unwrap_or(true),
+                "connesso": !access.as_deref().unwrap_or("").is_empty(),
                 "accountLabel": r.get::<_, Option<String>>("account_label")?,
                 "attivo": r.get::<_, Option<i64>>("attivo")? == Some(1),
                 "ultimaSync": r.get::<_, Option<String>>("ultima_sync")?,
@@ -1234,7 +1234,7 @@ fn oggi_meno_giorni(giorni: i64) -> String {
 fn civil_from_days(z: i64) -> String {
     let z = z + 719468;
     let era = if z >= 0 { z } else { z - 146096 } / 146097;
-    let doe = (z - era * 146097) as i64;
+    let doe = z - era * 146097;
     let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
     let y = yoe + era * 400;
     let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);

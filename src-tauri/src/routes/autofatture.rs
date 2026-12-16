@@ -191,7 +191,9 @@ fn righe(conn: &Connection, id: i64) -> rusqlite::Result<Vec<Value>> {
 
 // ── scrittura ────────────────────────────────────────────────────────────────
 
-fn campi(b: &Value) -> (String, String, String, Option<i64>, String, String, String, f64, Option<f64>, String) {
+type AutofatturaCampi = (String, String, String, Option<i64>, String, String, String, f64, Option<f64>, String);
+
+fn campi(b: &Value) -> AutofatturaCampi {
     (
         str_field(b, "numero"),
         str_field(b, "data"),

@@ -562,6 +562,19 @@ fn interpreta(c: &Connection, q_raw: &str) -> Value {
     json!({ "tipo": "nessuno" })
 }
 
+async fn comandi(State(state): State<AppState>, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
+    let q: String = body
+        .get("q")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .chars()
+        .take(200)
+        .collect();
+    let conn = tenant_conn(&state)?;
+    let conn = crate::db::lock_conn(&conn);
+    Ok(Json(interpreta(&conn, &q)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -580,17 +593,4 @@ mod tests {
     fn norm_collapses() {
         assert_eq!(norm("  Crea   Fattura  "), "crea fattura");
     }
-}
-
-async fn comandi(State(state): State<AppState>, Json(body): Json<Value>) -> ApiResult<Json<Value>> {
-    let q: String = body
-        .get("q")
-        .and_then(Value::as_str)
-        .unwrap_or("")
-        .chars()
-        .take(200)
-        .collect();
-    let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
-    Ok(Json(interpreta(&conn, &q)))
 }

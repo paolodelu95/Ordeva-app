@@ -603,8 +603,6 @@ async fn export_contabile(State(s): State<AppState>, Query(q): Q) -> ApiResult<J
 }
 
 fn contabile_dto(r: &Row, tipo: &str, has_cf: bool) -> (Value, f64, f64, f64) {
-    let off = if has_cf { 0 } else { 0 };
-    let _ = off;
     let imp = r.get::<_, Option<f64>>(if has_cf { 7 } else { 6 }).ok().flatten().unwrap_or(0.0);
     let iva = r.get::<_, Option<f64>>(if has_cf { 8 } else { 7 }).ok().flatten().unwrap_or(0.0);
     let totale = r.get::<_, Option<f64>>(if has_cf { 9 } else { 8 }).ok().flatten().unwrap_or(0.0);

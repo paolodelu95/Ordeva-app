@@ -94,9 +94,6 @@ pub(crate) fn country_code_opt(nome: &str) -> Option<&'static str> {
     Some(code)
 }
 
-/// Come `country_code_opt`, ma con fallback IT per il caso non riconosciuto:
-/// usato nella generazione XML, dove serve comunque un valore.
-
 /// La sigla è un codice paese ISO che conosciamo? Serve a distinguere una
 /// partita IVA estera ("ESB83357863") da una parola qualsiasi.
 pub(crate) fn country_code_opt_da_sigla(sigla: &str) -> Option<&'static str> {
@@ -137,9 +134,8 @@ fn map_modalita(nome: &str) -> &'static str {
         "MP19"
     } else if n.contains("pos") || n.contains("carta") || n.contains("bancomat") || n.contains("satispay") || n.contains("paypal") {
         "MP08"
-    } else if n.contains("anticipato") {
-        "MP05"
     } else {
+        // Bonifico (incluso "anticipato") e fallback predefinito.
         "MP05"
     }
 }

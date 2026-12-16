@@ -99,7 +99,7 @@ async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
 
 async fn emetti(State(state): State<AppState>, Json(b): Json<Value>) -> ApiResult<Json<Value>> {
     let importo = b.get("importo").and_then(Value::as_f64).unwrap_or(0.0);
-    if !(importo > 0.0) {
+    if !importo.is_finite() || importo <= 0.0 {
         return Err(ApiError::Status(StatusCode::BAD_REQUEST, "L'importo del buono deve essere maggiore di zero".into()));
     }
     let arc = tenant_conn(&state)?;
@@ -278,7 +278,7 @@ mod tests {
     fn emissione_con_importo_nullo_viene_rifiutata() {
         // Replica la validazione di `emetti()` senza passare per axum/AppState.
         let importo: f64 = 0.0;
-        assert!(!(importo > 0.0));
+        assert!(!importo.is_finite() || importo <= 0.0);
     }
 
     #[test]

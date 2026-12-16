@@ -311,6 +311,7 @@ async fn remove(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult
 /// marketplace (`routes/marketplace.rs`, canale="EBAY"/"AMAZON"). Non tocca
 /// `pagamenti`: per gli import da marketplace l'incasso è gestito dal
 /// marketplace stesso, non dalla cassa locale.
+#[allow(clippy::too_many_arguments)]
 pub fn inserisci_vendita(
     conn: &Connection,
     numero: &str,

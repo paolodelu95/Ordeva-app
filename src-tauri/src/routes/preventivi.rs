@@ -225,7 +225,7 @@ fn converti(guard: &mut Connection, id: i64, kind: Conv) -> ApiResult<(i64, Stri
         })
         .optional()?;
     let (cliente_id, pnum) = prev.ok_or_else(|| ApiError::not_found("Preventivo non trovato"))?;
-    let righe = get_righe(&guard, id)?;
+    let righe = get_righe(guard, id)?;
     let pnum = pnum.unwrap_or_default();
     let tx = guard.transaction().map_err(ApiError::from)?;
     let data = oggi();

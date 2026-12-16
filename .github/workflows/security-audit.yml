@@ -1,0 +1,34 @@
+# Audit settimanale delle dipendenze (Rust + npm).
+# Gira separatamente dalla CI di release così una nuova advisory esterna segnala
+# il problema senza bloccare una patch urgente, ma resta sempre visibile in Actions.
+name: security-audit
+
+on:
+  schedule:
+    - cron: '0 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rust-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: RustSec cargo-audit
+        uses: rustsec/audit-check@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          cargo-lock: src-tauri/Cargo.lock
+
+  npm-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: npm audit (high/critical)
+        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=high

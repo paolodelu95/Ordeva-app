@@ -142,7 +142,7 @@ async fn check_piva(
 async fn detail(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
     let conn = crate::db::lock_conn(&conn);
-    conn.query_row("SELECT * FROM clienti WHERE id=?1", [id], |r| to_dto(r))
+    conn.query_row("SELECT * FROM clienti WHERE id=?1", [id], to_dto)
         .optional()?
         .map(Json)
         .ok_or_else(|| ApiError::not_found("Cliente non trovato"))

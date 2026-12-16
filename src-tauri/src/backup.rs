@@ -386,7 +386,7 @@ pub fn list_snapshots(state: &AppState) -> Vec<Value> {
             }
         }
     }
-    items.sort_by(|a, b| b.2.cmp(&a.2));
+    items.sort_by_key(|a| std::cmp::Reverse(a.2));
     items
         .into_iter()
         .map(|(name, size, mtime)| json!({ "name": name, "size": size, "mtime": iso_utc(mtime) }))
@@ -661,7 +661,7 @@ pub fn list_external(dir: &str) -> Vec<Value> {
             }
         }
     }
-    items.sort_by(|a, b| b.3.cmp(&a.3));
+    items.sort_by_key(|a| std::cmp::Reverse(a.3));
     for (name, enc, size, mtime) in items {
         out.push(json!({
             "name": name,
@@ -727,7 +727,7 @@ fn prune(dir: &Path, prefix: &str, keep: usize, ext_pattern: bool) {
             }
         }
     }
-    files.sort_by(|a, b| b.1.cmp(&a.1));
+    files.sort_by_key(|a| std::cmp::Reverse(a.1));
     for (p, _) in files.into_iter().skip(keep) {
         let _ = std::fs::remove_file(p);
     }
@@ -762,6 +762,98 @@ fn hex_decode(s: &str) -> Option<Vec<u8>> {
         return None;
     }
     (0..s.len()).step_by(2).map(|i| u8::from_str_radix(&s[i..i + 2], 16).ok()).collect()
+}
+
+/// Apre il file come database e verifica che sia sano: integrità SQLite e un
+/// numero di tabelle plausibile per un archivio Ordeva (un backup interrotto a
+/// metà si apre lo stesso, ma è quasi vuoto).
+fn controlla_db(percorso: &Path) -> Result<i64> {
+    let c = rusqlite::Connection::open(percorso)?;
+    let integrita: String = c.query_row("PRAGMA integrity_check", [], |r| r.get(0))?;
+    if integrita != "ok" {
+        anyhow::bail!("il database è danneggiato ({integrita})");
+    }
+    let tabelle: i64 =
+        c.query_row("SELECT COUNT(*) FROM sqlite_master WHERE type='table'", [], |r| r.get(0))?;
+    if tabelle < 10 {
+        anyhow::bail!("il backup contiene solo {tabelle} tabelle: sembra incompleto");
+    }
+    Ok(tabelle)
+}
+
+/// Esito della verifica di un file di backup.
+pub struct EsitoVerifica {
+    pub file: String,
+    pub ok: bool,
+    pub cifrato: bool,
+    pub problema: String,
+    pub tabelle: i64,
+    pub bytes: u64,
+}
+
+/// Verifica che l'ultimo backup sia davvero ripristinabile.
+///
+/// Un backup che nessuno ha mai riaperto è una speranza, non una copia: la
+/// password può essere cambiata, il disco può essersi riempito a metà scrittura,
+/// la sincronizzazione col cloud può aver caricato un file monco. Qui il file
+/// viene aperto per davvero — decifrato se serve, controllato con
+/// `PRAGMA integrity_check` e contate le tabelle — così il guaio si scopre
+/// adesso e non il giorno in cui serve ripristinare.
+pub fn verifica_ultimo_backup(state: &AppState, password: Option<&str>) -> Result<EsitoVerifica> {
+    let cfg = read_config(state)?;
+    let dir = cfg.get("dir").and_then(Value::as_str).unwrap_or("");
+    let files = list_external(dir);
+    let Some(primo) = files.first() else {
+        anyhow::bail!("Nessun backup da verificare nella cartella impostata");
+    };
+    let nome = primo.get("name").and_then(Value::as_str).unwrap_or_default().to_string();
+    let bytes = primo.get("size").and_then(Value::as_u64).unwrap_or(0);
+    let cifrato = nome.ends_with(".db.enc");
+    let percorso = Path::new(dir).join(&nome);
+
+    let fallito = |problema: String| EsitoVerifica {
+        file: nome.clone(),
+        ok: false,
+        cifrato,
+        problema,
+        tabelle: 0,
+        bytes,
+    };
+
+    let dati = match std::fs::read(&percorso) {
+        Ok(d) => d,
+        Err(e) => return Ok(fallito(format!("il file non si legge: {e}"))),
+    };
+    if dati.is_empty() {
+        return Ok(fallito("il file è vuoto".into()));
+    }
+
+    let chiaro = if is_encrypted(&dati) {
+        match decrypt_buffer(&dati, get_key(state), password) {
+            Ok(d) => d,
+            Err(_) => {
+                return Ok(fallito(
+                    "non si riesce a decifrare: la password del backup non è quella attuale".into(),
+                ))
+            }
+        }
+    } else {
+        dati
+    };
+
+    // Il database si apre da una copia temporanea: verificare il file originale
+    // significherebbe rischiare di toccarlo.
+    let tmp = std::env::temp_dir().join(format!("ordeva-verifica-{}.db", std::process::id()));
+    if let Err(e) = std::fs::write(&tmp, &chiaro) {
+        return Ok(fallito(format!("copia di prova non scrivibile: {e}")));
+    }
+    let esito = controlla_db(&tmp);
+    let _ = std::fs::remove_file(&tmp);
+
+    match esito {
+        Ok(tabelle) => Ok(EsitoVerifica { file: nome, ok: true, cifrato, problema: String::new(), tabelle, bytes }),
+        Err(e) => Ok(fallito(e.to_string())),
+    }
 }
 
 #[cfg(test)]
@@ -990,97 +1082,5 @@ mod tests {
         // scrive il blob così Node può verificarne la decifratura (cross-compat).
         let out_path = std::env::temp_dir().join("rust_enc.bin");
         std::fs::write(&out_path, &blob).unwrap();
-    }
-}
-
-/// Apre il file come database e verifica che sia sano: integrità SQLite e un
-/// numero di tabelle plausibile per un archivio Ordeva (un backup interrotto a
-/// metà si apre lo stesso, ma è quasi vuoto).
-fn controlla_db(percorso: &Path) -> Result<i64> {
-    let c = rusqlite::Connection::open(percorso)?;
-    let integrita: String = c.query_row("PRAGMA integrity_check", [], |r| r.get(0))?;
-    if integrita != "ok" {
-        anyhow::bail!("il database è danneggiato ({integrita})");
-    }
-    let tabelle: i64 =
-        c.query_row("SELECT COUNT(*) FROM sqlite_master WHERE type='table'", [], |r| r.get(0))?;
-    if tabelle < 10 {
-        anyhow::bail!("il backup contiene solo {tabelle} tabelle: sembra incompleto");
-    }
-    Ok(tabelle)
-}
-
-/// Esito della verifica di un file di backup.
-pub struct EsitoVerifica {
-    pub file: String,
-    pub ok: bool,
-    pub cifrato: bool,
-    pub problema: String,
-    pub tabelle: i64,
-    pub bytes: u64,
-}
-
-/// Verifica che l'ultimo backup sia davvero ripristinabile.
-///
-/// Un backup che nessuno ha mai riaperto è una speranza, non una copia: la
-/// password può essere cambiata, il disco può essersi riempito a metà scrittura,
-/// la sincronizzazione col cloud può aver caricato un file monco. Qui il file
-/// viene aperto per davvero — decifrato se serve, controllato con
-/// `PRAGMA integrity_check` e contate le tabelle — così il guaio si scopre
-/// adesso e non il giorno in cui serve ripristinare.
-pub fn verifica_ultimo_backup(state: &AppState, password: Option<&str>) -> Result<EsitoVerifica> {
-    let cfg = read_config(state)?;
-    let dir = cfg.get("dir").and_then(Value::as_str).unwrap_or("");
-    let files = list_external(dir);
-    let Some(primo) = files.first() else {
-        anyhow::bail!("Nessun backup da verificare nella cartella impostata");
-    };
-    let nome = primo.get("name").and_then(Value::as_str).unwrap_or_default().to_string();
-    let bytes = primo.get("size").and_then(Value::as_u64).unwrap_or(0);
-    let cifrato = nome.ends_with(".db.enc");
-    let percorso = Path::new(dir).join(&nome);
-
-    let fallito = |problema: String| EsitoVerifica {
-        file: nome.clone(),
-        ok: false,
-        cifrato,
-        problema,
-        tabelle: 0,
-        bytes,
-    };
-
-    let dati = match std::fs::read(&percorso) {
-        Ok(d) => d,
-        Err(e) => return Ok(fallito(format!("il file non si legge: {e}"))),
-    };
-    if dati.is_empty() {
-        return Ok(fallito("il file è vuoto".into()));
-    }
-
-    let chiaro = if is_encrypted(&dati) {
-        match decrypt_buffer(&dati, get_key(state), password) {
-            Ok(d) => d,
-            Err(_) => {
-                return Ok(fallito(
-                    "non si riesce a decifrare: la password del backup non è quella attuale".into(),
-                ))
-            }
-        }
-    } else {
-        dati
-    };
-
-    // Il database si apre da una copia temporanea: verificare il file originale
-    // significherebbe rischiare di toccarlo.
-    let tmp = std::env::temp_dir().join(format!("ordeva-verifica-{}.db", std::process::id()));
-    if let Err(e) = std::fs::write(&tmp, &chiaro) {
-        return Ok(fallito(format!("copia di prova non scrivibile: {e}")));
-    }
-    let esito = controlla_db(&tmp);
-    let _ = std::fs::remove_file(&tmp);
-
-    match esito {
-        Ok(tabelle) => Ok(EsitoVerifica { file: nome, ok: true, cifrato, problema: String::new(), tabelle, bytes }),
-        Err(e) => Ok(fallito(e.to_string())),
     }
 }

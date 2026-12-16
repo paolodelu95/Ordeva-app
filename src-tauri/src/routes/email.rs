@@ -93,10 +93,7 @@ fn email_re_ok(addr: &str) -> bool {
         return false;
     }
     // dominio: almeno un punto con caratteri prima e dopo
-    match dom.rfind('.') {
-        Some(i) if i > 0 && i < dom.len() - 1 => true,
-        _ => false,
-    }
+    matches!(dom.rfind('.'), Some(i) if i > 0 && i < dom.len() - 1)
 }
 
 /// Valida i destinatari (stringa con virgole o lista). Err(msg) come throw di Node.
@@ -292,6 +289,7 @@ fn riga_sum(q: f64, p: f64, sconto: f64, iva: f64) -> f64 {
 }
 
 /// Recupera (numero, destinatario, righe[(descr,q,p,sconto,iva)]) per i documenti righe.
+#[allow(clippy::too_many_arguments)]
 fn doc_send(
     state: &AppState,
     head_sql: &str,
@@ -317,7 +315,7 @@ fn doc_send(
     };
     // destinatario: to fornito o email del documento
     let dest_val: Value = match body_to {
-        Some(v) if !v.is_null() && !(v.as_str() == Some("")) => v.clone(),
+        Some(v) if !v.is_null() && v.as_str() != Some("") => v.clone(),
         _ => Value::String(dest_email.clone().unwrap_or_default()),
     };
     assert_safe_recipient(Some(&dest_val)).map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e))?;

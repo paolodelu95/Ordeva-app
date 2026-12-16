@@ -89,7 +89,7 @@ async fn create(State(state): State<AppState>, Json(b): Json<Value>) -> ApiResul
         ],
     )?;
     let id = conn.last_insert_rowid();
-    let dto = conn.query_row("SELECT * FROM prima_nota WHERE id=?1", [id], |r| to_dto(r))?;
+    let dto = conn.query_row("SELECT * FROM prima_nota WHERE id=?1", [id], to_dto)?;
     Ok((StatusCode::CREATED, Json(dto)).into_response())
 }
 
@@ -120,7 +120,7 @@ async fn update(
     if changes == 0 {
         return Err(ApiError::not_found("Registrazione non trovata"));
     }
-    let dto = conn.query_row("SELECT * FROM prima_nota WHERE id=?1", [id], |r| to_dto(r))?;
+    let dto = conn.query_row("SELECT * FROM prima_nota WHERE id=?1", [id], to_dto)?;
     Ok(Json(dto))
 }
 

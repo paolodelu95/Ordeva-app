@@ -272,7 +272,7 @@ async fn attendi_redirect_oauth(listener: TcpListener, state_atteso: &str) -> Ap
     let n = stream.read(&mut buf).await.unwrap_or(0);
     let request = String::from_utf8_lossy(&buf[..n]);
     let path = request.lines().next().unwrap_or("").split_whitespace().nth(1).unwrap_or("/");
-    let query = path.splitn(2, '?').nth(1).unwrap_or("");
+    let query = path.split_once('?').map(|x| x.1).unwrap_or("");
     let params = parse_query_semplice(query);
 
     let corpo = "<html><body style=\"font-family:sans-serif;text-align:center;padding:40px\">\
@@ -405,7 +405,8 @@ async fn sync_calendar(State(state): State<AppState>) -> ApiResult<Json<Value>> 
         }
     }
 
-    let righe_da_aggiornare: Vec<(i64, String, String, String, String, i64, String, String)> = {
+    type GoogleEventoRow = (i64, String, String, String, String, i64, String, String);
+    let righe_da_aggiornare: Vec<GoogleEventoRow> = {
         let conn = tenant_conn(&state)?;
         let conn = crate::db::lock_conn(&conn);
         let mut stmt = conn.prepare(
@@ -768,7 +769,7 @@ fn oggi_meno_giorni(giorni: i64) -> String {
 fn civil_from_days(z: i64) -> String {
     let z = z + 719468;
     let era = if z >= 0 { z } else { z - 146096 } / 146097;
-    let doe = (z - era * 146097) as i64;
+    let doe = z - era * 146097;
     let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
     let y = yoe + era * 400;
     let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
@@ -842,7 +843,7 @@ fn token_casuale(n: usize) -> String {
 
 fn base64url_no_padding(bytes: &[u8]) -> String {
     const TABLE: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
-    let mut out = String::with_capacity((bytes.len() * 4 + 2) / 3);
+    let mut out = String::with_capacity((bytes.len() * 4).div_ceil(3));
     for chunk in bytes.chunks(3) {
         let b0 = chunk[0];
         let b1 = *chunk.get(1).unwrap_or(&0);

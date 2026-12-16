@@ -469,7 +469,7 @@ async fn validate_doc(state: AppState, id: i64, is_nota: bool) -> ApiResult<Json
             errors.push(format!("Riga {n}: prezzo negativo o mancante."));
         }
         let ivav = iva.unwrap_or(-1.0);
-        if iva.is_none() || ivav < 0.0 || ivav > 100.0 {
+        if iva.is_none() || !(0.0..=100.0).contains(&ivav) {
             errors.push(format!("Riga {n}: IVA fuori range ({}).", js_opt_num(iva)));
         }
         let sc = sconto.unwrap_or(0.0);
@@ -508,7 +508,7 @@ async fn validate_doc(state: AppState, id: i64, is_nota: bool) -> ApiResult<Json
                 }
             }
         }
-        if sc < 0.0 || sc > 100.0 {
+        if !(0.0..=100.0).contains(&sc) {
             errors.push(format!("Riga {n}: sconto fuori range ({}%).", js_num(sc)));
         }
         totale_calcolato += qta.unwrap_or(0.0) * prezzo.unwrap_or(0.0) * (1.0 - sc / 100.0) * (1.0 + iva.unwrap_or(0.0) / 100.0);

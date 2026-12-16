@@ -854,9 +854,9 @@ fn build_ics(eventi: &[Value], cal_name: &str) -> String {
         if !controparte.is_empty() {
             parts.push(format!("Controparte: {controparte}"));
         }
-        let desc = parts.join("\\n");
+        let desc = parts.join("\n");
         if !desc.is_empty() {
-            lines.push(format!("DESCRIPTION:{}", esc_ics(&desc).replace("\\n", "\\n")));
+            lines.push(format!("DESCRIPTION:{}", esc_ics(&desc)));
         }
         lines.push(format!("CATEGORIES:{}", e.get("source").and_then(Value::as_str).unwrap_or("")));
         lines.push("END:VEVENT".into());

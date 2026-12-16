@@ -175,7 +175,8 @@ async fn provvigioni(
 
     // Fatture del periodo con un agente assegnato (raccolte prima, così poi posso
     // interrogare le righe sulla stessa connessione senza sovrapporre gli statement).
-    let fatture: Vec<(i64, String, String, i64, Option<f64>, Option<String>, Option<f64>, String)> = {
+    type FatturaAgenteRow = (i64, String, String, i64, Option<f64>, Option<String>, Option<f64>, String);
+    let fatture: Vec<FatturaAgenteRow> = {
         let mut fstmt = conn.prepare(
             "SELECT f.id, f.numero, f.data_emissione, f.agente_id, f.provvigione, \
                     c.ragione_sociale, c.provvigione, f.stato \

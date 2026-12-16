@@ -225,7 +225,7 @@ async fn prezzi_list(State(state): State<AppState>, Path(id): Path<i64>) -> ApiR
          WHERE lp.listino_id=?1 ORDER BY lp.ordine, p.codice",
     )?;
     let rows = stmt
-        .query_map([id], |r| prezzo_dto(r))?
+        .query_map([id], prezzo_dto)?
         .collect::<Result<Vec<_>, _>>()?;
     Ok(Json(Value::Array(rows)))
 }
@@ -343,7 +343,7 @@ async fn sezioni_list(State(state): State<AppState>, Path(id): Path<i64>) -> Api
         "SELECT id, listino_id, nome, ordine FROM listini_sezioni WHERE listino_id=?1 ORDER BY ordine, id",
     )?;
     let rows = stmt
-        .query_map([id], |r| sezione_dto(r))?
+        .query_map([id], sezione_dto)?
         .collect::<Result<Vec<_>, _>>()?;
     Ok(Json(Value::Array(rows)))
 }
