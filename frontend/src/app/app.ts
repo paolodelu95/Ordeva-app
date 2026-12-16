@@ -1,6 +1,6 @@
 import { Component, OnInit, AfterViewInit, AfterViewChecked, OnDestroy, HostListener, ElementRef, ViewChild, NgZone, effect, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterOutlet, RouterLink, RouterLinkActive, Router, NavigationEnd } from '@angular/router';
+import { RouterOutlet, RouterLink, RouterLinkActive, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
 import { MatToolbarModule } from '@angular/material/toolbar';
@@ -37,7 +37,6 @@ import { NativeMenuService } from './services/native-menu.service';
 import { DesktopService } from './services/desktop.service';
 import { ShortcutsDialogComponent } from './components/shared/shortcuts-dialog';
 import { LoginComponent } from './components/login/login';
-import { CookieConsentComponent } from './components/shared/cookie-consent';
 import { Azienda } from './models';
 import { SwUpdate } from '@angular/service-worker';
 import { lsGet, lsSet } from './utils/safe-storage';
@@ -66,7 +65,7 @@ interface NavItem {
     MatToolbarModule, MatListModule,
     MatIconModule, MatExpansionModule, MatMenuModule, MatButtonModule, MatTooltipModule,
     MatBadgeModule, MatInputModule, MatFormFieldModule, FormsModule,
-    LoginComponent, CookieConsentComponent,
+    LoginComponent,
     TPipe,
   ],
   templateUrl: './app.html',
@@ -126,15 +125,6 @@ export class App implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
   private navRecomputePending = false;
   private navRO?: ResizeObserver;
   private navObservedEl?: HTMLElement;
-  /**
-   * True quando l'URL corrente è una route pubblica (es. /faq).
-   * Le public route NON richiedono autenticazione: vengono renderizzate
-   * direttamente senza login overlay né sidebar/shell. Sono pagine
-   * statiche che NON chiamano API protette — quindi non rappresentano
-   * un bypass dell'auth, che resta enforced dal backend.
-   */
-  publicRoute = false;
-  private readonly PUBLIC_PATHS = ['/faq', '/guida', '/termini', '/privacy', '/cookie'];
   badges: NotificationBadges = { scadenzeScadute: 0, prodottiSottoSoglia: 0, solleciti: 0 };
   searchQuery = '';
   searchResults: { label: string; tipo: string; route: string; id: number }[] = [];
@@ -167,8 +157,6 @@ export class App implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
   showUpdateBanner = false;
   showEmailVerifyBanner = false;
   resendingVerification = false;
-  /** Giorni residui del trial; null se non in trial o oltre 7gg. */
-  trialDaysLeft: number | null = null;
   isOffline = false;
   private searchSubject = new Subject<string>();
   private cmdSubject = new Subject<string>();
@@ -197,10 +185,6 @@ export class App implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
     private selftest: SelftestService,
   ) {
     this.loggedIn = authSvc.isLoggedIn();
-    this.updatePublicRoute(this.router.url);
-    this.router.events.subscribe(e => {
-      if (e instanceof NavigationEnd) this.updatePublicRoute(e.urlAfterRedirects);
-    });
     // Tema "liquid glass" attivo col layout fluttuante: classe sul <body> così
     // coprono anche gli overlay (dialog/menu) renderizzati fuori dalla shell.
     effect(() => {
@@ -217,11 +201,6 @@ export class App implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
       this.oggiLabel = this.dateFormats[0];
       requestAnimationFrame(() => this.zone.run(() => this.updateDateLabel()));
     });
-  }
-
-  private updatePublicRoute(url: string) {
-    const path = (url.split('?')[0] || '').toLowerCase();
-    this.publicRoute = this.PUBLIC_PATHS.some(p => path === p || path.startsWith(p + '/'));
   }
 
   ngOnInit() {
@@ -298,13 +277,6 @@ export class App implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
       next: (u: any) => {
         const dismissed = sessionStorage.getItem('email-verify-dismissed') === '1';
         this.showEmailVerifyBanner = !!u && u.emailVerified === false && !dismissed;
-        // Countdown trial
-        if (u?.piano === 'trial' && u?.trialScadeIl) {
-          const diff = (new Date(u.trialScadeIl + 'T23:59:59').getTime() - Date.now()) / 86400000;
-          this.trialDaysLeft = diff >= 0 && diff <= 7 ? Math.ceil(diff) : null;
-        } else {
-          this.trialDaysLeft = null;
-        }
       },
       error: () => {},
     });

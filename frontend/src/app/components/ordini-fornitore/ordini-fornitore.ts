@@ -150,16 +150,22 @@ export class OrdiniFornitoreComponent implements OnInit {
   }
 
   setStato(o: Ordine, stato: string) {
-    this.ds.setOrdineStato(o.id!, stato).subscribe(() => { o.stato = stato; this.snack.open(this.i18n.t('ordiniFornitore.msg.statoAggiornato'), '', { duration: 1800 }); });
+    this.ds.setOrdineStato(o.id!, stato).subscribe({
+      next: () => { o.stato = stato; this.snack.open(this.i18n.t('ordiniFornitore.msg.statoAggiornato'), '', { duration: 1800 }); },
+      error: e => this.snack.open(e?.error?.error || e?.message || this.i18n.t('comune.erroreOperazione'), 'OK', { duration: 4000, panelClass: 'snack-error' }),
+    });
   }
 
   collegaFattura(o: Ordine) {
     this.dialog.open(CollegaFatturaDialogComponent, { data: { ordine: o, acquisti: this.acquisti }, width: '440px' })
       .afterClosed().subscribe(res => {
         if (res === undefined) return;
-        this.ds.collegaAcquistoOrdine(o.id!, res.acquistoId).subscribe(() => {
-          this.load();
-          this.snack.open(this.i18n.t(res.acquistoId ? 'ordiniFornitore.msg.fatturaCollegata' : 'ordiniFornitore.msg.fatturaScollegata'), '', { duration: 1800 });
+        this.ds.collegaAcquistoOrdine(o.id!, res.acquistoId).subscribe({
+          next: () => {
+            this.load();
+            this.snack.open(this.i18n.t(res.acquistoId ? 'ordiniFornitore.msg.fatturaCollegata' : 'ordiniFornitore.msg.fatturaScollegata'), '', { duration: 1800 });
+          },
+          error: e => this.snack.open(e?.error?.error || e?.message || this.i18n.t('comune.erroreOperazione'), 'OK', { duration: 4000, panelClass: 'snack-error' }),
         });
       });
   }
@@ -168,6 +174,9 @@ export class OrdiniFornitoreComponent implements OnInit {
 
   async elimina(o: Ordine) {
     if (!await this.confirm.delete(this.i18n.t('ordiniFornitore.msg.confermaElimina', { numero: o.numero }))) return;
-    this.ds.deleteOrdine(o.id!).subscribe(() => { this.load(); this.snack.open(this.i18n.t('ordiniFornitore.msg.eliminato'), '', { duration: 2000 }); });
+    this.ds.deleteOrdine(o.id!).subscribe({
+      next: () => { this.load(); this.snack.open(this.i18n.t('ordiniFornitore.msg.eliminato'), '', { duration: 2000 }); },
+      error: e => this.snack.open(e?.error?.error || e?.message || this.i18n.t('comune.erroreOperazione'), 'OK', { duration: 4000, panelClass: 'snack-error' }),
+    });
   }
 }

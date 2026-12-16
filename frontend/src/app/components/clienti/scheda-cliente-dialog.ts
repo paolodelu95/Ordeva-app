@@ -31,7 +31,7 @@ import { TPipe } from '../../pipes/t.pipe';
           @if (cliente.email) { <span>{{ cliente.email }}</span> }
         </div>
       </div>
-      <button mat-icon-button (click)="dialogRef.close()"><mat-icon>close</mat-icon></button>
+      <button mat-icon-button (click)="dialogRef.close()" [attr.aria-label]="'comune.chiudi' | t"><mat-icon>close</mat-icon></button>
     </div>
 
     @if (loading) {

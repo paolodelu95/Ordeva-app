@@ -349,7 +349,7 @@ export class QuickProdottoDialogComponent {
                       <mat-icon>add_circle_outline</mat-icon>
                     </button>
                   }
-                  <button mat-icon-button color="warn" type="button" (click)="removeRiga($index)">
+                  <button mat-icon-button color="warn" type="button" (click)="removeRiga($index)" [attr.aria-label]="'comune.elimina' | t">
                     <mat-icon>delete</mat-icon>
                   </button>
                 </td>

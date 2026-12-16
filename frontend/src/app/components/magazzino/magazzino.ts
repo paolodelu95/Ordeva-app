@@ -479,10 +479,24 @@ export class DepositiDialogComponent {
   private reload() { this.ds.getMagazzini().subscribe(m => this.lista = m.map(x => ({ ...x }))); }
   aggiungi() {
     if (!this.nuovo.nome.trim()) return;
-    this.ds.createMagazzino(this.nuovo).subscribe(() => { this.changed = true; this.nuovo = { nome: '', codice: '', indirizzo: '' }; this.reload(); });
+    this.ds.createMagazzino(this.nuovo).subscribe({
+      next: () => { this.changed = true; this.nuovo = { nome: '', codice: '', indirizzo: '' }; this.reload(); },
+      error: e => this.snack.open(e?.error?.error || e?.message || this.i18n.t('comune.erroreOperazione'), 'OK', { duration: 3500, panelClass: 'snack-error' }),
+    });
   }
-  salva(m: Magazzino) { if (!m.nome?.trim()) return; this.ds.updateMagazzino(m.id!, m).subscribe(() => { this.changed = true; }); }
-  rendiPredefinito(m: Magazzino) { this.ds.updateMagazzino(m.id!, { predefinito: true }).subscribe(() => { this.changed = true; this.reload(); }); }
+  salva(m: Magazzino) {
+    if (!m.nome?.trim()) return;
+    this.ds.updateMagazzino(m.id!, m).subscribe({
+      next: () => { this.changed = true; },
+      error: e => this.snack.open(e?.error?.error || e?.message || this.i18n.t('comune.erroreOperazione'), 'OK', { duration: 3500, panelClass: 'snack-error' }),
+    });
+  }
+  rendiPredefinito(m: Magazzino) {
+    this.ds.updateMagazzino(m.id!, { predefinito: true }).subscribe({
+      next: () => { this.changed = true; this.reload(); },
+      error: e => this.snack.open(e?.error?.error || e?.message || this.i18n.t('comune.erroreOperazione'), 'OK', { duration: 3500, panelClass: 'snack-error' }),
+    });
+  }
   elimina(m: Magazzino) {
     this.ds.deleteMagazzino(m.id!).subscribe({
       next: () => { this.changed = true; this.reload(); },

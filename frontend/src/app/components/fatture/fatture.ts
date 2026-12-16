@@ -432,7 +432,7 @@ export class GeneraFattureDaDdtDialogComponent implements OnInit {
                           <input class="riga-input" [(ngModel)]="riga.descrizione" [placeholder]="'fatture.dialog.notaPlaceholder' | t">
                         </td>
                         <td class="td-actions">
-                          <button mat-icon-button color="warn" type="button" (click)="removeRiga($index)">
+                          <button mat-icon-button color="warn" type="button" (click)="removeRiga($index)" [attr.aria-label]="'comune.elimina' | t">
                             <mat-icon>delete</mat-icon>
                           </button>
                         </td>
@@ -540,7 +540,7 @@ export class GeneraFattureDaDdtDialogComponent implements OnInit {
                         }
                       </td>
                       <td class="td-actions">
-                        <button mat-icon-button color="warn" type="button" (click)="removeRiga($index)">
+                        <button mat-icon-button color="warn" type="button" (click)="removeRiga($index)" [attr.aria-label]="'comune.elimina' | t">
                           <mat-icon>delete</mat-icon>
                         </button>
                       </td>
@@ -708,7 +708,7 @@ export class GeneraFattureDaDdtDialogComponent implements OnInit {
                             <td class="acconto-importo">{{ p.importo | currency:'EUR':'symbol':'1.2-2':'it' }}</td>
                             <td><span [class]="'tipo-badge tipo-' + (p.tipo ?? 'acconto').toLowerCase()">{{ p.tipo ?? 'ACCONTO' }}</span></td>
                             <td>
-                              <button mat-icon-button color="warn" type="button" (click)="deleteAcconto(p.id!)">
+                              <button mat-icon-button color="warn" type="button" (click)="deleteAcconto(p.id!)" [attr.aria-label]="'comune.elimina' | t">
                                 <mat-icon>delete</mat-icon>
                               </button>
                             </td>
@@ -775,7 +775,7 @@ export class GeneraFattureDaDdtDialogComponent implements OnInit {
               <div class="form-section">
                 <div class="form-section-header">
                   <mat-icon>link</mat-icon><span>{{ 'fatture.dialog.riferimentoN' | t:{ n: $index + 1 } }}</span>
-                  <button mat-icon-button color="warn" type="button" class="header-action" (click)="removeRiferimento($index)">
+                  <button mat-icon-button color="warn" type="button" class="header-action" (click)="removeRiferimento($index)" [attr.aria-label]="'comune.elimina' | t">
                     <mat-icon>delete</mat-icon>
                   </button>
                 </div>
@@ -2289,16 +2289,19 @@ export class FattureComponent implements OnInit, AfterViewInit {
   async delete(f: Fattura) {
     if (!await this.confirm.delete(this.i18n.t('fatture.msg.confirmDelete', { numero: f.numero! }))) return;
     this.ds.getFatturaById(f.id!).subscribe(full => {
-      this.ds.deleteFattura(f.id!).subscribe(() => {
-        this.load();
-        const ref = this.snack.open(this.i18n.t('fatture.msg.fatturaEliminata', { numero: f.numero! }), this.i18n.t('prodotti.msg.annullaAzione'), { duration: 6000, panelClass: 'snack-ok' });
-        ref.onAction().subscribe(() => {
-          const { id, ...payload } = full as any;
-          this.ds.createFattura(payload).subscribe({
-            next: () => { this.load(); this.snack.open(this.i18n.t('fatture.msg.fatturaRipristinata'), '', { duration: 2000, panelClass: 'snack-ok' }); },
-            error: e => this.snack.open(this.i18n.t('fatture.msg.ripristinoFallito', { msg: e.message || '' }), 'OK', { duration: 4000, panelClass: 'snack-error' })
+      this.ds.deleteFattura(f.id!).subscribe({
+        next: () => {
+          this.load();
+          const ref = this.snack.open(this.i18n.t('fatture.msg.fatturaEliminata', { numero: f.numero! }), this.i18n.t('prodotti.msg.annullaAzione'), { duration: 6000, panelClass: 'snack-ok' });
+          ref.onAction().subscribe(() => {
+            const { id, ...payload } = full as any;
+            this.ds.createFattura(payload).subscribe({
+              next: () => { this.load(); this.snack.open(this.i18n.t('fatture.msg.fatturaRipristinata'), '', { duration: 2000, panelClass: 'snack-ok' }); },
+              error: e => this.snack.open(this.i18n.t('fatture.msg.ripristinoFallito', { msg: e.message || '' }), 'OK', { duration: 4000, panelClass: 'snack-error' })
+            });
           });
-        });
+        },
+        error: e => this.snack.open(e?.error?.error || e?.message || this.i18n.t('comune.erroreOperazione'), 'OK', { duration: 4000, panelClass: 'snack-error' }),
       });
     });
   }

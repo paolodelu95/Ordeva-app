@@ -188,7 +188,7 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
                     <input class="riga-input" [(ngModel)]="riga.descrizione" [placeholder]="'fatture.dialog.notaPlaceholder' | t">
                   </td>
                   <td class="td-actions">
-                    <button mat-icon-button color="warn" type="button" (click)="removeRiga($index)">
+                    <button mat-icon-button color="warn" type="button" (click)="removeRiga($index)" [attr.aria-label]="'comune.elimina' | t">
                       <mat-icon>delete</mat-icon>
                     </button>
                   </td>
@@ -267,7 +267,7 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
                   {{ rigaTotale(riga) | currency:'EUR':'symbol':'1.2-2':'it' }}
                 </td>
                 <td class="td-actions">
-                  <button mat-icon-button color="warn" type="button" (click)="removeRiga($index)">
+                  <button mat-icon-button color="warn" type="button" (click)="removeRiga($index)" [attr.aria-label]="'comune.elimina' | t">
                     <mat-icon>delete</mat-icon>
                   </button>
                 </td>
@@ -1091,16 +1091,19 @@ export class PreventiviComponent implements OnInit, AfterViewInit {
   async delete(p: Preventivo) {
     if (!await this.confirm.delete(this.i18n.t('preventivi.msg.confermaElimina', { numero: p.numero }))) return;
     this.ds.getPreventivoById(p.id!).subscribe(full => {
-      this.ds.deletePreventivo(p.id!).subscribe(() => {
-        this.load();
-        const ref = this.snack.open(this.i18n.t('preventivi.msg.eliminato', { numero: p.numero }), this.i18n.t('prodotti.msg.annullaAzione'), { duration: 6000, panelClass: 'snack-ok' });
-        ref.onAction().subscribe(() => {
-          const { id, ...payload } = full as any;
-          this.ds.createPreventivo(payload).subscribe({
-            next: () => { this.load(); this.snack.open(this.i18n.t('preventivi.msg.ripristinato'), '', { duration: 2000, panelClass: 'snack-ok' }); },
-            error: e => this.snack.open(this.i18n.t('preventivi.msg.erroreRipristino', { msg: e.message || '' }), 'OK', { duration: 4000, panelClass: 'snack-error' })
+      this.ds.deletePreventivo(p.id!).subscribe({
+        next: () => {
+          this.load();
+          const ref = this.snack.open(this.i18n.t('preventivi.msg.eliminato', { numero: p.numero }), this.i18n.t('prodotti.msg.annullaAzione'), { duration: 6000, panelClass: 'snack-ok' });
+          ref.onAction().subscribe(() => {
+            const { id, ...payload } = full as any;
+            this.ds.createPreventivo(payload).subscribe({
+              next: () => { this.load(); this.snack.open(this.i18n.t('preventivi.msg.ripristinato'), '', { duration: 2000, panelClass: 'snack-ok' }); },
+              error: e => this.snack.open(this.i18n.t('preventivi.msg.erroreRipristino', { msg: e.message || '' }), 'OK', { duration: 4000, panelClass: 'snack-error' })
+            });
           });
-        });
+        },
+        error: e => this.snack.open(e?.error?.error || e?.message || this.i18n.t('comune.erroreOperazione'), 'OK', { duration: 4000, panelClass: 'snack-error' }),
       });
     });
   }

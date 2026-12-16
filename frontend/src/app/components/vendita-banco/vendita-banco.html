@@ -89,7 +89,7 @@
                     <input type="number" class="pm-input" min="0" step="0.01"
                            [(ngModel)]="p.importo" placeholder="0,00">
                     @if (pagamentiMisti.length > 1) {
-                      <button mat-icon-button type="button" color="warn" (click)="removePagamentoMisto(i)">
+                      <button mat-icon-button type="button" color="warn" (click)="removePagamentoMisto(i)" [attr.aria-label]="'comune.elimina' | t">
                         <mat-icon>delete</mat-icon>
                       </button>
                     }
@@ -223,7 +223,7 @@
                       {{ rigaImporto(r) | currency:'EUR':'symbol':'1.2-2':'it' }}
                     </td>
                     <td class="td-actions">
-                      <button mat-icon-button type="button" color="warn" (click)="removeRiga(i)">
+                      <button mat-icon-button type="button" color="warn" (click)="removeRiga(i)" [attr.aria-label]="'comune.elimina' | t">
                         <mat-icon>delete</mat-icon>
                       </button>
                     </td>

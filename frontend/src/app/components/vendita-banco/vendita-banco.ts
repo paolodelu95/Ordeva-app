@@ -717,9 +717,12 @@ export class VenditaBancoComponent implements OnInit, AfterViewInit {
 
   async elimina(v: VenditaBanco) {
     if (!await this.confirm.delete(this.i18n.t('venditaBanco.msg.confermaElimina', { numero: v.numero }))) return;
-    this.ds.deleteVenditaBanco(v.id!).subscribe(() => {
-      this.loadStorico();
-      this.snack.open(this.i18n.t('venditaBanco.msg.eliminata'), '', { duration: 2000 });
+    this.ds.deleteVenditaBanco(v.id!).subscribe({
+      next: () => {
+        this.loadStorico();
+        this.snack.open(this.i18n.t('venditaBanco.msg.eliminata'), '', { duration: 2000 });
+      },
+      error: e => this.snack.open(e?.error?.error || e?.message || this.i18n.t('comune.erroreOperazione'), 'OK', { duration: 4000, panelClass: 'snack-error' }),
     });
   }
 

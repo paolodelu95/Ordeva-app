@@ -57,7 +57,7 @@ import { FieldHelpComponent } from '../shared/field-help';
               <input matInput [(ngModel)]="password" name="password"
                      [type]="showPass ? 'text' : 'password'"
                      autocomplete="current-password" [disabled]="loading">
-              <button mat-icon-button matSuffix type="button" (click)="showPass = !showPass" tabindex="-1">
+              <button mat-icon-button matSuffix type="button" (click)="showPass = !showPass" tabindex="-1" aria-label="Mostra o nascondi password">
                 <mat-icon>{{ showPass ? 'visibility_off' : 'visibility' }}</mat-icon>
               </button>
             </mat-form-field>
@@ -170,7 +170,7 @@ import { FieldHelpComponent } from '../shared/field-help';
               <input matInput [(ngModel)]="reg.password" name="password"
                      [type]="showPass ? 'text' : 'password'"
                      autocomplete="new-password" [disabled]="loading">
-              <button mat-icon-button matSuffix type="button" (click)="showPass = !showPass" tabindex="-1">
+              <button mat-icon-button matSuffix type="button" (click)="showPass = !showPass" tabindex="-1" aria-label="Mostra o nascondi password">
                 <mat-icon>{{ showPass ? 'visibility_off' : 'visibility' }}</mat-icon>
               </button>
             </mat-form-field>
@@ -206,8 +206,6 @@ import { FieldHelpComponent } from '../shared/field-help';
 
         <div class="login-footer">
           <span>© {{ year }} Ordeva</span>
-          <span class="dot">·</span>
-          <a routerLink="/faq" class="footer-link">FAQ &amp; Guida</a>
         </div>
       </div>
     </div>

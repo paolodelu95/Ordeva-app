@@ -39,7 +39,7 @@ import { TPipe } from '../../pipes/t.pipe';
       </mat-form-field>
       <mat-form-field appearance="outline" style="width:100%"><mat-label>{{ 'portachiavi.entryDialog.password' | t }}</mat-label>
         <input matInput [type]="mostraPassword ? 'text' : 'password'" [(ngModel)]="password" required>
-        <button mat-icon-button matSuffix type="button" (click)="mostraPassword = !mostraPassword">
+        <button mat-icon-button matSuffix type="button" (click)="mostraPassword = !mostraPassword" [attr.aria-label]="'comune.mostraPassword' | t">
           <mat-icon>{{ mostraPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
         </button>
       </mat-form-field>
@@ -222,7 +222,7 @@ export class KeychainMasterPasswordDialogComponent {
               <button mat-icon-button [matTooltip]="'portachiavi.copiaPassword' | t" (click)="copiaPassword(e)">
                 <mat-icon>content_copy</mat-icon>
               </button>
-              <button mat-icon-button [matMenuTriggerFor]="menu">
+              <button mat-icon-button [matMenuTriggerFor]="menu" [attr.aria-label]="'comune.azioni' | t">
                 <mat-icon>more_vert</mat-icon>
               </button>
               <mat-menu #menu="matMenu">
@@ -338,7 +338,10 @@ export class PortachiaviComponent implements OnInit {
   }
 
   blocca() {
-    this.ds.bloccaKeychain().subscribe(() => this.stato = { ...(this.stato as KeychainStato), sbloccato: false });
+    this.ds.bloccaKeychain().subscribe({
+      next: () => { this.stato = { ...(this.stato as KeychainStato), sbloccato: false }; },
+      error: e => this.snack.open(e?.error?.error || e?.message || this.i18n.t('comune.erroreOperazione'), 'OK', { duration: 4000, panelClass: 'snack-error' }),
+    });
   }
 
   cambiaPassword() {

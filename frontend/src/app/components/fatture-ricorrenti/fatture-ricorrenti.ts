@@ -165,7 +165,7 @@ import { isoOggi } from '../../utils/data-locale';
                     {{ rigaTotale(riga) | currency:'EUR':'symbol':'1.2-2':'it' }}
                   </td>
                   <td class="td-actions">
-                    <button mat-icon-button color="warn" type="button" (click)="removeRiga($index)">
+                    <button mat-icon-button color="warn" type="button" (click)="removeRiga($index)" [attr.aria-label]="'comune.elimina' | t">
                       <mat-icon>delete</mat-icon>
                     </button>
                   </td>

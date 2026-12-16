@@ -209,6 +209,7 @@ export class AppuntamentoDialogComponent {
   i18n = inject(I18nService);
   private api = inject(ApiService);
   private confirm = inject(ConfirmService);
+  private snack = inject(MatSnackBar);
   tuttoGiorno = false;
   dataInizio: Date | null = null;
   oraInizio = '09';
@@ -294,7 +295,10 @@ export class AppuntamentoDialogComponent {
   async elimina() {
     if (!this.data.app.id) return;
     if (!await this.confirm.delete(this.i18n.t('agenda.msg.confermaElimina', { titolo: this.data.app.titolo }))) return;
-    this.api.delete(`agenda/appuntamenti/${this.data.app.id}`).subscribe(() => this.ref.close({ deleted: true }));
+    this.api.delete(`agenda/appuntamenti/${this.data.app.id}`).subscribe({
+      next: () => this.ref.close({ deleted: true }),
+      error: e => this.snack.open(e?.error?.error || e?.message || this.i18n.t('comune.erroreOperazione'), 'OK', { duration: 4000, panelClass: 'snack-error' }),
+    });
   }
 }
 
@@ -582,7 +586,7 @@ export class TodoDialogComponent {
                     <td>{{ statoAppLabel(a.stato) | t }}</td>
                     <td>
                       @if (canModifica(a)) {
-                        <button mat-icon-button [matMenuTriggerFor]="aMenu"><mat-icon>more_vert</mat-icon></button>
+                        <button mat-icon-button [matMenuTriggerFor]="aMenu" [attr.aria-label]="'comune.azioni' | t"><mat-icon>more_vert</mat-icon></button>
                         <mat-menu #aMenu="matMenu">
                           <button mat-menu-item (click)="modificaAppuntamento(a)"><mat-icon>edit</mat-icon> {{ 'agenda.modifica' | t }}</button>
                           <button mat-menu-item (click)="cambiaStatoApp(a, 'COMPLETATO')" [disabled]="a.stato==='COMPLETATO'">
@@ -631,7 +635,7 @@ export class TodoDialogComponent {
                     }
                   </div>
                   @if (canModifica(a)) {
-                    <button mat-icon-button [matMenuTriggerFor]="mMenu" class="app-card-action"><mat-icon>more_vert</mat-icon></button>
+                    <button mat-icon-button [matMenuTriggerFor]="mMenu" class="app-card-action" [attr.aria-label]="'comune.azioni' | t"><mat-icon>more_vert</mat-icon></button>
                     <mat-menu #mMenu="matMenu">
                       <button mat-menu-item type="button" (click)="modificaAppuntamento(a)"><mat-icon>edit</mat-icon> {{ 'agenda.modifica' | t }}</button>
                       <button mat-menu-item type="button" (click)="cambiaStatoApp(a, 'COMPLETATO')" [disabled]="a.stato==='COMPLETATO'"><mat-icon style="color:#16a34a">check_circle</mat-icon> {{ 'agenda.completatoShort' | t }}</button>
@@ -674,7 +678,7 @@ export class TodoDialogComponent {
                       </div>
                     }
                   </div>
-                  <button mat-icon-button [matMenuTriggerFor]="tMenu"><mat-icon>more_vert</mat-icon></button>
+                  <button mat-icon-button [matMenuTriggerFor]="tMenu" [attr.aria-label]="'comune.azioni' | t"><mat-icon>more_vert</mat-icon></button>
                   <mat-menu #tMenu="matMenu">
                     <button mat-menu-item (click)="modificaTodo(t)"><mat-icon>edit</mat-icon> {{ 'agenda.modifica' | t }}</button>
                     <button mat-menu-item (click)="eliminaTodo(t)" style="color:#dc2626">
@@ -1025,20 +1029,29 @@ export class AgendaComponent implements OnInit {
       .afterClosed().subscribe(saved => {
         if (!saved) return;
         if (saved.deleted) { this.refreshAll(); return; }
-        this.api.put(`agenda/appuntamenti/${a.id}`, saved).subscribe(() => {
-          this.navigaAlMeseDi(saved.inizio);
-          this.refreshAll();
+        this.api.put(`agenda/appuntamenti/${a.id}`, saved).subscribe({
+          next: () => {
+            this.navigaAlMeseDi(saved.inizio);
+            this.refreshAll();
+          },
+          error: e => this.snack.open(this.i18n.t('agenda.msg.errore', { err: e.error?.error || e.message }), 'OK', { duration: 4000, panelClass: 'snack-error' }),
         });
       });
   }
 
   cambiaStatoApp(a: any, stato: string) {
-    this.api.put(`agenda/appuntamenti/${a.id}`, { stato }).subscribe(() => this.refreshAll());
+    this.api.put(`agenda/appuntamenti/${a.id}`, { stato }).subscribe({
+      next: () => this.refreshAll(),
+      error: e => this.snack.open(this.i18n.t('agenda.msg.errore', { err: e.error?.error || e.message }), 'OK', { duration: 4000, panelClass: 'snack-error' }),
+    });
   }
 
   async eliminaAppuntamento(a: any) {
     if (!await this.confirm.delete(this.i18n.t('agenda.msg.confermaElimina', { titolo: a.titolo }))) return;
-    this.api.delete(`agenda/appuntamenti/${a.id}`).subscribe(() => this.refreshAll());
+    this.api.delete(`agenda/appuntamenti/${a.id}`).subscribe({
+      next: () => this.refreshAll(),
+      error: e => this.snack.open(this.i18n.t('agenda.msg.errore', { err: e.error?.error || e.message }), 'OK', { duration: 4000, panelClass: 'snack-error' }),
+    });
   }
 
   /** Cambia mese visualizzato se la data passata è in un mese diverso da quello corrente. */
@@ -1081,24 +1094,36 @@ export class AgendaComponent implements OnInit {
   todoFatte(): number   { return this.todoList.filter(t => t.stato === 'FATTA').length; }
 
   toggleTodo(t: Todo, fatta: boolean) {
-    this.api.put(`agenda/todo/${t.id}`, { stato: fatta ? 'FATTA' : 'DA_FARE' }).subscribe(() => this.caricaTodo());
+    this.api.put(`agenda/todo/${t.id}`, { stato: fatta ? 'FATTA' : 'DA_FARE' }).subscribe({
+      next: () => this.caricaTodo(),
+      error: e => this.snack.open(this.i18n.t('agenda.msg.errore', { err: e.error?.error || e.message }), 'OK', { duration: 4000, panelClass: 'snack-error' }),
+    });
   }
   nuovaTodo() {
     const t: Todo = { titolo: '', priorita: 'MEDIA', stato: 'DA_FARE' };
     this.dialog.open(TodoDialogComponent, { data: { t } }).afterClosed().subscribe(saved => {
       if (!saved) return;
-      this.api.post('agenda/todo', saved).subscribe(() => this.refreshAll());
+      this.api.post('agenda/todo', saved).subscribe({
+        next: () => this.refreshAll(),
+        error: e => this.snack.open(this.i18n.t('agenda.msg.errore', { err: e.error?.error || e.message }), 'OK', { duration: 4000, panelClass: 'snack-error' }),
+      });
     });
   }
   modificaTodo(t: Todo) {
     this.dialog.open(TodoDialogComponent, { data: { t: { ...t } } }).afterClosed().subscribe(saved => {
       if (!saved) return;
-      this.api.put(`agenda/todo/${t.id}`, saved).subscribe(() => this.refreshAll());
+      this.api.put(`agenda/todo/${t.id}`, saved).subscribe({
+        next: () => this.refreshAll(),
+        error: e => this.snack.open(this.i18n.t('agenda.msg.errore', { err: e.error?.error || e.message }), 'OK', { duration: 4000, panelClass: 'snack-error' }),
+      });
     });
   }
   async eliminaTodo(t: Todo) {
     if (!await this.confirm.delete(this.i18n.t('agenda.msg.confermaElimina', { titolo: t.titolo }))) return;
-    this.api.delete(`agenda/todo/${t.id}`).subscribe(() => this.refreshAll());
+    this.api.delete(`agenda/todo/${t.id}`).subscribe({
+      next: () => this.refreshAll(),
+      error: e => this.snack.open(this.i18n.t('agenda.msg.errore', { err: e.error?.error || e.message }), 'OK', { duration: 4000, panelClass: 'snack-error' }),
+    });
   }
 
   // ── Sync calendario esterno (Google / Outlook / Apple) ─────────────────

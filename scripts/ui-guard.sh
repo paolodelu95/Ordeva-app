@@ -124,31 +124,50 @@ else
   fail=1
 fi
 
-# ── 3. Bottoni-icona senza aria-label o title — informativo ─────────────────────
-# Il grep sovrastima: `title` è un nome accessibile valido quanto `aria-label`, e
-# l'attributo può stare su una riga diversa da `mat-icon-button`. La misura vera si
-# fa sul DOM reso (vedi la sonda in HANDOFF-UI-UX.md o scripts/preview-smoke.mjs);
-# qui è solo un segnale grezzo per accorgersi di un bottone platealmente senza nome
-# né lì né altrove sulle righe vicine.
-if [ "$mostra_tutto" = 1 ]; then
-  icon_btns_sospetti=$(grep -rEn 'mat-icon-button' "$FRONTEND" --include='*.ts' --include='*.html' 2>/dev/null \
-    | grep -viE 'aria-label|title=|matTooltip')
-  n_icon=$(echo -n "$icon_btns_sospetti" | grep -c . || true)
-  if [ "$n_icon" -gt 0 ]; then
-    echo -e "${YELLOW}~ bottoni-icona senza aria-label/title/matTooltip sulla stessa riga: $n_icon${RESET} ${DIM}(informativo — verificare a video, non solo col grep)${RESET}"
-  else
-    echo -e "${GREEN}✓ bottoni-icona: nessun sospetto grezzo${RESET}"
-  fi
+# ── 3. Bottoni-icona senza nome accessibile — BLOCCANTE (deve essere 0) ─────────
+# Analisi multi-riga dei tag `<button ... mat-icon-button ...>`: ogni bottone
+# solo-icona deve esporre almeno uno tra `aria-label`, `title` o `matTooltip`.
+if icon_btns_senza_nome=$(python3 - "$FRONTEND" <<'PY'
+import os, re, sys
+root = sys.argv[1]
+missing = []
+for dp, _, fns in os.walk(root):
+    for fn in sorted(fns):
+        if not fn.endswith((".html", ".ts")):
+            continue
+        p = os.path.join(dp, fn)
+        txt = open(p, encoding="utf-8").read()
+        for m in re.finditer(r"<button\b[^>]*\bmat-icon-button\b[^>]*>", txt, re.S):
+            tag = m.group(0)
+            if not re.search(r"aria-label|matTooltip|\btitle\b", tag, re.I):
+                line = txt.count("\n", 0, m.start()) + 1
+                missing.append(f"{p}:{line}")
+if missing:
+    print("\n".join(missing))
+    sys.exit(1)
+PY
+); then
+  echo -e "${GREEN}✓ bottoni-icona: tutti etichettati (aria-label/title/matTooltip)${RESET}"
+else
+  n_icon=$(echo -n "$icon_btns_senza_nome" | grep -c . || true)
+  echo -e "${RED}✗ bottoni-icona senza aria-label/title/matTooltip: $n_icon${RESET}"
+  echo "$icon_btns_senza_nome" | sed 's/^/    /'
+  fail=1
 fi
 
-# ── 4. Scritture senza ramo error: — informativo (mitigato da GlobalErrorHandler) ─
-# M3 storico: subscribe di scrittura senza `error:` che falliscono in silenzio.
-# Da B.1, gli errori non gestiti arrivano comunque a GlobalErrorHandler e mostrano
-# una snackbar — quindi non è più un difetto invisibile, ma resta un'euristica
-# grezza (conta solo le subscribe su una riga) utile da tenere d'occhio.
-if [ "$mostra_tutto" = 1 ]; then
-  subscribe_senza_error=$(grep -rEn '\.subscribe\(\(\) *=>' "$FRONTEND" --include='*.ts' 2>/dev/null | wc -l | tr -d ' ')
-  echo -e "${YELLOW}~ .subscribe(() => …) su una riga senza ramo error: $subscribe_senza_error${RESET} ${DIM}(informativo — mitigato da GlobalErrorHandler/B.1)${RESET}"
+# ── 4. Scritture HTTP senza ramo error: — BLOCCANTE (deve essere 0) ─────────────
+# Controlla le chiamate `this.ds.*` / `this.api.*` sottoscritte con callback
+# vuota `subscribe(() => ...)`, che ignorerebbero errori e rischierebbero di
+# lasciare spinner/stati bloccati.
+http_sub_senza_error=$(grep -rEn '\bthis\.(ds|api)\.[^;\n]*\.subscribe\(\(\) *=>' "$FRONTEND" --include='*.ts' 2>/dev/null \
+  | grep -vE ':[0-9]+: *(\*|//)' || true)
+n_http_sub=$(echo -n "$http_sub_senza_error" | grep -c . || true)
+if [ "$n_http_sub" -gt 0 ]; then
+  echo -e "${RED}✗ chiamate HTTP .subscribe(() => …) senza ramo error: $n_http_sub${RESET}"
+  echo "$http_sub_senza_error" | sed 's/^/    /'
+  fail=1
+else
+  echo -e "${GREEN}✓ chiamate HTTP .subscribe(() => …): tutte con ramo error${RESET}"
 fi
 
 echo

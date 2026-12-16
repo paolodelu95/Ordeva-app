@@ -201,7 +201,7 @@ import { fmtImporto } from '../../utils/format';
                       <input class="riga-input" [(ngModel)]="riga.descrizione" [placeholder]="'acquisti.dialog.notaPlaceholder' | t">
                     </td>
                     <td class="td-actions">
-                      <button mat-icon-button color="warn" type="button" (click)="removeRiga($index)">
+                      <button mat-icon-button color="warn" type="button" (click)="removeRiga($index)" [attr.aria-label]="'comune.elimina' | t">
                         <mat-icon>delete</mat-icon>
                       </button>
                     </td>
@@ -240,7 +240,7 @@ import { fmtImporto } from '../../utils/format';
                     {{ rigaTotale(riga) | currency:'EUR':'symbol':'1.2-2':'it' }}
                   </td>
                   <td class="td-actions">
-                    <button mat-icon-button color="warn" type="button" (click)="removeRiga($index)">
+                    <button mat-icon-button color="warn" type="button" (click)="removeRiga($index)" [attr.aria-label]="'comune.elimina' | t">
                       <mat-icon>delete</mat-icon>
                     </button>
                   </td>
@@ -983,6 +983,9 @@ export class AcquistiComponent implements OnInit, AfterViewInit {
 
   async delete(a: Acquisto) {
     if (!await this.confirm.delete(this.i18n.t('acquisti.msg.confirmDelete', { numero: a.numero! }))) return;
-    this.ds.deleteAcquisto(a.id!).subscribe(() => { this.load(); this.snack.open(this.i18n.t('acquisti.msg.eliminato'), '', { duration: 2000 }); });
+    this.ds.deleteAcquisto(a.id!).subscribe({
+      next: () => { this.load(); this.snack.open(this.i18n.t('acquisti.msg.eliminato'), '', { duration: 2000 }); },
+      error: e => this.snack.open(e?.error?.error || e?.message || this.i18n.t('comune.erroreOperazione'), 'OK', { duration: 4000, panelClass: 'snack-error' }),
+    });
   }
 }

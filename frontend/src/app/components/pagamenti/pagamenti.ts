@@ -443,7 +443,10 @@ export class PagamentiComponent implements OnInit {
               : p.acquistoNumero ? this.i18n.t('pagamenti.msg.docAcquisto', { numero: p.acquistoNumero })
               : this.i18n.t('pagamenti.msg.docGenerico');
     if (!await this.confirm.delete(this.i18n.t('pagamenti.msg.confermaElimina', { importo: p.importo, doc }))) return;
-    this.ds.deletePagamento(p.id!).subscribe(() => { this.load(); this.snack.open(this.i18n.t('pagamenti.msg.saldoAnnullato'), '', { duration: 2000 }); });
+    this.ds.deletePagamento(p.id!).subscribe({
+      next: () => { this.load(); this.snack.open(this.i18n.t('pagamenti.msg.saldoAnnullato'), '', { duration: 2000 }); },
+      error: e => this.snack.open(e?.error?.error || e?.message || this.i18n.t('comune.erroreOperazione'), 'OK', { duration: 4000, panelClass: 'snack-error' }),
+    });
   }
 
   salda(entry: ScadenzarioEntry) {

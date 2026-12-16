@@ -1,9 +1,4 @@
-@if (!offline) {
-  <app-cookie-consent />
-}
-@if (publicRoute) {
-  <router-outlet />
-} @else if (!loggedIn) {
+@if (!loggedIn) {
   <app-login (loggedIn)="onLogin()" />
 } @else {
 <div class="shell" [class.shell--floating]="layout.navLayout() === 'floating'" [class.shell--top]="layout.navLayout() === 'top'">
@@ -286,7 +281,7 @@
           } @else {
             <button mat-flat-button color="primary" type="button" (click)="update.installaERiavvia()">Aggiorna ora</button>
             <a mat-button [href]="upd.url" target="_blank" rel="noopener">Scarica a mano</a>
-            <button mat-icon-button type="button" (click)="update.disponibile.set(null)"><mat-icon>close</mat-icon></button>
+            <button mat-icon-button type="button" (click)="update.disponibile.set(null)" [attr.aria-label]="'comune.chiudi' | t"><mat-icon>close</mat-icon></button>
           }
         </div>
       }
@@ -295,7 +290,7 @@
           <mat-icon>system_update</mat-icon>
           <span>È disponibile una nuova versione di Ordeva.</span>
           <button mat-flat-button type="button" (click)="reloadForUpdate()">Aggiorna ora</button>
-          <button mat-icon-button type="button" (click)="showUpdateBanner = false"><mat-icon>close</mat-icon></button>
+          <button mat-icon-button type="button" (click)="showUpdateBanner = false" [attr.aria-label]="'comune.chiudi' | t"><mat-icon>close</mat-icon></button>
         </div>
       }
       @if (showInstallBanner && !offline) {
@@ -303,7 +298,7 @@
           <mat-icon>install_mobile</mat-icon>
           <span>Installa Ordeva sul tuo dispositivo per accedervi come app.</span>
           <button mat-flat-button type="button" (click)="installApp()">Installa</button>
-          <button mat-icon-button type="button" (click)="dismissInstall()"><mat-icon>close</mat-icon></button>
+          <button mat-icon-button type="button" (click)="dismissInstall()" [attr.aria-label]="'comune.chiudi' | t"><mat-icon>close</mat-icon></button>
         </div>
       }
       @if (showEmailVerifyBanner && !offline) {
@@ -314,19 +309,7 @@
                   [disabled]="resendingVerification">
             {{ (resendingVerification ? 'topbar.emailVerifyInvio' : 'topbar.emailVerifyReinvia') | t }}
           </button>
-          <button mat-icon-button type="button" (click)="dismissVerifyBanner()"><mat-icon>close</mat-icon></button>
-        </div>
-      }
-      @if (!offline && trialDaysLeft !== null && trialDaysLeft >= 0 && trialDaysLeft <= 7) {
-        <div class="pwa-banner pwa-banner--trial">
-          <mat-icon>schedule</mat-icon>
-          <span>
-            @if (trialDaysLeft === 0) { Il tuo trial scade <b>oggi</b>. }
-            @else if (trialDaysLeft === 1) { Il tuo trial scade <b>domani</b>. }
-            @else { Il tuo trial scade tra <b>{{ trialDaysLeft }} giorni</b>. }
-            Sottoscrivi un piano per non interrompere il servizio.
-          </span>
-          <a routerLink="/faq" fragment="prezzi"><button mat-flat-button type="button">Vedi piani</button></a>
+          <button mat-icon-button type="button" (click)="dismissVerifyBanner()" [attr.aria-label]="'comune.chiudi' | t"><mat-icon>close</mat-icon></button>
         </div>
       }
       <router-outlet />

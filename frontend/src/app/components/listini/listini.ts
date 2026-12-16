@@ -907,9 +907,12 @@ export class ListiniComponent implements OnInit {
 
   removeRiga(p: ListinoPrezzo) {
     if (!p.id) return;
-    this.ds.deleteListinoPrezzo(this.sel!.id!, p.id).subscribe(() => {
-      this.prezzi = this.prezzi.filter(x => x.id !== p.id);
-      this.rebuildRighe();
+    this.ds.deleteListinoPrezzo(this.sel!.id!, p.id).subscribe({
+      next: () => {
+        this.prezzi = this.prezzi.filter(x => x.id !== p.id);
+        this.rebuildRighe();
+      },
+      error: e => this.snack.open(e?.error?.error || e?.message || this.i18n.t('comune.erroreOperazione'), 'OK', { duration: 4000, panelClass: 'snack-error' }),
     });
   }
 

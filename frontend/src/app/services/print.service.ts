@@ -29,7 +29,7 @@ import { calcolaTotaliFiscali } from '../utils/doc-calc';
         <span class="dialog-hero-title">{{ data.filename }}</span>
         <span class="dialog-hero-sub">{{ i18n.t('stampa.anteprima.titolo') }}</span>
       </div>
-      <button mat-icon-button type="button" mat-dialog-close><mat-icon>close</mat-icon></button>
+      <button mat-icon-button type="button" mat-dialog-close [attr.aria-label]="i18n.t('comune.chiudi')"><mat-icon>close</mat-icon></button>
     </div>
     <div style="height:76vh">
       <iframe [src]="safeUrl" style="width:100%;height:100%;border:none" [title]="i18n.t('stampa.anteprima.titolo')"></iframe>

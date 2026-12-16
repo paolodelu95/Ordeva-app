@@ -54,7 +54,7 @@ interface Screenshot { file: string; titolo: string; descrizione: string; }
           <input matInput [placeholder]="'aiuto.searchPlaceholder' | t"
                  [(ngModel)]="query" (input)="filter()">
           @if (query) {
-            <button mat-icon-button matSuffix (click)="query = ''; filter()">
+            <button mat-icon-button matSuffix (click)="query = ''; filter()" [attr.aria-label]="'comune.chiudi' | t">
               <mat-icon>close</mat-icon>
             </button>
           }

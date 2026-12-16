@@ -402,7 +402,7 @@ function buildProdottiFields(i18n: I18nService): FieldDef[] { return [
                       <input class="var-input" [(ngModel)]="v.barcode" [ngModelOptions]="{standalone:true}" [placeholder]="'prodotti.form.barcodeVariantePh' | t">
                     </td>
                     <td style="padding:4px 4px">
-                      <button mat-icon-button type="button" color="warn" (click)="removeVariante(i)">
+                      <button mat-icon-button type="button" color="warn" (click)="removeVariante(i)" [attr.aria-label]="'comune.elimina' | t">
                         <mat-icon>delete</mat-icon>
                       </button>
                     </td>
@@ -459,6 +459,7 @@ function buildProdottiFields(i18n: I18nService): FieldDef[] { return [
   `]
 })
 export class ProdottoDialogComponent implements OnInit {
+  private snack = inject(MatSnackBar);
   i18n = inject(I18nService);
   prezzoFmt = inject(PrezzoFormatService);
   form: FormGroup;
@@ -660,8 +661,9 @@ export class ProdottoDialogComponent implements OnInit {
       ? this.i18n.t('prodotti.msg.confermaRimuoviAliasConFornitore', { codice: a.codice, fornitore: a.fornitoreNome })
       : this.i18n.t('prodotti.msg.confermaRimuoviAliasSenzaFornitore', { codice: a.codice });
     if (!await this.confirm.delete(msg)) return;
-    this.ds.deleteCodiceAlias(a.id).subscribe(() => {
-      this.codiciAlias = this.codiciAlias.filter(x => x.id !== a.id);
+    this.ds.deleteCodiceAlias(a.id).subscribe({
+      next: () => { this.codiciAlias = this.codiciAlias.filter(x => x.id !== a.id); },
+      error: e => this.snack.open(e?.error?.error || e?.message || this.i18n.t('comune.erroreOperazione'), 'OK', { duration: 4000, panelClass: 'snack-error' }),
     });
   }
 
@@ -1230,6 +1232,9 @@ export class ProdottiComponent implements OnInit, AfterViewInit {
 
   async delete(p: Prodotto) {
     if (!await this.confirm.delete(this.i18n.t('prodotti.msg.confirmDelete', { nome: p.codice }))) return;
-    this.ds.deleteProdotto(p.id!).subscribe(() => { this.load(); this.snack.open(this.i18n.t('prodotti.msg.eliminato'), '', { duration: 2000 }); });
+    this.ds.deleteProdotto(p.id!).subscribe({
+      next: () => { this.load(); this.snack.open(this.i18n.t('prodotti.msg.eliminato'), '', { duration: 2000 }); },
+      error: e => this.snack.open(e?.error?.error || e?.message || this.i18n.t('comune.erroreOperazione'), 'OK', { duration: 4000, panelClass: 'snack-error' }),
+    });
   }
 }

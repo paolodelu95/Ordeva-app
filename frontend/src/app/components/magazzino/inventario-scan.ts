@@ -76,7 +76,7 @@ interface ConteggioRiga {
         <mat-label>{{ 'magazzino.inventarioScan.codiceManuale' | t }}</mat-label>
         <input matInput [(ngModel)]="codiceManuale" (keyup.enter)="aggiungiManuale()"
                [placeholder]="'magazzino.inventarioScan.digitaPremiInvio' | t">
-        <button matSuffix mat-icon-button (click)="aggiungiManuale()" [disabled]="!codiceManuale.trim()">
+        <button matSuffix mat-icon-button (click)="aggiungiManuale()" [disabled]="!codiceManuale.trim()" [attr.aria-label]="'comune.aggiungi' | t">
           <mat-icon>add</mat-icon>
         </button>
       </mat-form-field>
@@ -92,9 +92,9 @@ interface ConteggioRiga {
                 <span class="inv-giac">{{ 'magazzino.inventarioScan.era' | t }} {{ r.giacenza }}{{ r.um ? ' ' + r.um : '' }}</span>
               </div>
               <div class="inv-row-qty">
-                <button mat-icon-button (click)="dec(r)" [disabled]="r.contato <= 0"><mat-icon>remove</mat-icon></button>
+                <button mat-icon-button (click)="dec(r)" [disabled]="r.contato <= 0" [attr.aria-label]="'comune.diminuisci' | t"><mat-icon>remove</mat-icon></button>
                 <input type="number" step="0.001" min="0" [(ngModel)]="r.contato">
-                <button mat-icon-button (click)="r.contato = (+r.contato || 0) + 1"><mat-icon>add</mat-icon></button>
+                <button mat-icon-button (click)="r.contato = (+r.contato || 0) + 1" [attr.aria-label]="'comune.aumenta' | t"><mat-icon>add</mat-icon></button>
               </div>
               <span class="inv-delta" [class.up]="delta(r) > 0" [class.down]="delta(r) < 0">
                 {{ delta(r) > 0 ? '+' : '' }}{{ delta(r) }}
