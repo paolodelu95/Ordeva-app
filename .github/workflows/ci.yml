@@ -59,12 +59,16 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
-      - name: Build Angular (configurazione offline)
+      - name: Presidio UI/UX e parità i18n
+        run: ./scripts/ui-guard.sh
+
+      - name: Test unitari e build Angular (configurazione offline)
         working-directory: frontend
         run: |
           npm ci
+          npm test
           npx ng build --configuration offline

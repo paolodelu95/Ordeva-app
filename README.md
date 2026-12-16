@@ -237,12 +237,13 @@ Secrets* (`TAURI_SIGNING_PRIVATE_KEY` e `..._PASSWORD`); la chiave pubblica è i
 
 ## Sviluppo
 
-**Prerequisiti**: Node.js 20+ e Rust 1.77+ (toolchain stable).
+**Prerequisiti**: Node.js 24+ (vedi [`.nvmrc`](.nvmrc)) e Rust 1.77+ (toolchain stable).
 
 ```bash
 # 1. Frontend Angular
 cd frontend
 npm install
+npm test                              # test unitari su calcoli fiscali, format e utils
 ng build --configuration offline      # SPA → frontend/dist/frontend/browser
 
 # 2. App desktop (backend Rust + finestra Tauri)
