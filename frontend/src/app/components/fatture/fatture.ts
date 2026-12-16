@@ -38,7 +38,7 @@ import { scrollFocusLastRiga } from '../../utils/scroll';
 import { numeroUnivocoValidator, setNumeriEsistenti } from '../../utils/numero-univoco';
 import { consumePrefill } from '../../utils/nav-prefill';
 import { ViewStateService } from '../../services/view-state.service';
-import { docRigaTotale, prezzoNettoDaInput, imponibileRighe, totaleRighe, num, prezzoPerInput } from '../../utils/doc-calc';
+import { docRigaTotale, prezzoNettoDaInput, calcolaTotaliFiscali, round2, num, prezzoPerInput } from '../../utils/doc-calc';
 import { ProdottoPickerComponent, ProdottoPick } from '../shared/prodotto-picker';
 import { creaProdottoDaRiga } from '../../utils/crea-prodotto-da-riga';
 import { AllegatiComponent } from '../shared/allegati/allegati';
@@ -1020,7 +1020,7 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
 
   // ── Dati fiscali (ritenuta d'acconto / cassa previdenziale / bollo) ──────────
   fisc = {
-    ritenutaAliquota: 0, ritenutaCausale: '', ritenutaTipo: 'RT02',
+    ritenutaAliquota: 0, ritenutaCausale: '', ritenutaTipo: 'RT02', ritenutaSuCassa: false,
     cassaTipo: '', cassaAliquota: 0, cassaIva: 0, bollo: false,
   };
   showFiscale = false;
@@ -1043,7 +1043,7 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
     { v: 'TC18', l: this.i18n.t('fatture.dialog.cassaTipoOpt.tc18') },
   ];
 
-  private r2(n: number) { return Math.round((n || 0) * 100) / 100; }
+  private r2(n: number) { return round2(n); }
 
   applyFiscFrom(src: any) {
     if (!src) return;
@@ -1051,6 +1051,7 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
       ritenutaAliquota: Number(src.ritenutaAliquota) || 0,
       ritenutaCausale: src.ritenutaCausale || '',
       ritenutaTipo: src.ritenutaTipo || 'RT02',
+      ritenutaSuCassa: !!src.ritenutaSuCassa,
       cassaTipo: src.cassaTipo || '',
       cassaAliquota: Number(src.cassaAliquota) || 0,
       cassaIva: Number(src.cassaIva) || 0,
@@ -1063,22 +1064,17 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
   /** Esposto al template: il campo prezzo mostra sempre i decimali del documento. */
   readonly prezzoPerInput = prezzoPerInput;
 
-  get imponibile() { return imponibileRighe(this.righe); }
-  get ivaRighe() { return this.righe.reduce((s, r) => s + r.quantita * r.prezzo * (1 - (r.sconto ?? 0) / 100) * r.iva / 100, 0); }
-  get cassaImporto() { return this.fisc.cassaAliquota ? this.r2(this.imponibile * this.fisc.cassaAliquota / 100) : 0; }
-  get ivaCassa() { return this.cassaImporto ? this.r2(this.cassaImporto * (this.fisc.cassaIva || 0) / 100) : 0; }
+  private get totaliFiscali() { return calcolaTotaliFiscali(this.righe, this.fisc); }
+  get imponibile() { return this.totaliFiscali.imponibile; }
+  get ivaRighe() { return this.totaliFiscali.ivaRighe; }
+  get cassaImporto() { return this.totaliFiscali.cassaImporto; }
+  get ivaCassa() { return this.totaliFiscali.ivaCassa; }
   /** IVA totale mostrata (righe + cassa). */
-  get ivaTotal() { return this.r2(this.ivaRighe + this.ivaCassa); }
-  get ritenutaImporto() { return this.fisc.ritenutaAliquota ? this.r2(this.imponibile * this.fisc.ritenutaAliquota / 100) : 0; }
-  get bolloImporto() { return this.fisc.bollo ? 2 : 0; }
-  /**
-   * Il totale nasce dalla somma dei lordi di riga, arrotondata una volta sola:
-   * sommare imponibile e IVA già arrotondati faceva comparire un centesimo dal
-   * nulla (vedi totaleRighe in doc-calc.ts). Cassa e bollo sono importi loro,
-   * già al centesimo, e si aggiungono dopo.
-   */
-  get totale() { return this.r2(totaleRighe(this.righe) + this.cassaImporto + this.ivaCassa + this.bolloImporto); }
-  get nettoAPagare() { return this.r2(this.totale - this.ritenutaImporto); }
+  get ivaTotal() { return this.totaliFiscali.iva; }
+  get ritenutaImporto() { return this.totaliFiscali.ritenutaImporto; }
+  get bolloImporto() { return this.totaliFiscali.bolloImporto; }
+  get totale() { return this.totaliFiscali.totale; }
+  get nettoAPagare() { return this.totaliFiscali.nettoAPagare; }
   get hasFiscaleAttivo() { return this.ritenutaImporto > 0 || this.cassaImporto > 0 || this.bolloImporto > 0; }
 
   /** Quando si attiva la cassa, propone l'IVA della prima riga come default. */

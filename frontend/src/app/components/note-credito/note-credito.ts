@@ -29,7 +29,7 @@ import { NotaCredito, Cliente, Fattura, Prodotto, RigaDocumento, UnitaMisura, No
 import { findProdottoByCodice } from '../../utils/prodotto-match';
 import { scrollFocusLastRiga } from '../../utils/scroll';
 import { numeroUnivocoValidator, setNumeriEsistenti } from '../../utils/numero-univoco';
-import { docRigaTotale, prezzoNettoDaInput, imponibileRighe, num, prezzoPerInput } from '../../utils/doc-calc';
+import { docRigaTotale, prezzoNettoDaInput, imponibileRighe, totaleRighe, num, prezzoPerInput } from '../../utils/doc-calc';
 import { ProdottoPickerComponent, ProdottoPick } from '../shared/prodotto-picker';
 import { DocInfoDialogComponent, DocInfoData } from '../shared/doc-info-dialog';
 import { EmailDialogComponent } from '../shared/email-dialog';
@@ -443,7 +443,7 @@ export class NotaCreditoDialogComponent implements OnInit, AfterViewInit, OnDest
   readonly prezzoPerInput = prezzoPerInput;
   get imponibile() { return imponibileRighe(this.righe); }
   get ivaTotal() { return this.righe.reduce((s, r) => s + r.quantita * r.prezzo * (1 - (r.sconto ?? 0) / 100) * r.iva / 100, 0); }
-  get totale() { return this.imponibile + this.ivaTotal; }
+  get totale() { return totaleRighe(this.righe); }
   rigaTotale(riga: RigaDocumento) {
     return docRigaTotale(riga, this.showNetto);
   }

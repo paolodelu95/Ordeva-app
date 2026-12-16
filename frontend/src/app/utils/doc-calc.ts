@@ -1,4 +1,9 @@
-import { RigaDocumento } from '../models';
+import type { RigaDocumento } from '../models';
+
+/** Arrotonda un importo al centesimo (parità con `fiscale.rs::round2`). */
+export function round2(n: number): number {
+  return Math.round((Number.isFinite(n) ? n : 0) * 100) / 100;
+}
 
 /**
  * Numero utilizzabile nei conti: `null`, `undefined`, stringhe vuote e NaN
@@ -38,18 +43,96 @@ export function docRigaTotale(riga: RigaDocumento, showNetto: boolean): number {
  */
 export function totaleRighe(righe: RigaDocumento[]): number {
   const esatto = (righe ?? []).reduce((s, r) => {
+    if (r.tipo === 'NOTA') return s;
     const base = num(r.quantita) * num(r.prezzo) * (1 - num(r.sconto) / 100);
     return s + base * (1 + num(r.iva) / 100);
   }, 0);
-  return Math.round(esatto * 100) / 100;
+  return round2(esatto);
 }
 
 /** Imponibile del documento: somma delle righe al netto degli sconti. */
 export function imponibileRighe(righe: RigaDocumento[]): number {
   return (righe ?? []).reduce(
-    (s, r) => s + num(r.quantita) * num(r.prezzo) * (1 - num(r.sconto) / 100),
+    (s, r) => r.tipo === 'NOTA' ? s : s + num(r.quantita) * num(r.prezzo) * (1 - num(r.sconto) / 100),
     0,
   );
+}
+
+export interface ParametriFiscali {
+  cassaAliquota?: number;
+  cassaIva?: number;
+  ritenutaAliquota?: number;
+  ritenutaSuCassa?: boolean;
+  bollo?: boolean;
+}
+
+export interface TotaliFiscali {
+  imponibile: number;
+  ivaRighe: number;
+  cassaImporto: number;
+  ivaCassa: number;
+  iva: number;
+  ritenutaImporto: number;
+  bolloImporto: number;
+  totale: number;
+  nettoAPagare: number;
+  /** Riepilogo imponibile + IVA raggruppato per aliquota (per stampa PDF / dettagli). */
+  riepilogoIva: Map<number, { imp: number; iva: number }>;
+}
+
+/**
+ * Calcolo unico dei totali fiscali di un documento (dialog Fattura, stampa PDF e
+ * copia di cortesia XML) con parità esatta rispetto a `src-tauri/src/fiscale.rs`.
+ */
+export function calcolaTotaliFiscali(
+  righe: RigaDocumento[],
+  fisc: ParametriFiscali = {},
+): TotaliFiscali {
+  let imponibileEsatto = 0;
+  let ivaRigheEsatta = 0;
+  let lordoRighe = 0;
+  const riepilogoIva = new Map<number, { imp: number; iva: number }>();
+
+  for (const r of righe ?? []) {
+    if (r.tipo === 'NOTA') continue;
+    const ivaPct = num(r.iva);
+    const imp = num(r.quantita) * num(r.prezzo) * (1 - num(r.sconto) / 100);
+    const ivaAmt = imp * (ivaPct / 100);
+    imponibileEsatto += imp;
+    ivaRigheEsatta += ivaAmt;
+    lordoRighe += imp + ivaAmt;
+    const prev = riepilogoIva.get(ivaPct) ?? { imp: 0, iva: 0 };
+    riepilogoIva.set(ivaPct, { imp: prev.imp + imp, iva: prev.iva + ivaAmt });
+  }
+
+  const imponibile = round2(imponibileEsatto);
+  const ivaRighe = round2(ivaRigheEsatta);
+
+  const cassaAliq = num(fisc.cassaAliquota);
+  const cassaImporto = cassaAliq ? round2(imponibile * cassaAliq / 100) : 0;
+  const ivaCassa = cassaImporto ? round2(cassaImporto * num(fisc.cassaIva) / 100) : 0;
+  const iva = round2(ivaRighe + ivaCassa);
+
+  const ritAliq = num(fisc.ritenutaAliquota);
+  const ritenutaBase = imponibile + (fisc.ritenutaSuCassa ? cassaImporto : 0);
+  const ritenutaImporto = ritAliq ? round2(ritenutaBase * ritAliq / 100) : 0;
+
+  const bolloImporto = fisc.bollo ? 2 : 0;
+  const totale = round2(lordoRighe + cassaImporto + ivaCassa + bolloImporto);
+  const nettoAPagare = round2(totale - ritenutaImporto);
+
+  return {
+    imponibile,
+    ivaRighe,
+    cassaImporto,
+    ivaCassa,
+    iva,
+    ritenutaImporto,
+    bolloImporto,
+    totale,
+    nettoAPagare,
+    riepilogoIva,
+  };
 }
 
 /**
