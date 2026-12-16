@@ -1,9 +1,7 @@
 @if (!offline) {
   <app-cookie-consent />
 }
-@if (locked) {
-  <app-lock-screen (unlocked)="onUnlocked()" />
-} @else if (publicRoute) {
+@if (publicRoute) {
   <router-outlet />
 } @else if (!loggedIn) {
   <app-login (loggedIn)="onLogin()" />

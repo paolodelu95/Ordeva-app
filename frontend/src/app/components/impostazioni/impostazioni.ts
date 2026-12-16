@@ -595,10 +595,6 @@ export class ImpostazioniComponent implements OnInit, OnDestroy {
   /** Cronologia versioni (snapshot) ripristinabili. */
   snapshots: { name: string; size: number; mtime: string }[] = [];
   snapBusy = false;
-  /** Cifratura del database a riposo. */
-  cifraturaAttiva = false;
-  cifraturaPasswordImpostata = false;
-  cifraturaBusy = false;
 
   /** Layout di navigazione corrente (barra laterale / superiore). */
   get navLayout(): NavLayout { return this.layout.navLayout(); }
@@ -1692,35 +1688,6 @@ export class ImpostazioniComponent implements OnInit, OnDestroy {
     });
     this.desktop.isAutostart().then(v => this.autostart = v);
     this.loadSnapshots();
-    this.ds.getCifratura().subscribe({ next: c => { this.cifraturaAttiva = c.attiva; this.cifraturaPasswordImpostata = c.passwordImpostata; }, error: () => {} });
-  }
-
-  /** Attiva/disattiva la cifratura del database a riposo. */
-  async toggleCifratura(on: boolean) {
-    if (this.cifraturaBusy) return;
-    if (on) {
-      if (!this.cifraturaPasswordImpostata) {
-        this.snack.open(this.i18n.t('impostazioni.msg.impostaPwPrima'), '', { duration: 4000 });
-        return;
-      }
-      const pw = await this.confirm.prompt({
-        message: this.i18n.t('impostazioni.msg.confermaPwPrompt'),
-        label: this.i18n.t('impostazioni.msg.passwordLabel'), password: true,
-      });
-      if (!pw) return;
-      this.cifraturaBusy = true;
-      this.ds.setCifratura(true, pw).subscribe({
-        next: r => { this.cifraturaBusy = false; this.cifraturaAttiva = r.attiva; this.snack.open(this.i18n.t('impostazioni.msg.cifraturaAttivata'), '', { duration: 4000 }); },
-        error: e => { this.cifraturaBusy = false; this.snack.open(e.error?.error || this.i18n.t('impostazioni.msg.errore'), '', { duration: 4000 }); },
-      });
-    } else {
-      if (!await this.confirm.delete(this.i18n.t('impostazioni.msg.disattivareCifratura'))) return;
-      this.cifraturaBusy = true;
-      this.ds.setCifratura(false).subscribe({
-        next: r => { this.cifraturaBusy = false; this.cifraturaAttiva = r.attiva; this.snack.open(this.i18n.t('impostazioni.msg.cifraturaDisattivata'), '', { duration: 3000 }); },
-        error: e => { this.cifraturaBusy = false; this.snack.open(e.error?.error || this.i18n.t('impostazioni.msg.errore'), '', { duration: 4000 }); },
-      });
-    }
   }
 
   loadSnapshots() {

@@ -1,11 +1,10 @@
-//! /api/setup — parità con routes/setup.js (solo edizione offline): stato primo
-//! avvio, dati demo, password d'accesso opzionale (con chiave backup in memoria).
+//! /api/setup — stato primo avvio e dati demo (edizione offline).
+//! La protezione con password vive ora per-archivio in `routes/archivi.rs`.
 
 use axum::{extract::State, routing::{get, post}, Json, Router};
 use rusqlite::params;
 use serde_json::{json, Value};
 
-use crate::backup as bk;
 use crate::db::AppState;
 use crate::error::{ApiError, ApiResult};
 use crate::web::tenant_conn;
@@ -14,9 +13,6 @@ pub fn routes() -> Router<AppState> {
     Router::new()
         .route("/status", get(status))
         .route("/seed-demo", post(seed_demo))
-        .route("/password/status", get(password_status))
-        .route("/password", post(set_password))
-        .route("/unlock", post(unlock))
 }
 
 // (descrizione, categoria, prezzo, quantita, soglia, um, codice, iva)
@@ -55,7 +51,7 @@ fn count(conn: &rusqlite::Connection, table: &str) -> i64 {
 
 async fn status(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let (rs, piva): (Option<String>, Option<String>) = conn
         .query_row("SELECT ragione_sociale, p_iva FROM azienda WHERE id=1", [], |r| {
             Ok((r.get(0)?, r.get(1)?))
@@ -71,7 +67,7 @@ async fn status(State(state): State<AppState>) -> ApiResult<Json<Value>> {
 
 async fn seed_demo(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
-    let mut conn = conn.lock().unwrap();
+    let mut conn = crate::db::lock_conn(&conn);
     if count(&conn, "prodotti") > 0 || count(&conn, "clienti") > 0 || count(&conn, "fornitori") > 0 {
         return Err(ApiError::Status(
             axum::http::StatusCode::CONFLICT,
@@ -104,66 +100,4 @@ async fn seed_demo(State(state): State<AppState>) -> ApiResult<Json<Value>> {
         "clienti": CLIENTI.len(),
         "fornitori": FORNITORI.len(),
     })))
-}
-
-fn current_hash(state: &AppState) -> String {
-    let conn = match tenant_conn(state) {
-        Ok(c) => c,
-        Err(_) => return String::new(),
-    };
-    let conn = conn.lock().unwrap();
-    conn.query_row("SELECT app_password_hash FROM azienda WHERE id=1", [], |r| r.get::<_, Option<String>>(0))
-        .ok()
-        .flatten()
-        .unwrap_or_default()
-}
-
-async fn password_status(State(state): State<AppState>) -> ApiResult<Json<Value>> {
-    Ok(Json(json!({ "enabled": !current_hash(&state).is_empty() })))
-}
-
-async fn set_password(State(state): State<AppState>, Json(b): Json<Value>) -> ApiResult<Json<Value>> {
-    let existing = current_hash(&state);
-    let current = b.get("current").and_then(Value::as_str).unwrap_or("");
-    if !existing.is_empty() && !bcrypt::verify(current, &existing).unwrap_or(false) {
-        return Err(ApiError::Status(axum::http::StatusCode::FORBIDDEN, "Password attuale errata.".into()));
-    }
-    let next = b.get("password").and_then(Value::as_str).unwrap_or("");
-    let hash = if next.is_empty() {
-        String::new()
-    } else {
-        bcrypt::hash(next, 10).map_err(|e| ApiError::Internal(anyhow::anyhow!(e)))?
-    };
-    {
-        let conn = tenant_conn(&state)?;
-        let conn = conn.lock().unwrap();
-        conn.execute("UPDATE azienda SET app_password_hash=? WHERE id=1", params![hash])?;
-    }
-    if !next.is_empty() {
-        let salt = bk::ensure_salt(&state)?;
-        bk::set_key_from_password(&state, next, &salt);
-    } else {
-        bk::clear_key(&state);
-    }
-    Ok(Json(json!({ "success": true, "enabled": !hash.is_empty() })))
-}
-
-async fn unlock(State(state): State<AppState>, Json(b): Json<Value>) -> ApiResult<Json<Value>> {
-    let existing = current_hash(&state);
-    if existing.is_empty() {
-        return Ok(Json(json!({ "ok": true })));
-    }
-    let pwd = b.get("password").and_then(Value::as_str).unwrap_or("");
-    let ok = bcrypt::verify(pwd, &existing).unwrap_or(false);
-    if ok {
-        let salt = bk::ensure_salt(&state)?;
-        bk::set_key_from_password(&state, pwd, &salt);
-        // Se la cifratura a riposo è attiva, memorizza la password (= password d'accesso)
-        // per poter ricifrare alla chiusura, utile dopo un avvio "non pulito" in cui il
-        // file in chiaro era rimasto.
-        if crate::config::is_encrypted(&state.config_path) {
-            *state.atrest_password.lock().unwrap() = Some(pwd.to_string());
-        }
-    }
-    Ok(Json(json!({ "ok": ok })))
 }

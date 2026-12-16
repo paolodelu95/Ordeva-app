@@ -38,7 +38,6 @@ import { DesktopService } from './services/desktop.service';
 import { ShortcutsDialogComponent } from './components/shared/shortcuts-dialog';
 import { LoginComponent } from './components/login/login';
 import { CookieConsentComponent } from './components/shared/cookie-consent';
-import { LockScreenComponent } from './components/shared/lock-screen';
 import { Azienda } from './models';
 import { SwUpdate } from '@angular/service-worker';
 import { lsGet, lsSet } from './utils/safe-storage';
@@ -67,7 +66,7 @@ interface NavItem {
     MatToolbarModule, MatListModule,
     MatIconModule, MatExpansionModule, MatMenuModule, MatButtonModule, MatTooltipModule,
     MatBadgeModule, MatInputModule, MatFormFieldModule, FormsModule,
-    LoginComponent, CookieConsentComponent, LockScreenComponent,
+    LoginComponent, CookieConsentComponent,
     TPipe,
   ],
   templateUrl: './app.html',
@@ -86,14 +85,6 @@ export class App implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
   /** Edizione offline desktop: nasconde le parti SaaS (logout, banner trial/verifica/installa). */
   readonly offline = environment.offline;
   private preferenzeSync = inject(PreferenzeSyncService);
-  /**
-   * Edizione offline: app bloccata in attesa della password d'accesso.
-   * Stato iniziale ottimistico (da hint locale) per evitare il flash della UI;
-   * poi confermato/corretto col backend in ngOnInit.
-   */
-  // Lo sblocco dei dati è ora gestito all'avvio dal selettore archivi (cifratura
-  // per-archivio, lato Rust): niente più lock-screen della password-programma in-app.
-  locked = false;
 
   /**
    * Data odierna nella topbar, dal formato più lungo al più corto. Lo spazio al
@@ -239,10 +230,7 @@ export class App implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
     // Tema chiaro/scuro: applicato dal costruttore di LayoutService (stesso
     // meccanismo di navLayout/density, spostato in Impostazioni → Aspetto).
 
-    // (La vecchia password-programma in-app è stata sostituita dalla password
-    // per-archivio, richiesta all'avvio dal selettore archivi: nessun controllo qui.)
-    // Se non c'è blocco password, valuta subito l'avviso di backup scaduto.
-    if (this.offline && !this.locked) this.checkBackupAlert();
+    if (this.offline) this.checkBackupAlert();
     if (this.offline) this.mostraEsitoRipristino();
 
     // Controllo aggiornamenti (edizione offline): rispetta la frequenza scelta in
@@ -371,9 +359,6 @@ export class App implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
     this.remindersSvc.start();
     if (this.offline) this.preferenzeSync.avvia();
   }
-
-  /** Sbloccata l'app dalla lock screen offline. */
-  onUnlocked() { this.locked = false; this.checkBackupAlert(); }
 
   /** Edizione offline: banner che ricorda di eseguire il backup se scaduto. */
   backupAlert = false;

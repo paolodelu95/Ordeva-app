@@ -68,18 +68,6 @@ pub fn save_data_dir(path: &Path, data_dir: Option<&Path>) -> Result<()> {
     save_path(path, &cfg)
 }
 
-/// Imposta/azzera il flag di cifratura a riposo, preservando gli altri campi.
-pub fn set_encrypted(path: &Path, on: bool) -> Result<()> {
-    let mut cfg = load_path(path);
-    cfg.encrypted = Some(on);
-    save_path(path, &cfg)
-}
-
-/// True se la cifratura a riposo è attiva in config.
-pub fn is_encrypted(path: &Path) -> bool {
-    load_path(path).encrypted == Some(true)
-}
-
 /// Cartella dati di default, visibile: `Documenti/Ordeva`.
 pub fn default_data_dir<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf> {
     let docs = app.path().document_dir().context("document_dir")?;

@@ -19,7 +19,6 @@ mod causali;
 mod clienti;
 mod comandi;
 mod conti_acquisto;
-mod crm;
 mod ddt;
 pub(crate) mod email;
 mod fattura_xml;
@@ -61,7 +60,6 @@ mod scadenze_fiscali;
 mod setup;
 mod sistema;
 pub(crate) mod stats;
-mod timesheet;
 mod tipi_pagamento;
 mod unita_misura;
 mod utenti;
@@ -141,8 +139,6 @@ pub fn api_router() -> Router<AppState> {
         .nest("/agenda", agenda::routes())
         .nest("/agenti", agenti::routes())
         .nest("/allegati", allegati::routes())
-        .nest("/crm", crm::routes())
-        .nest("/timesheet", timesheet::routes())
         .nest("/sdi-passive", sdi_passive::routes())
         .nest("/sdi-esiti", sdi_esiti::routes())
         .nest("/sdi-pec", sdi_pec::routes())
@@ -196,7 +192,7 @@ async fn next_number(
         }
     };
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
     let numero = get_next_numero(&conn, prefix_key, table, 0)?;
     Ok(Json(json!({ "numero": numero })))
 }
@@ -225,7 +221,7 @@ async fn prezzi_recenti(
     let limit: i64 = if cid.is_some() { 5 } else { 10 };
 
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
 
     // (righe, colonna FK verso il documento, documento, etichetta tipo)
     let sources = [
@@ -310,7 +306,7 @@ async fn search(
     let like = format!("%{q}%");
 
     let conn = tenant_conn(&state)?;
-    let conn = conn.lock().unwrap();
+    let conn = crate::db::lock_conn(&conn);
 
     // Esegue una query "SELECT id, label ..." (bind unico ?1 = like) e la trasforma
     // nell'oggetto che si aspetta la palette: { id, label, tipo, route }.

@@ -6,7 +6,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatInputModule } from '@angular/material/input';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -35,7 +34,7 @@ import { TPipe } from '../../pipes/t.pipe';
   standalone: true,
   imports: [
     CommonModule, FormsModule, MatIconModule, MatButtonModule,
-    MatInputModule, MatFormFieldModule, MatProgressSpinnerModule, MatCheckboxModule,
+    MatInputModule, MatFormFieldModule, MatProgressSpinnerModule,
     MatAutocompleteModule, OpzioneComuneComponent, TPipe,
   ],
   template: `
@@ -112,30 +111,6 @@ import { TPipe } from '../../pipes/t.pipe';
             </div>
           }
 
-          @else if (step === 'password') {
-            <h1 class="wel-title">{{ 'welcome.password.title' | t }}</h1>
-            <p class="wel-sub">
-              {{ 'welcome.password.subPart1' | t }} <b>{{ 'welcome.password.opzionale' | t }}</b> {{ 'welcome.password.subPart2' | t }}
-            </p>
-            <div class="wel-form">
-              <mat-form-field appearance="outline" class="full">
-                <mat-label>{{ 'welcome.password.pwd1Label' | t }}</mat-label>
-                <input matInput [(ngModel)]="pwd1" type="password" autocomplete="new-password" />
-              </mat-form-field>
-              <mat-form-field appearance="outline" class="full">
-                <mat-label>{{ 'welcome.password.pwd2Label' | t }}</mat-label>
-                <input matInput [(ngModel)]="pwd2" type="password" autocomplete="new-password" />
-              </mat-form-field>
-            </div>
-            @if (errore) { <div class="wel-err">{{ errore }}</div> }
-            <div class="wel-actions">
-              <button mat-button type="button" [disabled]="loading" (click)="vaiBackup()">{{ 'welcome.salta' | t }}</button>
-              <button mat-flat-button color="primary" type="button" [disabled]="loading || !pwd1" (click)="impostaPassword()">
-                @if (loading) { <mat-spinner diameter="18"></mat-spinner> } @else { {{ 'welcome.password.button' | t }} }
-              </button>
-            </div>
-          }
-
           @else if (step === 'backup') {
             <h1 class="wel-title">{{ 'welcome.backup.title' | t }}</h1>
             <p class="wel-sub">
@@ -149,11 +124,7 @@ import { TPipe } from '../../pipes/t.pipe';
                 @if (backupDir) { <span class="wel-folder-path" [title]="backupDir">{{ backupDir }}</span> }
                 @else { <span class="wel-folder-empty">{{ 'welcome.backup.nessunaCartella' | t }}</span> }
               </div>
-              @if (hadPassword) {
-                <mat-checkbox [(ngModel)]="backupEncrypt" name="bkEnc">{{ 'welcome.backup.cifraCheckbox' | t }}</mat-checkbox>
-              } @else {
-                <p class="wel-note">{{ 'welcome.backup.noteNoPassword' | t }}</p>
-              }
+              <p class="wel-note">{{ 'welcome.backup.noteNoPassword' | t }}</p>
             </div>
             @if (errore) { <div class="wel-err">{{ errore }}</div> }
             <div class="wel-actions">
@@ -228,7 +199,7 @@ import { TPipe } from '../../pipes/t.pipe';
 
             <div class="wel-actions">
               <button mat-button type="button" [disabled]="loading" (click)="step = 'choice'">{{ 'welcome.indietro' | t }}</button>
-              <button mat-flat-button color="primary" type="button" [disabled]="loading || !az.ragioneSociale?.trim()" (click)="salvaAzienda()">
+              <button mat-flat-button color="primary" type="button" [disabled]="loading || !az.ragioneSociale.trim()" (click)="salvaAzienda()">
                 @if (loading) { <mat-spinner diameter="18"></mat-spinner> } @else { {{ 'welcome.form.button' | t }} }
               </button>
             </div>
@@ -306,17 +277,13 @@ export class WelcomeOfflineComponent implements OnInit {
   @Output() done = new EventEmitter<void>();
 
   visible = false;
-  step: 'lang' | 'choice' | 'form' | 'password' | 'backup' | 'restore' = 'lang';
+  step: 'lang' | 'choice' | 'form' | 'backup' | 'restore' = 'lang';
   readonly langs = LANGS;
   selectedLang: Lang = this.guessLang();
   loading = false;
   errore = '';
   az: Azienda = { ragioneSociale: '' };
-  pwd1 = '';
-  pwd2 = '';
-  hadPassword = false;
   backupDir = '';
-  backupEncrypt = false;
   restoreFile = '';
   restorePwd = '';
   get restoreFileName(): string { return this.restoreFile.split(/[\\/]/).pop() || this.restoreFile; }
@@ -328,8 +295,6 @@ export class WelcomeOfflineComponent implements OnInit {
   private readonly SESSION_SEEN = 'ordeva_offline_welcome_seen';
   /** Una volta scelto come partire (azienda / demo / ripristino) non si ripresenta più. */
   private readonly SETUP_DONE = 'ordeva_offline_setup_done';
-  /** Hint per la lock screen: evita il flash all'avvio sapendo subito se c'è password. */
-  private readonly PWD_HINT = 'ordeva_app_password_enabled';
 
   private preferenzeSync = inject(PreferenzeSyncService);
   /** CAP e provincia della sede compilati dalla città (e viceversa). */
@@ -375,24 +340,6 @@ export class WelcomeOfflineComponent implements OnInit {
     });
   }
 
-  impostaPassword(): void {
-    if (this.loading) return;
-    if (!this.pwd1) { this.vaiBackup(); return; }
-    if (this.pwd1 !== this.pwd2) { this.errore = this.i18n.t('welcome.msg.passwordNonCoincidono'); return; }
-    this.loading = true; this.errore = '';
-    this.ds.setAppPassword(this.pwd1).subscribe({
-      next: () => {
-        localStorage.setItem(this.PWD_HINT, '1');
-        this.hadPassword = true;
-        this.loading = false;
-        this.vaiBackup();
-      },
-      error: () => { this.errore = this.i18n.t('welcome.msg.passwordNonRiuscita'); this.loading = false; },
-    });
-  }
-
-  vaiBackup(): void { this.errore = ''; this.step = 'backup'; }
-
   async scegliFileRipristino(): Promise<void> {
     const f = await this.desktop.pickBackupFile();
     if (f) { this.restoreFile = f; this.errore = ''; }
@@ -427,7 +374,7 @@ export class WelcomeOfflineComponent implements OnInit {
     this.ds.saveBackupConfig({
       dir: this.backupDir,
       enabled: true,
-      encrypt: this.hadPassword && this.backupEncrypt,
+      encrypt: false,
     }).subscribe({
       next: () => { this.ds.runBackup().subscribe({ next: () => {}, error: () => {} }); this.completa(); },
       error: () => { this.errore = this.i18n.t('welcome.msg.attivazioneBackupNonRiuscita'); this.loading = false; },

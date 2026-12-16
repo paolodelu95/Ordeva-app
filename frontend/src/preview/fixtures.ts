@@ -769,9 +769,7 @@ const AGGREGATI: Record<string, () => any> = {
     regimeFiscale: 'RF01', emailMode: 'MAILTO', riordinoAutomatico: false,
   }),
   'setup/status': () => ({ aziendaConfigurata: true, hasDati: true }),
-  'setup/password/status': () => ({ enabled: false }),
   'sistema/lock': () => ({ locked: false }),
-  'sistema/cifratura': () => ({ attiva: false }),
   'sistema/percorsi': () => ({
     dataDir: 'C:\\Users\\demo\\Documents\\Ordeva', configPath: 'C:\\Users\\demo\\Documents\\Ordeva\\config.json',
     files: [{ nome: 'ordeva.db', esiste: true, bytes: 8452096 }],
