@@ -14,7 +14,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { DragDropModule, CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import { FormsModule } from '@angular/forms';
-import { forkJoin, of } from 'rxjs';
+import { forkJoin, Observable, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { Chart, registerables } from 'chart.js';
 import { DataService } from '../../services/data.service';
@@ -55,6 +55,25 @@ const DEFAULT_WIDGETS: DashboardWidget[] = [
 
 const LS_KEY = 'dashboard-widgets-v3'; // bumped: pillole avvisi (incassare/pagare/SDI) sopra agenda+todo
 
+interface DashboardTodoItem {
+  id: number;
+  titolo: string;
+  stato: string;
+  priorita?: string;
+  scadenza?: string | null;
+}
+
+interface DashboardAgendaEvent {
+  id?: string | number;
+  titolo?: string;
+  inizio?: string;
+  data?: string;
+  colore?: string;
+  source?: string;
+  controparte?: string;
+  importo?: number;
+}
+
 @Component({
   selector: 'app-dashboard',
   standalone: true,
@@ -87,18 +106,18 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('forecastCanvas') forecastCanvas?: ElementRef<HTMLCanvasElement>;
 
   // Top 5 todo non completate (per widget compatto)
-  get topTodoDaFare(): any[] {
+  get topTodoDaFare(): DashboardTodoItem[] {
+    const pw: Record<string, number> = { ALTA: 0, MEDIA: 1, BASSA: 2 };
     return this.todoList
       .filter(t => t.stato !== 'FATTA')
       .sort((a, b) => {
-        const pw = { ALTA: 0, MEDIA: 1, BASSA: 2 } as any;
-        if (a.priorita !== b.priorita) return pw[a.priorita] - pw[b.priorita];
-        return (a.scadenza || '￿').localeCompare(b.scadenza || '￿');
+        if (a.priorita !== b.priorita) return (pw[a.priorita ?? 'MEDIA'] ?? 1) - (pw[b.priorita ?? 'MEDIA'] ?? 1);
+        return (a.scadenza || '\uFFFD').localeCompare(b.scadenza || '\uFFFD');
       })
       .slice(0, 6);
   }
 
-  toggleTodoQuick(t: any, fatta: boolean) {
+  toggleTodoQuick(t: DashboardTodoItem, fatta: boolean) {
     this.ds.setTodoStato(t.id, fatta ? 'FATTA' : 'DA_FARE').subscribe({
       next: () => {
         const i = this.todoList.findIndex(x => x.id === t.id);
@@ -127,8 +146,8 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     bucket90: { in: number; out: number; saldo: number };
   } = { saldoOggi: 0, bucket30: { in: 0, out: 0, saldo: 0 }, bucket60: { in: 0, out: 0, saldo: 0 }, bucket90: { in: 0, out: 0, saldo: 0 } };
 
-  agendaImminenti: { eventi: any[] } = { eventi: [] };
-  todoList: any[] = [];
+  agendaImminenti: { eventi: DashboardAgendaEvent[] } = { eventi: [] };
+  todoList: DashboardTodoItem[] = [];
   /** Quante letture della dashboard sono fallite nell'ultimo caricamento. */
   lettureFallite = 0;
   tipiPagamento: TipoPagamento[] = [];
@@ -186,7 +205,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     // uno zero vero e un dato mancante erano indistinguibili. Ora le letture
     // fallite si contano e la pagina lo dichiara.
     this.lettureFallite = 0;
-    const safe = <T>(obs: any, fallback: T) =>
+    const safe = <T>(obs: Observable<T>, fallback: T): Observable<T> =>
       obs.pipe(catchError(() => { this.lettureFallite++; return of(fallback); }));
     forkJoin({
       count: safe(this.ds.getProdottiCount(), 0),
@@ -208,7 +227,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
       todoList: safe(this.ds.getTodoList(), []),
       sdiRicevute: safe(this.ds.getSdiRicevute(), []),
     }).subscribe({
-      next: (r: any) => {
+      next: r => {
         this.prodottiCount = r.count;
         this.valoremagazzino = r.valore;
         this.ordiniAperti = r.ordini;
@@ -237,7 +256,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
         this.nScadute = emesse.filter((f: Fattura) => this.isScaduta(f)).length;
         this.nDaInviareSdi = (r.fatture || []).filter((f: Fattura) => this.isDaInviareSdi(f)).length;
         const seen = getSdiSeenIds();
-        this.nSdiNonLette = (r.sdiRicevute || []).filter((x: any) => !seen.has(Number(x.id))).length;
+        this.nSdiNonLette = (r.sdiRicevute || []).filter((x: { id?: number | string }) => !seen.has(Number(x.id))).length;
         this.dataReady = true;
         this.cdr.markForCheck();
         this.tryRenderCharts();
@@ -360,7 +379,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
             beginAtZero: true,
             ticks: {
               precision: 0,
-              callback: (v: any) => fmtEuro(Number(v), this.i18n.lang(), 0),
+              callback: (v: string | number) => fmtEuro(Number(v), this.i18n.lang(), 0),
             },
           },
           x: { ticks: { maxTicksLimit: 8 } }
@@ -391,7 +410,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
         responsive: true,
         maintainAspectRatio: false,
         plugins: { legend: { display: false } },
-        scales: { y: { beginAtZero: true, ticks: { callback: (v: any) => fmtEuro(Number(v), this.i18n.lang(), 0) } } }
+        scales: { y: { beginAtZero: true, ticks: { callback: (v: string | number) => fmtEuro(Number(v), this.i18n.lang(), 0) } } }
       }
     });
   }

@@ -18,85 +18,8 @@ import { SAMPLE_AZIENDA, SAMPLE_FATTURA } from './print-sample-data';
 import { isoOggi } from '../utils/data-locale';
 import { calcolaTotaliFiscali } from '../utils/doc-calc';
 
-@Component({
-  selector: 'app-pdf-preview',
-  standalone: true,
-  imports: [CommonModule, MatDialogModule, MatButtonModule, MatIconModule, MatSnackBarModule],
-  template: `
-    <div mat-dialog-title class="dialog-hero">
-      <div class="dialog-hero-icon"><mat-icon>picture_as_pdf</mat-icon></div>
-      <div class="dialog-hero-text">
-        <span class="dialog-hero-title">{{ data.filename }}</span>
-        <span class="dialog-hero-sub">{{ i18n.t('stampa.anteprima.titolo') }}</span>
-      </div>
-      <button mat-icon-button type="button" mat-dialog-close [attr.aria-label]="i18n.t('comune.chiudi')"><mat-icon>close</mat-icon></button>
-    </div>
-    <div style="height:76vh">
-      <iframe [src]="safeUrl" style="width:100%;height:100%;border:none" [title]="i18n.t('stampa.anteprima.titolo')"></iframe>
-    </div>
-    <div style="display:flex;justify-content:flex-end;gap:8px;padding:12px 20px;border-top:1px solid var(--border-subtle)">
-      <button mat-button type="button" mat-dialog-close>{{ i18n.t('stampa.anteprima.chiudi') }}</button>
-      <button mat-stroked-button type="button" (click)="save()">
-        <mat-icon>download</mat-icon> {{ i18n.t('stampa.anteprima.salvaPdf') }}
-      </button>
-      <button mat-flat-button color="primary" type="button" [disabled]="stampando" (click)="stampa()">
-        <mat-icon>print</mat-icon> {{ i18n.t('stampa.anteprima.stampa') }}
-      </button>
-    </div>
-  `
-})
-export class PdfPreviewDialogComponent {
-  safeUrl: SafeResourceUrl;
-  i18n = inject(I18nService);
-  private readonly desktop = inject(DesktopService);
-  private readonly http = inject(HttpClient);
-  private readonly snack = inject(MatSnackBar);
-  stampando = false;
-
-  constructor(
-    @Inject(MAT_DIALOG_DATA) public data: { pdf: jsPDF; filename: string },
-    sanitizer: DomSanitizer
-  ) {
-    this.safeUrl = sanitizer.bypassSecurityTrustResourceUrl(data.pdf.output('bloburl') as unknown as string);
-  }
-
-  save() { this.data.pdf.save(this.data.filename); }
-
-  /**
-   * Porta al dialogo di stampa del sistema.
-   *
-   * Nell'app desktop il PDF viene scritto in un file temporaneo e aperto con il
-   * lettore predefinito, da cui si stampa. Sembra un giro lungo, ma è l'unico
-   * che funziona ovunque: su Windows la WebView mostra il PDF con la sua barra
-   * degli strumenti (e il pulsante di stampa), mentre su macOS quella barra non
-   * c'è e dall'anteprima non si arriva in nessun modo alla stampa.
-   */
-  async stampa() {
-    if (this.stampando) return;
-    this.stampando = true;
-    try {
-      if (this.desktop.isDesktop) {
-        const contenuto = (this.data.pdf.output('datauristring') as string).split(',')[1] ?? '';
-        const r = await firstValueFrom(
-          this.http.post<{ path: string }>(`${environment.apiUrl}/sistema/file-temporaneo`, {
-            nome: this.data.filename,
-            contenuto,
-          }),
-        );
-        await this.desktop.openPath(r.path);
-      } else {
-        // Nel browser il visualizzatore integrato sa stampare da sé.
-        const iframe = document.querySelector('app-pdf-preview iframe') as HTMLIFrameElement | null;
-        iframe?.contentWindow?.focus();
-        iframe?.contentWindow?.print();
-      }
-    } catch {
-      this.snack.open(this.i18n.t('stampa.anteprima.erroreStampa'), '', { duration: 4000 });
-    } finally {
-      this.stampando = false;
-    }
-  }
-}
+import { PdfPreviewDialogComponent } from './pdf-preview-dialog';
+export { PdfPreviewDialogComponent };
 
 type RGB = [number, number, number];
 

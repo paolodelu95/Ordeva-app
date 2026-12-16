@@ -22,8 +22,14 @@ import { TPipe } from '../../pipes/t.pipe';
   selector: 'app-keychain-entry-dialog',
   standalone: true,
   imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule, TPipe],
+  styles: [`
+    .kc-dlg-body { min-width: min(420px, 85vw); max-width: 520px; }
+    .kc-field-full { width: 100%; }
+    .kc-row { display: flex; gap: 8px; }
+    .kc-row mat-form-field { flex: 1; }
+  `],
   template: `
-    <mat-dialog-content style="min-width:420px;max-width:520px">
+    <mat-dialog-content class="kc-dlg-body">
       <div class="dialog-hero">
         <div class="dialog-hero-icon"><mat-icon>vpn_key</mat-icon></div>
         <div class="dialog-hero-text">
@@ -31,27 +37,27 @@ import { TPipe } from '../../pipes/t.pipe';
           <span class="dialog-hero-sub">{{ 'portachiavi.entryDialog.sub' | t }}</span>
         </div>
       </div>
-      <mat-form-field appearance="outline" style="width:100%"><mat-label>{{ 'portachiavi.entryDialog.titolo' | t }}</mat-label>
+      <mat-form-field appearance="outline" class="kc-field-full"><mat-label>{{ 'portachiavi.entryDialog.titolo' | t }}</mat-label>
         <input matInput [(ngModel)]="titolo" required>
       </mat-form-field>
-      <mat-form-field appearance="outline" style="width:100%"><mat-label>{{ 'portachiavi.entryDialog.username' | t }}</mat-label>
+      <mat-form-field appearance="outline" class="kc-field-full"><mat-label>{{ 'portachiavi.entryDialog.username' | t }}</mat-label>
         <input matInput [(ngModel)]="username">
       </mat-form-field>
-      <mat-form-field appearance="outline" style="width:100%"><mat-label>{{ 'portachiavi.entryDialog.password' | t }}</mat-label>
+      <mat-form-field appearance="outline" class="kc-field-full"><mat-label>{{ 'portachiavi.entryDialog.password' | t }}</mat-label>
         <input matInput [type]="mostraPassword ? 'text' : 'password'" [(ngModel)]="password" required>
         <button mat-icon-button matSuffix type="button" (click)="mostraPassword = !mostraPassword" [attr.aria-label]="'comune.mostraPassword' | t">
           <mat-icon>{{ mostraPassword ? 'visibility_off' : 'visibility' }}</mat-icon>
         </button>
       </mat-form-field>
-      <div style="display:flex;gap:8px">
-        <mat-form-field appearance="outline" style="flex:1"><mat-label>{{ 'portachiavi.entryDialog.url' | t }}</mat-label>
+      <div class="kc-row">
+        <mat-form-field appearance="outline"><mat-label>{{ 'portachiavi.entryDialog.url' | t }}</mat-label>
           <input matInput [(ngModel)]="url">
         </mat-form-field>
-        <mat-form-field appearance="outline" style="flex:1"><mat-label>{{ 'portachiavi.entryDialog.categoria' | t }}</mat-label>
+        <mat-form-field appearance="outline"><mat-label>{{ 'portachiavi.entryDialog.categoria' | t }}</mat-label>
           <input matInput [(ngModel)]="categoria">
         </mat-form-field>
       </div>
-      <mat-form-field appearance="outline" style="width:100%"><mat-label>{{ 'portachiavi.entryDialog.note' | t }}</mat-label>
+      <mat-form-field appearance="outline" class="kc-field-full"><mat-label>{{ 'portachiavi.entryDialog.note' | t }}</mat-label>
         <textarea matInput rows="2" [(ngModel)]="note"></textarea>
       </mat-form-field>
     </mat-dialog-content>
