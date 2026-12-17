@@ -90,7 +90,7 @@ async fn create(State(state): State<AppState>, Json(o): Json<Value>) -> ApiResul
         return Err(ApiError::conflict(format!("Il numero {numero} è già utilizzato da un altro documento")));
     }
     conn.execute(
-        "INSERT INTO ordini (numero, data_ordine, cliente_id, fornitore_id, tipo, stato, note, acquisto_id) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",
+        "INSERT INTO ordini (numero, data_ordine, cliente_id, fornitore_id, tipo, stato, note, acquisto_id, commessa_id) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)",
         params![
             numero,
             o.get("dataOrdine").and_then(Value::as_str),
@@ -100,6 +100,7 @@ async fn create(State(state): State<AppState>, Json(o): Json<Value>) -> ApiResul
             o.get("stato").and_then(Value::as_str).unwrap_or("APERTO"),
             raw_opt(&o, "note"),
             opt_i64(&o, "acquistoId"),
+            opt_i64(&o, "commessaId"),
         ],
     )?;
     let id = conn.last_insert_rowid();
@@ -129,7 +130,7 @@ async fn update(
         return Err(ApiError::conflict(format!("Il numero {numero} è già utilizzato da un altro documento")));
     }
     conn.execute(
-        "UPDATE ordini SET numero=?1, data_ordine=?2, cliente_id=?3, fornitore_id=?4, tipo=?5, stato=?6, note=?7 WHERE id=?8",
+        "UPDATE ordini SET numero=?1, data_ordine=?2, cliente_id=?3, fornitore_id=?4, tipo=?5, stato=?6, note=?7, commessa_id=?9 WHERE id=?8",
         params![
             numero,
             o.get("dataOrdine").and_then(Value::as_str),
@@ -139,6 +140,7 @@ async fn update(
             o.get("stato").and_then(Value::as_str),
             raw_opt(&o, "note"),
             id,
+            opt_i64(&o, "commessaId"),
         ],
     )?;
     conn.execute("DELETE FROM ordini_righe WHERE ordine_id=?1", [id])?;
@@ -199,11 +201,11 @@ async fn to_ddt(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult
     let arc = tenant_conn(&state)?;
     let mut guard = crate::db::lock_conn(&arc);
     let ord = guard
-        .query_row("SELECT tipo, cliente_id, numero FROM ordini WHERE id=?1", [id], |r| {
-            Ok((r.get::<_, Option<String>>(0)?, r.get::<_, Option<i64>>(1)?, r.get::<_, Option<String>>(2)?))
+        .query_row("SELECT tipo, cliente_id, numero, commessa_id FROM ordini WHERE id=?1", [id], |r| {
+            Ok((r.get::<_, Option<String>>(0)?, r.get::<_, Option<i64>>(1)?, r.get::<_, Option<String>>(2)?, r.get::<_, Option<i64>>(3)?))
         })
         .optional()?;
-    let (tipo, cliente_id, onum) = ord.ok_or_else(|| ApiError::not_found("Ordine non trovato"))?;
+    let (tipo, cliente_id, onum, commessa_id) = ord.ok_or_else(|| ApiError::not_found("Ordine non trovato"))?;
     if tipo.as_deref() != Some("CLIENTE") {
         return Err(ApiError::bad_request("Solo gli ordini cliente possono essere convertiti in documento di trasporto"));
     }
@@ -213,8 +215,8 @@ async fn to_ddt(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult
     let numero = get_next_numero(&tx, "ddt", "ddt", 0)?;
     let data = oggi();
     tx.execute(
-        "INSERT INTO ddt (numero, data_emissione, cliente_id, causale, stato) VALUES (?1,?2,?3,?4,'EMESSO')",
-        params![numero, data, cliente_id, format!("Da ordine n. {onum}")],
+        "INSERT INTO ddt (numero, data_emissione, cliente_id, causale, stato, commessa_id) VALUES (?1,?2,?3,?4,'EMESSO',?5)",
+        params![numero, data, cliente_id, format!("Da ordine n. {onum}"), commessa_id],
     )?;
     let ddt_id = tx.last_insert_rowid();
     for r in &righe {
@@ -390,6 +392,7 @@ fn to_dto(conn: &Connection, r: &Row) -> rusqlite::Result<Value> {
         "note": r.get::<_, Option<String>>("note")?,
         "totale": num(totale),
         "imponibile": num(imponibile),
+        "commessaId": r.get::<_, Option<i64>>("commessa_id").ok().flatten(),
     }))
 }
 

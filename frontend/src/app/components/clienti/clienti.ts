@@ -33,7 +33,7 @@ import { clienteMatch } from '../../utils/cliente-match';
 import { ExcelService, ExcelColumn } from '../../services/excel.service';
 import { ExportMenuComponent } from '../shared/export-menu';
 import { SchedaClienteDialogComponent } from './scheda-cliente-dialog';
-import { Cliente, ClienteIndirizzo, TipoPagamento, Listino, AliquotaIva, Agente } from '../../models';
+import { Cliente, ClienteIndirizzo, ClienteEsposizione, TipoPagamento, Listino, AliquotaIva, Agente } from '../../models';
 import { Router } from '@angular/router';
 import { consumePrefill } from '../../utils/nav-prefill';
 import { pIvaValidator, codiceFiscaleValidator, telefonoValidator, capValidator, normalizePiva } from '../../validators/italian-validators';
@@ -384,6 +384,36 @@ function buildClientiFields(i18n: I18nService): FieldDef[] { return [
                   </div>
                 </div>
               </div>
+              <div class="form-row" style="align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--border-subtle)">
+                <mat-form-field style="flex:1;min-width:200px">
+                  <mat-label>{{ 'clienti.form.fidoMassimo' | t }}</mat-label>
+                  <input matInput type="number" min="0" step="100" formControlName="fidoMassimo" [placeholder]="'clienti.form.fidoMassimoPh' | t">
+                  <span matTextSuffix>€</span>
+                  <mat-hint>{{ 'clienti.form.fidoMassimoHint' | t }}</mat-hint>
+                </mat-form-field>
+                <div style="flex:1.2;min-width:220px">
+                  <mat-slide-toggle formControlName="bloccoFido" [disabled]="!(form.value.fidoMassimo > 0)">
+                    {{ 'clienti.form.bloccoFido' | t }}
+                  </mat-slide-toggle>
+                  <div style="font-size:12px;color:var(--text-tertiary);margin-top:4px">
+                    {{ 'clienti.form.bloccoFidoHint' | t }}
+                  </div>
+                </div>
+              </div>
+              @if (esposizione && (esposizione.esposizioneAttuale > 0 || esposizione.fidoMassimo)) {
+                <div class="fido-live-box" [class.is-over]="esposizione.residuoDisponibile != null && esposizione.residuoDisponibile < 0">
+                  <mat-icon>{{ (esposizione.residuoDisponibile != null && esposizione.residuoDisponibile < 0) ? 'warning_amber' : 'account_balance_wallet' }}</mat-icon>
+                  <span>
+                    {{ 'clienti.form.esposizioneCorrente' | t }}:
+                    <strong>{{ esposizione.esposizioneAttuale | currency:'EUR':'symbol':'1.2-2':'it' }}</strong>
+                    ({{ 'clienti.form.fattureAperte' | t }} {{ esposizione.fattureAperte | currency:'EUR':'symbol':'1.2-2':'it' }} ·
+                    {{ 'clienti.form.ordiniAperti' | t }} {{ esposizione.ordiniAperti | currency:'EUR':'symbol':'1.2-2':'it' }})
+                    @if (esposizione.residuoDisponibile != null) {
+                      · {{ 'clienti.form.residuoFido' | t }}: <strong>{{ esposizione.residuoDisponibile | currency:'EUR':'symbol':'1.2-2':'it' }}</strong>
+                    }
+                  </span>
+                </div>
+              }
             </form>
 
             <div class="form-section">
@@ -534,6 +564,16 @@ function buildClientiFields(i18n: I18nService): FieldDef[] { return [
     .addr-card-title { font-weight: 600; font-size: 13px; color: var(--text-primary); }
     .addr-card-sub { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
     .addr-edit-row { display:flex; align-items:flex-start; gap:8px; }
+    .fido-live-box {
+      display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 8px 12px;
+      border-radius: var(--radius-sm); background: var(--info-soft); color: var(--info-on);
+      border: 1px solid color-mix(in srgb, var(--info) 35%, var(--border)); font-size: 12px;
+    }
+    .fido-live-box.is-over {
+      background: var(--danger-soft); color: var(--danger-on);
+      border-color: color-mix(in srgb, var(--danger) 40%, var(--border));
+    }
+    .fido-live-box mat-icon { font-size: 18px; width: 18px; height: 18px; flex-shrink: 0; }
   `]
 })
 export class ClienteDialogComponent implements OnInit {
@@ -552,6 +592,7 @@ export class ClienteDialogComponent implements OnInit {
   listini: Listino[] = [];
   aliquoteIva: AliquotaIva[] = [];
   agenti: Agente[] = [];
+  esposizione: ClienteEsposizione | null = null;
   lookupLoading = false;
   get canLookupPiva(): boolean { return normalizePiva(this.form.get('pIva')?.value ?? '').length === 11; }
 
@@ -662,6 +703,8 @@ export class ClienteDialogComponent implements OnInit {
       ddtPrezzi:      [data?.ddtPrezzi ?? null],
       agenteId:       [data?.agenteId ?? null],
       provvigione:    [data?.provvigione ?? null],
+      fidoMassimo:    [data?.fidoMassimo ?? null],
+      bloccoFido:     [data?.bloccoFido ?? false],
     });
     this.ds.getAgenti().subscribe(a => this.agenti = a.filter(x => x.attivo));
     this.comune = new CompilatoreComune(this.cityService,
@@ -689,6 +732,12 @@ export class ClienteDialogComponent implements OnInit {
     this.ds.getListini().subscribe(l => this.listini = l.filter(x => x.attivo));
     this.ds.getAliquoteIva().subscribe(a => this.aliquoteIva = a.filter(x => x.attiva));
     this.loadIndirizzi();
+    if (this.data?.id) {
+      this.ds.getClienteEsposizione(this.data.id).subscribe({
+        next: e => { this.esposizione = e; },
+        error: () => {},
+      });
+    }
   }
 
   /** Apre l'elenco completo dei comuni corrispondenti — utile quando il nome è

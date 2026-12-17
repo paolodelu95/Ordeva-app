@@ -443,11 +443,11 @@ async fn to_fattura(State(state): State<AppState>, Path(id): Path<i64>) -> ApiRe
     let arc = tenant_conn(&state)?;
     let mut guard = crate::db::lock_conn(&arc);
     let ddt = guard
-        .query_row("SELECT tipo, cliente_id, numero FROM ddt WHERE id=?1", [id], |r| {
-            Ok((r.get::<_, Option<String>>(0)?, r.get::<_, Option<i64>>(1)?, r.get::<_, Option<String>>(2)?))
+        .query_row("SELECT tipo, cliente_id, numero, commessa_id FROM ddt WHERE id=?1", [id], |r| {
+            Ok((r.get::<_, Option<String>>(0)?, r.get::<_, Option<i64>>(1)?, r.get::<_, Option<String>>(2)?, r.get::<_, Option<i64>>(3)?))
         })
         .optional()?;
-    let (tipo, cliente_id, dnum) = ddt.ok_or_else(|| ApiError::not_found("Documento di trasporto non trovato"))?;
+    let (tipo, cliente_id, dnum, commessa_id) = ddt.ok_or_else(|| ApiError::not_found("Documento di trasporto non trovato"))?;
     if tipo.as_deref().unwrap_or("CLIENTE") == "FORNITORE" {
         return Err(ApiError::bad_request(
             "Un documento di trasporto verso un fornitore (reso) non può essere convertito in fattura",
@@ -466,8 +466,8 @@ async fn to_fattura(State(state): State<AppState>, Path(id): Path<i64>) -> ApiRe
     let data = oggi();
     let dnum_s = dnum.unwrap_or_default();
     tx.execute(
-        "INSERT INTO fatture (numero, data_emissione, cliente_id, ddt_id, note, stato) VALUES (?1,?2,?3,?4,?5,'EMESSA')",
-        params![numero, data, cliente_id, id, format!("Da documento di trasporto n. {dnum_s}")],
+        "INSERT INTO fatture (numero, data_emissione, cliente_id, ddt_id, note, stato, commessa_id) VALUES (?1,?2,?3,?4,?5,'EMESSA',?6)",
+        params![numero, data, cliente_id, id, format!("Da documento di trasporto n. {dnum_s}"), commessa_id],
     )?;
     let fattura_id = tx.last_insert_rowid();
     tx.execute("INSERT OR IGNORE INTO fatture_ddt (fattura_id, ddt_id) VALUES (?1,?2)", params![fattura_id, id])?;
@@ -573,19 +573,20 @@ fn insert_ddt(
     let destdiv = str_def(d, "destinazioneDiversa");
     let notetr = str_def(d, "noteTrasporto");
     let destid = opt_i64(d, "destinazioneId");
+    let commessa_id = opt_i64(d, "commessaId");
     match update_id {
         None => conn.execute(
             "INSERT INTO ddt (numero, data_emissione, tipo, cliente_id, fornitore_id, causale, note, stato, \
              data_ora_inizio_trasporto, aspetto_beni, porto, numero_colli, peso_lordo, incaricato_trasporto, vettore, \
-             destinazione_diversa, note_trasporto, destinazione_id) \
-             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18)",
-            params![numero, data, tipo, cliente_id, fornitore_id, causale, note, stato, dora, aspetto, porto, colli, peso, incaricato, vettore, destdiv, notetr, destid],
+             destinazione_diversa, note_trasporto, destinazione_id, commessa_id) \
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19)",
+            params![numero, data, tipo, cliente_id, fornitore_id, causale, note, stato, dora, aspetto, porto, colli, peso, incaricato, vettore, destdiv, notetr, destid, commessa_id],
         )?,
         Some(id) => conn.execute(
             "UPDATE ddt SET numero=?1, data_emissione=?2, tipo=?3, cliente_id=?4, fornitore_id=?5, causale=?6, note=?7, stato=?8, \
              data_ora_inizio_trasporto=?9, aspetto_beni=?10, porto=?11, numero_colli=?12, peso_lordo=?13, incaricato_trasporto=?14, vettore=?15, \
-             destinazione_diversa=?16, note_trasporto=?17, destinazione_id=?18 WHERE id=?19",
-            params![numero, data, tipo, cliente_id, fornitore_id, causale, note, stato, dora, aspetto, porto, colli, peso, incaricato, vettore, destdiv, notetr, destid, id],
+             destinazione_diversa=?16, note_trasporto=?17, destinazione_id=?18, commessa_id=?20 WHERE id=?19",
+            params![numero, data, tipo, cliente_id, fornitore_id, causale, note, stato, dora, aspetto, porto, colli, peso, incaricato, vettore, destdiv, notetr, destid, id, commessa_id],
         )?,
     };
     Ok(())
@@ -691,6 +692,7 @@ fn to_dto(conn: &Connection, r: &Row) -> rusqlite::Result<Value> {
         "destinazioneDiversa": r.get::<_, Option<String>>("destinazione_diversa")?.unwrap_or_default(),
         "noteTrasporto": r.get::<_, Option<String>>("note_trasporto")?.unwrap_or_default(),
         "destinazioneId": r.get::<_, Option<i64>>("destinazione_id")?,
+        "commessaId": r.get::<_, Option<i64>>("commessa_id").ok().flatten(),
     }))
 }
 

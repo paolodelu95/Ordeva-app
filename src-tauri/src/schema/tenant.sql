@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS clienti (
       stato TEXT DEFAULT 'Italia',
       codice_fiscale TEXT DEFAULT '',
       p_iva TEXT DEFAULT ''
-    , sdi TEXT DEFAULT "", pec TEXT DEFAULT "", tipo_pagamento_id INTEGER, cellulare TEXT DEFAULT "", listino_id INTEGER REFERENCES listini(id), tipo_soggetto TEXT DEFAULT 'PRIVATO', cig TEXT DEFAULT "", cup TEXT DEFAULT "", aliquota_iva_id INTEGER REFERENCES aliquote_iva(id), estero INTEGER DEFAULT 0, anche_fornitore INTEGER DEFAULT 0, fornitore_collegato_id INTEGER, agente_id INTEGER REFERENCES agenti(id), provvigione REAL, nascosto INTEGER DEFAULT 0, avviso_insoluti INTEGER DEFAULT 1, ddt_prezzi INTEGER);
+    , sdi TEXT DEFAULT "", pec TEXT DEFAULT "", tipo_pagamento_id INTEGER, cellulare TEXT DEFAULT "", listino_id INTEGER REFERENCES listini(id), tipo_soggetto TEXT DEFAULT 'PRIVATO', cig TEXT DEFAULT "", cup TEXT DEFAULT "", aliquota_iva_id INTEGER REFERENCES aliquote_iva(id), estero INTEGER DEFAULT 0, anche_fornitore INTEGER DEFAULT 0, fornitore_collegato_id INTEGER, agente_id INTEGER REFERENCES agenti(id), provvigione REAL, nascosto INTEGER DEFAULT 0, avviso_insoluti INTEGER DEFAULT 1, ddt_prezzi INTEGER, fido_massimo REAL DEFAULT NULL, blocco_fido INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS fornitori (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       ragione_sociale TEXT NOT NULL,
@@ -67,7 +67,7 @@ CREATE TABLE IF NOT EXISTS ddt (
       cliente_id INTEGER,
       causale TEXT DEFAULT '',
       note TEXT DEFAULT '',
-      stato TEXT DEFAULT 'EMESSO', data_ora_inizio_trasporto TEXT DEFAULT "", aspetto_beni TEXT DEFAULT "", porto TEXT DEFAULT "Franco", numero_colli INTEGER DEFAULT 0, peso_lordo REAL DEFAULT 0, incaricato_trasporto TEXT DEFAULT "Mittente", vettore TEXT DEFAULT "", destinazione_diversa TEXT DEFAULT "", note_trasporto TEXT DEFAULT "", causale_trasporto TEXT DEFAULT "", preventivo_id INTEGER, destinazione_id INTEGER, tipo TEXT DEFAULT 'CLIENTE', fornitore_id INTEGER,
+      stato TEXT DEFAULT 'EMESSO', data_ora_inizio_trasporto TEXT DEFAULT "", aspetto_beni TEXT DEFAULT "", porto TEXT DEFAULT "Franco", numero_colli INTEGER DEFAULT 0, peso_lordo REAL DEFAULT 0, incaricato_trasporto TEXT DEFAULT "Mittente", vettore TEXT DEFAULT "", destinazione_diversa TEXT DEFAULT "", note_trasporto TEXT DEFAULT "", causale_trasporto TEXT DEFAULT "", preventivo_id INTEGER, destinazione_id INTEGER, tipo TEXT DEFAULT 'CLIENTE', fornitore_id INTEGER, commessa_id INTEGER,
       FOREIGN KEY (cliente_id) REFERENCES clienti(id)
     );
 CREATE TABLE IF NOT EXISTS ddt_righe (
@@ -88,7 +88,7 @@ CREATE TABLE IF NOT EXISTS fatture (
       cliente_id INTEGER,
       ddt_id INTEGER,
       note TEXT DEFAULT '',
-      stato TEXT DEFAULT 'EMESSA', tipo_pagamento_id INTEGER, ritenuta_aliquota REAL DEFAULT 0, ritenuta_causale TEXT DEFAULT "", ritenuta_tipo TEXT DEFAULT "", ritenuta_su_cassa INTEGER DEFAULT 0, cassa_tipo TEXT DEFAULT "", cassa_aliquota REAL DEFAULT 0, cassa_iva REAL DEFAULT 0, bollo INTEGER DEFAULT 0, stato_sdi TEXT DEFAULT "", data_invio_sdi TEXT DEFAULT "", id_trasmissione_sdi TEXT DEFAULT "", cig TEXT DEFAULT "", cup TEXT DEFAULT "", agente_id INTEGER REFERENCES agenti(id), provvigione REAL, tipo_documento TEXT DEFAULT "", sdi_nome_file TEXT DEFAULT "",
+      stato TEXT DEFAULT 'EMESSA', tipo_pagamento_id INTEGER, ritenuta_aliquota REAL DEFAULT 0, ritenuta_causale TEXT DEFAULT "", ritenuta_tipo TEXT DEFAULT "", ritenuta_su_cassa INTEGER DEFAULT 0, cassa_tipo TEXT DEFAULT "", cassa_aliquota REAL DEFAULT 0, cassa_iva REAL DEFAULT 0, bollo INTEGER DEFAULT 0, stato_sdi TEXT DEFAULT "", data_invio_sdi TEXT DEFAULT "", id_trasmissione_sdi TEXT DEFAULT "", cig TEXT DEFAULT "", cup TEXT DEFAULT "", agente_id INTEGER REFERENCES agenti(id), provvigione REAL, tipo_documento TEXT DEFAULT "", sdi_nome_file TEXT DEFAULT "", commessa_id INTEGER,
       FOREIGN KEY (cliente_id) REFERENCES clienti(id),
       FOREIGN KEY (ddt_id) REFERENCES ddt(id)
     );
@@ -110,7 +110,7 @@ CREATE TABLE IF NOT EXISTS note_credito (
       cliente_id INTEGER,
       fattura_id INTEGER,
       note TEXT DEFAULT '',
-      stato TEXT DEFAULT 'EMESSA', ritenuta_aliquota REAL DEFAULT 0, ritenuta_causale TEXT DEFAULT "", ritenuta_tipo TEXT DEFAULT "", ritenuta_su_cassa INTEGER DEFAULT 0, cassa_tipo TEXT DEFAULT "", cassa_aliquota REAL DEFAULT 0, cassa_iva REAL DEFAULT 0, bollo INTEGER DEFAULT 0, stato_sdi TEXT DEFAULT "", data_invio_sdi TEXT DEFAULT "", id_trasmissione_sdi TEXT DEFAULT "", sdi_nome_file TEXT DEFAULT "",
+      stato TEXT DEFAULT 'EMESSA', ritenuta_aliquota REAL DEFAULT 0, ritenuta_causale TEXT DEFAULT "", ritenuta_tipo TEXT DEFAULT "", ritenuta_su_cassa INTEGER DEFAULT 0, cassa_tipo TEXT DEFAULT "", cassa_aliquota REAL DEFAULT 0, cassa_iva REAL DEFAULT 0, bollo INTEGER DEFAULT 0, stato_sdi TEXT DEFAULT "", data_invio_sdi TEXT DEFAULT "", id_trasmissione_sdi TEXT DEFAULT "", sdi_nome_file TEXT DEFAULT "", commessa_id INTEGER,
       FOREIGN KEY (cliente_id) REFERENCES clienti(id),
       FOREIGN KEY (fattura_id) REFERENCES fatture(id)
     );
@@ -133,7 +133,7 @@ CREATE TABLE IF NOT EXISTS ordini (
       fornitore_id INTEGER,
       tipo TEXT DEFAULT 'CLIENTE',
       stato TEXT DEFAULT 'APERTO',
-      note TEXT DEFAULT '', preventivo_id INTEGER, acquisto_id INTEGER,
+      note TEXT DEFAULT '', preventivo_id INTEGER, acquisto_id INTEGER, commessa_id INTEGER,
       FOREIGN KEY (cliente_id) REFERENCES clienti(id),
       FOREIGN KEY (fornitore_id) REFERENCES fornitori(id)
     );
@@ -155,7 +155,7 @@ CREATE TABLE IF NOT EXISTS preventivi (
       cliente_id INTEGER,
       validita INTEGER DEFAULT 30,
       stato TEXT DEFAULT 'INVIATO',
-      note TEXT DEFAULT '', stampa_immagini INTEGER DEFAULT 1,
+      note TEXT DEFAULT '', stampa_immagini INTEGER DEFAULT 1, commessa_id INTEGER,
       FOREIGN KEY (cliente_id) REFERENCES clienti(id)
     );
 CREATE TABLE IF NOT EXISTS preventivi_righe (
@@ -209,7 +209,7 @@ CREATE TABLE IF NOT EXISTS acquisti (
       fornitore_id INTEGER,
       tipo_pagamento_id INTEGER,
       note TEXT DEFAULT '',
-      stato TEXT DEFAULT 'RICEVUTA', conto_acquisto_id INTEGER REFERENCES conti_acquisto(id),
+      stato TEXT DEFAULT 'RICEVUTA', conto_acquisto_id INTEGER REFERENCES conti_acquisto(id), commessa_id INTEGER,
       FOREIGN KEY (fornitore_id) REFERENCES fornitori(id),
       FOREIGN KEY (tipo_pagamento_id) REFERENCES tipi_pagamento(id)
     );
@@ -855,3 +855,40 @@ CREATE TABLE IF NOT EXISTS rubrica (
 CREATE INDEX IF NOT EXISTS idx_rubrica_nome ON rubrica(nome);
 CREATE INDEX IF NOT EXISTS idx_rubrica_cliente ON rubrica(cliente_id);
 CREATE INDEX IF NOT EXISTS idx_rubrica_fornitore ON rubrica(fornitore_id);
+
+-- Template email personalizzabili per tipo documento (fattura, preventivo, ddt, ordine, nota_credito, sollecito).
+CREATE TABLE IF NOT EXISTS email_templates (
+        tipo TEXT PRIMARY KEY,
+        oggetto TEXT NOT NULL DEFAULT '',
+        corpo TEXT NOT NULL DEFAULT '',
+        updated_at TEXT DEFAULT (datetime('now'))
+      );
+
+-- Commesse / Progetti con marginalità reale (ricavi fatture - note credito - acquisti - costi diretti).
+CREATE TABLE IF NOT EXISTS commesse (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        codice TEXT NOT NULL,
+        nome TEXT NOT NULL,
+        cliente_id INTEGER REFERENCES clienti(id) ON DELETE SET NULL,
+        stato TEXT NOT NULL DEFAULT 'IN_CORSO' CHECK(stato IN ('APERTA','IN_CORSO','SOSPESA','CONCLUSA','ANNULLATA')),
+        data_inizio TEXT DEFAULT '',
+        data_fine_prevista TEXT DEFAULT '',
+        budget REAL DEFAULT 0,
+        note TEXT DEFAULT '',
+        created_at TEXT DEFAULT (datetime('now'))
+      );
+CREATE INDEX IF NOT EXISTS idx_commesse_cliente ON commesse(cliente_id);
+CREATE INDEX IF NOT EXISTS idx_commesse_stato ON commesse(stato);
+
+CREATE TABLE IF NOT EXISTS commesse_costi (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        commessa_id INTEGER NOT NULL REFERENCES commesse(id) ON DELETE CASCADE,
+        data TEXT NOT NULL,
+        tipo TEXT NOT NULL DEFAULT 'ORE' CHECK(tipo IN ('ORE','SPESA','MATERIALE','ALTRO')),
+        descrizione TEXT NOT NULL,
+        quantita REAL NOT NULL DEFAULT 1,
+        costo_unitario REAL NOT NULL DEFAULT 0,
+        note TEXT DEFAULT '',
+        created_at TEXT DEFAULT (datetime('now'))
+      );
+CREATE INDEX IF NOT EXISTS idx_commesse_costi_commessa ON commesse_costi(commessa_id);

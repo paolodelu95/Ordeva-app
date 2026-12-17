@@ -26,7 +26,7 @@ import { DataService } from '../../services/data.service';
 import { PrintService } from '../../services/print.service';
 import { ExcelService, ExcelColumn } from '../../services/excel.service';
 import { ExportMenuComponent } from '../shared/export-menu';
-import { Ordine, Cliente, Fornitore, Prodotto, RigaDocumento, UnitaMisura, NotaRapida } from '../../models';
+import { Ordine, Cliente, ClienteEsposizione, Fornitore, Prodotto, RigaDocumento, UnitaMisura, NotaRapida, Commessa } from '../../models';
 import { findProdottoByCodice } from '../../utils/prodotto-match';
 import { scrollFocusLastRiga } from '../../utils/scroll';
 import { numeroUnivocoValidator, setNumeriEsistenti } from '../../utils/numero-univoco';
@@ -158,7 +158,36 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
               <mat-label>{{ 'ordini.dialog.dataOrdine' | t }}</mat-label>
               <input matInput type="date" formControlName="dataOrdine">
             </mat-form-field>
+            @if (commesse.length) {
+              <mat-form-field>
+                <mat-label>{{ 'commesse.col.commessa' | t }}</mat-label>
+                <mat-select formControlName="commessaId">
+                  <mat-option [value]="null">{{ 'commesse.field.nessuna' | t }}</mat-option>
+                  @for (cm of commesse; track cm.id) {
+                    <mat-option [value]="cm.id">{{ cm.codice }} · {{ cm.nome }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            }
           </div>
+          @if (!isFornitore && fidoSuperato && clienteEsposizione) {
+            <div class="fido-doc-banner" [class.is-block]="fidoBloccato">
+              <mat-icon>{{ fidoBloccato ? 'block' : 'warning_amber' }}</mat-icon>
+              <div class="fido-doc-banner-body">
+                <span class="fido-doc-banner-title">
+                  {{ (fidoBloccato ? 'fido.banner.bloccatoTitle' : 'fido.banner.superatoTitle') | t }}
+                </span>
+                <span class="fido-doc-banner-sub">
+                  {{ 'fido.banner.dettaglio' | t:{
+                    esposizione: (clienteEsposizione.esposizioneAttuale | currency:'EUR':'symbol':'1.2-2':'it') ?? '',
+                    documento: (totale | currency:'EUR':'symbol':'1.2-2':'it') ?? '',
+                    nuova: (esposizioneConDocumento | currency:'EUR':'symbol':'1.2-2':'it') ?? '',
+                    limite: (clienteEsposizione.fidoMassimo | currency:'EUR':'symbol':'1.2-2':'it') ?? ''
+                  } }}
+                </span>
+              </div>
+            </div>
+          }
         </div>
 
       <div class="form-section">
@@ -422,6 +451,27 @@ export class OrdineDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly isNew: boolean;
 
   showNetto = false;
+  commesse: Commessa[] = [];
+  clienteEsposizione: ClienteEsposizione | null = null;
+  get esposizioneConDocumento(): number {
+    if (!this.clienteEsposizione) return 0;
+    return this.clienteEsposizione.esposizioneAttuale + (this.isNew ? this.totale : 0);
+  }
+  get fidoSuperato(): boolean {
+    if (this.isFornitore) return false;
+    const fido = this.clienteEsposizione?.fidoMassimo;
+    return !!(fido && fido > 0 && this.esposizioneConDocumento > fido + 0.005);
+  }
+  get fidoBloccato(): boolean {
+    return this.isNew && this.fidoSuperato && !!this.clienteEsposizione?.bloccoFido;
+  }
+  private loadEsposizioneCliente(clienteId: number | null) {
+    if (!clienteId || this.isFornitore) { this.clienteEsposizione = null; return; }
+    this.ds.getClienteEsposizione(clienteId).subscribe({
+      next: e => { this.clienteEsposizione = e; },
+      error: () => { this.clienteEsposizione = null; },
+    });
+  }
   get isFornitore() { return this.form.get('tipo')?.value === 'FORNITORE'; }
   get fornitoreSelezionatoId(): number | null {
     const fv = this.fornitoreCtrl.value;
@@ -488,6 +538,7 @@ export class OrdineDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       dataOrdine: [data?.dataOrdine ?? isoOggi(), Validators.required],
       tipo: [data?.tipo ?? 'CLIENTE'],
       note: [data?.note ?? ''],
+      commessaId: [data?.commessaId ?? null],
     });
     if (data?.id) { this.ds.getOrdineById(data.id).subscribe(o => { this.righe = (o.righe ?? []).map((r: any) => ({ ...r, sconto: r.sconto ?? 0 })); this.prezziRecenti = new Array(this.righe.length).fill([]); this.prezziRecentiTutti = new Array(this.righe.length).fill([]); this.tuttiCaricati = new Array(this.righe.length).fill(false); this.righe.forEach((r, i) => { if (r.prodottoId) this.loadPrezziRecenti(i); }); }); }
     else { this.righe = [{ descrizione: '', quantita: 1, unitaMisura: '', prezzo: 0, iva: 22, sconto: 0 }]; this.prezziRecenti = [[]]; this.prezziRecentiTutti = [[]]; this.tuttiCaricati = [false]; }
@@ -498,6 +549,8 @@ export class OrdineDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.clienteCtrl.valueChanges.subscribe(v => {
       const q = typeof v === 'string' ? v.toLowerCase() : '';
       this.filteredClienti = this.clienti.filter(c => c.ragioneSociale.toLowerCase().includes(q));
+      if (v && typeof v !== 'string') this.loadEsposizioneCliente((v as Cliente).id ?? null);
+      else this.loadEsposizioneCliente(null);
     });
     this.fornitoreCtrl.valueChanges.subscribe(v => {
       const q = typeof v === 'string' ? v.toLowerCase() : '';
@@ -511,7 +564,10 @@ export class OrdineDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       this.filteredClienti = c;
       if (this.data?.clienteId) {
         const found = c.find(x => x.id === this.data!.clienteId);
-        if (found) this.clienteCtrl.setValue(found, { emitEvent: false });
+        if (found) {
+          this.clienteCtrl.setValue(found, { emitEvent: false });
+          this.loadEsposizioneCliente(found.id ?? null);
+        }
       }
     });
 
@@ -528,6 +584,10 @@ export class OrdineDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.ds.getProdotti().subscribe(p => this.prodotti = p);
     this.ds.getUnitaMisura().subscribe(u => this.unitaMisura = u);
     this.ds.getNoteRapide().subscribe(n => this.noteRapideList = n);
+    this.ds.getCommesse().subscribe({
+      next: list => { this.commesse = list.filter(c => c.stato !== 'ANNULLATA' || c.id === this.data?.commessaId); },
+      error: () => {},
+    });
 
     if (this.isNew) {
       this.ds.getNextNumero('ordini').subscribe(n => this.form.patchValue({ numero: String(n.numero) }));
@@ -800,6 +860,10 @@ export class OrdineDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   save() {
     this.submitted = true;
     if (!this.canSave) { this.segnalaCampiMancanti(); return; }
+    if (this.fidoBloccato) {
+      this.snack.open(this.i18n.t('fido.msg.bloccoSalvataggio'), 'OK', { duration: 5000, panelClass: 'snack-error' });
+      return;
+    }
     const cv = this.clienteCtrl.value;
     const fv = this.fornitoreCtrl.value;
     const clienteId = cv && typeof cv !== 'string' ? (cv as Cliente).id ?? null : null;
@@ -1091,7 +1155,16 @@ export class OrdiniComponent implements OnInit, AfterViewInit {
           title: this.i18n.t('ordini.msg.inviaTitolo', { numero: o.numero }),
           subtitle: parte?.ragioneSociale ? this.i18n.t('preventivi.msg.aCliente', { nome: parte.ragioneSociale }) : undefined,
           destinatario: parte?.email || '',
+          telefono: parte?.cellulare || parte?.telefono || '',
           testo: az?.emailCorpoDocumento || '',
+          tipo: 'ordine',
+          vars: {
+            cliente: parte?.ragioneSociale || o.clienteNome || o.fornitoreNome || '',
+            numero: o.numero || '',
+            data: o.dataOrdine || '',
+            totale: o.totale != null ? new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(o.totale) : '',
+            azienda: az?.ragioneSociale || '',
+          },
         },
       });
       ref.afterClosed().subscribe(result => {

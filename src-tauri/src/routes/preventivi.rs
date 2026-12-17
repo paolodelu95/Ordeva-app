@@ -69,7 +69,7 @@ async fn create(State(state): State<AppState>, Json(p): Json<Value>) -> ApiResul
         return Err(ApiError::conflict(format!("Il numero {numero} è già utilizzato da un altro documento")));
     }
     conn.execute(
-        "INSERT INTO preventivi (numero, data_emissione, cliente_id, validita, stato, note, stampa_immagini) VALUES (?1,?2,?3,?4,?5,?6,?7)",
+        "INSERT INTO preventivi (numero, data_emissione, cliente_id, validita, stato, note, stampa_immagini, commessa_id) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",
         params![
             numero,
             p.get("dataEmissione").and_then(Value::as_str),
@@ -78,6 +78,7 @@ async fn create(State(state): State<AppState>, Json(p): Json<Value>) -> ApiResul
             p.get("stato").and_then(Value::as_str).unwrap_or("INVIATO"),
             raw_opt(&p, "note"),
             if matches!(p.get("stampaImmagini"), Some(Value::Bool(false))) { 0 } else { 1 },
+            opt_i64(&p, "commessaId"),
         ],
     )?;
     let id = conn.last_insert_rowid();
@@ -107,7 +108,7 @@ async fn update(
         return Err(ApiError::conflict(format!("Il numero {numero} è già utilizzato da un altro documento")));
     }
     conn.execute(
-        "UPDATE preventivi SET numero=?1, data_emissione=?2, cliente_id=?3, validita=?4, stato=?5, note=?6, stampa_immagini=?7 WHERE id=?8",
+        "UPDATE preventivi SET numero=?1, data_emissione=?2, cliente_id=?3, validita=?4, stato=?5, note=?6, stampa_immagini=?7, commessa_id=?9 WHERE id=?8",
         params![
             numero,
             p.get("dataEmissione").and_then(Value::as_str),
@@ -117,6 +118,7 @@ async fn update(
             raw_opt(&p, "note"),
             if matches!(p.get("stampaImmagini"), Some(Value::Bool(false))) { 0 } else { 1 },
             id,
+            opt_i64(&p, "commessaId"),
         ],
     )?;
     conn.execute("DELETE FROM preventivi_righe WHERE preventivo_id=?1", [id])?;
@@ -220,11 +222,11 @@ async fn convert(state: AppState, id: i64, kind: Conv) -> ApiResult<Json<Value>>
 /// poterlo esercitare nei test su un archivio in memoria.
 fn converti(guard: &mut Connection, id: i64, kind: Conv) -> ApiResult<(i64, String)> {
     let prev = guard
-        .query_row("SELECT cliente_id, numero FROM preventivi WHERE id=?1", [id], |r| {
-            Ok((r.get::<_, Option<i64>>(0)?, r.get::<_, Option<String>>(1)?))
+        .query_row("SELECT cliente_id, numero, commessa_id FROM preventivi WHERE id=?1", [id], |r| {
+            Ok((r.get::<_, Option<i64>>(0)?, r.get::<_, Option<String>>(1)?, r.get::<_, Option<i64>>(2)?))
         })
         .optional()?;
-    let (cliente_id, pnum) = prev.ok_or_else(|| ApiError::not_found("Preventivo non trovato"))?;
+    let (cliente_id, pnum, commessa_id) = prev.ok_or_else(|| ApiError::not_found("Preventivo non trovato"))?;
     let righe = get_righe(guard, id)?;
     let pnum = pnum.unwrap_or_default();
     let tx = guard.transaction().map_err(ApiError::from)?;
@@ -233,8 +235,8 @@ fn converti(guard: &mut Connection, id: i64, kind: Conv) -> ApiResult<(i64, Stri
         Conv::Ddt => {
             let numero = get_next_numero(&tx, "ddt", "ddt", 0)?;
             tx.execute(
-                "INSERT INTO ddt (numero, data_emissione, cliente_id, causale, stato, preventivo_id) VALUES (?1,?2,?3,?4,'EMESSO',?5)",
-                params![numero, data, cliente_id, format!("Da preventivo n. {pnum}"), id],
+                "INSERT INTO ddt (numero, data_emissione, cliente_id, causale, stato, preventivo_id, commessa_id) VALUES (?1,?2,?3,?4,'EMESSO',?5,?6)",
+                params![numero, data, cliente_id, format!("Da preventivo n. {pnum}"), id, commessa_id],
             )?;
             let did = tx.last_insert_rowid();
             for r in &righe {
@@ -257,8 +259,8 @@ fn converti(guard: &mut Connection, id: i64, kind: Conv) -> ApiResult<(i64, Stri
         Conv::Ordine => {
             let numero = get_next_numero(&tx, "ordini", "ordini", 0)?;
             tx.execute(
-                "INSERT INTO ordini (numero, data_ordine, cliente_id, tipo, stato, note, preventivo_id) VALUES (?1,?2,?3,'CLIENTE','APERTO',?4,?5)",
-                params![numero, data, cliente_id, format!("Da preventivo n. {pnum}"), id],
+                "INSERT INTO ordini (numero, data_ordine, cliente_id, tipo, stato, note, preventivo_id, commessa_id) VALUES (?1,?2,?3,'CLIENTE','APERTO',?4,?5,?6)",
+                params![numero, data, cliente_id, format!("Da preventivo n. {pnum}"), id, commessa_id],
             )?;
             let oid = tx.last_insert_rowid();
             for r in &righe {
@@ -277,8 +279,8 @@ fn converti(guard: &mut Connection, id: i64, kind: Conv) -> ApiResult<(i64, Stri
         Conv::Fattura => {
             let numero = get_next_numero(&tx, "fatture", "fatture", 0)?;
             tx.execute(
-                "INSERT INTO fatture (numero, data_emissione, cliente_id, note, stato) VALUES (?1,?2,?3,?4,'EMESSA')",
-                params![numero, data, cliente_id, format!("Da preventivo n. {pnum}")],
+                "INSERT INTO fatture (numero, data_emissione, cliente_id, note, stato, commessa_id) VALUES (?1,?2,?3,?4,'EMESSA',?5)",
+                params![numero, data, cliente_id, format!("Da preventivo n. {pnum}"), commessa_id],
             )?;
             let fid = tx.last_insert_rowid();
             for r in &righe {
@@ -447,6 +449,7 @@ fn to_dto(conn: &Connection, r: &Row) -> rusqlite::Result<Value> {
         "totale": num(totale),
         "imponibile": num(imponibile),
         "stampaImmagini": r.get::<_, Option<i64>>("stampa_immagini")? != Some(0),
+        "commessaId": r.get::<_, Option<i64>>("commessa_id").ok().flatten(),
     }))
 }
 

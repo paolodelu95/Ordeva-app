@@ -61,7 +61,7 @@ async fn create(State(state): State<AppState>, Json(a): Json<Value>) -> ApiResul
     }
     let tx = guard.transaction().map_err(ApiError::from)?;
     tx.execute(
-        "INSERT INTO acquisti (numero,data_emissione,fornitore_id,tipo_pagamento_id,note,stato) VALUES (?1,?2,?3,?4,?5,?6)",
+        "INSERT INTO acquisti (numero,data_emissione,fornitore_id,tipo_pagamento_id,note,stato,commessa_id) VALUES (?1,?2,?3,?4,?5,?6,?7)",
         params![
             numero,
             a.get("dataEmissione").and_then(Value::as_str),
@@ -69,6 +69,7 @@ async fn create(State(state): State<AppState>, Json(a): Json<Value>) -> ApiResul
             opt_i64(&a, "tipoPagamentoId"),
             str_def(&a, "note"),
             a.get("stato").and_then(Value::as_str).unwrap_or("RICEVUTA"),
+            opt_i64(&a, "commessaId"),
         ],
     )?;
     let id = tx.last_insert_rowid();
@@ -99,7 +100,7 @@ async fn update(
     }
     let tx = guard.transaction().map_err(ApiError::from)?;
     tx.execute(
-        "UPDATE acquisti SET numero=?1,data_emissione=?2,fornitore_id=?3,tipo_pagamento_id=?4,note=?5,stato=?6 WHERE id=?7",
+        "UPDATE acquisti SET numero=?1,data_emissione=?2,fornitore_id=?3,tipo_pagamento_id=?4,note=?5,stato=?6,commessa_id=?8 WHERE id=?7",
         params![
             numero,
             a.get("dataEmissione").and_then(Value::as_str),
@@ -108,6 +109,7 @@ async fn update(
             str_def(&a, "note"),
             a.get("stato").and_then(Value::as_str),
             id,
+            opt_i64(&a, "commessaId"),
         ],
     )?;
     tx.execute("DELETE FROM acquisti_righe WHERE acquisto_id=?1", [id])?;
@@ -472,6 +474,7 @@ fn to_dto(conn: &Connection, r: &Row) -> rusqlite::Result<Value> {
         "stato": r.get::<_, Option<String>>("stato")?,
         "totale": num(totale),
         "imponibile": num(imponibile),
+        "commessaId": r.get::<_, Option<i64>>("commessa_id").ok().flatten(),
     }))
 }
 

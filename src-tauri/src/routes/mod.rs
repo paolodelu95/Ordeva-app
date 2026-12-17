@@ -18,6 +18,7 @@ mod categorie_prodotto;
 mod causali;
 mod clienti;
 mod comandi;
+mod commesse;
 mod conti_acquisto;
 mod ddt;
 pub(crate) mod email;
@@ -113,6 +114,7 @@ pub fn api_router() -> Router<AppState> {
         .nest("/fatture", fatture::routes())
         .nest("/note-credito", note_credito::routes())
         .nest("/fattura-xml", fattura_xml::routes())
+        .nest("/commesse", commesse::routes())
         // Contabilità (Fase 5)
         .nest("/pagamenti", pagamenti::routes())
         .nest("/scadenzario", scadenzario::routes())

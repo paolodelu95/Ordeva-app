@@ -473,21 +473,56 @@
           </div>
         </div>
 
-        <div class="card" style="max-width:700px;margin-top:16px">
-          <h3 class="section-title">Testo email documenti</h3>
-          <p style="color:#64748b;font-size:13px;margin-bottom:16px">
-            Testo predefinito usato come corpo della mail quando invii un documento (fattura, acquisto, ecc.).
-            Resta modificabile al momento dell'invio.
-          </p>
-          <form [formGroup]="form" class="dialog-form">
+        <div class="card" style="max-width:760px;margin-top:16px">
+          <h3 class="section-title">{{ 'impostazioni.email.tplTitolo' | t }}</h3>
+          <p class="aspetto-hint">{{ 'impostazioni.email.tplHint' | t }}</p>
+
+          <div class="email-tpl-tabs">
+            @for (t of emailTplTypes; track t.tipo) {
+              <button type="button" class="email-tpl-pill"
+                      [class.is-active]="selectedEmailTplTipo === t.tipo"
+                      (click)="selectEmailTemplate(t.tipo)">
+                {{ t.labelKey | t }}
+                @if (isEmailTemplateCustomized(t.tipo)) {
+                  <span class="tpl-custom-dot" aria-hidden="true"></span>
+                }
+              </button>
+            }
+          </div>
+
+          <div class="dialog-form" style="padding-top:10px">
             <mat-form-field style="width:100%">
-              <mat-label>Corpo email predefinito</mat-label>
-              <textarea matInput formControlName="emailCorpoDocumento" rows="5"
-                placeholder="Buongiorno,&#10;in allegato trovate il documento richiesto..."></textarea>
+              <mat-label>{{ 'impostazioni.email.oggetto' | t }}</mat-label>
+              <input matInput [(ngModel)]="emailTplOggetto" [ngModelOptions]="{standalone:true}">
             </mat-form-field>
-          </form>
-          <div style="display:flex;gap:12px;justify-content:flex-end;padding:8px 0 0">
-            <button mat-flat-button type="button" (click)="save()"><mat-icon>save</mat-icon> {{ 'comune.salva' | t }}</button>
+
+            <div class="tpl-placeholders">
+              <span class="tpl-ph-label">{{ 'impostazioni.email.segnaposto' | t }}</span>
+              @for (ph of emailPlaceholders; track ph) {
+                <button type="button" class="tpl-ph-chip" (click)="insertEmailPlaceholder(ph)">{{ ph }}</button>
+              }
+            </div>
+
+            <mat-form-field style="width:100%">
+              <mat-label>{{ 'impostazioni.email.corpo' | t }}</mat-label>
+              <textarea matInput rows="6" [(ngModel)]="emailTplCorpo" [ngModelOptions]="{standalone:true}"></textarea>
+            </mat-form-field>
+
+            <div class="tpl-preview-box">
+              <div class="tpl-preview-head">{{ 'impostazioni.email.anteprimaLive' | t }}</div>
+              <div class="tpl-preview-subj">{{ emailTplPreviewOggetto }}</div>
+              <pre class="tpl-preview-body">{{ emailTplPreviewCorpo }}</pre>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:10px;justify-content:flex-end;padding:12px 0 0">
+            <button mat-stroked-button type="button" (click)="resetEmailTemplate()"
+                    [disabled]="emailTplSaving || !isEmailTemplateCustomized(selectedEmailTplTipo)">
+              <mat-icon>restart_alt</mat-icon> {{ 'impostazioni.email.ripristina' | t }}
+            </button>
+            <button mat-flat-button color="primary" type="button" (click)="saveEmailTemplate()" [disabled]="emailTplSaving">
+              <mat-icon>save</mat-icon> {{ 'impostazioni.email.salvaTpl' | t }}
+            </button>
           </div>
         </div>
       </div>

@@ -353,6 +353,10 @@ export interface Cliente {
    * cliente, che il DDT ricorda quando si cambia la spunta "Prezzi in stampa".
    */
   ddtPrezzi?: boolean | null;
+  /** Fido massimo concesso (€): null o 0 = nessun limite. */
+  fidoMassimo?: number | null;
+  /** Se true blocca salvataggio nuovi documenti oltre fido; se false mostra avviso. */
+  bloccoFido?: boolean;
 }
 
 /** Riga di un documento in breve, per l'elenco sotto ai documenti filtrati per cliente. */
@@ -709,6 +713,7 @@ export interface Ddt {
   destinazioneDiversa?: string;
   noteTrasporto?: string;
   destinazioneId?: number | null;
+  commessaId?: number | null;
 }
 
 export interface FatturaRiferimento {
@@ -760,6 +765,7 @@ export interface Fattura {
   ritenutaImporto?: number;
   bolloImporto?: number;
   nettoAPagare?: number;
+  commessaId?: number | null;
 }
 
 export interface NotaCredito {
@@ -788,6 +794,7 @@ export interface NotaCredito {
   ritenutaImporto?: number;
   bolloImporto?: number;
   nettoAPagare?: number;
+  commessaId?: number | null;
 }
 
 export interface Magazzino {
@@ -841,6 +848,7 @@ export interface Ordine {
   totale?: number;
   imponibile?: number;
   righe?: RigaDocumento[];
+  commessaId?: number | null;
 }
 
 export interface Preventivo {
@@ -857,6 +865,7 @@ export interface Preventivo {
   righe?: RigaDocumento[];
   /** Mostra le miniature dei prodotti nella stampa PDF (default true). */
   stampaImmagini?: boolean;
+  commessaId?: number | null;
 }
 
 export interface TipoPagamento {
@@ -882,6 +891,7 @@ export interface Acquisto {
   totale?: number;
   imponibile?: number;
   righe?: RigaDocumento[];
+  commessaId?: number | null;
 }
 
 export interface CategoriaProdotto {
@@ -1258,4 +1268,91 @@ export interface ContattoRubrica {
   /** Ragione sociale della controparte collegata: la calcola il backend. */
   controparteNome?: string | null;
   controparteTipo?: 'CLIENTE' | 'FORNITORE' | '';
+}
+
+export interface EmailTemplate {
+  tipo: 'fattura' | 'preventivo' | 'ddt' | 'ordine' | 'nota_credito' | 'sollecito';
+  oggetto: string;
+  corpo: string;
+  personalizzato?: boolean;
+}
+
+export type CommessaStato = 'APERTA' | 'IN_CORSO' | 'SOSPESA' | 'CONCLUSA' | 'ANNULLATA';
+
+export interface Commessa {
+  id?: number;
+  codice: string;
+  nome: string;
+  clienteId?: number | null;
+  clienteNome?: string | null;
+  stato: CommessaStato;
+  dataInizio?: string | null;
+  dataFinePrevista?: string | null;
+  budget?: number | null;
+  note?: string;
+  ricavi?: number;
+  costiAcquisti?: number;
+  costiDiretti?: number;
+  costiTotali?: number;
+  margine?: number;
+  marginePerc?: number | null;
+  numDocumenti?: number;
+}
+
+export interface CommessaCosto {
+  id?: number;
+  commessaId?: number;
+  data: string;
+  tipo: 'ORE' | 'SPESA' | 'MATERIALE' | 'ALTRO';
+  descrizione: string;
+  quantita: number;
+  costoUnitario: number;
+  totale?: number;
+  note?: string;
+}
+
+export interface CommessaDettaglio extends Commessa {
+  costi: CommessaCosto[];
+  documenti: {
+    tipo: 'PREVENTIVO' | 'ORDINE' | 'DDT' | 'FATTURA' | 'ACQUISTO';
+    id: number;
+    numero: string;
+    data: string;
+    stato: string;
+    imponibile: number;
+    totale: number;
+    controparte: string;
+  }[];
+}
+
+export interface ClienteEsposizione {
+  clienteId: number;
+  fidoMassimo: number | null;
+  bloccoFido: boolean;
+  fattureAperte: number;
+  ordiniAperti: number;
+  esposizioneAttuale: number;
+  residuoDisponibile: number | null;
+}
+
+export interface InventarioFoglioRiga {
+  prodottoId: number;
+  varianteId?: number | null;
+  codice: string;
+  descrizione: string;
+  categoria: string;
+  barcode: string;
+  taglia?: string;
+  colore?: string;
+  unitaMisura: string;
+  giacenza: number;
+  prezzoAcquisto: number;
+}
+
+export interface InventarioEsito {
+  ok: boolean;
+  rettificati: number;
+  invariati: number;
+  deltaPezzi: number;
+  deltaValore: number;
 }

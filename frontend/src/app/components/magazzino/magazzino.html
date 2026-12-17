@@ -2,7 +2,10 @@
   <div class="page-header">
     <h1 class="page-title">{{ 'magazzino.title' | t }}</h1>
     <div class="header-actions">
-      <button mat-flat-button color="primary" type="button" (click)="openRettifica()">
+      <button mat-flat-button color="primary" type="button" (click)="openInventarioGuidato()">
+        <mat-icon>fact_check</mat-icon> {{ 'inventario.btn' | t }}
+      </button>
+      <button mat-stroked-button type="button" (click)="openRettifica()">
         <mat-icon>tune</mat-icon> {{ 'magazzino.rettificaGiacenza' | t }}
       </button>
       <button mat-stroked-button type="button" (click)="openInventario()">

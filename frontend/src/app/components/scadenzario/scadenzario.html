@@ -178,6 +178,13 @@
       <ng-container matColumnDef="azioni">
         <th mat-header-cell *matHeaderCellDef></th>
         <td mat-cell *matCellDef="let item" class="table-actions">
+          @if (item.tipo === 'fattura' && item.direzione === 'ENTRATA') {
+            <button mat-icon-button type="button"
+                    [matTooltip]="'scadenzario.azioni.sollecito' | t"
+                    (click)="$event.stopPropagation(); inviaSollecito(item)">
+              <mat-icon>notifications_active</mat-icon>
+            </button>
+          }
           <button mat-icon-button type="button" color="primary"
                   [matTooltip]="'scadenzario.azioni.segnaPagato' | t"
                   (click)="$event.stopPropagation(); segnaPagato(item)">

@@ -30,6 +30,7 @@ pub fn routes() -> Router<AppState> {
         .route("/:id/ddt-prezzi", axum::routing::patch(patch_ddt_prezzi))
         .route("/:id/top-prodotti", get(top_prodotti))
         .route("/:id/fatture-insolute", get(fatture_insolute))
+        .route("/:id/esposizione", get(esposizione))
         .route("/:id/indirizzi", get(indirizzi_list).post(indirizzi_create))
         .route(
             "/:id/indirizzi/:indId",
@@ -69,6 +70,8 @@ fn to_dto(r: &Row) -> rusqlite::Result<Value> {
         // Prezzi nella stampa dei DDT per questo cliente: null = segue
         // l'impostazione dell'azienda, true/false = scelta del cliente.
         "ddtPrezzi": r.get::<_, Option<i64>>("ddt_prezzi")?.map(|v| v != 0),
+        "fidoMassimo": r.get::<_, Option<f64>>("fido_massimo").ok().flatten(),
+        "bloccoFido": r.get::<_, Option<i64>>("blocco_fido").ok().flatten() == Some(1),
     }))
 }
 
@@ -163,10 +166,14 @@ async fn create(State(state): State<AppState>, Json(c): Json<Value>) -> ApiResul
             ));
         }
     }
+    let fido_massimo = c
+        .get("fidoMassimo")
+        .and_then(Value::as_f64)
+        .filter(|v| *v > 0.0);
     conn.execute(
         "INSERT INTO clienti \
-         (ragione_sociale, email, telefono, cellulare, via, cap, citta, provincia, stato, codice_fiscale, p_iva, sdi, pec, tipo_pagamento_id, listino_id, tipo_soggetto, cig, cup, aliquota_iva_id, anche_fornitore, agente_id, provvigione, nascosto) \
-         VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23)",
+         (ragione_sociale, email, telefono, cellulare, via, cap, citta, provincia, stato, codice_fiscale, p_iva, sdi, pec, tipo_pagamento_id, listino_id, tipo_soggetto, cig, cup, aliquota_iva_id, anche_fornitore, agente_id, provvigione, nascosto, fido_massimo, blocco_fido) \
+         VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25)",
         params![
             raw_opt(&c, "ragioneSociale"),
             raw_opt(&c, "email"),
@@ -191,6 +198,8 @@ async fn create(State(state): State<AppState>, Json(c): Json<Value>) -> ApiResul
             opt_id(&c, "agenteId"),
             c.get("provvigione").and_then(Value::as_f64),
             flag(&c, "nascosto"),
+            fido_massimo,
+            flag(&c, "bloccoFido"),
         ],
     )?;
     let id = conn.last_insert_rowid();
@@ -217,10 +226,15 @@ async fn update(
             ));
         }
     }
+    let fido_massimo = c
+        .get("fidoMassimo")
+        .and_then(Value::as_f64)
+        .filter(|v| *v > 0.0);
     conn.execute(
         "UPDATE clienti SET ragione_sociale=?1, email=?2, telefono=?3, cellulare=?4, via=?5, cap=?6, \
          citta=?7, provincia=?8, stato=?9, codice_fiscale=?10, p_iva=?11, sdi=?12, pec=?13, tipo_pagamento_id=?14, listino_id=?15, \
-         tipo_soggetto=?16, cig=?17, cup=?18, aliquota_iva_id=?19, anche_fornitore=?20, agente_id=?21, provvigione=?22, nascosto=COALESCE(?23, nascosto) WHERE id=?24",
+         tipo_soggetto=?16, cig=?17, cup=?18, aliquota_iva_id=?19, anche_fornitore=?20, agente_id=?21, provvigione=?22, nascosto=COALESCE(?23, nascosto), \
+         fido_massimo=?25, blocco_fido=COALESCE(?26, blocco_fido) WHERE id=?24",
         params![
             raw_opt(&c, "ragioneSociale"),
             raw_opt(&c, "email"),
@@ -246,6 +260,8 @@ async fn update(
             c.get("provvigione").and_then(Value::as_f64),
             flag_opt(&c, "nascosto"),
             id,
+            fido_massimo,
+            flag_opt(&c, "bloccoFido"),
         ],
     )?;
     applica_da_cliente(&conn, id)?;
@@ -721,6 +737,66 @@ fn find_by_piva(
     }
 }
 
+/// GET /api/clienti/:id/esposizione — esposizione creditizia corrente (fatture
+/// aperte al netto di incassi/note di credito + ordini cliente aperti) vs fido.
+async fn esposizione(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
+    let conn = tenant_conn(&state)?;
+    let conn = crate::db::lock_conn(&conn);
+    calcola_esposizione(&conn, id)?
+        .map(Json)
+        .ok_or_else(|| ApiError::not_found("Cliente non trovato"))
+}
+
+fn calcola_esposizione(conn: &rusqlite::Connection, id: i64) -> rusqlite::Result<Option<Value>> {
+    let cli: Option<(Option<f64>, i64)> = conn
+        .query_row(
+            "SELECT fido_massimo, COALESCE(blocco_fido, 0) FROM clienti WHERE id=?1",
+            [id],
+            |r| Ok((r.get::<_, Option<f64>>(0)?, r.get::<_, i64>(1)?)),
+        )
+        .optional()?;
+    let Some((fido_massimo, blocco_fido)) = cli else {
+        return Ok(None);
+    };
+    let fatture_aperte: f64 = conn.query_row(
+        &format!(
+            "SELECT COALESCE(SUM(MAX(0.0,
+                COALESCE((SELECT SUM(fr.quantita * fr.prezzo * (1 - COALESCE(fr.sconto,0)/100.0) * (1 + COALESCE(fr.iva,0)/100.0)) FROM fatture_righe fr WHERE fr.fattura_id = f.id), 0)
+                - COALESCE((SELECT SUM(pg.importo) FROM pagamenti pg WHERE pg.fattura_id = f.id AND pg.saldato = 1), 0)
+                - {SQL_STORNATO}
+            )), 0)
+            FROM fatture f
+            WHERE f.cliente_id = ?1 AND COALESCE(f.stato, '') NOT IN ('PAGATA','ANNULLATA','STORNATA','BOZZA')"
+        ),
+        [id],
+        |r| r.get(0),
+    )?;
+    let ordini_aperti: f64 = conn.query_row(
+        "SELECT COALESCE(SUM(
+            COALESCE((SELECT SUM(orr.quantita * orr.prezzo * (1 - COALESCE(orr.sconto,0)/100.0) * (1 + COALESCE(orr.iva,0)/100.0)) FROM ordini_righe orr WHERE orr.ordine_id = o.id), 0)
+        ), 0)
+        FROM ordini o
+        WHERE o.cliente_id = ?1 AND COALESCE(o.tipo, 'CLIENTE') = 'CLIENTE' AND COALESCE(o.stato, '') IN ('APERTO','IN_LAVORAZIONE')",
+        [id],
+        |r| r.get(0),
+    )?;
+    let round2 = |v: f64| (v * 100.0).round() / 100.0;
+    let fat_r = round2(fatture_aperte);
+    let ord_r = round2(ordini_aperti);
+    let esp = round2(fat_r + ord_r);
+    let fido_eff = fido_massimo.filter(|v| *v > 0.0).map(round2);
+    let residuo = fido_eff.map(|f| round2(f - esp));
+    Ok(Some(json!({
+        "clienteId": id,
+        "fidoMassimo": fido_eff,
+        "bloccoFido": blocco_fido == 1,
+        "fattureAperte": fat_r,
+        "ordiniAperti": ord_r,
+        "esposizioneAttuale": esp,
+        "residuoDisponibile": residuo,
+    })))
+}
+
 #[cfg(test)]
 mod tests_righe_documenti {
     use super::*;
@@ -759,5 +835,27 @@ mod tests_righe_documenti {
             assert_eq!(v["1"].as_array().map(|a| a.len()), Some(1), "{tipo}: {v}");
         }
         assert!(tabelle_documento("utenti").is_none());
+    }
+
+    #[test]
+    fn esposizione_fido_cliente_somma_fatture_aperte_e_ordini() {
+        let c = rusqlite::Connection::open_in_memory().unwrap();
+        c.execute_batch(include_str!("../schema/tenant.sql")).unwrap();
+        c.execute_batch(
+            "INSERT INTO clienti (id, ragione_sociale, fido_massimo, blocco_fido) VALUES (1, 'Cliente Fido', 1500.0, 1);
+             INSERT INTO fatture (id, numero, data_emissione, cliente_id, stato) VALUES (1, '2026/1', '2026-04-01', 1, 'EMESSA');
+             INSERT INTO fatture_righe (fattura_id, descrizione, quantita, prezzo, iva) VALUES (1, 'Merce', 10, 100, 22);
+             INSERT INTO pagamenti (fattura_id, data_pagamento, importo, saldato) VALUES (1, '2026-04-05', 220.0, 1);
+             INSERT INTO ordini (id, numero, data_ordine, cliente_id, tipo, stato) VALUES (1, 'ORD-1', '2026-04-10', 1, 'CLIENTE', 'APERTO');
+             INSERT INTO ordini_righe (ordine_id, descrizione, quantita, prezzo, iva) VALUES (1, 'Ordine', 1, 500, 22);",
+        )
+        .unwrap();
+        let e = calcola_esposizione(&c, 1).unwrap().unwrap();
+        // Fattura 1220 - 220 pagati = 1000; ordine aperto = 610 -> esposizione 1610 vs fido 1500 -> residuo -110
+        assert_eq!(e["fattureAperte"].as_f64().unwrap(), 1000.0);
+        assert_eq!(e["ordiniAperti"].as_f64().unwrap(), 610.0);
+        assert_eq!(e["esposizioneAttuale"].as_f64().unwrap(), 1610.0);
+        assert_eq!(e["residuoDisponibile"].as_f64().unwrap(), -110.0);
+        assert!(e["bloccoFido"].as_bool().unwrap());
     }
 }

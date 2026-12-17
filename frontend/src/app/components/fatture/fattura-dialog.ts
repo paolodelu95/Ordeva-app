@@ -33,7 +33,7 @@ import { DataService } from '../../services/data.service';
 import { PrintService } from '../../services/print.service';
 import { ExcelService, ExcelColumn } from '../../services/excel.service';
 import { ExportMenuComponent } from '../shared/export-menu';
-import { Fattura, FatturaRiferimento, Cliente, Ddt, Prodotto, ProdottoVariante, RigaDocumento, TipoPagamento, UnitaMisura, Pagamento, NotaRapida, AliquotaIva, NotificheConfig, Agente } from '../../models';
+import { Fattura, FatturaRiferimento, Cliente, ClienteEsposizione, Ddt, Prodotto, ProdottoVariante, RigaDocumento, TipoPagamento, UnitaMisura, Pagamento, NotaRapida, AliquotaIva, NotificheConfig, Agente, Commessa } from '../../models';
 import { findProdottoByCodice } from '../../utils/prodotto-match';
 import { scrollFocusLastRiga } from '../../utils/scroll';
 import { numeroUnivocoValidator, setNumeriEsistenti } from '../../utils/numero-univoco';
@@ -151,7 +151,36 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
                     <mat-option value="TD24">{{ 'fatture.dialog.tipoTD24' | t }}</mat-option>
                   </mat-select>
                 </mat-form-field>
+                @if (commesse.length) {
+                  <mat-form-field>
+                    <mat-label>{{ 'commesse.col.commessa' | t }}</mat-label>
+                    <mat-select formControlName="commessaId">
+                      <mat-option [value]="null">{{ 'commesse.field.nessuna' | t }}</mat-option>
+                      @for (cm of commesse; track cm.id) {
+                        <mat-option [value]="cm.id">{{ cm.codice }} · {{ cm.nome }}</mat-option>
+                      }
+                    </mat-select>
+                  </mat-form-field>
+                }
               </div>
+              @if (fidoSuperato && clienteEsposizione) {
+                <div class="fido-doc-banner" [class.is-block]="fidoBloccato">
+                  <mat-icon>{{ fidoBloccato ? 'block' : 'warning_amber' }}</mat-icon>
+                  <div class="fido-doc-banner-body">
+                    <span class="fido-doc-banner-title">
+                      {{ (fidoBloccato ? 'fido.banner.bloccatoTitle' : 'fido.banner.superatoTitle') | t }}
+                    </span>
+                    <span class="fido-doc-banner-sub">
+                      {{ 'fido.banner.dettaglio' | t:{
+                        esposizione: (clienteEsposizione.esposizioneAttuale | currency:'EUR':'symbol':'1.2-2':'it') ?? '',
+                        documento: (totale | currency:'EUR':'symbol':'1.2-2':'it') ?? '',
+                        nuova: (esposizioneConDocumento | currency:'EUR':'symbol':'1.2-2':'it') ?? '',
+                        limite: (clienteEsposizione.fidoMassimo | currency:'EUR':'symbol':'1.2-2':'it') ?? ''
+                      } }}
+                    </span>
+                  </div>
+                </div>
+              }
             </div>
 
             <!-- DDT collegati (visibile solo dopo aver selezionato il cliente) -->
@@ -861,6 +890,26 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
   }
 
   showNetto = false;
+  commesse: Commessa[] = [];
+  clienteEsposizione: ClienteEsposizione | null = null;
+  get esposizioneConDocumento(): number {
+    if (!this.clienteEsposizione) return 0;
+    return this.clienteEsposizione.esposizioneAttuale + (this.isNew ? this.totale : 0);
+  }
+  get fidoSuperato(): boolean {
+    const fido = this.clienteEsposizione?.fidoMassimo;
+    return !!(fido && fido > 0 && this.esposizioneConDocumento > fido + 0.005);
+  }
+  get fidoBloccato(): boolean {
+    return this.isNew && this.fidoSuperato && !!this.clienteEsposizione?.bloccoFido;
+  }
+  private loadEsposizioneCliente(clienteId: number | null) {
+    if (!clienteId) { this.clienteEsposizione = null; this.cdr.markForCheck(); return; }
+    this.ds.getClienteEsposizione(clienteId).subscribe({
+      next: e => { this.clienteEsposizione = e; this.cdr.markForCheck(); },
+      error: () => { this.clienteEsposizione = null; this.cdr.markForCheck(); },
+    });
+  }
 
   // ── Dati fiscali (ritenuta d'acconto / cassa previdenziale / bollo) ──────────
   fisc = {
@@ -1137,8 +1186,13 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
       note: [data?.note ?? ''],
       agenteId: [data?.agenteId ?? null],
       provvigione: [data?.provvigione ?? null],
+      commessaId: [data?.commessaId ?? null],
     });
     this.ds.getAgenti().subscribe(a => this.agenti = a.filter(x => x.attivo));
+    this.ds.getCommesse().subscribe({
+      next: list => { this.commesse = list.filter(c => c.stato !== 'ANNULLATA' || c.id === data?.commessaId); this.cdr.markForCheck(); },
+      error: () => {},
+    });
     if (data?.id) {
       this.ds.getFatturaById(data.id).subscribe(f => {
         this.righe = this.normalizeRighe(f.righe ?? []);
@@ -1196,9 +1250,12 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
         }
         // Suggerisce prodotti basati sullo storico per questo cliente
         if (c.id) this.loadSuggerimentiCliente(c.id);
+        this.loadEsposizioneCliente(c.id ?? null);
         this.avvisaInsoluti(c);
       } else {
         this.suggerimenti = [];
+        if (v && typeof v !== 'string') this.loadEsposizioneCliente((v as Cliente).id ?? null);
+        else this.loadEsposizioneCliente(null);
       }
     });
 
@@ -1226,6 +1283,7 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
         if (found) {
           this.clienteCtrl.setValue(found, { emitEvent: false });
           if (this.isNew && found.id) this.loadSuggerimentiCliente(found.id);
+          if (found.id) this.loadEsposizioneCliente(found.id);
           // Cliente già scelto (conversione da preventivo/ordine, bozza): l'avviso
           // va dato comunque, qui l'evento di selezione non scatta.
           if (this.isNew) this.avvisaInsoluti(found);
@@ -1633,6 +1691,10 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
   save() {
     this.submitted = true;
     if (!this.canSave) { this.segnalaCampiMancanti(); return; }
+    if (this.fidoBloccato) {
+      this.snack.open(this.i18n.t('fido.msg.bloccoSalvataggio'), 'OK', { duration: 5000, panelClass: 'snack-error' });
+      return;
+    }
     this.draft.clear(this.draftTipo);
     this.dialogRef.close(this.buildResult());
   }
@@ -1642,6 +1704,10 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
   salvaEStampa() {
     this.submitted = true;
     if (!this.canSave) { this.segnalaCampiMancanti(); return; }
+    if (this.fidoBloccato) {
+      this.snack.open(this.i18n.t('fido.msg.bloccoSalvataggio'), 'OK', { duration: 5000, panelClass: 'snack-error' });
+      return;
+    }
     if (this.salvandoEStampando) return;
     this.salvandoEStampando = true;
     const result = this.buildResult();

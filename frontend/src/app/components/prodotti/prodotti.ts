@@ -34,6 +34,7 @@ import { ColumnPickerComponent, ColDef } from '../shared/column-picker';
 import { InfoDialogComponent, InfoDialogData } from '../shared/info-dialog';
 import { QuickAddProdottoDialogComponent } from './quick-add-prodotto-dialog';
 import { ImportListinoDialogComponent } from './import-listino-dialog';
+import { InventarioDialogComponent } from '../magazzino/inventario-dialog';
 import { BarcodeScannerDialogComponent } from '../shared/barcode-scanner-dialog';
 import { TableKeyboardNavDirective } from '../shared/table-keyboard-nav.directive';
 import { unitaFrazionabile, stepPerUnita, arrotondaPerUnita } from '../../utils/unita';
@@ -513,6 +514,24 @@ export class ProdottiComponent implements OnInit, AfterViewInit {
       });
     }).catch(() => {
       this.snack.open(this.i18n.t('prodotti.msg.fileNonLeggibile'), '', { duration: 3000 });
+    });
+  }
+
+  openInventarioGuidato() {
+    this.dialog.open(InventarioDialogComponent, {
+      maxWidth: '1040px', width: '96vw', autoFocus: false,
+    }).afterClosed().subscribe(esito => {
+      if (!esito) return;
+      const valFmt = (esito.deltaValore ?? 0).toLocaleString('it-IT', { style: 'currency', currency: 'EUR' });
+      this.snack.open(
+        this.i18n.t('inventario.msg.applicato', {
+          n: esito.rettificati,
+          pezzi: (esito.deltaPezzi > 0 ? '+' : '') + esito.deltaPezzi,
+          valore: valFmt,
+        }),
+        'OK', { duration: 4500, panelClass: 'snack-ok' },
+      );
+      this.load();
     });
   }
 

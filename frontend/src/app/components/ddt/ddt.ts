@@ -301,7 +301,16 @@ export class DdtComponent implements OnInit, AfterViewInit {
           title: this.i18n.t('ddt.msg.inviaTitolo', { numero: d.numero }),
           subtitle: cliente?.ragioneSociale ? this.i18n.t('preventivi.msg.aCliente', { nome: cliente.ragioneSociale }) : undefined,
           destinatario: cliente?.email || '',
+          telefono: cliente?.cellulare || cliente?.telefono || '',
           testo: az?.emailCorpoDocumento || '',
+          tipo: 'ddt',
+          vars: {
+            cliente: cliente?.ragioneSociale || d.clienteNome || '',
+            numero: d.numero || '',
+            data: d.dataEmissione || '',
+            totale: d.totale != null ? new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(d.totale) : '',
+            azienda: az?.ragioneSociale || '',
+          },
         },
       });
       ref.afterClosed().subscribe(result => {

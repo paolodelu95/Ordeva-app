@@ -155,6 +155,7 @@ export class App implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
     { label: 'Vendita al banco',  icon: 'point_of_sale',  route: '/vendita-banco' },
     { label: 'Vai a dashboard',   icon: 'dashboard',      route: '/dashboard' },
     { label: 'Vai a magazzino',   icon: 'inventory',      route: '/magazzino' },
+    { label: 'Vai a commesse',    icon: 'work_outline',   route: '/commesse' },
     { label: 'Vai a scadenzario', icon: 'event',          route: '/scadenzario' },
     { label: 'Vai a report',      icon: 'analytics',      route: '/report' },
   ];
@@ -1092,6 +1093,7 @@ export class App implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
         { label: 'nav.buoni',          icon: 'card_giftcard',   route: '/buoni' },
         { label: 'nav.marketplace',    icon: 'storefront',      route: '/marketplace' },
         { label: 'nav.listini',        icon: 'sell',            route: '/listini' },
+        { label: 'nav.commesse',       icon: 'work_outline',    route: '/commesse' },
         { label: 'nav.agenti',         icon: 'support_agent',   route: '/agenti' },
       ]
     },

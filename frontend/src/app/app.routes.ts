@@ -14,6 +14,7 @@ export const routes: Routes = [
   { path: 'note-credito', loadComponent: () => import('./components/note-credito/note-credito').then(m => m.NoteCreditoComponent) },
   { path: 'ordini',       loadComponent: () => import('./components/ordini/ordini').then(m => m.OrdiniComponent) },
   { path: 'preventivi',   loadComponent: () => import('./components/preventivi/preventivi').then(m => m.PreventiviComponent) },
+  { path: 'commesse',     loadComponent: () => import('./components/commesse/commesse').then(m => m.CommesseComponent) },
   { path: 'acquisti',     loadComponent: () => import('./components/acquisti/acquisti').then(m => m.AcquistiComponent) },
   { path: 'ordini-fornitore', loadComponent: () => import('./components/ordini-fornitore/ordini-fornitore').then(m => m.OrdiniFornitoreComponent) },
   { path: 'pagamenti',    loadComponent: () => import('./components/pagamenti/pagamenti').then(m => m.PagamentiComponent) },

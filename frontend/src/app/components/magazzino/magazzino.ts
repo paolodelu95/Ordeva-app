@@ -16,6 +16,7 @@ import { MatDialogModule, MatDialog, MAT_DIALOG_DATA, MatDialogRef } from '@angu
 import { ActivatedRoute } from '@angular/router';
 import { EmptyStateComponent } from '../shared/empty-state';
 import { InventarioScanComponent } from './inventario-scan';
+import { InventarioDialogComponent } from './inventario-dialog';
 import { DataService } from '../../services/data.service';
 import { MovimentoMagazzino, GiacenzaStorica, Prodotto, Cliente, PropostaRiordino, Magazzino, Giacenza, ScadenzaLotto } from '../../models';
 import { I18nService } from '../../services/i18n.service';
@@ -306,6 +307,29 @@ export class MagazzinoComponent implements OnInit, AfterViewInit {
           error: e => this.snack.open(e.error?.error || this.i18n.t('magazzino.msg.erroreRettifica'), '', { duration: 3000 })
         });
       });
+  }
+
+  openInventarioGuidato() {
+    this.dialog.open(InventarioDialogComponent, {
+      maxWidth: '1040px', width: '96vw', autoFocus: false,
+    }).afterClosed().subscribe(esito => {
+      if (!esito) return;
+      const valFmt = (esito.deltaValore ?? 0).toLocaleString('it-IT', { style: 'currency', currency: 'EUR' });
+      this.snack.open(
+        this.i18n.t('inventario.msg.applicato', {
+          n: esito.rettificati,
+          pezzi: (esito.deltaPezzi > 0 ? '+' : '') + esito.deltaPezzi,
+          valore: valFmt,
+        }),
+        'OK', { duration: 4500, panelClass: 'snack-ok' },
+      );
+      this.ds.getProdotti().subscribe({
+        next: p => { this.prodottiList = p; this.cdr.markForCheck(); },
+        error: () => {},
+      });
+      this.loadMovimenti();
+      this.loadDepositi();
+    });
   }
 
   openInventario() {

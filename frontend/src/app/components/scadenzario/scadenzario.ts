@@ -24,6 +24,7 @@ import { I18nService } from '../../services/i18n.service';
 import { TPipe } from '../../pipes/t.pipe';
 import { TnPipe } from '../../pipes/tn.pipe';
 import { isoOggi } from '../../utils/data-locale';
+import { EmailDialogComponent } from '../shared/email-dialog';
 
 interface ScadenzarioItem {
   id: number;
@@ -35,6 +36,8 @@ interface ScadenzarioItem {
   totale: number;
   stato: string;
   controparte: string | null;
+  email?: string | null;
+  telefono?: string | null;
   giorniMancanti: number | null;
   scaduto: boolean;
 }
@@ -209,6 +212,7 @@ export class ScadenzarioComponent implements OnInit, AfterViewInit {
   // Filtri
   filtroMese = '';
   filtroVista: 'tutti' | 'in-scadenza' | 'scaduti' = 'tutti';
+  aziendaNome = '';
 
   readonly mesiOptions: { value: string; label: string }[] = this.buildMesiOptions();
 
@@ -236,7 +240,13 @@ export class ScadenzarioComponent implements OnInit, AfterViewInit {
     private snack: MatSnackBar
   ) {}
 
-  ngOnInit() { this.load(); }
+  ngOnInit() {
+    this.load();
+    this.ds.getAzienda().subscribe({
+      next: a => { this.aziendaNome = a?.ragioneSociale || ''; },
+      error: () => {},
+    });
+  }
 
   ngAfterViewInit() {
     this.dataSource.sort = this.sort;
@@ -272,6 +282,39 @@ export class ScadenzarioComponent implements OnInit, AfterViewInit {
 
   onMeseChange() { this.load(); }
   setVista(v: 'tutti' | 'in-scadenza' | 'scaduti') { this.filtroVista = v; this.applyVista(); }
+
+  inviaSollecito(item: ScadenzarioItem) {
+    if (item.tipo !== 'fattura') return;
+    const residuoFmt = item.totale.toLocaleString('it-IT', { style: 'currency', currency: 'EUR' });
+    const ref = this.dialog.open(EmailDialogComponent, {
+      width: '520px',
+      maxWidth: '96vw',
+      data: {
+        title: this.i18n.t('scadenzario.azioni.sollecitoTitle', { numero: item.numero }),
+        subtitle: item.controparte || '',
+        destinatario: item.email || '',
+        telefono: item.telefono || '',
+        testo: '',
+        tipo: 'sollecito',
+        vars: {
+          cliente: item.controparte || 'Cliente',
+          numero: item.numero || '',
+          data: item.dataEmissione || '',
+          totale: residuoFmt,
+          residuo: residuoFmt,
+          scadenza: item.dataScadenza || '',
+          azienda: this.aziendaNome,
+        },
+      },
+    });
+    ref.afterClosed().subscribe(res => {
+      if (!res) return;
+      this.ds.sendSollecito('fattura', item.id, res.destinatario, res.testo).subscribe({
+        next: () => this.snack.open(this.i18n.t('scadenzario.msg.sollecitoInviato'), '', { duration: 3000 }),
+        error: err => this.snack.open(err?.error?.error || this.i18n.t('scadenzario.msg.erroreSollecito'), '', { duration: 4000 }),
+      });
+    });
+  }
 
   async segnaPagato(item: ScadenzarioItem) {
     if (item.tipo === 'manuale') {

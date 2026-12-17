@@ -27,7 +27,7 @@ import { DataService } from '../../services/data.service';
 import { PrintService } from '../../services/print.service';
 import { ExcelService, ExcelColumn } from '../../services/excel.service';
 import { ExportMenuComponent } from '../shared/export-menu';
-import { Preventivo, Cliente, Prodotto, RigaDocumento, UnitaMisura, NotaRapida } from '../../models';
+import { Preventivo, Cliente, Prodotto, RigaDocumento, UnitaMisura, NotaRapida, Commessa } from '../../models';
 import { consumePrefill } from '../../utils/nav-prefill';
 import { findProdottoByCodice } from '../../utils/prodotto-match';
 import { scrollFocusLastRiga } from '../../utils/scroll';
@@ -57,7 +57,7 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
   selector: 'app-preventivo-dialog',
   standalone: true,
   imports: [CommonModule, FormsModule, ReactiveFormsModule, MatDialogModule,
-            MatFormFieldModule, MatInputModule, MatButtonModule, MatSlideToggleModule,
+            MatFormFieldModule, MatInputModule, MatButtonModule, MatSelectModule, MatSlideToggleModule,
             MatAutocompleteModule, MatIconModule, MatButtonToggleModule, MatMenuModule, MatTooltipModule, DragDropModule, TPipe, TnPipe],
   template: `
     <mat-dialog-content>
@@ -133,6 +133,17 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
               <input matInput type="number" formControlName="validita">
               <mat-icon matSuffix>schedule</mat-icon>
             </mat-form-field>
+            @if (commesse.length) {
+              <mat-form-field>
+                <mat-label>{{ 'commesse.col.commessa' | t }}</mat-label>
+                <mat-select formControlName="commessaId">
+                  <mat-option [value]="null">{{ 'commesse.field.nessuna' | t }}</mat-option>
+                  @for (cm of commesse; track cm.id) {
+                    <mat-option [value]="cm.id">{{ cm.codice }} · {{ cm.nome }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            }
           </div>
         </div>
 
@@ -460,6 +471,7 @@ export class PreventivoDialogComponent implements OnInit, AfterViewInit, OnDestr
   }
 
   showNetto = false;
+  commesse: Commessa[] = [];
   /** Esposto al template: il campo prezzo mostra sempre i decimali del documento. */
   readonly prezzoPerInput = prezzoPerInput;
   get imponibile() { return imponibileRighe(this.righe); }
@@ -542,6 +554,7 @@ export class PreventivoDialogComponent implements OnInit, AfterViewInit, OnDestr
       validita: [data?.validita ?? 30],
       note: [data?.note ?? ''],
       stampaImmagini: [data?.stampaImmagini ?? true],
+      commessaId: [data?.commessaId ?? null],
     });
     if (data?.id) {
       this.ds.getPreventivoById(data.id).subscribe(p => { this.righe = p.righe ?? []; this.prezziRecenti = new Array(this.righe.length).fill([]); this.prezziRecentiTutti = new Array(this.righe.length).fill([]); this.tuttiCaricati = new Array(this.righe.length).fill(false); this.righe.forEach((r, i) => { if (r.prodottoId) this.loadPrezziRecenti(i); }); });
@@ -576,6 +589,10 @@ export class PreventivoDialogComponent implements OnInit, AfterViewInit, OnDestr
     });
     this.ds.getUnitaMisura().subscribe(u => this.unitaMisura = u);
     this.ds.getNoteRapide().subscribe(n => this.noteRapideList = n);
+    this.ds.getCommesse().subscribe({
+      next: list => { this.commesse = list.filter(c => c.stato !== 'ANNULLATA' || c.id === this.data?.commessaId); },
+      error: () => {},
+    });
 
     if (this.isNew) {
       this.ds.getNextNumero('preventivi').subscribe(n => this.form.patchValue({ numero: String(n.numero) }));
@@ -1042,7 +1059,16 @@ export class PreventiviComponent implements OnInit, AfterViewInit {
           title: this.i18n.t('preventivi.msg.inviaTitolo', { numero: p.numero }),
           subtitle: cliente?.ragioneSociale ? this.i18n.t('preventivi.msg.aCliente', { nome: cliente.ragioneSociale }) : undefined,
           destinatario: cliente?.email || '',
+          telefono: cliente?.cellulare || cliente?.telefono || '',
           testo: az?.emailCorpoDocumento || '',
+          tipo: 'preventivo',
+          vars: {
+            cliente: cliente?.ragioneSociale || p.clienteNome || '',
+            numero: p.numero || '',
+            data: p.dataEmissione || '',
+            totale: p.totale != null ? new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(p.totale) : '',
+            azienda: az?.ragioneSociale || '',
+          },
         },
       });
       ref.afterClosed().subscribe(result => {

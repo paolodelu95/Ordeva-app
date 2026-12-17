@@ -1,4 +1,4 @@
-import { Component, Inject, inject } from '@angular/core';
+import { Component, Inject, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatDialogModule, MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -6,7 +6,12 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { MatTooltipModule } from '@angular/material/tooltip';
 import { I18nService } from '../../services/i18n.service';
+import { DataService } from '../../services/data.service';
+import { DesktopService } from '../../services/desktop.service';
+import { EmailTemplateTipo, renderEmailTemplate } from '../../utils/email-template';
+import { openWhatsApp } from '../../utils/whatsapp';
 import { TPipe } from '../../pipes/t.pipe';
 
 export interface EmailDialogData {
@@ -14,6 +19,12 @@ export interface EmailDialogData {
   subtitle?: string;
   destinatario: string;
   testo: string;
+  /** Tipo documento per precompilare automaticamente il template personalizzato. */
+  tipo?: EmailTemplateTipo;
+  /** Variabili per la sostituzione dei segnaposto {{...}}. */
+  vars?: Record<string, string | number | null | undefined>;
+  /** Telefono/cellulare controparte per l'invio rapido su WhatsApp. */
+  telefono?: string;
 }
 
 export interface EmailDialogResult {
@@ -26,51 +37,113 @@ export interface EmailDialogResult {
   standalone: true,
   imports: [
     CommonModule, FormsModule, MatDialogModule,
-    MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule, TPipe,
+    MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule, MatTooltipModule, TPipe,
   ],
   template: `
-    <div mat-dialog-title class="dialog-hero">
-      <div class="dialog-hero-icon is-info"><mat-icon>mail</mat-icon></div>
-      <div class="dialog-hero-text">
-        <span class="dialog-hero-title">{{ data.title || ('shared.email.titleDefault' | t) }}</span>
-        <span class="dialog-hero-sub">{{ data.subtitle || ('shared.email.sub' | t) }}</span>
+    <mat-dialog-content style="min-width:420px;max-width:580px">
+      <div class="dialog-hero">
+        <div class="dialog-hero-icon is-info"><mat-icon>mail</mat-icon></div>
+        <div class="dialog-hero-text">
+          <span class="dialog-hero-title">{{ data.title || ('shared.email.titleDefault' | t) }}</span>
+          <span class="dialog-hero-sub">{{ data.subtitle || ('shared.email.sub' | t) }}</span>
+        </div>
       </div>
-    </div>
-    <mat-dialog-content style="min-width:380px;max-width:560px">
-      <mat-form-field style="width:100%" appearance="outline">
-        <mat-label>{{ 'shared.email.destinatario' | t }}</mat-label>
-        <input matInput type="email" [(ngModel)]="destinatario" [placeholder]="'shared.email.destinatarioPh' | t" required>
-      </mat-form-field>
+
+      <div class="form-row" style="margin-top:8px">
+        <mat-form-field style="flex:1.4" appearance="outline">
+          <mat-label>{{ 'shared.email.destinatario' | t }}</mat-label>
+          <input matInput type="email" [(ngModel)]="destinatario" [placeholder]="'shared.email.destinatarioPh' | t" required>
+        </mat-form-field>
+        <mat-form-field style="flex:1" appearance="outline">
+          <mat-label>{{ 'shared.email.whatsappTelefono' | t }}</mat-label>
+          <input matInput type="tel" [(ngModel)]="telefono" placeholder="+39 333 ...">
+          <mat-icon matSuffix>chat</mat-icon>
+        </mat-form-field>
+      </div>
+
+      @if (oggettoPreview) {
+        <div class="tpl-subject-bar">
+          <span class="tpl-subj-lbl">{{ 'impostazioni.email.oggetto' | t }}:</span>
+          <span class="tpl-subj-val">{{ oggettoPreview }}</span>
+        </div>
+      }
 
       <mat-form-field style="width:100%" appearance="outline">
         <mat-label>{{ 'shared.email.testo' | t }}</mat-label>
-        <textarea matInput [(ngModel)]="testo" rows="6"
+        <textarea matInput [(ngModel)]="testo" rows="7"
           [placeholder]="'shared.email.testoPh' | t"></textarea>
         <mat-hint>{{ 'shared.email.hint' | t }}</mat-hint>
       </mat-form-field>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
+      <button mat-stroked-button type="button" class="wa-btn" (click)="sendWhatsApp()"
+              [disabled]="!testo.trim()"
+              [matTooltip]="'shared.email.whatsappTooltip' | t">
+        <mat-icon>chat</mat-icon> WhatsApp
+      </button>
+      <span style="flex:1"></span>
       <button mat-button mat-dialog-close>{{ 'shared.email.annulla' | t }}</button>
       <button mat-flat-button color="primary" (click)="send()" [disabled]="!isValid()">
         <mat-icon>send</mat-icon> {{ 'shared.email.invia' | t }}
       </button>
     </mat-dialog-actions>`,
+  styles: [`
+    .tpl-subject-bar {
+      display: flex; align-items: baseline; gap: 6px;
+      padding: 6px 10px; margin-bottom: 10px;
+      border-radius: var(--radius-sm); background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle); font-size: 12px;
+    }
+    .tpl-subj-lbl { font-weight: 700; color: var(--text-tertiary); text-transform: uppercase; font-size: 11px; }
+    .tpl-subj-val { color: var(--text-primary); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .wa-btn {
+      color: var(--success-on) !important;
+      border-color: color-mix(in srgb, var(--success) 45%, var(--border)) !important;
+      background: var(--success-soft) !important;
+    }
+  `],
 })
-export class EmailDialogComponent {
+export class EmailDialogComponent implements OnInit {
   i18n = inject(I18nService);
+  private ds = inject(DataService);
+  private desktop = inject(DesktopService);
   destinatario = '';
+  telefono = '';
   testo = '';
+  oggettoPreview = '';
 
   constructor(
     public dialogRef: MatDialogRef<EmailDialogComponent, EmailDialogResult>,
     @Inject(MAT_DIALOG_DATA) public data: EmailDialogData,
   ) {
     this.destinatario = data.destinatario || '';
+    this.telefono = data.telefono || '';
     this.testo = data.testo || '';
+  }
+
+  ngOnInit() {
+    if (!this.data.tipo) return;
+    this.ds.getEmailTemplates().subscribe({
+      next: list => {
+        const tpl = list.find(t => t.tipo === this.data.tipo);
+        if (!tpl) return;
+        const vars = this.data.vars || {};
+        this.oggettoPreview = renderEmailTemplate(tpl.oggetto, vars);
+        if (tpl.personalizzato || !this.testo.trim()) {
+          this.testo = renderEmailTemplate(tpl.corpo, vars);
+        }
+      },
+      error: () => {},
+    });
   }
 
   isValid(): boolean {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.destinatario.trim());
+  }
+
+  sendWhatsApp() {
+    if (!this.testo.trim()) return;
+    void openWhatsApp(this.desktop, this.telefono, this.testo);
   }
 
   send() {

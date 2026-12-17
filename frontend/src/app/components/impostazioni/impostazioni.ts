@@ -41,7 +41,8 @@ import { DataService } from '../../services/data.service';
 import { UpdateService } from '../../services/update.service';
 import { CityService, CityResult } from '../../services/city.service';
 import { CitySearchDialogComponent } from '../shared/city-search-dialog';
-import { Azienda, Cliente, TipoPagamento, CategoriaProdotto, CausalePagamento, UnitaMisura, AliquotaIva, Utente, NotaRapida, TemplateConfig, NotificheConfig, ModuloDto, BackupConfig, GoogleSyncConfig, GoogleSyncResult } from '../../models';
+import { Azienda, Cliente, TipoPagamento, CategoriaProdotto, CausalePagamento, UnitaMisura, AliquotaIva, Utente, NotaRapida, TemplateConfig, NotificheConfig, ModuloDto, BackupConfig, GoogleSyncConfig, GoogleSyncResult, EmailTemplate } from '../../models';
+import { EMAIL_TEMPLATE_PLACEHOLDERS, EmailTemplateTipo, renderEmailTemplate } from '../../utils/email-template';
 import { AvvisoInsolutiService, normalizzaNotifiche } from '../../services/avviso-insoluti.service';
 import { DesktopService } from '../../services/desktop.service';
 import { ModuliService } from '../../services/moduli.service';
@@ -557,6 +558,7 @@ export class ImpostazioniComponent implements OnInit, OnDestroy {
       ] },
       { label: t('impostazioni.nav.groupDocumenti'), items: [
         { id: 'grafica', label: t('impostazioni.nav.grafica'), icon: 'auto_awesome' },
+        { id: 'email',   label: 'Email', icon: 'mail' },
         { id: 'sdi',     label: t('impostazioni.nav.sdi'),   icon: 'cloud_upload' },
         { id: 'avvisi',  label: t('impostazioni.nav.avvisi'),  icon: 'notifications' },
       ] },
@@ -570,7 +572,6 @@ export class ImpostazioniComponent implements OnInit, OnDestroy {
       ] },
       { label: t('impostazioni.nav.groupSistema'), items: [
         ...(!this.offline ? [{ id: 'moduli', label: 'Moduli', icon: 'extension' }] : []),
-        ...(!this.offline ? [{ id: 'email',  label: 'Email', icon: 'mail' }] : []),
         ...(!this.offline ? [{ id: 'utenti', label: 'Utenti', icon: 'group' }] : []),
         ...(this.offline && this.backupCfg ? [{ id: 'backup', label: t('impostazioni.nav.backup'), icon: 'backup' }] : []),
         ...(this.offline ? [{ id: 'sincronizzazione', label: t('impostazioni.nav.sincronizzazione'), icon: 'sync' }] : []),
@@ -671,6 +672,20 @@ export class ImpostazioniComponent implements OnInit, OnDestroy {
 
 
   emailTesting = false;
+  emailTemplates: EmailTemplate[] = [];
+  selectedEmailTplTipo: EmailTemplateTipo = 'fattura';
+  emailTplOggetto = '';
+  emailTplCorpo = '';
+  emailTplSaving = false;
+  readonly emailPlaceholders = EMAIL_TEMPLATE_PLACEHOLDERS;
+  readonly emailTplTypes: { tipo: EmailTemplateTipo; labelKey: string }[] = [
+    { tipo: 'fattura', labelKey: 'impostazioni.email.tplTipo.fattura' },
+    { tipo: 'preventivo', labelKey: 'impostazioni.email.tplTipo.preventivo' },
+    { tipo: 'ddt', labelKey: 'impostazioni.email.tplTipo.ddt' },
+    { tipo: 'ordine', labelKey: 'impostazioni.email.tplTipo.ordine' },
+    { tipo: 'nota_credito', labelKey: 'impostazioni.email.tplTipo.nota_credito' },
+    { tipo: 'sollecito', labelKey: 'impostazioni.email.tplTipo.sollecito' },
+  ];
 
   moduli: ModuloDto[] = [];
   moduliSaving = false;
@@ -793,6 +808,7 @@ export class ImpostazioniComponent implements OnInit, OnDestroy {
     this.loadCausali();
     this.loadModuli();
     this.loadGoogle();
+    this.loadEmailTemplates();
   }
 
   // ── Moduli (Livello 2) ──────────────────────────────────────────────────────
@@ -1404,6 +1420,83 @@ export class ImpostazioniComponent implements OnInit, OnDestroy {
       key: c.key, visible: this.forcedColumns.includes(c.key) ? true : c.visible,
     }));
     this.touch();
+  }
+
+  loadEmailTemplates() {
+    this.ds.getEmailTemplates().subscribe({
+      next: list => {
+        this.emailTemplates = list;
+        this.selectEmailTemplate(this.selectedEmailTplTipo);
+      },
+      error: () => {},
+    });
+  }
+
+  selectEmailTemplate(tipo: EmailTemplateTipo) {
+    this.selectedEmailTplTipo = tipo;
+    const found = this.emailTemplates.find(t => t.tipo === tipo);
+    this.emailTplOggetto = found?.oggetto ?? '';
+    this.emailTplCorpo = found?.corpo ?? '';
+  }
+
+  isEmailTemplateCustomized(tipo: EmailTemplateTipo): boolean {
+    return !!this.emailTemplates.find(t => t.tipo === tipo)?.personalizzato;
+  }
+
+  insertEmailPlaceholder(ph: string) {
+    this.emailTplCorpo = this.emailTplCorpo ? `${this.emailTplCorpo}${this.emailTplCorpo.endsWith(' ') || this.emailTplCorpo.endsWith('\n') ? '' : ' '}${ph}` : ph;
+  }
+
+  get emailTplPreviewOggetto(): string {
+    return renderEmailTemplate(this.emailTplOggetto, this.emailTplSampleVars);
+  }
+
+  get emailTplPreviewCorpo(): string {
+    return renderEmailTemplate(this.emailTplCorpo, this.emailTplSampleVars);
+  }
+
+  private get emailTplSampleVars() {
+    return {
+      cliente: 'Alfa S.r.l.',
+      numero: '2026/0042',
+      data: '17/12/2026',
+      totale: '1.220,00 €',
+      scadenza: '16/01/2027',
+      residuo: '610,00 €',
+      azienda: this.form.value.ragioneSociale || 'La tua azienda',
+    };
+  }
+
+  saveEmailTemplate() {
+    this.emailTplSaving = true;
+    this.ds.saveEmailTemplate(this.selectedEmailTplTipo, this.emailTplOggetto, this.emailTplCorpo).subscribe({
+      next: () => {
+        this.emailTplSaving = false;
+        this.loadEmailTemplates();
+        this.snack.open(this.i18n.t('impostazioni.email.tplSalvato'), '', { duration: 2200 });
+      },
+      error: e => {
+        this.emailTplSaving = false;
+        this.snack.open(e?.error?.error || this.i18n.t('comune.erroreOperazione'), 'OK', { duration: 4000, panelClass: 'snack-error' });
+      },
+    });
+  }
+
+  resetEmailTemplate() {
+    this.emailTplSaving = true;
+    this.ds.resetEmailTemplate(this.selectedEmailTplTipo).subscribe({
+      next: res => {
+        this.emailTplSaving = false;
+        this.emailTplOggetto = res.oggetto;
+        this.emailTplCorpo = res.corpo;
+        this.loadEmailTemplates();
+        this.snack.open(this.i18n.t('impostazioni.email.tplRipristinato'), '', { duration: 2200 });
+      },
+      error: e => {
+        this.emailTplSaving = false;
+        this.snack.open(e?.error?.error || this.i18n.t('comune.erroreOperazione'), 'OK', { duration: 4000, panelClass: 'snack-error' });
+      },
+    });
   }
 
   testSmtp() {

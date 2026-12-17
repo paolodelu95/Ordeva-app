@@ -31,7 +31,7 @@ import { consumePrefill } from '../../utils/nav-prefill';
 import { PrintService } from '../../services/print.service';
 import { ExcelService, ExcelColumn } from '../../services/excel.service';
 import { ExportMenuComponent } from '../shared/export-menu';
-import { Acquisto, Fornitore, Prodotto, RigaDocumento, TipoPagamento, UnitaMisura, NotaRapida } from '../../models';
+import { Acquisto, Fornitore, Prodotto, RigaDocumento, TipoPagamento, UnitaMisura, NotaRapida, Commessa } from '../../models';
 import { findProdottoByCodice } from '../../utils/prodotto-match';
 import { scrollFocusLastRiga } from '../../utils/scroll';
 import { numeroUnivocoValidator } from '../../utils/numero-univoco';
@@ -130,6 +130,17 @@ import { fmtImporto } from '../../utils/format';
               <mat-label>{{ 'acquisti.dialog.dataRicezione' | t }}</mat-label>
               <input matInput type="date" formControlName="dataEmissione">
             </mat-form-field>
+            @if (commesse.length) {
+              <mat-form-field>
+                <mat-label>{{ 'commesse.col.commessa' | t }}</mat-label>
+                <mat-select formControlName="commessaId">
+                  <mat-option [value]="null">{{ 'commesse.field.nessuna' | t }}</mat-option>
+                  @for (cm of commesse; track cm.id) {
+                    <mat-option [value]="cm.id">{{ cm.codice }} · {{ cm.nome }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            }
           </div>
         </div>
 
@@ -325,6 +336,7 @@ export class AcquistoDialogComponent implements OnInit, AfterViewInit, OnDestroy
   unitaMisura: UnitaMisura[] = [];
 
   showNetto = false;
+  commesse: Commessa[] = [];
 
   submitted = false;
   get hasFornitore(): boolean { const v = this.fornitoreCtrl.value; return !!(v && typeof v !== 'string'); }
@@ -370,6 +382,7 @@ export class AcquistoDialogComponent implements OnInit, AfterViewInit, OnDestroy
       dataEmissione: [data?.dataEmissione ?? isoOggi(), Validators.required],
       tipoPagamentoId: [data?.tipoPagamentoId ?? null],
       note: [data?.note ?? ''],
+      commessaId: [data?.commessaId ?? null],
     });
     if (data?.id) {
       this.ds.getAcquistoById(data.id).subscribe(a => { this.righe = (a.righe ?? []).map((r: any) => ({ ...r, sconto: r.sconto ?? 0 })); });
@@ -405,6 +418,10 @@ export class AcquistoDialogComponent implements OnInit, AfterViewInit, OnDestroy
     this.ds.getProdotti().subscribe(p => this.prodotti = p);
     this.ds.getUnitaMisura().subscribe(u => this.unitaMisura = u);
     this.ds.getNoteRapide().subscribe(n => this.noteRapideList = n);
+    this.ds.getCommesse().subscribe({
+      next: list => { this.commesse = list.filter(c => c.stato !== 'ANNULLATA' || c.id === this.data?.commessaId); },
+      error: () => {},
+    });
 
     if (!this.data?.id) {
       this.ds.getNextNumero('acquisti').subscribe(n => this.form.patchValue({ numero: String(n.numero) }));

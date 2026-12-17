@@ -33,6 +33,7 @@ async fn list(
     // e chi sollecitava i clienti chiedeva soldi già ricevuti.
     let mut q1 = conn.prepare(&format!(
         "SELECT f.id, f.numero, f.data_emissione, f.stato, c.ragione_sociale as cliente_nome, \
+                c.email as email, c.telefono as telefono, \
                 date(f.data_emissione, '+' || COALESCE(tp.giorni_scadenza, 30) || ' days') as data_scadenza, \
                 COALESCE((SELECT SUM(fr.quantita * fr.prezzo * (1 - COALESCE(fr.sconto,0)/100) * (1 + fr.iva/100)) FROM fatture_righe fr WHERE fr.fattura_id = f.id), 0) \
                 - COALESCE((SELECT SUM(pg.importo) FROM pagamenti pg WHERE pg.fattura_id = f.id AND pg.saldato = 1), 0) \
@@ -46,6 +47,7 @@ async fn list(
 
     let mut q2 = conn.prepare(
         "SELECT a.id, a.numero, a.data_emissione, a.stato, forn.ragione_sociale as fornitore_nome, \
+                forn.email as email, forn.telefono as telefono, \
                 date(a.data_emissione, '+' || COALESCE(tp.giorni_scadenza, 30) || ' days') as data_scadenza, \
                 COALESCE((SELECT SUM(ar.quantita * ar.prezzo * (1 - COALESCE(ar.sconto,0)/100) * (1 + ar.iva/100)) FROM acquisti_righe ar WHERE ar.acquisto_id = a.id), 0) \
                 - COALESCE((SELECT SUM(pg.importo) FROM pagamenti pg WHERE pg.acquisto_id = a.id AND pg.saldato = 1), 0) as totale \
@@ -111,6 +113,8 @@ fn to_item(r: &rusqlite::Row, tipo: &str, direzione: &str, controparte_col: &str
         "totale": num(totale),
         "stato": r.get::<_, Option<String>>("stato").ok().flatten(),
         "controparte": r.get::<_, Option<String>>(controparte_col).ok().flatten(),
+        "email": r.get::<_, Option<String>>("email").ok().flatten(),
+        "telefono": r.get::<_, Option<String>>("telefono").ok().flatten(),
         "giorniMancanti": giorni_mancanti,
         "scaduto": giorni_mancanti.map(|g| g < 0).unwrap_or(false),
     })

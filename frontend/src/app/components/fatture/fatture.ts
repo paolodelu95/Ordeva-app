@@ -418,7 +418,16 @@ export class FattureComponent implements OnInit, AfterViewInit {
           title: this.i18n.t('fatture.msg.inviaEmailTitle', { numero: f.numero! }),
           subtitle: cliente?.ragioneSociale ? this.i18n.t('fatture.msg.inviaEmailA', { nome: cliente.ragioneSociale }) : undefined,
           destinatario: cliente?.email || '',
+          telefono: cliente?.cellulare || cliente?.telefono || '',
           testo: az?.emailCorpoDocumento || '',
+          tipo: 'fattura',
+          vars: {
+            cliente: cliente?.ragioneSociale || f.clienteNome || '',
+            numero: f.numero || '',
+            data: f.dataEmissione || '',
+            totale: f.totale != null ? new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(f.totale) : '',
+            azienda: az?.ragioneSociale || '',
+          },
         },
       });
       ref.afterClosed().subscribe(result => {

@@ -31,7 +31,7 @@ import { ExcelService, ExcelColumn } from '../../services/excel.service';
 import { ExportMenuComponent } from '../shared/export-menu';
 import { ViewStateService } from '../../services/view-state.service';
 
-import { Ddt, Fattura, Cliente, Fornitore, ClienteIndirizzo, Prodotto, RigaDocumento, UnitaMisura, NotaRapida, NotificheConfig } from '../../models';
+import { Ddt, Fattura, Cliente, ClienteEsposizione, Fornitore, ClienteIndirizzo, Prodotto, RigaDocumento, UnitaMisura, NotaRapida, NotificheConfig, Commessa } from '../../models';
 import { consumePrefill } from '../../utils/nav-prefill';
 import { findProdottoByCodice } from '../../utils/prodotto-match';
 import { scrollFocusLastRiga } from '../../utils/scroll';
@@ -175,7 +175,36 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
                   <mat-label>{{ 'fatture.dialog.dataEmissione' | t }}</mat-label>
                   <input matInput type="date" formControlName="dataEmissione">
                 </mat-form-field>
+                @if (commesse.length) {
+                  <mat-form-field>
+                    <mat-label>{{ 'commesse.col.commessa' | t }}</mat-label>
+                    <mat-select formControlName="commessaId">
+                      <mat-option [value]="null">{{ 'commesse.field.nessuna' | t }}</mat-option>
+                      @for (cm of commesse; track cm.id) {
+                        <mat-option [value]="cm.id">{{ cm.codice }} · {{ cm.nome }}</mat-option>
+                      }
+                    </mat-select>
+                  </mat-form-field>
+                }
               </div>
+              @if (tipoControparte === 'CLIENTE' && fidoSuperato && clienteEsposizione) {
+                <div class="fido-doc-banner" [class.is-block]="fidoBloccato">
+                  <mat-icon>{{ fidoBloccato ? 'block' : 'warning_amber' }}</mat-icon>
+                  <div class="fido-doc-banner-body">
+                    <span class="fido-doc-banner-title">
+                      {{ (fidoBloccato ? 'fido.banner.bloccatoTitle' : 'fido.banner.superatoTitle') | t }}
+                    </span>
+                    <span class="fido-doc-banner-sub">
+                      {{ 'fido.banner.dettaglio' | t:{
+                        esposizione: (clienteEsposizione.esposizioneAttuale | currency:'EUR':'symbol':'1.2-2':'it') ?? '',
+                        documento: (totale | currency:'EUR':'symbol':'1.2-2':'it') ?? '',
+                        nuova: (esposizioneConDocumento | currency:'EUR':'symbol':'1.2-2':'it') ?? '',
+                        limite: (clienteEsposizione.fidoMassimo | currency:'EUR':'symbol':'1.2-2':'it') ?? ''
+                      } }}
+                    </span>
+                  </div>
+                </div>
+              }
             </div>
 
             <div class="form-section">
@@ -566,6 +595,27 @@ export class DdtDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   /** Spunta cambiata a mano in questo documento: cambiare cliente non la ribalta più. */
   conPrezziToccato = false;
   salvandoEStampando = false;
+  commesse: Commessa[] = [];
+  clienteEsposizione: ClienteEsposizione | null = null;
+  get esposizioneConDocumento(): number {
+    if (!this.clienteEsposizione) return 0;
+    return this.clienteEsposizione.esposizioneAttuale + (this.isNew ? this.totale : 0);
+  }
+  get fidoSuperato(): boolean {
+    if (this.tipoControparte !== 'CLIENTE') return false;
+    const fido = this.clienteEsposizione?.fidoMassimo;
+    return !!(fido && fido > 0 && this.esposizioneConDocumento > fido + 0.005);
+  }
+  get fidoBloccato(): boolean {
+    return this.isNew && this.fidoSuperato && !!this.clienteEsposizione?.bloccoFido;
+  }
+  private loadEsposizioneCliente(clienteId: number | null) {
+    if (!clienteId) { this.clienteEsposizione = null; return; }
+    this.ds.getClienteEsposizione(clienteId).subscribe({
+      next: e => { this.clienteEsposizione = e; },
+      error: () => { this.clienteEsposizione = null; },
+    });
+  }
   toggleLock() { this.locked = !this.locked; }
   onLockedClick(ev: MouseEvent) {
     if (!this.locked) return;
@@ -726,6 +776,7 @@ export class DdtDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       numero: [data?.numero ?? '', [Validators.required, numeroUnivocoValidator(() => this.numeriEsistenti)]],
       dataEmissione: [data?.dataEmissione ?? isoOggi(), Validators.required],
       note: [data?.note ?? ''],
+      commessaId: [data?.commessaId ?? null],
     });
 
     this.trasportoForm = this.fb.group({
@@ -791,8 +842,11 @@ export class DdtDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       this.filteredClienti = this.clienti.filter(c => c.ragioneSociale.toLowerCase().includes(q));
       if (v && typeof v !== 'string') {
         this.loadIndirizziCliente((v as Cliente).id ?? null);
+        this.loadEsposizioneCliente((v as Cliente).id ?? null);
         this.avvisaInsoluti(v as Cliente);
         this.prezziDalCliente();
+      } else {
+        this.loadEsposizioneCliente(null);
       }
     });
 
@@ -805,6 +859,7 @@ export class DdtDialogComponent implements OnInit, AfterViewInit, OnDestroy {
         if (found) {
           this.clienteCtrl.setValue(found, { emitEvent: false });
           this.loadIndirizziCliente(found.id ?? null);
+          this.loadEsposizioneCliente(found.id ?? null);
           // Cliente già scelto all'apertura: qui l'evento di selezione non scatta.
           this.avvisaInsoluti(found);
           this.prezziDalCliente();
@@ -830,6 +885,10 @@ export class DdtDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.ds.getProdotti().subscribe(p => { this.prodotti = p; this.indicizzaGiacenze(p); });
     this.ds.getUnitaMisura().subscribe(u => this.unitaMisura = u);
     this.ds.getNoteRapide().subscribe(n => this.noteRapideList = n);
+    this.ds.getCommesse().subscribe({
+      next: list => { this.commesse = list.filter(c => c.stato !== 'ANNULLATA' || c.id === this.data?.commessaId); },
+      error: () => {},
+    });
 
     if (this.isNew) {
       this.ds.getNextNumero('ddt').subscribe(n => this.documentoForm.patchValue({ numero: String(n.numero) }));
@@ -1279,6 +1338,11 @@ export class DdtDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       this.tabIndex = 0;
       this.documentoForm.markAllAsTouched();
       this.snack.open(this.i18n.t('ddt.msg.completaDocumento'), '', { duration: 4000 });
+      return false;
+    }
+    if (this.fidoBloccato) {
+      this.tabIndex = 0;
+      this.snack.open(this.i18n.t('fido.msg.bloccoSalvataggio'), 'OK', { duration: 5000, panelClass: 'snack-error' });
       return false;
     }
     this.trasportoForm.markAllAsTouched();

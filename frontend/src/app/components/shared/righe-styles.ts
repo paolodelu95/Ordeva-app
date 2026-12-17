@@ -195,4 +195,21 @@ export const RIGHE_STYLES = `
     font-size: 11px; font-weight: 700; color: var(--danger-on, #b91c1c); cursor: default;
   }
   .sottocosto mat-icon { font-size: 13px; width: 13px; height: 13px; }
+
+  /* Banner fido cliente superato (avviso ambra o blocco rosso) */
+  .fido-doc-banner {
+    display: flex; align-items: flex-start; gap: 10px;
+    padding: 10px 14px; margin: 10px 0 0; border-radius: var(--radius-md);
+    font-size: 13px; line-height: 1.4;
+    background: var(--warning-soft); color: var(--warning-on);
+    border: 1px solid color-mix(in srgb, var(--warning) 45%, var(--border));
+  }
+  .fido-doc-banner.is-block {
+    background: var(--danger-soft); color: var(--danger-on);
+    border-color: color-mix(in srgb, var(--danger) 50%, var(--border));
+  }
+  .fido-doc-banner mat-icon { font-size: 20px; width: 20px; height: 20px; flex-shrink: 0; margin-top: 1px; }
+  .fido-doc-banner-body { display: flex; flex-direction: column; gap: 2px; }
+  .fido-doc-banner-title { font-weight: 700; }
+  .fido-doc-banner-sub { font-size: 12px; opacity: .9; }
 `;

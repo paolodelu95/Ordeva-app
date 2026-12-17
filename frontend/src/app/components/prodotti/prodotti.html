@@ -19,6 +19,9 @@
     <button class="header-overflow-item" mat-stroked-button type="button" (click)="quickAdd()" [matTooltip]="'prodotti.quickAddTooltip' | t">
       <mat-icon>flash_on</mat-icon> {{ 'prodotti.quickAddBtn' | t }}
     </button>
+    <button class="header-overflow-item" mat-stroked-button type="button" (click)="openInventarioGuidato()">
+      <mat-icon>fact_check</mat-icon> {{ 'inventario.btn' | t }}
+    </button>
     <button class="header-overflow-item" mat-stroked-button type="button" (click)="print()"><mat-icon>print</mat-icon> {{ 'prodotti.print' | t }}</button>
     <span class="header-overflow-item"><app-export-menu [data]="dataSource.data" [columns]="exportCols" filename="prodotti" [title]="'prodotti.entityLabel' | t"></app-export-menu></span>
     <button class="header-overflow-item" mat-stroked-button type="button" (click)="importInput.click()"><mat-icon>upload</mat-icon> {{ 'prodotti.importProdotti' | t }}</button>
@@ -31,6 +34,7 @@
     </button>
     <mat-menu #overflowMenuProd="matMenu">
       <button mat-menu-item type="button" (click)="quickAdd()"><mat-icon>flash_on</mat-icon> {{ 'prodotti.menu.quickAddFull' | t }}</button>
+      <button mat-menu-item type="button" (click)="openInventarioGuidato()"><mat-icon>fact_check</mat-icon> {{ 'inventario.btn' | t }}</button>
       <button mat-menu-item type="button" (click)="print()"><mat-icon>print</mat-icon> {{ 'prodotti.print' | t }}</button>
       <button mat-menu-item type="button" (click)="excel.export(dataSource.data, exportCols, 'prodotti')"><mat-icon>grid_on</mat-icon> {{ 'prodotti.exportExcel' | t }}</button>
       <button mat-menu-item type="button" (click)="excel.exportCsv(dataSource.data, exportCols, 'prodotti')"><mat-icon>description</mat-icon> {{ 'prodotti.exportCsv' | t }}</button>

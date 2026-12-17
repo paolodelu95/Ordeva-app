@@ -1074,7 +1074,16 @@ export class NoteCreditoComponent implements OnInit, AfterViewInit {
           title: this.i18n.t('noteCredito.msg.inviaTitolo', { numero: n.numero }),
           subtitle: cliente?.ragioneSociale ? this.i18n.t('preventivi.msg.aCliente', { nome: cliente.ragioneSociale }) : undefined,
           destinatario: cliente?.email || '',
+          telefono: cliente?.cellulare || cliente?.telefono || '',
           testo: az?.emailCorpoDocumento || '',
+          tipo: 'nota_credito',
+          vars: {
+            cliente: cliente?.ragioneSociale || n.clienteNome || '',
+            numero: n.numero || '',
+            data: n.dataEmissione || '',
+            totale: n.totale != null ? new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(n.totale) : '',
+            azienda: az?.ragioneSociale || '',
+          },
         },
       });
       ref.afterClosed().subscribe(result => {

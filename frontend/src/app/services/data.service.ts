@@ -16,7 +16,9 @@ import {
   Magazzino, Giacenza, ScadenzaLotto,
   ArrivoMerce, Utente, StatsVenditeMensili, StatsAcquistiMensili,
   StatsTopProdotto, StatsTopCliente, StatsCashflow, StatsKpiAnno, Sollecito,
-  NotaRapida, BackupConfig, ScadenzaFiscale, Agente
+  NotaRapida, BackupConfig, ScadenzaFiscale, Agente,
+  EmailTemplate, Commessa, CommessaCosto, CommessaDettaglio, ClienteEsposizione,
+  InventarioFoglioRiga, InventarioEsito
 } from '../models';
 
 @Injectable({ providedIn: 'root' })
@@ -637,6 +639,15 @@ export class DataService {
   getSolleciti(tipo: 'fattura' | 'acquisto', id: number): Observable<Sollecito[]> {
     return this.api.get(`email/solleciti/${tipo}/${id}`);
   }
+  getEmailTemplates(): Observable<EmailTemplate[]> {
+    return this.api.get('email/templates');
+  }
+  saveEmailTemplate(tipo: string, oggetto: string, corpo: string): Observable<any> {
+    return this.api.put(`email/templates/${tipo}`, { oggetto, corpo });
+  }
+  resetEmailTemplate(tipo: string): Observable<EmailTemplate> {
+    return this.api.post(`email/templates/${tipo}/reset`, {});
+  }
 
   // Utenti
   getUtenti(): Observable<Utente[]> { return this.api.get('utenti'); }
@@ -787,4 +798,34 @@ export class DataService {
   updateKeychainEntry(id: number, e: KeychainEntryInput): Observable<{ success: boolean }> { return this.api.put(`keychain/entries/${id}`, e); }
   deleteKeychainEntry(id: number): Observable<{ success: boolean }> { return this.api.delete(`keychain/entries/${id}`); }
   rivelaKeychainEntry(id: number): Observable<KeychainEntryReveal> { return this.api.post(`keychain/entries/${id}/rivela`, {}); }
+
+  // Commesse / Progetti (marginalità reale)
+  getCommesse(): Observable<Commessa[]> { return this.api.get('commesse'); }
+  getCommessa(id: number): Observable<CommessaDettaglio> { return this.api.get(`commesse/${id}`); }
+  createCommessa(c: Partial<Commessa>): Observable<{ id: number; codice: string }> { return this.api.post('commesse', c); }
+  updateCommessa(id: number, c: Partial<Commessa>): Observable<{ ok: boolean }> { return this.api.put(`commesse/${id}`, c); }
+  deleteCommessa(id: number): Observable<{ ok: boolean }> { return this.api.delete(`commesse/${id}`); }
+  addCommessaCosto(commessaId: number, costo: Partial<CommessaCosto>): Observable<{ id: number; totale: number }> {
+    return this.api.post(`commesse/${commessaId}/costi`, costo);
+  }
+  deleteCommessaCosto(commessaId: number, costoId: number): Observable<{ ok: boolean }> {
+    return this.api.delete(`commesse/${commessaId}/costi/${costoId}`);
+  }
+
+  // Fido cliente (esposizione in tempo reale)
+  getClienteEsposizione(id: number): Observable<ClienteEsposizione> {
+    return this.api.get(`clienti/${id}/esposizione`);
+  }
+
+  // Inventario fisico guidato
+  getInventarioFoglio(): Observable<InventarioFoglioRiga[]> {
+    return this.api.get('movimenti-magazzino/inventario-foglio');
+  }
+  applicaInventarioSessione(payload: {
+    data?: string;
+    note?: string;
+    righe: { prodottoId: number; varianteId?: number | null; contato: number }[];
+  }): Observable<InventarioEsito> {
+    return this.api.post('movimenti-magazzino/inventario-sessione', payload);
+  }
 }
