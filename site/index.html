@@ -4,9 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ordeva - gestionale ERP desktop, offline e open source</title>
-  <meta name="description" content="Ordeva è un gestionale ERP desktop per Windows, macOS e Linux: anagrafiche, magazzino, ciclo attivo e passivo, fattura elettronica SDI, contabilità, agenda. Gira sul tuo computer, i dati restano tuoi. Gratis e open source.">
+  <meta name="description" content="Ordeva è un gestionale ERP desktop per Windows, macOS e Linux: anagrafiche, fido cliente, magazzino con inventario guidato, commesse, ciclo attivo e passivo, fattura elettronica SDI, contabilità, template email e WhatsApp, agenda. Gira sul tuo computer, i dati restano tuoi. Gratis e open source.">
   <meta property="og:title" content="Ordeva - gestionale ERP desktop, offline e open source">
-  <meta property="og:description" content="Un gestionale ERP completo che gira sul tuo computer. Fattura elettronica, magazzino, contabilità. I tuoi dati restano sul tuo dispositivo.">
+  <meta property="og:description" content="Un gestionale ERP completo che gira sul tuo computer. Fattura elettronica, commesse, magazzino, contabilità, template email e WhatsApp. I tuoi dati restano sul tuo dispositivo.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://ordeva.it">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -39,7 +39,7 @@
         <div class="reveal">
           <p class="eyebrow">Gestionale ERP desktop</p>
           <h1>Il gestionale che gira<br>sul tuo computer</h1>
-          <p class="sub">Anagrafiche, magazzino, ciclo attivo e passivo, fattura elettronica, contabilità e agenda. Gira sul tuo PC, i dati restano tuoi.</p>
+          <p class="sub">Anagrafiche, magazzino, commesse, ciclo attivo e passivo, fattura elettronica, contabilità e agenda. Gira sul tuo PC, i dati restano tuoi.</p>
           <div class="actions">
             <a class="btn btn-primary btn-lg" href="https://github.com/paolodelu95/Ordeva/releases/latest">Scarica Ordeva</a>
             <a class="btn btn-ghost btn-lg" href="/funzionalita">Vedi le funzionalità</a>
@@ -100,11 +100,11 @@
             <h2>Dal preventivo alla fattura, senza ricopiare niente</h2>
             <p>Ogni documento nasce da quello precedente: un preventivo diventa ordine, l'ordine diventa DDT, il DDT diventa fattura, mantenendo righe, prezzi e riferimenti.</p>
             <ul>
-              <li>Preventivi con validità e conversione in ordine</li>
-              <li>Ordini cliente con avanzamento (aperto, evaso)</li>
-              <li>DDT e fatture, anche generate da più DDT</li>
-              <li>Note di credito collegate alla fattura</li>
-              <li>Fatture ricorrenti con emissione programmata</li>
+              <li>Preventivi con validità e conversione in ordine, DDT o fattura</li>
+              <li>Ordini cliente, DDT e fatture, anche generate da più DDT, con collegamento a commesse</li>
+              <li>Note di credito collegate alla fattura e fatture ricorrenti programmate</li>
+              <li>Anteprima PDF dal vivo prima del salvataggio e creazione clienti al volo</li>
+              <li>Invio diretto via email con template ed esempi per tono, oppure su WhatsApp</li>
             </ul>
           </div>
           <div class="media">
@@ -144,23 +144,33 @@
         <div class="cards reveal">
           <div class="card">
             <span class="tag">Magazzino</span>
-            <h3>Prodotti, giacenze, inventario</h3>
-            <p>Varianti, categorie, barcode, soglie di riordino, movimenti di carico e scarico, valore di magazzino.</p>
+            <h3>Prodotti, giacenze, inventario guidato</h3>
+            <p>Varianti, categorie, barcode, soglie di riordino, movimenti e inventario fisico guidato da scanner con delta pezzi e valore.</p>
+          </div>
+          <div class="card">
+            <span class="tag">Commesse</span>
+            <h3>Progetti e marginalità reale</h3>
+            <p>Collega preventivi, ordini, DDT, fatture e acquisti a un lavoro, registra ore e spese dirette e controlla margine e budget dal vivo.</p>
           </div>
           <div class="card">
             <span class="tag">Anagrafiche</span>
-            <h3>Clienti, fornitori, agenti</h3>
-            <p>Ricerca per partita IVA, indirizzi multipli, storico documenti, insoluti, clienti dormienti.</p>
+            <h3>Clienti, fornitori, agenti e fido</h3>
+            <p>Ricerca per partita IVA, indirizzi multipli, storico documenti, controllo fido cliente con avviso o blocco, insoluti e clienti dormienti.</p>
           </div>
           <div class="card">
             <span class="tag">Acquisti</span>
             <h3>Ciclo passivo</h3>
-            <p>Ordini a fornitore, acquisti, arrivi merce e fatture passive, con import dei file XML.</p>
+            <p>Ordini a fornitore, acquisti, arrivi merce e fatture passive, con import dei file XML e imputazione su commessa.</p>
           </div>
           <div class="card">
             <span class="tag">Contabilità</span>
-            <h3>Prima nota e adempimenti</h3>
-            <p>Registrazioni di cassa e banca, scadenzario, scadenze fiscali, riconciliazione bancaria, registro pagamenti.</p>
+            <h3>Prima nota e scadenzario</h3>
+            <p>Registrazioni di cassa e banca, scadenzario con solleciti rapidi via email o WhatsApp, scadenze fiscali e riconciliazione bancaria.</p>
+          </div>
+          <div class="card">
+            <span class="tag">Comunicazioni</span>
+            <h3>Template email e WhatsApp</h3>
+            <p>Testi personalizzabili per documento con segnaposto automatici, esempi pronti per tono (formale, cordiale, rapido) e invio su WhatsApp.</p>
           </div>
           <div class="card">
             <span class="tag">Vendita al banco</span>
@@ -204,11 +214,14 @@
         </div>
         <div class="gallery">
           <figure class="reveal"><div class="frame"><img src="/assets/screenshot-dashboard.png" alt="Dashboard" width="2880" height="1800"></div><figcaption><b>Dashboard.</b> KPI, previsione cashflow e promemoria in una schermata.</figcaption></figure>
+          <figure class="reveal"><div class="frame"><img src="/assets/screenshot-commesse.png" alt="Commesse e progetti" width="2880" height="1800"></div><figcaption><b>Commesse e progetti.</b> Ricavi, costi, ore e marginalità reale per ogni lavoro.</figcaption></figure>
+          <figure class="reveal"><div class="frame"><img src="/assets/screenshot-inventario.png" alt="Inventario fisico guidato" width="2880" height="1800"></div><figcaption><b>Inventario fisico guidato.</b> Conta da scanner barcode, delta pezzi e valore e rettifica atomica.</figcaption></figure>
+          <figure class="reveal"><div class="frame"><img src="/assets/screenshot-email-template.png" alt="Template email e WhatsApp" width="2880" height="1800"></div><figcaption><b>Template email e WhatsApp.</b> Esempi pronti per tono, segnaposto e anteprima dal vivo.</figcaption></figure>
           <figure class="reveal"><div class="frame"><img src="/assets/screenshot-vendita-banco.png" alt="Vendita al banco" width="2880" height="1800"></div><figcaption><b>Vendita al banco.</b> Metodo di pagamento, righe prodotto e fattura opzionale.</figcaption></figure>
           <figure class="reveal"><div class="frame"><img src="/assets/screenshot-prodotti.png" alt="Magazzino" width="2880" height="1800"></div><figcaption><b>Magazzino.</b> Prodotti con prezzo, margine, giacenza e soglia minima.</figcaption></figure>
           <figure class="reveal"><div class="frame"><img src="/assets/screenshot-agenda.png" alt="Agenda" width="2880" height="1800"></div><figcaption><b>Agenda.</b> Appuntamenti, scadenze di incasso e pagamento, ricorrenze.</figcaption></figure>
-          <figure class="reveal"><div class="frame"><img src="/assets/screenshot-scadenzario.png" alt="Scadenzario" width="2880" height="1800"></div><figcaption><b>Scadenzario.</b> Da incassare e da pagare, con giorni residui e stato.</figcaption></figure>
-          <figure class="reveal"><div class="frame"><img src="/assets/screenshot-clienti.png" alt="Clienti" width="2880" height="1800"></div><figcaption><b>Clienti.</b> Anagrafica con partita IVA, contatti, città e filtri rapidi.</figcaption></figure>
+          <figure class="reveal"><div class="frame"><img src="/assets/screenshot-scadenzario.png" alt="Scadenzario" width="2880" height="1800"></div><figcaption><b>Scadenzario.</b> Da incassare e da pagare, con solleciti rapidi via email e WhatsApp.</figcaption></figure>
+          <figure class="reveal"><div class="frame"><img src="/assets/screenshot-clienti.png" alt="Clienti" width="2880" height="1800"></div><figcaption><b>Clienti.</b> Anagrafica con partita IVA, fido cliente, contatti e filtri rapidi.</figcaption></figure>
           <figure class="reveal"><div class="frame"><img src="/assets/screenshot-report.png" alt="Report" width="2880" height="1800"></div><figcaption><b>Report.</b> Andamento anno su anno, analisi ABC, margini per prodotto.</figcaption></figure>
           <figure class="reveal"><div class="frame"><img src="/assets/screenshot-marketplace.png" alt="Marketplace" width="2880" height="1800"></div><figcaption><b>Marketplace.</b> Vendite importate da eBay, Amazon e Shopify per data e canale.</figcaption></figure>
           <figure class="reveal"><div class="frame"><img src="/assets/screenshot-fatture-elettroniche.png" alt="Fatture elettroniche" width="2880" height="1800"></div><figcaption><b>Fatture elettroniche.</b> Stato SDI di ogni documento, da inviare fino ad accettata.</figcaption></figure>
@@ -266,8 +279,8 @@
             <p>Applicazione desktop nativa (Tauri e backend Rust), database SQLite compilato nel programma. Nessuna dipendenza da un browser esterno, nessun modulo da ricompilare, avvio immediato.</p>
             <ul>
               <li>Interfaccia in italiano, inglese, tedesco, spagnolo e francese</li>
-              <li>Tema chiaro e scuro</li>
-              <li>Stampe multilingua dei documenti</li>
+              <li>Tre stili di navigazione (barra laterale chiara o scura, barra superiore o dock flottante Liquid Glass) con Preferiti</li>
+              <li>Tema chiaro e scuro, ricerca rapida da tastiera e stampe multilingua con anteprima PDF</li>
             </ul>
           </div>
         </div>
@@ -283,6 +296,8 @@
         </div>
         <div class="integ reveal">
           <span>Fattura elettronica SDI</span>
+          <span>Email (SMTP, Gmail, Outlook)</span>
+          <span>WhatsApp</span>
           <span>Google Calendar</span>
           <span>eBay</span>
           <span>Amazon</span>

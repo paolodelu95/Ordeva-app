@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Funzionalità - Ordeva</title>
-  <meta name="description" content="Tutte le funzionalità di Ordeva: anagrafiche, magazzino, ciclo attivo e passivo, fattura elettronica SDI, contabilità, scadenzario, vendita al banco, agenda, report, marketplace e strumenti.">
+  <meta name="description" content="Tutte le funzionalità di Ordeva: anagrafiche e fido cliente, magazzino con inventario fisico guidato, commesse, ciclo attivo e passivo, fattura elettronica SDI, contabilità, template email e WhatsApp, vendita al banco, agenda, report e marketplace.">
   <meta property="og:title" content="Funzionalità di Ordeva">
   <meta property="og:description" content="Il dettaglio completo di cosa fa Ordeva, area per area.">
   <meta property="og:type" content="website">
@@ -50,14 +50,14 @@
             <h2>Vendite e documenti</h2>
             <p>Ogni documento si trasforma nel successivo senza ricopiare righe o prezzi. Numerazione automatica, listini, sconti, aliquote IVA e varianti prodotto.</p>
             <ul>
-              <li>Preventivi con validità e conversione in ordine</li>
+              <li>Preventivi con validità e conversione in ordine, DDT o fattura</li>
               <li>Ordini cliente con stato di avanzamento</li>
-              <li>DDT, anche generati da più ordini</li>
-              <li>Fatture, anche generate da più DDT</li>
-              <li>Note di credito collegate alla fattura</li>
-              <li>Fatture ricorrenti con emissione programmata</li>
-              <li>Listini personalizzati e prezzi per cliente</li>
-              <li>Esportazione e stampa multilingua</li>
+              <li>DDT, anche generati da più ordini, e fatture generate da più DDT</li>
+              <li>Note di credito collegate alla fattura e fatture ricorrenti programmate</li>
+              <li>Anteprima PDF dal vivo prima del salvataggio e della stampa</li>
+              <li>Creazione rapida di clienti e articoli al volo e duplicazione righe</li>
+              <li>Listini personalizzati, prezzi per cliente e stampe multilingua</li>
+              <li>Invio rapido via email o WhatsApp direttamente dal documento</li>
             </ul>
           </div>
           <div class="media"><div class="frame"><img src="/assets/screenshot-ordini.png" alt="Ordini cliente in Ordeva" width="2880" height="1800"></div></div>
@@ -84,22 +84,43 @@
       </div>
     </section>
 
-    <!-- Anagrafiche e magazzino (break: due colonne) -->
+    <!-- Commesse -->
     <section class="section">
+      <div class="wrap-wide">
+        <div class="fsplit reveal">
+          <div class="copy">
+            <p class="kicker">Commesse e progetti</p>
+            <h2>Marginalità reale per ogni lavoro</h2>
+            <p>Raggruppa tutti i documenti di un cantiere, una fornitura o un progetto e controlla quanto stai guadagnando davvero, senza tenere fogli esterni.</p>
+            <ul>
+              <li>Collegamento di preventivi, ordini, DDT, fatture, note di credito e acquisti alla stessa commessa</li>
+              <li>Propagazione automatica della commessa quando converti un documento nel successivo</li>
+              <li>Registrazione di costi diretti: ore di manodopera, materiali, trasferte e spese</li>
+              <li>Calcolo automatico di ricavi, costi totali, margine netto in euro e percentuale rispetto al budget</li>
+              <li>Scheda di dettaglio con stato di avanzamento e documenti collegati sempre a portata di clic</li>
+            </ul>
+          </div>
+          <div class="media"><div class="frame"><img src="/assets/screenshot-commesse.png" alt="Elenco commesse e progetti con ricavi, costi e marginalità reale" width="2880" height="1800"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Anagrafiche e magazzino (break: due colonne) -->
+    <section class="section tint">
       <div class="wrap-wide">
         <div class="head reveal">
           <h2>Anagrafiche e magazzino</h2>
-          <p>La base di tutto: chi sono i tuoi clienti e fornitori, cosa vendi e quanto ne hai.</p>
+          <p>La base di tutto: chi sono i tuoi clienti e fornitori, il loro fido, cosa vendi e quanto ne hai.</p>
         </div>
         <div class="twocol reveal">
           <div class="col">
-            <h3>Anagrafiche</h3>
-            <p>Clienti, fornitori e agenti in schede complete, con ricerca automatica per partita IVA.</p>
+            <h3>Anagrafiche e fido cliente</h3>
+            <p>Clienti, fornitori e agenti in schede complete, con ricerca automatica per partita IVA e codice fiscale anche sui fornitori.</p>
             <ul>
-              <li>Indirizzi multipli di fatturazione e consegna</li>
-              <li>Storico documenti per controparte</li>
-              <li>Clienti con insoluti e clienti dormienti</li>
-              <li>Provvigioni per agente</li>
+              <li>Fido massimo cliente con esposizione dal vivo (fatture aperte e ordini in corso)</li>
+              <li>Avviso automatico o blocco salvataggio su fatture, DDT e ordini al superamento del fido</li>
+              <li>Indirizzi multipli di fatturazione e consegna e storico documenti</li>
+              <li>Clienti con insoluti, clienti dormienti e provvigioni per agente</li>
               <li>Import ed export da Excel</li>
             </ul>
           </div>
@@ -111,10 +132,31 @@
               <li>Barcode e ricerca da scanner</li>
               <li>Soglie minime e proposte di riordino</li>
               <li>Movimenti di carico, scarico e rettifica</li>
-              <li>Valore di magazzino e inventario</li>
-              <li>Gestione multi magazzino</li>
+              <li>Valore di magazzino e gestione multi magazzino</li>
+              <li>Inventario fisico guidato con rettifica massiva atomica</li>
             </ul>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Inventario fisico guidato -->
+    <section class="section">
+      <div class="wrap-wide">
+        <div class="fsplit rev reveal">
+          <div class="copy">
+            <p class="kicker">Magazzino</p>
+            <h2>Inventario fisico guidato da scanner</h2>
+            <p>Conta il magazzino reale articolo per articolo, anche per singola variante, e allinea le giacenze in un solo passaggio con tracciatura automatica dei movimenti.</p>
+            <ul>
+              <li>Lettura rapida da scanner barcode o codice articolo con incremento automatico (+1)</li>
+              <li>Confronto immediato tra giacenza teorica e quantità contata</li>
+              <li>Calcolo dal vivo di articoli contati, differenze, delta pezzi e delta valore in euro</li>
+              <li>Filtri per categoria, solo contati o solo differenze, più precompilazione teorica</li>
+              <li>Esportazione della conta in CSV e applicazione atomica delle rettifiche di magazzino</li>
+            </ul>
+          </div>
+          <div class="media"><div class="frame"><img src="/assets/screenshot-inventario.png" alt="Finestra di inventario fisico guidato con scanner barcode e calcolo differenze" width="2880" height="1800"></div></div>
         </div>
       </div>
     </section>
@@ -125,11 +167,11 @@
         <div class="fsplit reveal">
           <div class="copy">
             <h2>Acquisti</h2>
-            <p>Il lato fornitore, con lo stesso flusso del ciclo attivo e l'aggancio automatico al magazzino.</p>
+            <p>Il lato fornitore, con lo stesso flusso del ciclo attivo, l'aggancio al magazzino e l'imputazione diretta alle commesse.</p>
             <ul>
               <li>Ordini a fornitore e conferme</li>
               <li>Arrivi merce con carico di magazzino</li>
-              <li>Acquisti e fatture passive</li>
+              <li>Acquisti e fatture passive collegabili a commesse</li>
               <li>Import delle fatture passive da file XML</li>
               <li>Stato di pagamento e collegamento allo scadenzario</li>
             </ul>
@@ -149,10 +191,9 @@
             <ul>
               <li>Prima nota: registrazioni di cassa e banca con causali</li>
               <li>Scadenzario: da incassare e da pagare, con giorni residui e stato</li>
-              <li>Scadenze fiscali con promemoria</li>
-              <li>Riconciliazione bancaria</li>
-              <li>Registro pagamenti per documento</li>
-              <li>Saldo rapido di più scadenze insieme</li>
+              <li>Solleciti rapidi via email o WhatsApp direttamente dallo scadenzario</li>
+              <li>Scadenze fiscali con promemoria e riconciliazione bancaria</li>
+              <li>Registro pagamenti per documento e saldo rapido di più scadenze insieme</li>
             </ul>
           </div>
           <div class="media"><div class="frame"><img src="/assets/screenshot-scadenzario.png" alt="Scadenzario di Ordeva" width="2880" height="1800"></div></div>
@@ -160,8 +201,29 @@
       </div>
     </section>
 
-    <!-- Break: cassa, agenda, report (card con miniatura) -->
+    <!-- Template email e WhatsApp -->
     <section class="section tint">
+      <div class="wrap-wide">
+        <div class="fsplit reveal">
+          <div class="copy">
+            <p class="kicker">Comunicazioni</p>
+            <h2>Template email pronti e invio rapido su WhatsApp</h2>
+            <p>Ogni documento parte con un testo coerente e già compilato con i dati reali del cliente e del documento. Prima di inviare puoi cambiare tono in un clic.</p>
+            <ul>
+              <li>Template personalizzabili per fatture, preventivi, DDT, ordini, note di credito e solleciti</li>
+              <li>Esempi precompilati pronti all'uso: tono formale, cordiale, rapido/informale e secondo sollecito</li>
+              <li>Segnaposto automatici ({{cliente}}, {{numero}}, {{data}}, {{totale}}, {{scadenza}}, {{residuo}}, {{azienda}}) con anteprima dal vivo</li>
+              <li>Invio via SMTP integrato, app mail del computer, Gmail o Outlook web</li>
+              <li>Pulsante WhatsApp nella finestra di invio e nello scadenzario con messaggio precompilato</li>
+            </ul>
+          </div>
+          <div class="media"><div class="frame"><img src="/assets/screenshot-email-template.png" alt="Editor template email personalizzabili con esempi pronti per tono e anteprima dal vivo" width="2880" height="1800"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Break: cassa, agenda, report (card con miniatura) -->
+    <section class="section">
       <div class="wrap-wide">
         <div class="head reveal">
           <h2>Cassa, agenda e analisi</h2>
@@ -187,7 +249,7 @@
     </section>
 
     <!-- Marketplace -->
-    <section class="section">
+    <section class="section tint">
       <div class="wrap-wide">
         <div class="fsplit reveal">
           <div class="copy">
@@ -207,18 +269,20 @@
     </section>
 
     <!-- Strumenti -->
-    <section class="section tint">
+    <section class="section">
       <div class="wrap-wide">
         <div class="head reveal">
           <h2>Strumenti e comodità</h2>
         </div>
         <div class="cards reveal">
+          <div class="card"><h3>Interfaccia su misura</h3><p>Tre stili di navigazione (barra laterale chiara o scura anche compatta, barra superiore o dock flottante Liquid Glass), Preferiti pinnabili e ricerca globale (Cmd/Ctrl+K).</p></div>
+          <div class="card"><h3>Anteprima PDF dal vivo</h3><p>Controlla la resa reale di fatture, DDT, preventivi e ordini prima di salvare o stampare, con intestazione e grafica personalizzabili.</p></div>
           <div class="card"><h3>Portachiavi</h3><p>Archivio di password e credenziali protetto da una master password dedicata, cifrato con AES-256-GCM.</p></div>
           <div class="card"><h3>Lavagna</h3><p>Bacheca di post-it per appunti veloci, promemoria e note che non stanno in nessun modulo.</p></div>
           <div class="card"><h3>Multi archivio</h3><p>Gestisci più aziende in archivi separati. Ogni archivio è un file che puoi aprire, copiare o proteggere con password.</p></div>
           <div class="card"><h3>Cinque lingue</h3><p>Interfaccia e stampe dei documenti in italiano, inglese, tedesco, spagnolo e francese. Tema chiaro e scuro.</p></div>
           <div class="card"><h3>Aggiornamenti automatici</h3><p>Le nuove versioni arrivano firmate e si installano da sole, senza reinstallare l'app.</p></div>
-          <div class="card"><h3>Import ed export</h3><p>Clienti, fornitori e prodotti da Excel. Documenti in PDF. Fatture passive da XML.</p></div>
+          <div class="card"><h3>Import ed export</h3><p>Clienti, fornitori e prodotti da Excel. Documenti in PDF. Inventario in CSV. Fatture passive da XML.</p></div>
         </div>
       </div>
     </section>
