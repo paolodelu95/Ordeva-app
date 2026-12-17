@@ -42,7 +42,7 @@ import { UpdateService } from '../../services/update.service';
 import { CityService, CityResult } from '../../services/city.service';
 import { CitySearchDialogComponent } from '../shared/city-search-dialog';
 import { Azienda, Cliente, TipoPagamento, CategoriaProdotto, CausalePagamento, UnitaMisura, AliquotaIva, Utente, NotaRapida, TemplateConfig, NotificheConfig, ModuloDto, BackupConfig, GoogleSyncConfig, GoogleSyncResult, EmailTemplate } from '../../models';
-import { EMAIL_TEMPLATE_PLACEHOLDERS, EmailTemplateTipo, renderEmailTemplate } from '../../utils/email-template';
+import { EMAIL_TEMPLATE_PLACEHOLDERS, EmailTemplatePreset, EmailTemplateTipo, getEmailTemplatePresets, renderEmailTemplate } from '../../utils/email-template';
 import { AvvisoInsolutiService, normalizzaNotifiche } from '../../services/avviso-insoluti.service';
 import { DesktopService } from '../../services/desktop.service';
 import { ModuliService } from '../../services/moduli.service';
@@ -1441,6 +1441,19 @@ export class ImpostazioniComponent implements OnInit, OnDestroy {
 
   isEmailTemplateCustomized(tipo: EmailTemplateTipo): boolean {
     return !!this.emailTemplates.find(t => t.tipo === tipo)?.personalizzato;
+  }
+
+  get emailTplPresets(): EmailTemplatePreset[] {
+    return getEmailTemplatePresets(this.selectedEmailTplTipo);
+  }
+
+  applyEmailPreset(p: EmailTemplatePreset) {
+    this.emailTplOggetto = p.oggetto;
+    this.emailTplCorpo = p.corpo;
+  }
+
+  isEmailPresetActive(p: EmailTemplatePreset): boolean {
+    return this.emailTplOggetto.trim() === p.oggetto.trim() && this.emailTplCorpo.trim() === p.corpo.trim();
   }
 
   insertEmailPlaceholder(ph: string) {

@@ -5038,4 +5038,11 @@ export const FR: Record<string, string> = {
   'inventario.msg.applicato': "Inventaire appliqué : {{n}} ajustements (écart {{pezzi}} pcs, {{valore}})",
   'inventario.msg.erroreCaricamento': "Erreur de chargement de l'inventaire",
   'inventario.msg.erroreSalvataggio': "Erreur lors de l'enregistrement de l'inventaire",
+
+  'impostazioni.email.esempiPronti': "Modèles prêts :",
+  'impostazioni.email.preset.salvato': "Par défaut",
+  'impostazioni.email.preset.formale': "Formel",
+  'impostazioni.email.preset.cordiale': "Cordial",
+  'impostazioni.email.preset.breve': "Rapide / Informel",
+  'impostazioni.email.preset.fermo': "2e relance",
 };

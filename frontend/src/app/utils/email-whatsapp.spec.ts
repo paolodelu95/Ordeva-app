@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { renderEmailTemplate } from './email-template.ts';
+import { renderEmailTemplate, getEmailTemplatePresets, type EmailTemplateTipo } from './email-template.ts';
 import { normalizeWhatsAppPhone, buildWhatsAppUrl } from './whatsapp.ts';
 
 describe('renderEmailTemplate', () => {
@@ -10,6 +10,31 @@ describe('renderEmailTemplate', () => {
       { cliente: 'Alfa S.r.l.', numero: '2026/0012', totale: '1.220,00 €', azienda: 'Ordeva' },
     );
     assert.equal(out, 'Gentile Alfa S.r.l., ecco la fattura n. 2026/0012 (1.220,00 €) — Ordeva');
+  });
+
+  it('fornisce almeno 3 esempi precompilati (formale, cordiale, breve) per ogni tipo documento', () => {
+    const tipi: EmailTemplateTipo[] = ['fattura', 'preventivo', 'ddt', 'ordine', 'nota_credito', 'sollecito'];
+    const vars = {
+      cliente: 'Alfa S.r.l.',
+      numero: '2026/0012',
+      data: '17/12/2026',
+      totale: '1.220,00 €',
+      scadenza: '16/01/2027',
+      residuo: '610,00 €',
+      azienda: 'Ordeva S.r.l.',
+    };
+    for (const tipo of tipi) {
+      const presets = getEmailTemplatePresets(tipo);
+      assert.ok(presets.length >= 3, `attesi >=3 preset per ${tipo}`);
+      for (const p of presets) {
+        const subj = renderEmailTemplate(p.oggetto, vars);
+        const body = renderEmailTemplate(p.corpo, vars);
+        assert.ok(!subj.includes('{{'), `segnaposto non risolto in oggetto ${tipo}/${p.id}: ${subj}`);
+        assert.ok(!body.includes('{{'), `segnaposto non risolto in corpo ${tipo}/${p.id}: ${body}`);
+        assert.ok(body.includes('Alfa S.r.l.'));
+      }
+    }
+    assert.equal(getEmailTemplatePresets('sollecito').length, 4);
   });
 });
 

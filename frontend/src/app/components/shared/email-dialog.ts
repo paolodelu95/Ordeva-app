@@ -10,7 +10,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { I18nService } from '../../services/i18n.service';
 import { DataService } from '../../services/data.service';
 import { DesktopService } from '../../services/desktop.service';
-import { EmailTemplateTipo, renderEmailTemplate } from '../../utils/email-template';
+import { EmailTemplatePreset, EmailTemplateTipo, getEmailTemplatePresets, renderEmailTemplate } from '../../utils/email-template';
 import { openWhatsApp } from '../../utils/whatsapp';
 import { TPipe } from '../../pipes/t.pipe';
 
@@ -61,6 +61,20 @@ export interface EmailDialogResult {
         </mat-form-field>
       </div>
 
+      @if (presets.length) {
+        <div class="tpl-tone-strip">
+          <span class="tpl-tone-lbl">{{ 'impostazioni.email.esempiPronti' | t }}</span>
+          <button type="button" class="tpl-tone-chip" [class.is-active]="activePresetId === 'salvato'" (click)="applySavedTemplate()">
+            <mat-icon>bookmark_border</mat-icon> {{ 'impostazioni.email.preset.salvato' | t }}
+          </button>
+          @for (p of presets; track p.id) {
+            <button type="button" class="tpl-tone-chip" [class.is-active]="activePresetId === p.id" (click)="applyPreset(p)">
+              <mat-icon>{{ p.icon }}</mat-icon> {{ p.labelKey | t }}
+            </button>
+          }
+        </div>
+      }
+
       @if (oggettoPreview) {
         <div class="tpl-subject-bar">
           <span class="tpl-subj-lbl">{{ 'impostazioni.email.oggetto' | t }}:</span>
@@ -88,6 +102,25 @@ export interface EmailDialogResult {
       </button>
     </mat-dialog-actions>`,
   styles: [`
+    .tpl-tone-strip {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+      margin-bottom: 10px;
+    }
+    .tpl-tone-lbl {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--text-tertiary);
+    }
+    .tpl-tone-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 4px 10px; border-radius: var(--radius-full);
+      border: 1px solid var(--border); background: var(--bg-surface);
+      color: var(--text-secondary); font-size: 11.5px; font-weight: 600; cursor: pointer;
+    }
+    .tpl-tone-chip mat-icon { font-size: 14px; width: 14px; height: 14px; }
+    .tpl-tone-chip:hover { border-color: var(--primary); color: var(--primary); }
+    .tpl-tone-chip.is-active {
+      background: var(--primary); border-color: var(--primary); color: var(--primary-on);
+    }
     .tpl-subject-bar {
       display: flex; align-items: baseline; gap: 6px;
       padding: 6px 10px; margin-bottom: 10px;
@@ -111,6 +144,10 @@ export class EmailDialogComponent implements OnInit {
   telefono = '';
   testo = '';
   oggettoPreview = '';
+  presets: EmailTemplatePreset[] = [];
+  activePresetId: string = 'salvato';
+  private savedOggetto = '';
+  private savedTesto = '';
 
   constructor(
     public dialogRef: MatDialogRef<EmailDialogComponent, EmailDialogResult>,
@@ -119,6 +156,10 @@ export class EmailDialogComponent implements OnInit {
     this.destinatario = data.destinatario || '';
     this.telefono = data.telefono || '';
     this.testo = data.testo || '';
+    this.savedTesto = this.testo;
+    if (data.tipo) {
+      this.presets = getEmailTemplatePresets(data.tipo);
+    }
   }
 
   ngOnInit() {
@@ -129,12 +170,28 @@ export class EmailDialogComponent implements OnInit {
         if (!tpl) return;
         const vars = this.data.vars || {};
         this.oggettoPreview = renderEmailTemplate(tpl.oggetto, vars);
+        this.savedOggetto = this.oggettoPreview;
         if (tpl.personalizzato || !this.testo.trim()) {
           this.testo = renderEmailTemplate(tpl.corpo, vars);
         }
+        this.savedTesto = this.testo;
+        this.activePresetId = 'salvato';
       },
       error: () => {},
     });
+  }
+
+  applySavedTemplate() {
+    this.activePresetId = 'salvato';
+    this.oggettoPreview = this.savedOggetto;
+    this.testo = this.savedTesto;
+  }
+
+  applyPreset(p: EmailTemplatePreset) {
+    const vars = this.data.vars || {};
+    this.activePresetId = p.id;
+    this.oggettoPreview = renderEmailTemplate(p.oggetto, vars);
+    this.testo = renderEmailTemplate(p.corpo, vars);
   }
 
   isValid(): boolean {

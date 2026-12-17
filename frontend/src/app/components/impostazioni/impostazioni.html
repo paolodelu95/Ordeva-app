@@ -490,6 +490,18 @@
             }
           </div>
 
+          <div class="tpl-presets-row">
+            <span class="tpl-ph-label">{{ 'impostazioni.email.esempiPronti' | t }}</span>
+            @for (p of emailTplPresets; track p.id) {
+              <button type="button" class="tpl-preset-btn"
+                      [class.is-active]="isEmailPresetActive(p)"
+                      (click)="applyEmailPreset(p)">
+                <mat-icon>{{ p.icon }}</mat-icon>
+                <span>{{ p.labelKey | t }}</span>
+              </button>
+            }
+          </div>
+
           <div class="dialog-form" style="padding-top:10px">
             <mat-form-field style="width:100%">
               <mat-label>{{ 'impostazioni.email.oggetto' | t }}</mat-label>

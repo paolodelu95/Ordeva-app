@@ -5038,4 +5038,11 @@ export const EN: Record<string, string> = {
   'inventario.msg.applicato': "Inventory applied: {{n}} adjustments (delta {{pezzi}} pcs, {{valore}})",
   'inventario.msg.erroreCaricamento': "Error loading inventory sheet",
   'inventario.msg.erroreSalvataggio': "Error saving inventory adjustments",
+
+  'impostazioni.email.esempiPronti': "Ready presets:",
+  'impostazioni.email.preset.salvato': "Default",
+  'impostazioni.email.preset.formale': "Formal",
+  'impostazioni.email.preset.cordiale': "Friendly",
+  'impostazioni.email.preset.breve': "Short / Casual",
+  'impostazioni.email.preset.fermo': "2nd notice",
 };

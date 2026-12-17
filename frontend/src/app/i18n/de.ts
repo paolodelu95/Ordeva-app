@@ -5038,4 +5038,11 @@ export const DE: Record<string, string> = {
   'inventario.msg.applicato': "Inventur angewendet: {{n}} Korrekturen (Diff. {{pezzi}} Stk., {{valore}})",
   'inventario.msg.erroreCaricamento': "Fehler beim Laden der Inventurliste",
   'inventario.msg.erroreSalvataggio': "Fehler beim Speichern der Inventurkorrekturen",
+
+  'impostazioni.email.esempiPronti': "Vorlagen:",
+  'impostazioni.email.preset.salvato': "Standard",
+  'impostazioni.email.preset.formale': "Formell",
+  'impostazioni.email.preset.cordiale': "Freundlich",
+  'impostazioni.email.preset.breve': "Kurz / Locker",
+  'impostazioni.email.preset.fermo': "2. Mahnung",
 };

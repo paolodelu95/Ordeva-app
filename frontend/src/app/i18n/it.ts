@@ -5039,4 +5039,11 @@ export const IT: Record<string, string> = {
   'inventario.msg.applicato': "Inventario applicato: {{n}} rettifiche (delta {{pezzi}} pz, {{valore}})",
   'inventario.msg.erroreCaricamento': "Errore caricamento foglio inventario",
   'inventario.msg.erroreSalvataggio': "Errore salvataggio rettifiche inventario",
+
+  'impostazioni.email.esempiPronti': "Esempi pronti:",
+  'impostazioni.email.preset.salvato': "Predefinito",
+  'impostazioni.email.preset.formale': "Formale",
+  'impostazioni.email.preset.cordiale': "Cordiale",
+  'impostazioni.email.preset.breve': "Rapida / Informale",
+  'impostazioni.email.preset.fermo': "2° sollecito",
 };

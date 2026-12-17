@@ -5038,4 +5038,11 @@ export const ES: Record<string, string> = {
   'inventario.msg.applicato': "Inventario aplicado: {{n}} ajustes (delta {{pezzi}} uds., {{valore}})",
   'inventario.msg.erroreCaricamento': "Error al cargar la hoja de inventario",
   'inventario.msg.erroreSalvataggio': "Error al guardar los ajustes de inventario",
+
+  'impostazioni.email.esempiPronti': "Ejemplos listos:",
+  'impostazioni.email.preset.salvato': "Predeterminado",
+  'impostazioni.email.preset.formale': "Formal",
+  'impostazioni.email.preset.cordiale': "Cordial",
+  'impostazioni.email.preset.breve': "Rápido / Cercano",
+  'impostazioni.email.preset.fermo': "2.º aviso",
 };
