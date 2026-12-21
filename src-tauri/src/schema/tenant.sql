@@ -908,3 +908,13 @@ CREATE TABLE IF NOT EXISTS sdi_file_ricevuti (
       acquisto_id INTEGER REFERENCES acquisti(id) ON DELETE SET NULL
     );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_sdi_file_ricevuti_nome ON sdi_file_ricevuti(nome_file);
+
+-- Password di posta cifrate con la chiave locale di ciascun computer (segreti.rs):
+-- una riga per PC, così due computer sullo stesso archivio non si sovrascrivono.
+CREATE TABLE IF NOT EXISTS segreti_locali (
+      nome TEXT NOT NULL,
+      macchina TEXT NOT NULL,
+      cifrato BLOB NOT NULL,
+      aggiornato_il TEXT DEFAULT (datetime('now')),
+      PRIMARY KEY (nome, macchina)
+    );

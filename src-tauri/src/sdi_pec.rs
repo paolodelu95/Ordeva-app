@@ -193,7 +193,7 @@ pub fn e_indirizzo_sdi(addr: &str) -> bool {
 /// primo livello, regole tecniche DPR 68/2005). Le intestazioni From/Reply-To
 /// e tutto ciò che sta in `postacert.eml` li sceglie chi scrive: non valgono.
 /// Una mail normale arrivata nella casella PEC ha `X-Trasporto: errore`.
-fn mittente_certificato(msg: &mail_parser::Message) -> Option<String> {
+pub(crate) fn mittente_certificato(msg: &mail_parser::Message) -> Option<String> {
     let trasporto = msg.header_raw("X-Trasporto")?;
     if !trasporto.trim().eq_ignore_ascii_case("posta-certificata") {
         return None;
@@ -313,7 +313,8 @@ pub fn leggi_config(conn: &Connection) -> Result<PecConfig, String> {
                 Ok(PecConfig {
                     user: if user.is_empty() { indirizzo.clone() } else { user },
                     indirizzo,
-                    pass: r.get::<_, Option<String>>(2)?.unwrap_or_default(),
+                    // Cifrata in segreti_locali; la colonna serve solo ad archivi non migrati.
+                    pass: crate::segreti::leggi(conn, crate::segreti::chiave(), "pec_pass").valore,
                     smtp_host: s(3)?,
                     smtp_port: p(4, 465)?,
                     imap_host: s(5)?,
@@ -323,6 +324,9 @@ pub fn leggi_config(conn: &Connection) -> Result<PecConfig, String> {
             },
         )
         .map_err(|e| e.to_string())?;
+    if cfg.pass.is_empty() && crate::segreti::leggi(conn, crate::segreti::chiave(), "pec_pass").da_reinserire {
+        return Err("La password PEC è stata salvata su un altro computer: reinseriscila qui in Impostazioni → SDI.".into());
+    }
     if cfg.indirizzo.is_empty() || cfg.pass.is_empty() || cfg.smtp_host.is_empty() || cfg.imap_host.is_empty() {
         return Err("Casella PEC non configurata: compila indirizzo PEC (Impostazioni → Azienda), password e server SMTP/IMAP (Impostazioni → SDI).".into());
     }
@@ -463,14 +467,14 @@ pub async fn invia_xml(state: &AppState, doc: Documento, xml: String) -> ApiResu
 
 // ── lettura notifiche (IMAP) ─────────────────────────────────────────────────
 
-type ImapSession = async_imap::Session<tokio_rustls::client::TlsStream<tokio::net::TcpStream>>;
+pub(crate) type ImapSession = async_imap::Session<tokio_rustls::client::TlsStream<tokio::net::TcpStream>>;
 
 /// Trasporto IMAP: TLS in produzione, TCP semplice nei test col server finto.
-trait ImapStream: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + std::fmt::Debug + Send {}
+pub(crate) trait ImapStream: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + std::fmt::Debug + Send {}
 impl<T: tokio::io::AsyncRead + tokio::io::AsyncWrite + Unpin + std::fmt::Debug + Send> ImapStream for T {}
 
 /// Legge il saluto del server (va consumato prima di qualsiasi comando) e fa login.
-async fn login_su<S: ImapStream>(stream: S, user: &str, pass: &str) -> Result<async_imap::Session<S>, String> {
+pub(crate) async fn login_su<S: ImapStream>(stream: S, user: &str, pass: &str) -> Result<async_imap::Session<S>, String> {
     let mut client = async_imap::Client::new(stream);
     client
         .read_response()
@@ -483,7 +487,7 @@ async fn login_su<S: ImapStream>(stream: S, user: &str, pass: &str) -> Result<as
         .map_err(|(e, _)| format!("Login IMAP non riuscito: {e}"))
 }
 
-async fn imap_login(cfg: &PecConfig) -> Result<ImapSession, String> {
+pub(crate) async fn imap_login(cfg: &PecConfig) -> Result<ImapSession, String> {
     use std::sync::Arc;
     let mut roots = rustls::RootCertStore::empty();
     roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
@@ -545,7 +549,7 @@ struct Richiesta {
 
 const MESSAGGI_PER_GIRO: usize = 300;
 /// Un messaggio PEC non supera 30 MB (+ busta): oltre non si scarica.
-const DIMENSIONE_MAX_MESSAGGIO: u32 = 40 * 1024 * 1024;
+pub(crate) const DIMENSIONE_MAX_MESSAGGIO: u32 = 40 * 1024 * 1024;
 /// Tempo massimo per un giro (ricerca + intestazioni + messaggi dello SdI).
 const TIMEOUT_GIRO: Duration = Duration::from_secs(180);
 

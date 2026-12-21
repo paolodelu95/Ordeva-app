@@ -150,6 +150,10 @@ fn read_smtp(c: &Connection) -> Option<Smtp> {
         },
     )
     .ok()
+    .map(|s| Smtp { pass: crate::segreti::leggi(c, crate::segreti::chiave(), "smtp_pass").valore, ..s })
+    // Utente senza password (es. da reinserire su questo PC): niente tentativi
+    // di login a vuoto, che a raffica possono far bloccare l'account.
+    .filter(|s| s.user.trim().is_empty() || !s.pass.is_empty())
 }
 
 /// Costruisce la stringa "from" (come getFrom): `"Nome" <addr>` o addr.
@@ -190,7 +194,13 @@ pub(crate) fn send_mail_with_attachment(
     use lettre::transport::smtp::authentication::Credentials;
     use lettre::{Message, SmtpTransport, Transport};
 
-    let cfg = read_smtp(c).ok_or("SMTP non configurato. Vai in Impostazioni → Email.")?;
+    let cfg = read_smtp(c).ok_or_else(|| {
+        if crate::segreti::leggi(c, crate::segreti::chiave(), "smtp_pass").da_reinserire {
+            "La password SMTP è stata salvata su un altro computer: reinseriscila qui in Impostazioni → Email."
+        } else {
+            "SMTP non configurato. Vai in Impostazioni → Email."
+        }
+    })?;
     if cfg.host.is_empty() || cfg.user.is_empty() {
         return Err("SMTP non configurato. Vai in Impostazioni → Email.".into());
     }

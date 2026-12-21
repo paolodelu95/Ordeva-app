@@ -57,6 +57,7 @@ mod scadenzario;
 pub(crate) mod sdi_esiti;
 mod sdi_passive;
 mod sdi_pec;
+mod pec_casella;
 mod scadenze_fiscali;
 mod setup;
 mod sistema;
@@ -144,6 +145,7 @@ pub fn api_router() -> Router<AppState> {
         .nest("/sdi-passive", sdi_passive::routes())
         .nest("/sdi-esiti", sdi_esiti::routes())
         .nest("/sdi-pec", sdi_pec::routes())
+        .nest("/pec", pec_casella::routes())
         // Lettura documenti (ex OCR Mindee, ora tutta locale)
         .nest("/ocr", ocr::routes())
         .nest("/comandi", comandi::routes())

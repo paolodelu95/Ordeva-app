@@ -45,10 +45,15 @@ async fn import_xml(State(state): State<AppState>, body: Bytes) -> ApiResult<Jso
         return Err(ApiError::bad_request("XML mancante"));
     }
     let xml = ricez::decodifica(&dati, &nome).map_err(ApiError::bad_request)?;
+    importa_e_rispondi(&state, &xml)
+}
 
-    let conn = tenant_conn(&state)?;
+/// Importa l'XML come acquisto (origine manuale) e prepara la risposta: 409
+/// con l'id dell'acquisto se c'è già. Lo usa anche la casella PEC.
+pub(crate) fn importa_e_rispondi(state: &AppState, xml: &str) -> ApiResult<Json<Value>> {
+    let conn = tenant_conn(state)?;
     let mut conn = crate::db::lock_conn(&conn);
-    let esito = match ricez::importa(&mut conn, &xml, None, ricez::ORIGINE_MANUALE) {
+    let esito = match ricez::importa(&mut conn, xml, None, ricez::ORIGINE_MANUALE) {
         Ok(e) => e,
         Err(ricez::ErroreImport::NonValido(m)) => return Err(ApiError::bad_request(m)),
         Err(ricez::ErroreImport::Db(e)) => return Err(e.into()),

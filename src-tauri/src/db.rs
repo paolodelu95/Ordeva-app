@@ -82,6 +82,11 @@ impl AppState {
     pub fn init(data_dir: PathBuf, config_path: PathBuf) -> Result<Self> {
         std::fs::create_dir_all(&data_dir)
             .with_context(|| format!("creazione cartella dati {:?}", data_dir))?;
+        // Chiave locale delle password di posta: accanto alla config dell'app su
+        // questo computer, non nella cartella dati (che può essere su Dropbox).
+        if let Some(cartella) = config_path.parent() {
+            crate::segreti::inizializza(cartella);
+        }
 
         // Lock di sessione: rileva una sessione viva su un altro computer (Dropbox) PRIMA
         // di sovrascrivere il lock con il nostro.
@@ -269,6 +274,8 @@ impl AppState {
         crate::migrate::prodotti_codice_unico(&conn);
         // Auto-migrazione: aggiunge le colonne dello schema mancanti in DB vecchi.
         crate::migrate::add_missing_columns(&conn, TENANT_SCHEMA);
+        // Password di posta ancora in chiaro (archivi vecchi) → cifrate per questo PC.
+        crate::segreti::migra(&conn, crate::segreti::chiave());
         // Amplia il CHECK su "canale" per includere SHOPIFY: un DB creato prima di
         // questa versione ha già le tre tabelle con il vecchio vincolo (EBAY/AMAZON
         // soli), e ADD COLUMN non può modificare un CHECK — serve ricreare la tabella.
@@ -351,7 +358,8 @@ fn open_db(path: &Path) -> Result<Connection> {
         "PRAGMA journal_mode = WAL;
          PRAGMA foreign_keys = ON;
          PRAGMA busy_timeout = 5000;
-         PRAGMA synchronous = FULL;",
+         PRAGMA synchronous = FULL;
+         PRAGMA secure_delete = ON;",
     )?;
     Ok(conn)
 }

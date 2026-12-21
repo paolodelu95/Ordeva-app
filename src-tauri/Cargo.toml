@@ -71,6 +71,8 @@ lettre = { version = "0.11", default-features = false, features = ["smtp-transpo
 # usiamo ring, già nel grafo tramite reqwest e lettre.
 async-imap = { version = "0.11", default-features = false, features = ["runtime-tokio"] }
 mail-parser = "0.11"
+# HTML della posta (input non fidato): si tolgono script, eventi, form e iframe.
+ammonia = "4"
 rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12", "logging"] }
 tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12", "logging"] }
 webpki-roots = "1"

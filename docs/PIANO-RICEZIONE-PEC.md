@@ -131,9 +131,14 @@ Outlook/Thunderbird.
   dei messaggi e conviene mantenerlo (l'utente usa anche altri client).
 
 ### 2.4 Sicurezza
-- Spostare `pec_pass` e `smtp_pass` nel portachiavi del sistema (crate
-  `keyring`: Keychain su macOS, Credential Manager su Windows, Secret Service
-  su Linux) con migrazione automatica e svuotamento della colonna.
+- `pec_pass` e `smtp_pass` cifrate con una **chiave locale** per computer
+  (`segreti.rs`, decisione del 21/12/2026). Il portachiavi di sistema è stato
+  scartato: senza certificato Apple Developer, macOS chiederebbe la password
+  dopo ogni aggiornamento. La chiave sta in `chiave-locale.json` nella
+  cartella di configurazione dell'app (fuori da dati e backup); nel database
+  una copia cifrata per computer (`segreti_locali`). Su un altro PC la
+  password si reinserisce una volta. Migrazione automatica all'apertura
+  dell'archivio, colonne svuotate.
 - Validare destinatari (già c'è `assert_safe_recipient`), limite dimensione
   allegati (PEC: 30 MB per messaggio), nessun errore interno mostrato all'utente.
 

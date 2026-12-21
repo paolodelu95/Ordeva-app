@@ -43,12 +43,23 @@ async fn put_notifiche(
 async fn get_azienda(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
     let conn = crate::db::lock_conn(&conn);
-    let dto = conn
+    let mut dto = conn
         .query_row("SELECT * FROM azienda WHERE id=1", [], |r| Ok(to_dto(r)))
         .optional()?;
+    // Le password stanno cifrate in segreti_locali, non più nelle colonne.
+    if let Some(d) = dto.as_mut() {
+        for (campo, nome) in PASSWORD_POSTA {
+            let letto = crate::segreti::leggi(&conn, crate::segreti::chiave(), nome);
+            d[campo] = json!(if letto.valore.is_empty() { "" } else { MASK });
+            d[format!("{campo}DaReinserire")] = json!(letto.da_reinserire);
+        }
+    }
     // include_secrets=false: in offline l'utente è OWNER, non SUPERADMIN/ADMIN.
     Ok(Json(dto.unwrap_or_else(|| json!({}))))
 }
+
+/// Campo del form e nome in `segreti` delle password di posta.
+const PASSWORD_POSTA: [(&str, &str); 2] = [("smtpPass", "smtp_pass"), ("pecPass", "pec_pass")];
 
 async fn put_azienda(
     State(state): State<AppState>,
@@ -68,9 +79,21 @@ async fn put_azienda(
         )
         .optional()?
         .unwrap_or_default();
-    let smtp_pass = secret(&a, "smtpPass", smtp_pass_db);
+    // Le password di posta non passano dall'UPDATE (finirebbero in chiaro nel
+    // database anche solo per un istante): le colonne restano com'erano e
+    // ci pensa `segreti::salva` qui sotto.
+    let (smtp_pass, pec_pass) = (smtp_pass_db, pec_pass_db);
     let sdi_api_key = secret(&a, "sdiApiKey", sdi_key_db);
-    let pec_pass = secret(&a, "pecPass", pec_pass_db);
+    let ch = crate::segreti::chiave();
+    let prima: Vec<crate::segreti::Letto> =
+        PASSWORD_POSTA.iter().map(|(_, nome)| crate::segreti::leggi(&conn, ch, nome)).collect();
+    let nuove: Vec<Option<&str>> =
+        PASSWORD_POSTA.iter().map(|(campo, _)| a.get(*campo).and_then(Value::as_str).filter(|v| *v != MASK)).collect();
+    if ch.is_none() && nuove.iter().any(|v| v.is_some_and(|v| !v.is_empty())) {
+        return Err(crate::error::ApiError::bad_request(
+            "Su questo computer Ordeva non riesce a proteggere le password: riavvia l'app e riprova.",
+        ));
+    }
 
     let sdi_provider = pick(&a, "sdiProvider", SDI_PROVIDERS, "GENERICO");
     let email_mode = pick(
@@ -149,6 +172,20 @@ async fn put_azienda(
             str_or_empty(&a, "sdiPecDestinatario").trim().to_lowercase(),
         ],
     )?;
+    // Password di posta: cifrate per questo computer (segreti.rs).
+    // - maschera / assente = invariata: si risalva il valore di prima, così resta
+    //   legata al server anche se nelle impostazioni è cambiato;
+    // - vuota = togli, tranne quando qui è da reinserire: il campo era vuoto perché
+    //   questo PC non la legge, e cancellarla la toglierebbe anche agli altri.
+    for (((_, nome), prima), nuova) in PASSWORD_POSTA.iter().zip(&prima).zip(&nuove) {
+        let valore = match nuova {
+            None if prima.valore.is_empty() => continue,
+            None => prima.valore.as_str(),
+            Some("") if prima.da_reinserire => continue,
+            Some(v) => v,
+        };
+        crate::segreti::salva(&conn, ch, nome, valore)?;
+    }
     Ok(Json(json!({ "success": true })))
 }
 
@@ -352,8 +389,8 @@ mod tests {
     fn segreti(state: &AppState) -> (String, String) {
         let conn = tenant_conn(state).unwrap();
         let conn = conn.lock().unwrap();
-        conn.query_row("SELECT smtp_pass, sdi_api_key FROM azienda WHERE id=1", [], |r| Ok((r.get(0)?, r.get(1)?)))
-            .unwrap()
+        let sdi: String = conn.query_row("SELECT sdi_api_key FROM azienda WHERE id=1", [], |r| r.get(0)).unwrap();
+        (crate::segreti::leggi(&conn, crate::segreti::chiave(), "smtp_pass").valore, sdi)
     }
 
     /// Il form rimanda i segreti mascherati com'erano nel GET: salvare di nuovo
@@ -385,6 +422,60 @@ mod tests {
         a["smtpPass"] = json!("");
         chiama(&state, "PUT", Some(a)).await;
         assert_eq!(segreti(&state).0, "");
+
+        drop(state);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Archivio aperto da un secondo computer: la password PEC salvata sul primo
+    /// qui non si legge. Salvare le impostazioni (che rimandano il campo vuoto)
+    /// non deve cancellarla, altrimenti sparisce anche dal primo computer.
+    #[tokio::test]
+    async fn salvare_da_un_altro_pc_non_cancella_la_password_del_primo() {
+        let dir = std::env::temp_dir().join(format!(
+            "ordeva-azienda-pc2-{}-{:?}",
+            std::process::id(),
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        let state = AppState::init(dir.clone(), dir.join("ordeva.json")).unwrap();
+        {
+            let conn = tenant_conn(&state).unwrap();
+            let conn = conn.lock().unwrap();
+            conn.execute("INSERT INTO segreti_locali (nome, macchina, cifrato) VALUES ('pec_pass', 'altro-pc', X'00')", []).unwrap();
+        }
+        let conta_altro = |state: &AppState| -> i64 {
+            let conn = tenant_conn(state).unwrap();
+            let conn = conn.lock().unwrap();
+            conn.query_row("SELECT COUNT(*) FROM segreti_locali WHERE macchina='altro-pc'", [], |r| r.get(0)).unwrap()
+        };
+
+        let mut a = chiama(&state, "GET", None).await;
+        assert_eq!((a["pecPass"].clone(), a["pecPassDaReinserire"].clone()), (json!(""), json!(true)));
+        a["ragioneSociale"] = json!("Altra Srl");
+        chiama(&state, "PUT", Some(a)).await;
+        assert_eq!(conta_altro(&state), 1, "la copia del primo PC deve restare");
+        assert_eq!(chiama(&state, "GET", None).await["pecPassDaReinserire"], json!(true));
+
+        // Reinserita qui: si aggiunge la copia di questo PC, quella del primo resta
+        // (altrimenti la password rimbalzerebbe da un computer all'altro).
+        let mut a = chiama(&state, "GET", None).await;
+        a["pecPass"] = json!("pec-nuova");
+        chiama(&state, "PUT", Some(a)).await;
+        let a = chiama(&state, "GET", None).await;
+        assert_eq!((a["pecPass"].clone(), a["pecPassDaReinserire"].clone()), (json!(MASK), json!(false)));
+        assert_eq!(conta_altro(&state), 1);
+
+        // Cambiata qui, dove si leggeva: la copia vecchia dell'altro PC si toglie.
+        let mut a = chiama(&state, "GET", None).await;
+        a["pecPass"] = json!("pec-cambiata");
+        chiama(&state, "PUT", Some(a)).await;
+        assert_eq!(conta_altro(&state), 0);
+
+        // Cambiare il server dalle Impostazioni non obbliga a reinserirla.
+        let mut a = chiama(&state, "GET", None).await;
+        a["pecImapHost"] = json!("imap.nuovo-gestore.it");
+        chiama(&state, "PUT", Some(a)).await;
+        assert_eq!(chiama(&state, "GET", None).await["pecPass"], json!(MASK));
 
         drop(state);
         let _ = std::fs::remove_dir_all(&dir);
