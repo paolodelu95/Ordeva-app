@@ -219,3 +219,39 @@ fn immagine_non_incorporabile_resta_tra_gli_allegati() {
     let d = apri(raw.as_bytes()).unwrap();
     assert_eq!(d.allegati.len(), 2, "{:?}", d.allegati);
 }
+
+fn con_immagine(html: &str, tipo: &str, dati: &str) -> Dettaglio {
+    let raw = format!(
+        "From: a@pec.it\r\nMIME-Version: 1.0\r\nContent-Type: multipart/related; boundary=\"R\"\r\n\r\n\
+--R\r\nContent-Type: text/html; charset=utf-8\r\n\r\n{html}\r\n\
+--R\r\nContent-Type: {tipo}\r\nContent-ID: <a>\r\nContent-Transfer-Encoding: base64\r\n\r\n{dati}\r\n--R--\r\n"
+    );
+    apri(raw.as_bytes()).unwrap()
+}
+
+#[test]
+fn stessa_immagine_ripetuta_migliaia_di_volte_non_esaurisce_la_memoria() {
+    // 1,5 MB citata 10.000 volte: senza tetto sarebbero 20 GB.
+    let dati = "QUFB".repeat(500_000);
+    let d = con_immagine(&"<img src=\"cid:a\">".repeat(10_000), "image/png", &dati);
+    let html = d.html.unwrap();
+    assert!(html.contains("src=\"data:image/png;base64,QUFB"));
+    assert!(html.len() < MAX_IMMAGINI_HTML + 1024 * 1024, "{}", html.len());
+}
+
+#[test]
+fn il_tipo_dell_immagine_non_inietta_markup() {
+    for tipo in ["image/png\"><a href=\"javascript:alert(1)\"><form>", "image/png\"onerror=\"x"] {
+        let d = con_immagine("<p>src=\"cid:a\"</p><img src=\"cid:a\">", tipo, "QUFB");
+        let html = d.html.unwrap();
+        assert!(!html.contains("javascript:") && !html.contains("<form") && !html.contains("onerror"), "{html}");
+        assert!(!html.contains("data:"), "{html}");
+    }
+}
+
+#[test]
+fn nome_allegato_senza_caratteri_ingannevoli() {
+    let raw = interno_html().replace("name=\"IT01234567890_00001.xml\"", "name=\"Fattura\u{202E}fdp.exe\"");
+    let d = apri(raw.as_bytes()).unwrap();
+    assert_eq!(d.allegati[0].nome, "Fatturafdp.exe");
+}

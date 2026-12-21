@@ -9,6 +9,7 @@
 //! una CSP che blocca ogni caricamento esterno.
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 use mail_parser::{Message, MessageParser, MessagePart, MimeHeaders};
 use serde::Serialize;
@@ -307,9 +308,15 @@ fn tecnico(nome: &str) -> bool {
     matches!(nome.trim().to_ascii_lowercase().as_str(), "daticert.xml" | "smime.p7s")
 }
 
+/// Caratteri invisibili o che invertono il verso del testo: "Fattura<U+202E>fdp.exe"
+/// si leggerebbe "Fatturaexe.pdf".
+fn ingannevole(c: char) -> bool {
+    c.is_control() || matches!(c, '\u{061C}' | '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2060}'..='\u{2069}' | '\u{FEFF}')
+}
+
 fn nome_allegato(p: &MessagePart, n: usize) -> String {
     match p.attachment_name().map(str::trim).filter(|s| !s.is_empty()) {
-        Some(nome) => nome.to_string(),
+        Some(nome) => nome.chars().filter(|&c| !ingannevole(c)).collect(),
         None if p.message().is_some() => format!("messaggio-{}.eml", n + 1),
         None => format!("allegato-{}", n + 1),
     }
@@ -351,20 +358,27 @@ fn sembra_fattura(nome: &str) -> bool {
 }
 
 const MAX_IMMAGINE_INLINE: usize = 2 * 1024 * 1024;
+/// Tetto alle immagini scritte nell'HTML, contando ogni ripetizione: la stessa
+/// immagine citata migliaia di volte esaurirebbe la memoria. Più di quanto stia
+/// in un messaggio PEC, quindi non tocca la posta vera.
+const MAX_IMMAGINI_HTML: usize = 45 * 1024 * 1024;
+/// Il tipo finisce nell'URL `data:` e lo sceglie chi scrive: solo questi.
+const TIPI_IMMAGINE: [&str; 6] = ["image/png", "image/jpeg", "image/jpg", "image/gif", "image/webp", "image/bmp"];
 
 /// Immagine che finisce dentro l'HTML; le altre (SVG, troppo grandi) restano
 /// tra gli allegati, altrimenti sparirebbero del tutto.
 fn incorporabile(p: &MessagePart) -> bool {
     let tipo = mime(p);
-    p.content_id().is_some() && tipo.starts_with("image/") && !tipo.contains("svg") && p.contents().len() <= MAX_IMMAGINE_INLINE
+    p.content_id().is_some() && TIPI_IMMAGINE.contains(&tipo.as_str()) && p.contents().len() <= MAX_IMMAGINE_INLINE
 }
 
 /// Ripulisce l'HTML della mail. Si tengono stili e tabelle (le mail ne vivono),
 /// si tolgono script, eventi, form, iframe, object. Le immagini `cid:` diventano
 /// `data:` dai pezzi del messaggio; quelle esterne restano, ma la CSP del
-/// frontend le blocca finché l'utente non chiede di vederle.
-pub fn html_sicuro(html: &str, inline: &HashMap<String, String>) -> (String, bool) {
-    let pulito = ammonia::Builder::default()
+/// frontend le blocca sempre.
+pub fn html_sicuro(html: &str, inline: HashMap<String, String>) -> (String, bool) {
+    let scritti = AtomicUsize::new(0);
+    let out = ammonia::Builder::default()
         .add_tags(["style", "font", "center"])
         .rm_clean_content_tags(["style"])
         .add_generic_attributes([
@@ -372,12 +386,18 @@ pub fn html_sicuro(html: &str, inline: &HashMap<String, String>) -> (String, boo
         ])
         .add_url_schemes(["cid"])
         .link_rel(Some("noopener noreferrer"))
+        // Dentro il filtro, non con un replace sul risultato: così il valore
+        // resta un attributo e viene sempre protetto dal serializzatore.
+        .attribute_filter(move |_, attributo, valore| {
+            let Some(cid) = valore.strip_prefix("cid:").filter(|_| attributo == "src") else {
+                return Some(valore.into());
+            };
+            let dati = inline.get(cid)?;
+            let prima = scritti.fetch_add(dati.len(), Ordering::Relaxed);
+            (prima + dati.len() <= MAX_IMMAGINI_HTML).then(|| dati.clone().into())
+        })
         .clean(html)
         .to_string();
-    let mut out = pulito;
-    for (cid, dati) in inline {
-        out = out.replace(&format!("src=\"cid:{cid}\""), &format!("src=\"{dati}\""));
-    }
     let esterne = out.contains("src=\"http://") || out.contains("src=\"https://") || out.contains("url(http");
     (out, esterne)
 }
@@ -406,7 +426,7 @@ fn corpo(msg: &Message) -> (Option<String>, Option<String>, bool) {
         .and_then(|p| p.text_contents().map(str::to_string));
     match html {
         Some(h) => {
-            let (pulito, esterne) = html_sicuro(&h, &immagini_inline(msg));
+            let (pulito, esterne) = html_sicuro(&h, immagini_inline(msg));
             (Some(pulito), testo, esterne)
         }
         None => (None, testo, false),

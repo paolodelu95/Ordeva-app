@@ -1,6 +1,6 @@
 //! /api/pec — casella PEC integrata (lettura). Vedi crate::pec_casella e
-//! crate::pec_imap. Niente qui cambia la casella, tranne "segna letto" chiesto
-//! dall'utente.
+//! crate::pec_imap. La casella cambia solo su richiesta dell'utente: "segna
+//! letto" e invio (copia in Inviata).
 
 use axum::{
     extract::{Query, State},
@@ -120,8 +120,9 @@ async fn scarica(state: &AppState, cartella: &str, uid: u32) -> ApiResult<Vec<u8
 }
 
 /// Cliente o fornitore con questo indirizzo (email o PEC), per il link alla scheda.
-fn contatto(conn: &Connection, indirizzi: &[&str]) -> Option<Value> {
-    for addr in indirizzi.iter().map(|a| a.trim().to_lowercase()).filter(|a| a.contains('@')) {
+fn contatto(conn: &Connection, indirizzo: &str) -> Option<Value> {
+    let addr = indirizzo.trim().to_lowercase();
+    if addr.contains('@') {
         for (tabella, tipo) in [("fornitori", "fornitore"), ("clienti", "cliente")] {
             let trovato: Option<(i64, String)> = conn
                 .query_row(
@@ -149,8 +150,9 @@ async fn messaggio(State(state): State<AppState>, Query(q): Query<QualeMessaggio
     let mut out = serde_json::to_value(&d).map_err(|e| ApiError::Internal(e.into()))?;
     let conn = tenant_conn(&state)?;
     let conn = crate::db::lock_conn(&conn);
-    let certificato = d.mittente_certificato.as_deref().unwrap_or_default();
-    out["contatto"] = contatto(&conn, &[certificato, &d.da_indirizzo]).unwrap_or(Value::Null);
+    // Solo dal mittente certificato dal gestore: il From lo sceglie chi scrive, e
+    // "Fornitore: Rossi Srl" accanto a una fattura falsa la farebbe sembrare vera.
+    out["contatto"] = d.mittente_certificato.as_deref().and_then(|m| contatto(&conn, m)).unwrap_or(Value::Null);
     out["uid"] = json!(q.uid);
     Ok(Json(out))
 }
