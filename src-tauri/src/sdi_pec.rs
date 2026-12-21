@@ -610,14 +610,16 @@ async fn scarica<S: ImapStream>(session: &mut async_imap::Session<S>, r: &Richie
     uids.sort_unstable();
     uids.truncate(MESSAGGI_PER_GIRO);
 
-    let mut out = Scarico { messaggi: uids.len(), max_uid: ultimo_uid, uid_validity: validity_server, ..Default::default() };
-    if let Some(&ultimo) = uids.last() {
-        out.max_uid = out.max_uid.max(ultimo as i64);
-    }
+    // async-imap non segnala un FETCH rifiutato o interrotto: i messaggi
+    // semplicemente mancano. Ogni UID chiesto va quindi ritrovato nella
+    // risposta, e il cursore si ferma prima del primo mancante: altrimenti una
+    // fattura mai letta risulterebbe letta per sempre.
+    let mut mancante: Option<u32> = None;
 
     // 1) intestazioni: poche centinaia di byte a messaggio.
     let mut dallo_sdi: Vec<u32> = Vec::new();
     for blocco in uids.chunks(100) {
+        let mut visti = std::collections::HashSet::new();
         let set = blocco.iter().map(|u| u.to_string()).collect::<Vec<_>>().join(",");
         let stream = session
             .uid_fetch(&set, "(RFC822.SIZE BODY.PEEK[HEADER])")
@@ -627,6 +629,7 @@ async fn scarica<S: ImapStream>(session: &mut async_imap::Session<S>, r: &Richie
         while let Some(item) = stream.next().await {
             let fetch = item.map_err(|e| format!("Lettura messaggi non riuscita: {e}"))?;
             if let (Some(uid), Some(h)) = (fetch.uid, fetch.header()) {
+                visti.insert(uid);
                 let troppo_grande = fetch.size.is_some_and(|d| d > DIMENSIONE_MAX_MESSAGGIO);
                 if troppo_grande {
                     tracing::warn!("[sdi-pec] messaggio {uid} oltre {DIMENSIONE_MAX_MESSAGGIO} byte: non scaricato");
@@ -635,9 +638,16 @@ async fn scarica<S: ImapStream>(session: &mut async_imap::Session<S>, r: &Richie
                 }
             }
         }
+        mancante = blocco.iter().copied().find(|u| !visti.contains(u));
+        if mancante.is_some() {
+            break;
+        }
     }
+    dallo_sdi.retain(|&u| mancante.is_none_or(|m| u < m));
+    dallo_sdi.sort_unstable();
 
     // 2) messaggi dello SdI, interi.
+    let mut letti: Vec<(u32, EsitoMessaggio)> = Vec::new();
     for blocco in dallo_sdi.chunks(25) {
         let set = blocco.iter().map(|u| u.to_string()).collect::<Vec<_>>().join(",");
         let stream = session
@@ -648,23 +658,41 @@ async fn scarica<S: ImapStream>(session: &mut async_imap::Session<S>, r: &Richie
         while let Some(item) = stream.next().await {
             let fetch = item.map_err(|e| format!("Lettura messaggi non riuscita: {e}"))?;
             let (Some(uid), Some(body)) = (fetch.uid, fetch.body()) else { continue };
-            let esito = analizza_messaggio(body);
-            if out.indirizzo_sdi.is_none() {
-                out.indirizzo_sdi = esito.indirizzo_sdi.clone();
-            }
-            if uid as i64 > soglia_notifiche {
-                for (nome, xml) in esito.notifiche {
-                    if !out.notifiche.iter().any(|(x, _)| x == &nome) {
-                        out.notifiche.push((nome, xml));
-                    }
+            letti.push((uid, analizza_messaggio(body)));
+        }
+        if let Some(m) = blocco.iter().copied().find(|u| !letti.iter().any(|(l, _)| l == u)) {
+            mancante = Some(m);
+            break;
+        }
+    }
+
+    let buoni = uids.iter().filter(|&&u| mancante.is_none_or(|m| u < m)).count();
+    if let Some(m) = mancante {
+        tracing::warn!("[sdi-pec] messaggio {m} non ricevuto dal server: si riprende da lì al prossimo controllo");
+        if buoni == 0 {
+            return Err("La casella PEC ha interrotto la lettura dei messaggi: riprova tra poco".into());
+        }
+    }
+    let mut out = Scarico { messaggi: buoni, max_uid: ultimo_uid, uid_validity: validity_server, ..Default::default() };
+    if let Some(&ultimo) = uids[..buoni].last() {
+        out.max_uid = out.max_uid.max(ultimo as i64);
+    }
+    for (uid, esito) in letti.into_iter().filter(|(u, _)| mancante.is_none_or(|m| *u < m)) {
+        if out.indirizzo_sdi.is_none() {
+            out.indirizzo_sdi = esito.indirizzo_sdi.clone();
+        }
+        if uid as i64 > soglia_notifiche {
+            for (nome, xml) in esito.notifiche {
+                if !out.notifiche.iter().any(|(x, _)| x == &nome) {
+                    out.notifiche.push((nome, xml));
                 }
             }
-            if soglia_fatture.is_some_and(|s| uid as i64 > s) {
-                for (nome, dati) in esito.fatture {
-                    out.fatture.push(crate::sdi_ricezione::FileRicevuto { uid, nome, dati });
-                }
-                out.metadati.extend(esito.metadati);
+        }
+        if soglia_fatture.is_some_and(|s| uid as i64 > s) {
+            for (nome, dati) in esito.fatture {
+                out.fatture.push(crate::sdi_ricezione::FileRicevuto { uid, nome, dati });
             }
+            out.metadati.extend(esito.metadati);
         }
     }
     Ok(out)
@@ -1309,7 +1337,8 @@ Content-Type: multipart/mixed; boundary=\"EXT\"\r\n\r\n\
                     let richiesti: Vec<u32> = set.split(',').filter_map(|s| s.parse().ok()).collect();
                     let solo_intestazioni = resto.to_uppercase().contains("[HEADER]");
                     for (seq, (uid, raw)) in messaggi.iter().enumerate() {
-                        if richiesti.contains(uid) {
+                        // Contenuto vuoto = il server non lo restituisce (FETCH interrotto).
+                        if richiesti.contains(uid) && !raw.is_empty() {
                             let (sezione, dati): (&str, &[u8]) = if solo_intestazioni {
                                 let fine = raw.windows(4).position(|w| w == b"\r\n\r\n").map(|p| p + 4).unwrap_or(raw.len());
                                 ("BODY[HEADER]", &raw[..fine])
@@ -1341,6 +1370,29 @@ Content-Type: multipart/mixed; boundary=\"EXT\"\r\n\r\n\
             (9, busta_pec("IT01234567890_0000B_RC_001.xml", RC)),
             (11, b"From: amico@pec.it\r\nTo: azienda@pec.it\r\nSubject: ciao\r\n\r\nciao\r\n".to_vec()),
         ]
+    }
+
+    async fn scarica_casella(messaggi: Vec<(u32, Vec<u8>)>) -> Result<Scarico, String> {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(server_imap_finto(listener, messaggi, 42, Default::default()));
+        let tcp = tokio::net::TcpStream::connect(addr).await.unwrap();
+        let mut session = login_su(tcp, "azienda@pec.it", "segreta").await.unwrap();
+        scarica_notifiche(&mut session, 5, 42, "2026-10-13").await
+    }
+
+    /// Il server si interrompe a metà: il cursore non deve superare ciò che è
+    /// stato letto davvero.
+    #[tokio::test]
+    async fn un_messaggio_non_ricevuto_ferma_il_cursore() {
+        let mut casella = casella_di_prova();
+        casella[2].1.clear(); // il 9 non arriva
+        let s = scarica_casella(casella).await.unwrap();
+        assert_eq!((s.max_uid, s.messaggi, s.notifiche.len()), (7, 1, 1));
+
+        let mut casella = casella_di_prova();
+        casella.iter_mut().for_each(|m| m.1.clear());
+        assert!(scarica_casella(casella).await.is_err(), "niente letto: errore, non «tutto letto»");
     }
 
     async fn scarica_da_server_finto(ultimo_uid: i64, validity_salvata: i64) -> (Scarico, String) {
