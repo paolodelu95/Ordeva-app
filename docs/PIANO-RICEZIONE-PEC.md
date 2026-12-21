@@ -159,11 +159,11 @@ Outlook/Thunderbird.
 
 ### 2.6 Archivio per anno
 - Al cambio anno Ordeva propone di spostare i messaggi dell'anno precedente
-  in una cartella `Archivio/<anno>` sul server (IMAP `MOVE`, o `COPY` +
-  cancellazione se il server non ha `MOVE`).
+  in una cartella `Archivio/<anno>` sul server (solo con IMAP `MOVE`:
+  copia + cancellazione, se interrotta, lascerebbe doppioni).
 - Solo su conferma dell'utente (cambia la casella anche per gli altri
   programmi), con riepilogo di quanti messaggi verranno spostati.
-- Si può rifare a mano da Impostazioni → PEC per un anno a scelta.
+- Si può rifare a mano dalla pagina Casella PEC ("Archivia per anno").
 - Il cursore di ricezione si basa su UID della sola INBOX: dopo lo spostamento
   non si rileggono i messaggi già importati (anti-doppione comunque attivo).
 

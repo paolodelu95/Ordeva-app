@@ -178,6 +178,8 @@ fn cartella_inviata_per_nome_se_il_server_non_la_marca() {
     assert_eq!(cartella_inviata(&[c("INBOX", "inbox"), c("INBOX.Posta inviata", "")]).unwrap().nome, "INBOX.Posta inviata");
     assert_eq!(cartella_inviata(&[c("Archivio", ""), c("Inviati2", "sent")]).unwrap().nome, "Inviati2");
     assert!(cartella_inviata(&[c("INBOX", "inbox"), c("Bozze", "")]).is_none());
+    let con_sotto = [c("INBOX.Clienti.Inviata", ""), c("INBOX.Inviata", "")];
+    assert_eq!(cartella_inviata(&con_sotto).unwrap().nome, "INBOX.Inviata", "non la sottocartella di un cliente");
 }
 
 #[tokio::test]

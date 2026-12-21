@@ -1,6 +1,6 @@
 //! /api/pec — casella PEC integrata (lettura). Vedi crate::pec_casella e
 //! crate::pec_imap. La casella cambia solo su richiesta dell'utente: "segna
-//! letto" e invio (copia in Inviata).
+//! letto", invio (copia in Inviata) e archivio per anno (crate::pec_archivio).
 
 use axum::{
     extract::{Query, State},
@@ -16,6 +16,7 @@ use serde_json::{json, Value};
 
 use crate::db::AppState;
 use crate::error::{ApiError, ApiResult};
+use crate::pec_archivio as archivio;
 use crate::pec_casella::{self as casella, Filtro};
 use crate::pec_imap::{self as imap, Ritenta, NON_TROVATO};
 use crate::sdi_pec::PecConfig;
@@ -29,6 +30,7 @@ pub fn routes() -> Router<AppState> {
         .route("/allegato", get(allegato))
         .route("/allegato/importa", post(importa_allegato))
         .route("/letto", post(segna_letto))
+        .route("/archivio", get(archivio_anni).post(archivia))
         // Allegati in base64 fino al limite PEC di 30 MB (+ un terzo di codifica).
         .route("/invia", post(invia).layer(axum::extract::DefaultBodyLimit::max(45 * 1024 * 1024)))
 }
@@ -234,6 +236,66 @@ async fn segna_letto(State(state): State<AppState>, Json(b): Json<CorpoLetto>) -
         async move { imap::segna_letto(s, &c, uid, b.letto).await }.boxed()
     }).await.map_err(errore_imap)?;
     Ok(Json(json!({ "success": true })))
+}
+
+// ── archivio per anno ────────────────────────────────────────────────────────
+
+fn anno_corrente() -> i32 {
+    crate::web::oggi()[..4].parse().unwrap_or(0)
+}
+
+/// Quanti messaggi ci sono per ogni anno concluso (non cambia nulla).
+async fn archivio_anni(State(state): State<AppState>) -> ApiResult<Json<Value>> {
+    let cfg = config(&state)?;
+    let corrente = anno_corrente();
+    let (anni, inviata) = imap::con_sessione(&cfg, Ritenta::Si, |s| {
+        async move {
+            let inviata = imap::cartella_inviata(&imap::cartelle(s).await?).map(|c| c.etichetta.clone());
+            Ok((archivio::anni(s, corrente).await?, inviata))
+        }
+        .boxed()
+    })
+    .await
+    .map_err(errore_imap)?;
+    // Anni che la ricezione fatture non copre: da archiviati non li leggerebbe più.
+    let mut fuori_ricezione = Vec::new();
+    for a in &anni {
+        if limite_archivio(&state, a.anno).map_err(|e| ApiError::Internal(anyhow::anyhow!(e)))?.is_none() {
+            fuori_ricezione.push(a.anno);
+        }
+    }
+    Ok(Json(json!({ "anni": anni, "cartellaInviata": inviata, "fuoriRicezione": fuori_ricezione })))
+}
+
+fn limite_archivio(state: &AppState, anno: i32) -> Result<Option<archivio::Limite>, String> {
+    let conn = tenant_conn(state).map_err(|_| "Database non disponibile".to_string())?;
+    let conn = crate::db::lock_conn(&conn);
+    let limite = crate::sdi_pec::limite_archivio(&conn, anno)?;
+    Ok(limite.map(|(uid, uid_validity)| archivio::Limite { uid, uid_validity }))
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct CorpoArchivio {
+    anno: i32,
+    #[serde(default)]
+    anche_inviata: bool,
+}
+
+/// Sposta un blocco di messaggi; il client ripete finché `finito`.
+async fn archivia(State(state): State<AppState>, Json(b): Json<CorpoArchivio>) -> ApiResult<Json<Value>> {
+    if b.anno < 2000 || b.anno >= anno_corrente() {
+        return Err(ApiError::bad_request("Si archiviano solo gli anni conclusi"));
+    }
+    let cfg = config(&state)?;
+    // Mai ripetuta da sola: dopo un errore decide l'utente.
+    let esito = imap::con_sessione(&cfg, Ritenta::No, |s| {
+        let state = state.clone();
+        async move { archivio::archivia_blocco(s, b.anno, b.anche_inviata, move || limite_archivio(&state, b.anno)).await }.boxed()
+    })
+    .await
+    .map_err(errore_imap)?;
+    Ok(Json(serde_json::to_value(esito).map_err(|e| ApiError::Internal(e.into()))?))
 }
 
 // ── scrittura ────────────────────────────────────────────────────────────────

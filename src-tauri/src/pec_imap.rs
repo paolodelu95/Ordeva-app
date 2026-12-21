@@ -185,11 +185,13 @@ pub async fn segna_letto<S: ImapStream>(s: &mut async_imap::Session<S>, cartella
 const NOMI_INVIATA: [&str; 6] = ["sent", "inviata", "posta inviata", "sent items", "elementi inviati", "sent messages"];
 
 /// Cartella della posta inviata: quella marcata dal server, altrimenti per nome.
+/// Solo al primo livello: "Clienti/Inviata" è una cartella fatta dall'utente.
 pub fn cartella_inviata(cartelle: &[Cartella]) -> Option<&Cartella> {
     cartelle.iter().find(|c| c.speciale == "sent").or_else(|| {
         cartelle.iter().find(|c| {
-            let ultimo = c.etichetta.rsplit(['/', '.']).next().unwrap_or_default().trim().to_lowercase();
-            NOMI_INVIATA.contains(&ultimo.as_str())
+            let nome = c.etichetta.trim().to_lowercase();
+            let nome = nome.strip_prefix("inbox").and_then(|n| n.strip_prefix(['/', '.'])).unwrap_or(&nome);
+            NOMI_INVIATA.contains(&nome)
         })
     })
 }
