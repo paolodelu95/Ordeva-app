@@ -1,205 +1,39 @@
-.cm-header-title {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  flex: 1;
+.cm-header-title { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.cm-subtitle { margin: 0; font-size: 12px; color: var(--text-secondary); }
+
+.kpi-pct { font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-left: 4px; }
+
+.cm-name-cell { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+.cm-code { font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.cm-name { font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; max-width: 320px; }
+// Tablet in verticale: il nome cede spazio, il margine deve restare in vista.
+@media (max-width: 1023.98px) {
+  .cm-name-cell { flex-direction: column; align-items: flex-start; gap: 0; }
+  .margin-pill small { display: none; }
 }
-
-.cm-subtitle {
-  margin: 0;
-  font-size: 13px;
-  color: var(--text-secondary);
+// Finestra PC stretta: i documenti si vedono nel dettaglio, il margine no.
+@media (max-width: 1320px) {
+  .cm-name { max-width: 220px; }
+  .col-documenti { display: none; }
 }
+.cm-budget-sub { display: block; font-size: 11px; line-height: 14px; color: var(--text-tertiary); }
 
-.kpi-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 16px;
-}
+.num-col { text-align: right !important; white-space: nowrap; }
 
-.kpi-card {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
+// Punto + testo come in tutte le altre liste (.stato-chip globale): qui solo il colore.
+.stato-chip.st-in_corso { color: var(--info-on); }
+.stato-chip.st-aperta { color: var(--warning-on); }
+.stato-chip.st-sospesa { color: var(--text-secondary); }
+.stato-chip.st-conclusa { color: var(--success-on); }
+.stato-chip.st-annullata { color: var(--danger-on); }
 
-.kpi-card.is-profit {
-  border-color: color-mix(in srgb, var(--success) 35%, var(--border));
-  background: color-mix(in srgb, var(--success-soft) 55%, var(--bg-surface));
-}
+.margin-pill { font-weight: 600; }
+.margin-pill small { font-size: 11px; font-weight: 500; color: var(--text-tertiary); }
+.margin-pill.is-pos { color: var(--success-on); }
+.margin-pill.is-neg { color: var(--danger-on); }
 
-.kpi-card.is-loss {
-  border-color: color-mix(in srgb, var(--danger) 35%, var(--border));
-  background: color-mix(in srgb, var(--danger-soft) 55%, var(--bg-surface));
-}
-
-.kpi-label {
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: .04em;
-  color: var(--text-tertiary);
-}
-
-.kpi-value {
-  font-size: 20px;
-  font-weight: 700;
-  color: var(--text-primary);
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.kpi-value.is-accent { color: var(--primary); }
-.kpi-card.is-profit .kpi-value { color: var(--success-on); }
-.kpi-card.is-loss .kpi-value { color: var(--danger-on); }
-
-.kpi-pct {
-  font-size: 12px;
-  font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 99px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-}
-
-.filter-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 14px;
-}
-
-.search-field {
-  min-width: 260px;
-  flex: 0 1 340px;
-}
-
-.status-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.pill-btn {
-  padding: 6px 12px;
-  border-radius: 99px;
-  border: 1px solid var(--border);
-  background: var(--bg-surface);
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all .15s ease;
-}
-
-.pill-btn:hover {
-  border-color: var(--primary);
-  color: var(--primary);
-}
-
-.pill-btn.active {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: var(--primary-on);
-}
-
-.cm-name-cell {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.cm-code {
-  white-space: nowrap;
-  font-family: var(--font-mono, monospace);
-  font-size: 11px;
-  font-weight: 700;
-  padding: 2px 6px;
-  border-radius: var(--radius-xs);
-  background: var(--bg-subtle);
-  color: var(--text-secondary);
-}
-
-.cm-name {
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.cm-budget-sub {
-  display: block;
-  font-size: 11px;
-  color: var(--text-tertiary);
-  margin-top: 2px;
-}
-
-.num-col {
-  text-align: right !important;
-}
-
-.stato-chip {
-  display: inline-block;
-  white-space: nowrap;
-  padding: 3px 9px;
-  border-radius: 99px;
-  font-size: 11px;
-  font-weight: 600;
-  background: var(--bg-subtle);
-  color: var(--text-secondary);
-}
-
-.stato-chip.st-in_corso { background: var(--info-soft); color: var(--info-on); }
-.stato-chip.st-aperta { background: var(--primary-soft); color: var(--primary); }
-.stato-chip.st-sospesa { background: var(--warning-soft); color: var(--warning-on); }
-.stato-chip.st-conclusa { background: var(--success-soft); color: var(--success-on); }
-.stato-chip.st-annullata { background: var(--danger-soft); color: var(--danger-on); }
-
-.margin-pill {
-  display: inline-flex;
-  align-items: baseline;
-  white-space: nowrap;
-  gap: 4px;
-  padding: 3px 9px;
-  border-radius: 99px;
-  font-weight: 700;
-  font-size: 12px;
-  background: var(--bg-subtle);
-  color: var(--text-secondary);
-}
-
-.margin-pill.is-pos {
-  background: var(--success-soft);
-  color: var(--success-on);
-}
-
-.margin-pill.is-neg {
-  background: var(--danger-soft);
-  color: var(--danger-on);
-}
-
-.doc-count {
-  display: inline-block;
-  min-width: 24px;
-  text-align: center;
-  padding: 2px 7px;
-  border-radius: 99px;
-  font-size: 12px;
-  font-weight: 600;
-  background: var(--bg-subtle);
-  color: var(--text-secondary);
-}
-
+.voce-elimina, .voce-elimina mat-icon { color: var(--danger-on); }
 .clickable-row { cursor: pointer; }
 
-@media (max-width: 900px) {
-  .kpi-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
+// Dopo la regola dei 1320 px, che altrimenti avrebbe la meglio.
+@media (max-width: 1023.98px) { .cm-name { max-width: 180px; } }

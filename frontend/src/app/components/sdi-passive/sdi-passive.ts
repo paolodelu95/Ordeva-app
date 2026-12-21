@@ -159,7 +159,7 @@ interface Ricevuta {
         @if (loading) {
           <app-loading-skeleton />
         } @else if (!ricevute.length) {
-          <app-empty-state compact icon="inbox"
+          <app-empty-state [letturaKo]="caricamentoKo" compact icon="inbox"
             [title]="'sdiPassive.nessunaFatturaPassiva' | t"
             [message]="'sdiPassive.empty.message' | t" />
         } @else {
@@ -170,7 +170,7 @@ interface Ricevuta {
                 <th class="c-num">{{ 'sdiPassive.col.numero' | t }}</th>
                 <th class="c-data">{{ 'sdiPassive.col.data' | t }}</th>
                 <th>{{ 'sdiPassive.col.fornitore' | t }}</th>
-                <th class="c-righe">{{ 'sdiPassive.col.righe' | t }}</th>
+                <th class="c-righe hide-tablet">{{ 'sdiPassive.col.righe' | t }}</th>
                 <th class="c-imp">{{ 'sdiPassive.col.importo' | t }}</th>
                 <th class="c-stato">{{ 'sdiPassive.col.stato' | t }}</th>
                 <th class="c-az"></th>
@@ -181,8 +181,8 @@ interface Ricevuta {
                 <tr>
                   <td class="c-num"><b>{{ r.numero }}</b>@if (r.origine === 'PEC') { <span class="origine" [matTooltip]="'sdiPassive.pec.titolo' | t">PEC</span> }</td>
                   <td class="c-data">{{ r.dataEmissione | date:'dd/MM/yyyy' }}</td>
-                  <td class="c-forn">{{ r.fornitoreNome }}</td>
-                  <td class="c-righe">{{ r.numRighe || '—' }}</td>
+                  <td class="c-forn" [title]="r.fornitoreNome || ''">{{ r.fornitoreNome }}</td>
+                  <td class="c-righe hide-tablet">{{ r.numRighe || '—' }}</td>
                   <td class="c-imp">{{ r.totale | currency:'EUR':'symbol':'1.2-2':'it' }}</td>
                   <!-- Le due cose che dicono se la fattura è "lavorata":
                        merce caricata a magazzino e pagamento registrato. -->
@@ -193,7 +193,7 @@ interface Ricevuta {
                   <td class="c-az">
                     <button mat-icon-button type="button" (click)="registra(r)"
                             [disabled]="r.pagato && r.caricatoMagazzino"
-                            [matTooltip]="'sdiPassive.registraTooltip' | t"><mat-icon>task_alt</mat-icon></button>
+                            [matTooltip]="'sdiPassive.registraTooltip' | t" [attr.aria-label]="'sdiPassive.registraTooltip' | t"><mat-icon>task_alt</mat-icon></button>
                     <button mat-icon-button type="button" [matMenuTriggerFor]="m"
                             [attr.aria-label]="i18n.t('sdiPassive.azioniPerFattura', { numero: r.numero || r.id })" [title]="'sdiPassive.azioni' | t"><mat-icon>more_vert</mat-icon></button>
                     <mat-menu #m="matMenu">
@@ -252,6 +252,10 @@ interface Ricevuta {
     th.c-righe, td.c-righe { width: 62px; text-align: right; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
     th.c-imp, td.c-imp { width: 132px; text-align: right; white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; }
     th.c-stato, td.c-stato { width: 220px; white-space: nowrap; }
+    @media (max-width: 1023.98px) {
+      table { min-width: 0; }
+      th.c-stato, td.c-stato { width: 118px; white-space: normal; }
+    }
     th.c-az, td.c-az { width: 88px; text-align: right; white-space: nowrap; padding-right: 2px; }
     td.c-az button { vertical-align: middle; }
 
@@ -264,6 +268,8 @@ interface Ricevuta {
   `]
 })
 export class SdiPassiveComponent implements OnInit {
+  /** Ultima lettura fallita: "non caricato" non è "vuoto" (vedi app-empty-state). */
+  caricamentoKo = false;
   private notifSvc = inject(NotificationService);
   i18n = inject(I18nService);
   provider = 'aruba';
@@ -397,6 +403,7 @@ export class SdiPassiveComponent implements OnInit {
 
   load() {
     this.loading = true;
+    this.caricamentoKo = false;
     this.ds.getSdiRicevute().subscribe({
       next: r => {
         this.ricevute = r || [];
@@ -412,7 +419,7 @@ export class SdiPassiveComponent implements OnInit {
           error: () => { /* resteranno segnalate: nessun danno */ },
         });
       },
-      error: () => { this.ricevute = []; this.loading = false; },
+      error: () => { this.ricevute = []; this.loading = false; this.caricamentoKo = true; },
     });
   }
 

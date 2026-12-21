@@ -33,7 +33,7 @@ interface RigaSel {
   template: `
     <mat-dialog-content class="ql-content">
       <div class="dialog-hero">
-        <div class="dialog-hero-icon" style="background:linear-gradient(135deg,#0891b2 0%,#11769b 100%)">
+        <div class="dialog-hero-icon">
           <mat-icon>price_change</mat-icon>
         </div>
         <div class="dialog-hero-text">
@@ -66,7 +66,7 @@ interface RigaSel {
 
         <mat-form-field style="width:100%">
           <mat-label>{{ 'listini.quick.cercaProdotto' | t }}</mat-label>
-          <input matInput [(ngModel)]="query" [ngModelOptions]="{ standalone: true }"
+          <input matInput type="search" [(ngModel)]="query" [ngModelOptions]="{ standalone: true }"
                  (ngModelChange)="filtra()" [placeholder]="'listini.quick.cercaProdottoPh' | t">
           <mat-icon matSuffix>search</mat-icon>
         </mat-form-field>
@@ -133,7 +133,7 @@ interface RigaSel {
                 <td><input class="ql-input num" type="number" [step]="prezzoFmt.step()" min="0"
                            [(ngModel)]="r.prezzo" [ngModelOptions]="{ standalone: true }" placeholder="—"></td>
                 <td class="num"><b>{{ prezzoFinale(r) | currency:'EUR':'symbol':prezzoFmt.digitsInfo():'it' }}</b></td>
-                <td><button mat-icon-button type="button" color="warn" (click)="rimuovi(r)" [matTooltip]="'listini.quick.rimuoviTooltip' | t">
+                <td><button mat-icon-button type="button" color="warn" (click)="rimuovi(r)" [matTooltip]="'listini.quick.rimuoviTooltip' | t" [attr.aria-label]="'listini.quick.rimuoviTooltip' | t">
                   <mat-icon style="font-size:18px">close</mat-icon></button></td>
               </tr>
             }
@@ -180,7 +180,7 @@ interface RigaSel {
     .ql-picker-row:hover { background: var(--bg-surface-2); }
     .ql-pname { flex: 1; font-weight: 500; }
     .ql-pcode { font-family: monospace; font-size: 11px; color: var(--text-tertiary); }
-    .ql-pprice { color: #059669; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .ql-pprice { color: var(--success-on); font-weight: 600; font-variant-numeric: tabular-nums; }
     .ql-empty { text-align: center; color: var(--text-tertiary); padding: 16px; font-size: 13px; margin: 0; }
     .ql-empty-box { text-align: center; padding: 32px 16px; color: var(--text-tertiary);
       mat-icon { font-size: 38px; width: 38px; height: 38px; opacity: 0.5; margin-bottom: 6px; }

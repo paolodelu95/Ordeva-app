@@ -23,6 +23,10 @@ interface AuditEntry {
   createdAt: string;
 }
 
+/** `IN_CORSO` → `in corso`, `dataEmissione` → `data emissione`. */
+const leggibile = (v: unknown) => String(v).replace(/_/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
+const valore = (v: unknown) => v === null || v === undefined || v === '' ? '—' : typeof v === 'object' ? JSON.stringify(v) : String(v);
+
 @Component({
   selector: 'app-storico',
   standalone: true,
@@ -39,7 +43,7 @@ interface AuditEntry {
         <div class="filter-bar">
           <mat-select [(ngModel)]="filtroEntity" (selectionChange)="applyFilter()" [placeholder]="'storico.tipoEntitaPlaceholder' | t">
             <mat-option [value]="null">{{ 'storico.tutti' | t }}</mat-option>
-            @for (t of tipi; track t) { <mat-option [value]="t">{{ t }}</mat-option> }
+            @for (t of tipi; track t) { <mat-option [value]="t">{{ entitaLabel(t) }}</mat-option> }
           </mat-select>
           <mat-select [(ngModel)]="filtroAction" (selectionChange)="applyFilter()" [placeholder]="'storico.azionePlaceholder' | t">
             <mat-option [value]="null">{{ 'storico.tutte' | t }}</mat-option>
@@ -72,7 +76,7 @@ interface AuditEntry {
               @for (e of righe; track e.id) {
                 <tr>
                   <td class="when">{{ formatDate(e.createdAt) }}</td>
-                  <td><b>{{ e.entityType }}</b></td>
+                  <td><b>{{ entitaLabel(e.entityType) }}</b></td>
                   <td>#{{ e.entityId }}</td>
                   <td>
                     <span class="action-chip" [class]="'action-' + e.action.toLowerCase()">{{ azioneLabel(e.action) }}</span>
@@ -89,12 +93,12 @@ interface AuditEntry {
   styles: [`
     .audit-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     .audit-table th { background: var(--bg-surface-2); }
-    .audit-table td { padding: 10px 12px; border-bottom: 1px solid var(--border-subtle); vertical-align: top; }
+    .audit-table td { vertical-align: middle; }
     .when { white-space: nowrap; color: var(--text-secondary); font-size: 12px; }
     .payload { color: var(--text-secondary); font-size: 12px; max-width: 480px; word-break: break-word; }
-    .action-chip { display: inline-block; padding: 2px 10px; border-radius: 99px; font-size: 11px; font-weight: 700; }
+    .action-chip { display: inline-block; padding: 1px 6px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; }
     .action-create { background: var(--success-soft); color: var(--success-on); }
-    .action-update { background: var(--info-soft); color: var(--info-on); }
+    .action-update, .action-trasferimento { background: var(--info-soft); color: var(--info-on); }
     .action-delete { background: var(--danger-soft); color: var(--danger-on); }
     @media (max-width: 600px) {
       .audit-table th, .audit-table td { padding: 8px 6px; }
@@ -146,15 +150,22 @@ export class StoricoComponent implements OnInit {
     return label === key ? action : label;
   }
 
+  /** Nome leggibile di ciò che è stato modificato; un tipo sconosciuto resta com'è. */
+  entitaLabel(tipo: string): string {
+    const key = `storico.entita.${tipo}`;
+    const label = this.i18n.t(key);
+    return label === key ? tipo : label;
+  }
+
   summarizePayload(e: AuditEntry): string {
     const p = e.payload || {};
     const parts: string[] = [];
     if (p.numero) parts.push(`n. ${p.numero}`);
-    if (p.stato) parts.push(`stato ${p.stato}`);
+    if (p.stato) parts.push(`${this.i18n.t('storico.stato')} ${leggibile(p.stato)}`);
     if (p.before && p.after) {
       const changes: string[] = [];
       for (const k of Object.keys(p.after)) {
-        if (p.before[k] !== p.after[k]) changes.push(`${k}: ${JSON.stringify(p.before[k])} -> ${JSON.stringify(p.after[k])}`);
+        if (p.before[k] !== p.after[k]) changes.push(`${leggibile(k)}: ${valore(p.before[k])} → ${valore(p.after[k])}`);
       }
       if (changes.length) parts.push(changes.join(', '));
     }

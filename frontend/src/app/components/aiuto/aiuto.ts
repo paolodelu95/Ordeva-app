@@ -247,8 +247,8 @@ interface Screenshot { file: string; titolo: string; descrizione: string; }
     .qc-num {
       width: 26px; height: 26px;
       border-radius: 50%;
-      background: linear-gradient(135deg, #11769b 0%, #15a4a2 100%);
-      color: #fff;
+      background: var(--primary);
+      color: var(--primary-on);
       display: flex; align-items: center; justify-content: center;
       font-weight: 700; font-size: 13px;
       margin-bottom: 4px;
@@ -383,7 +383,7 @@ interface Screenshot { file: string; titolo: string; descrizione: string; }
     .shortcut-note {
       font-size: 12px; color: var(--text-tertiary);
       margin-top: 8px;
-      kbd { font-size: 10px; padding: 1px 5px; }
+      kbd { font-size: 11px; padding: 1px 5px; }
     }
 
     /* Support */
@@ -395,7 +395,7 @@ interface Screenshot { file: string; titolo: string; descrizione: string; }
       padding: 22px 24px;
     }
     .support-card mat-icon {
-      color: #11769b; font-size: 36px; width: 36px; height: 36px;
+      color: var(--primary); font-size: 36px; width: 36px; height: 36px;
       flex-shrink: 0;
     }
     .support-card h3 {
@@ -408,7 +408,7 @@ interface Screenshot { file: string; titolo: string; descrizione: string; }
       color: var(--text-secondary);
     }
     .support-card a {
-      color: #11769b; text-decoration: underline;
+      color: var(--primary); text-decoration: underline;
       text-underline-offset: 2px;
     }
 
@@ -766,7 +766,7 @@ export class AiutoComponent {
       id: 'dati',
       titolo: t('aiuto.sez.dati.titolo'),
       icona: 'folder_shared',
-      colore: 'linear-gradient(135deg,#11769b,#15a4a2)',
+      colore: 'var(--primary)',
       intro: t('aiuto.sez.dati.intro'),
       passi: [
         { titolo: t('aiuto.sez.dati.passo0.titolo'), descrizione: t('aiuto.sez.dati.passo0.descrizione') },

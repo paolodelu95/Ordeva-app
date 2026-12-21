@@ -96,7 +96,6 @@
           <th mat-header-cell *matHeaderCellDef>{{ 'pagamenti.col.tipo' | t }}</th>
           <td mat-cell *matCellDef="let e">
             <span class="stato-chip"
-                  [style.background]="entryDirezione(e) === 'ENTRATA' ? 'var(--success-soft)' : 'var(--danger-soft)'"
                   [style.color]="entryDirezione(e) === 'ENTRATA' ? 'var(--success-on)' : 'var(--danger-on)'">
               {{ (entryDirezione(e) === 'ENTRATA' ? 'pagamenti.tipoEntry.entrata' : 'pagamenti.tipoEntry.uscita') | t }}
             </span>
@@ -130,12 +129,12 @@
 
         <ng-container matColumnDef="controparte">
           <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'pagamenti.col.clienteFornitore' | t }}</th>
-          <td mat-cell *matCellDef="let e">{{ e.controparte || '—' }}</td>
+          <td mat-cell *matCellDef="let e" class="cella-lunga" [title]="e.controparte || ''">{{ e.controparte || '—' }}</td>
         </ng-container>
 
         <ng-container matColumnDef="rimanente">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'pagamenti.col.rimanente' | t }}</th>
-          <td mat-cell *matCellDef="let e" [class.euro]="entryDirezione(e) === 'ENTRATA'" [class.euro-neg]="entryDirezione(e) === 'USCITA'">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'pagamenti.col.rimanente' | t }}</th>
+          <td mat-cell *matCellDef="let e" [class.euro]="entryDirezione(e) === 'ENTRATA'" [class.euro-neg]="entryDirezione(e) === 'USCITA'" class="num">
             <b>
               {{ e.rimanente | currency:'EUR':'symbol':'1.2-2':'it' }}
             </b>
@@ -161,7 +160,7 @@
             (click)="selection.toggle(row)" style="cursor:pointer">
         </tr>
       </table>
-      @if (!scadenzario.length) { <app-empty-state compact icon="task_alt" [title]="'pagamenti.empty.nessunaScadenzaTitle' | t" [message]="'pagamenti.empty.nessunaScadenzaMsg' | t" /> }
+      @if (!scadenzario.length) { <app-empty-state [letturaKo]="caricamentoKo" compact icon="task_alt" [title]="'pagamenti.empty.nessunaScadenzaTitle' | t" [message]="'pagamenti.empty.nessunaScadenzaMsg' | t" /> }
     </div>
 
   } @else {
@@ -218,8 +217,7 @@
         <ng-container matColumnDef="tipo">
           <th mat-header-cell *matHeaderCellDef>{{ 'pagamenti.col.tipo' | t }}</th>
           <td mat-cell *matCellDef="let p">
-            <span class="stato-chip" style="font-size:11px"
-                  [style.background]="p.tipo === 'ENTRATA' ? 'var(--success-soft)' : 'var(--danger-soft)'"
+            <span class="stato-chip"
                   [style.color]="p.tipo === 'ENTRATA' ? 'var(--success-on)' : 'var(--danger-on)'">
               {{ (p.tipo === 'ENTRATA' ? 'pagamenti.tipoEntry.entrata' : 'pagamenti.tipoEntry.uscita') | t }}
             </span>
@@ -227,8 +225,8 @@
         </ng-container>
 
         <ng-container matColumnDef="importo">
-          <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'pagamenti.col.importo' | t }}</th>
-          <td mat-cell *matCellDef="let p" [class.euro]="p.tipo === 'ENTRATA'" [class.euro-neg]="p.tipo === 'USCITA'">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'pagamenti.col.importo' | t }}</th>
+          <td mat-cell *matCellDef="let p" [class.euro]="p.tipo === 'ENTRATA'" [class.euro-neg]="p.tipo === 'USCITA'" class="num">
             <b>
               {{ p.importo | currency:'EUR':'symbol':'1.2-2':'it' }}
             </b>
@@ -252,12 +250,12 @@
 
         <ng-container matColumnDef="controparte">
           <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'pagamenti.col.clienteFornitore' | t }}</th>
-          <td mat-cell *matCellDef="let p">{{ p.clienteNome || p.fornitoreNome || '—' }}</td>
+          <td mat-cell *matCellDef="let p" class="cella-lunga" [title]="p.clienteNome || p.fornitoreNome || ''">{{ p.clienteNome || p.fornitoreNome || '—' }}</td>
         </ng-container>
 
         <ng-container matColumnDef="tipoPagamentoNome">
-          <th mat-header-cell *matHeaderCellDef class="col-stretta">{{ 'pagamenti.col.metodo' | t }}</th>
-          <td mat-cell *matCellDef="let p" class="col-stretta">{{ p.tipoPagamentoNome || p.metodo || '—' }}</td>
+          <th mat-header-cell *matHeaderCellDef class="hide-tablet col-stretta">{{ 'pagamenti.col.metodo' | t }}</th>
+          <td mat-cell *matCellDef="let p" class="hide-tablet col-stretta">{{ p.tipoPagamentoNome || p.metodo || '—' }}</td>
         </ng-container>
 
         <ng-container matColumnDef="conto">
@@ -284,7 +282,7 @@
         <tr mat-header-row *matHeaderRowDef="pagamentiCols"></tr>
         <tr mat-row *matRowDef="let row; columns: pagamentiCols;"></tr>
       </table>
-      @if (!pagamenti.length) { <app-empty-state compact icon="payments" [title]="'pagamenti.empty.nessunPagamentoTitle' | t" [message]="'pagamenti.empty.nessunPagamentoMsg' | t" /> }
+      @if (!pagamenti.length) { <app-empty-state [letturaKo]="caricamentoKo" compact icon="payments" [title]="'pagamenti.empty.nessunPagamentoTitle' | t" [message]="'pagamenti.empty.nessunPagamentoMsg' | t" /> }
       @if (pagamenti.length) {
         <mat-paginator [length]="pagamenti.length" [pageSize]="pagPageSize" [pageIndex]="pagPageIndexClamped"
                         [pageSizeOptions]="[25, 50, 100]" showFirstLastButtons (page)="onPagPage($event)" />
@@ -306,7 +304,6 @@
             <th mat-header-cell *matHeaderCellDef>{{ 'pagamenti.col.tipo' | t }}</th>
             <td mat-cell *matCellDef="let e">
               <span class="stato-chip"
-                    [style.background]="entryDirezione(e) === 'ENTRATA' ? 'var(--success-soft)' : 'var(--danger-soft)'"
                     [style.color]="entryDirezione(e) === 'ENTRATA' ? 'var(--success-on)' : 'var(--danger-on)'">
                 {{ (entryDirezione(e) === 'ENTRATA' ? 'pagamenti.tipoEntry.entrata' : 'pagamenti.tipoEntry.uscita') | t }}
               </span>
@@ -340,12 +337,12 @@
 
           <ng-container matColumnDef="controparte">
             <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'pagamenti.col.clienteFornitore' | t }}</th>
-            <td mat-cell *matCellDef="let e">{{ e.controparte || '—' }}</td>
+            <td mat-cell *matCellDef="let e" class="cella-lunga" [title]="e.controparte || ''">{{ e.controparte || '—' }}</td>
           </ng-container>
 
           <ng-container matColumnDef="rimanente">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'pagamenti.col.rimanente' | t }}</th>
-            <td mat-cell *matCellDef="let e" [class.euro]="entryDirezione(e) === 'ENTRATA'" [class.euro-neg]="entryDirezione(e) === 'USCITA'">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'pagamenti.col.rimanente' | t }}</th>
+            <td mat-cell *matCellDef="let e" [class.euro]="entryDirezione(e) === 'ENTRATA'" [class.euro-neg]="entryDirezione(e) === 'USCITA'" class="num">
               <b>
                 {{ e.rimanente | currency:'EUR':'symbol':'1.2-2':'it' }}
               </b>
@@ -367,7 +364,7 @@
               [style.background]="isScaduta(row) ? 'var(--danger-soft)' : null">
           </tr>
         </table>
-        @if (!scadenzario.length) { <app-empty-state compact icon="task_alt" [title]="'pagamenti.empty.nessunaScadenzaTitle' | t" [message]="'pagamenti.empty.nessunaScadenzaMsg' | t" /> }
+        @if (!scadenzario.length) { <app-empty-state [letturaKo]="caricamentoKo" compact icon="task_alt" [title]="'pagamenti.empty.nessunaScadenzaTitle' | t" [message]="'pagamenti.empty.nessunaScadenzaMsg' | t" /> }
       </div>
     }
 

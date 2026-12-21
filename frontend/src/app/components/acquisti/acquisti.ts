@@ -26,6 +26,7 @@ import { SelectionModel } from '@angular/cdk/collections';
 import { DragDropModule, CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
+import { tap } from 'rxjs';
 import { DataService } from '../../services/data.service';
 import { consumePrefill } from '../../utils/nav-prefill';
 import { PrintService } from '../../services/print.service';
@@ -63,7 +64,7 @@ import { fmtImporto } from '../../utils/format';
   template: `
     <mat-dialog-content>
       <div class="dialog-hero">
-        <div class="dialog-hero-icon is-info">
+        <div class="dialog-hero-icon">
           <mat-icon>shopping_bag</mat-icon>
         </div>
         <div class="dialog-hero-text">
@@ -80,7 +81,7 @@ import { fmtImporto } from '../../utils/format';
                   class="dialog-lock-btn"
                   [class.is-locked]="locked"
                   [class.is-unlocked]="!locked"
-                  [matTooltip]="(locked ? 'acquisti.dialog.tooltipBloccato' : 'acquisti.dialog.tooltipSbloccato') | t"
+                  [matTooltip]="(locked ? 'acquisti.dialog.tooltipBloccato' : 'acquisti.dialog.tooltipSbloccato') | t" [attr.aria-label]="(locked ? 'acquisti.dialog.tooltipBloccato' : 'acquisti.dialog.tooltipSbloccato') | t"
                   (click)="toggleLock()">
             <mat-icon>{{ locked ? 'lock' : 'lock_open' }}</mat-icon>
           </button>
@@ -607,6 +608,8 @@ export class AcquistoDialogComponent implements OnInit, AfterViewInit, OnDestroy
   styleUrl: './acquisti.scss'
 })
 export class AcquistiComponent implements OnInit, AfterViewInit {
+  /** Ultima lettura fallita: "non caricato" non è "vuoto" (vedi app-empty-state). */
+  caricamentoKo = false;
   private confirm = inject(ConfirmService);
   i18n = inject(I18nService);
   private allAcquisti: Acquisto[] = [];
@@ -709,7 +712,8 @@ export class AcquistiComponent implements OnInit, AfterViewInit {
   }
 
   load() {
-    this.ds.getAcquisti().subscribe(a => {
+    this.caricamentoKo = false;
+    this.ds.getAcquisti().pipe(tap({ error: () => { this.caricamentoKo = true; } })).subscribe(a => {
       this.allAcquisti = a;
       this.applyFilters();
       this.selection.clear();
@@ -753,7 +757,7 @@ export class AcquistiComponent implements OnInit, AfterViewInit {
     const t = (k: string) => this.i18n.t(k);
     const rows = this.selection.hasValue() ? this.selection.selected : this.dataSource.data;
     const d = (s: string) => { const p = (s||'').substring(0,10).split('-'); return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:'—'; };
-    const e = (n: number|undefined) => new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'}).format(n??0);
+    const e = (n: number|undefined) => new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR', useGrouping: true}).format(n??0);
     const body = rows.map(a=>`<tr><td>${a.numero}</td><td>${d(a.dataEmissione)}</td><td>${a.fornitoreNome||'—'}</td><td>${a.tipoPagamentoNome||'—'}</td><td class="r">${e(a.totale)}</td><td>${a.stato}</td></tr>`).join('');
     const html = `<!DOCTYPE html><html><head><title>${t('nav.acquisti')}</title><style>body{font-family:Arial,sans-serif;font-size:12px;margin:20px}h1{font-size:16px;margin:0 0 12px}table{width:100%;border-collapse:collapse}th{background:#f8fafc;padding:8px;text-align:left;border-bottom:2px solid #ddd;font-size:11px}td{padding:6px 8px;border-bottom:1px solid #f0f0f0}.r{text-align:right;font-weight:600}</style></head><body><h1>${t('nav.acquisti')}</h1><table><thead><tr><th>${t('acquisti.col.numero')}</th><th>${t('acquisti.col.data')}</th><th>${t('acquisti.col.fornitore')}</th><th>${t('acquisti.col.pagamento')}</th><th class="r">${t('acquisti.col.importo')}</th><th>${t('acquisti.col.stato')}</th></tr></thead><tbody>${body}</tbody></table></body></html>`;
     const w = window.open('','_blank'); if(w){w.document.write(html);w.document.close();w.print();}

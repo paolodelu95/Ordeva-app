@@ -9,64 +9,53 @@
     </button>
   </div>
 
-  <!-- KPI strip -->
+  @if (!caricamentoKo) {
   <div class="kpi-grid">
     <div class="kpi-card">
-      <span class="kpi-label">{{ 'commesse.kpi.attive' | t }}</span>
-      <span class="kpi-value">{{ numAttive }}</span>
+      <div class="kpi-accent is-info"></div>
+      <div class="kpi-label">{{ 'commesse.kpi.attive' | t }}</div>
+      <div class="kpi-value">{{ numAttive }}</div>
     </div>
     <div class="kpi-card">
-      <span class="kpi-label">{{ 'commesse.kpi.ricavi' | t }}</span>
-      <span class="kpi-value is-accent">{{ totRicavi | currency:'EUR':'symbol':'1.2-2':'it' }}</span>
+      <div class="kpi-accent is-entrata"></div>
+      <div class="kpi-label">{{ 'commesse.kpi.ricavi' | t }}</div>
+      <div class="kpi-value">{{ totRicavi | currency:'EUR':'symbol':'1.2-2':'it' }}</div>
     </div>
     <div class="kpi-card">
-      <span class="kpi-label">{{ 'commesse.kpi.costiTotali' | t }}</span>
-      <span class="kpi-value">{{ totCosti | currency:'EUR':'symbol':'1.2-2':'it' }}</span>
+      <div class="kpi-accent is-uscita"></div>
+      <div class="kpi-label">{{ 'commesse.kpi.costiTotali' | t }}</div>
+      <div class="kpi-value">{{ totCosti | currency:'EUR':'symbol':'1.2-2':'it' }}</div>
     </div>
-    <div class="kpi-card" [class.is-profit]="totMargine >= 0" [class.is-loss]="totMargine < 0">
-      <span class="kpi-label">{{ 'commesse.kpi.margineComplessivo' | t }}</span>
-      <span class="kpi-value">
-        {{ totMargine | currency:'EUR':'symbol':'1.2-2':'it' }}
-        <span class="kpi-pct">{{ totMarginePerc | number:'1.0-1':'it' }}%</span>
-      </span>
-    </div>
-  </div>
-
-  <!-- Filter bar -->
-  <div class="filter-bar">
-    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search-field">
-      <mat-icon matPrefix>search</mat-icon>
-      <input matInput [(ngModel)]="filtroTesto" (ngModelChange)="applyFilters()"
-             [placeholder]="'commesse.cercaPh' | t">
-    </mat-form-field>
-
-    <div class="status-pills">
-      <button type="button" class="pill-btn" [class.active]="filtroStato === ''" (click)="setFiltroStato('')">
-        {{ 'commesse.filtro.tutte' | t }}
-      </button>
-      <button type="button" class="pill-btn" [class.active]="filtroStato === 'IN_CORSO'" (click)="setFiltroStato('IN_CORSO')">
-        {{ 'commesse.stato.in_corso' | t }}
-      </button>
-      <button type="button" class="pill-btn" [class.active]="filtroStato === 'APERTA'" (click)="setFiltroStato('APERTA')">
-        {{ 'commesse.stato.aperta' | t }}
-      </button>
-      <button type="button" class="pill-btn" [class.active]="filtroStato === 'SOSPESA'" (click)="setFiltroStato('SOSPESA')">
-        {{ 'commesse.stato.sospesa' | t }}
-      </button>
-      <button type="button" class="pill-btn" [class.active]="filtroStato === 'CONCLUSA'" (click)="setFiltroStato('CONCLUSA')">
-        {{ 'commesse.stato.conclusa' | t }}
-      </button>
+    <div class="kpi-card">
+      <div class="kpi-accent" [class.is-entrata]="totMargine >= 0" [class.is-uscita]="totMargine < 0"></div>
+      <div class="kpi-label">{{ 'commesse.kpi.margineComplessivo' | t }}</div>
+      <div class="kpi-value">{{ totMargine | currency:'EUR':'symbol':'1.2-2':'it' }} <span class="kpi-pct">{{ totMarginePerc | number:'1.0-1':'it' }}%</span></div>
     </div>
   </div>
+  }
 
-  <!-- Tabella -->
   <div class="card">
+    <div class="filter-bar">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search-field">
+        <input matInput [(ngModel)]="filtroTesto" (ngModelChange)="applyFilters()"
+               [placeholder]="'commesse.cercaPh' | t" [attr.aria-label]="'commesse.cercaPh' | t">
+        <mat-icon matSuffix>search</mat-icon>
+      </mat-form-field>
+      <mat-button-toggle-group class="filtri-destra" [value]="filtroStato" (change)="setFiltroStato($event.value)"
+                               [hideSingleSelectionIndicator]="true" [attr.aria-label]="'commesse.col.stato' | t">
+        <mat-button-toggle value="">{{ 'commesse.filtro.tutte' | t }}</mat-button-toggle>
+        <mat-button-toggle value="IN_CORSO">{{ 'commesse.stato.in_corso' | t }}</mat-button-toggle>
+        <mat-button-toggle value="APERTA">{{ 'commesse.stato.aperta' | t }}</mat-button-toggle>
+        <mat-button-toggle value="SOSPESA">{{ 'commesse.stato.sospesa' | t }}</mat-button-toggle>
+        <mat-button-toggle value="CONCLUSA">{{ 'commesse.stato.conclusa' | t }}</mat-button-toggle>
+      </mat-button-toggle-group>
+    </div>
     <table mat-table [dataSource]="dataSource" matSort>
 
       <ng-container matColumnDef="codice">
         <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'commesse.col.commessa' | t }}</th>
         <td mat-cell *matCellDef="let c">
-          <div class="cm-name-cell">
+          <div class="cm-name-cell" [title]="c.nome">
             <span class="cm-code">{{ c.codice }}</span>
             <span class="cm-name">{{ c.nome }}</span>
           </div>
@@ -78,7 +67,7 @@
 
       <ng-container matColumnDef="cliente">
         <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'commesse.col.cliente' | t }}</th>
-        <td mat-cell *matCellDef="let c">{{ c.clienteNome || '—' }}</td>
+        <td mat-cell *matCellDef="let c" class="cella-lunga" [title]="c.clienteNome || ''">{{ c.clienteNome || '—' }}</td>
       </ng-container>
 
       <ng-container matColumnDef="stato">
@@ -98,8 +87,8 @@
       </ng-container>
 
       <ng-container matColumnDef="costi">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header class="num-col">{{ 'commesse.col.costi' | t }}</th>
-        <td mat-cell *matCellDef="let c" class="num-col"
+        <th mat-header-cell *matHeaderCellDef mat-sort-header class="hide-tablet num-col">{{ 'commesse.col.costi' | t }}</th>
+        <td mat-cell *matCellDef="let c" class="hide-tablet num-col"
             [matTooltip]="i18n.t('commesse.col.costiTooltip', { acq: (c.costiAcquisti | number:'1.2-2':'it') ?? '0', dir: (c.costiDiretti | number:'1.2-2':'it') ?? '0' })">
           {{ c.costiTotali | currency:'EUR':'symbol':'1.2-2':'it' }}
         </td>
@@ -118,30 +107,24 @@
       </ng-container>
 
       <ng-container matColumnDef="documenti">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header class="num-col">{{ 'commesse.col.documenti' | t }}</th>
-        <td mat-cell *matCellDef="let c" class="num-col">
-          <span class="doc-count">{{ c.numDocumenti }}</span>
+        <th mat-header-cell *matHeaderCellDef mat-sort-header class="hide-tablet num-col col-documenti">{{ 'commesse.col.documenti' | t }}</th>
+        <td mat-cell *matCellDef="let c" class="hide-tablet num-col col-documenti">
+          {{ c.numDocumenti }}
         </td>
       </ng-container>
 
       <ng-container matColumnDef="azioni">
         <th mat-header-cell *matHeaderCellDef></th>
         <td mat-cell *matCellDef="let c" class="table-actions">
-          <button mat-icon-button type="button" color="primary"
-                  [matTooltip]="'commesse.azioni.dettaglio' | t"
-                  (click)="$event.stopPropagation(); openDettaglio(c)">
-            <mat-icon>analytics</mat-icon>
+          <button mat-icon-button type="button" [matMenuTriggerFor]="cmMenu" (click)="$event.stopPropagation()"
+                  [attr.aria-label]="'comune.azioniPer' | t:{ nome: c.nome }" [title]="'comune.azioni' | t">
+            <mat-icon>more_vert</mat-icon>
           </button>
-          <button mat-icon-button type="button"
-                  [matTooltip]="'comune.modifica' | t"
-                  (click)="$event.stopPropagation(); openDialog(c)">
-            <mat-icon>edit</mat-icon>
-          </button>
-          <button mat-icon-button type="button" color="warn"
-                  [matTooltip]="'comune.elimina' | t"
-                  (click)="$event.stopPropagation(); deleteCommessa(c)">
-            <mat-icon>delete_outline</mat-icon>
-          </button>
+          <mat-menu #cmMenu="matMenu">
+            <button mat-menu-item type="button" (click)="openDettaglio(c)"><mat-icon>analytics</mat-icon> {{ 'commesse.azioni.dettaglio' | t }}</button>
+            <button mat-menu-item type="button" (click)="openDialog(c)"><mat-icon>edit</mat-icon> {{ 'comune.modifica' | t }}</button>
+            <button mat-menu-item type="button" class="voce-elimina" (click)="deleteCommessa(c)"><mat-icon>delete</mat-icon> {{ 'comune.elimina' | t }}</button>
+          </mat-menu>
         </td>
       </ng-container>
 
@@ -149,7 +132,7 @@
       <tr mat-row *matRowDef="let row; columns: displayedColumns;" class="clickable-row" (click)="openDettaglio(row)"></tr>
       <tr class="mat-row" *matNoDataRow>
         <td class="mat-cell" [colSpan]="displayedColumns.length">
-          <app-empty-state compact icon="work_outline"
+          <app-empty-state [letturaKo]="caricamentoKo" compact icon="work_outline"
                            [title]="'commesse.empty.title' | t"
                            [message]="'commesse.empty.message' | t" />
         </td>

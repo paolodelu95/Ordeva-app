@@ -83,7 +83,7 @@
 
       <ng-container matColumnDef="clienteNome">
         <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'ddt.col.clienteFornitore' | t }}</th>
-        <td mat-cell *matCellDef="let d">
+        <td mat-cell *matCellDef="let d" class="cella-lunga" [title]="d.controparteNome || d.clienteNome || ''">
           @if (d.tipo === 'FORNITORE') {
             <span class="stato-chip annullato" style="margin-right:6px" [title]="'ddt.resoTooltip' | t">{{ 'ddt.reso' | t }}</span>
           }
@@ -113,7 +113,7 @@
               {{ d.fatturaNumero }}
             </span>
           } @else {
-            <span style="color:#94a3b8; font-size:12px">—</span>
+            <span style="color:var(--text-tertiary); font-size:12px">—</span>
           }
         </td>
       </ng-container>
@@ -141,8 +141,8 @@
             <button mat-menu-item type="button" (click)="duplicate(d)">
               <mat-icon>content_copy</mat-icon> {{ 'ddt.azioni.duplica' | t }}
             </button>
-            <button mat-menu-item type="button" (click)="delete(d)" style="color:#dc2626">
-              <mat-icon style="color:#dc2626">delete</mat-icon> {{ 'ddt.azioni.elimina' | t }}
+            <button mat-menu-item type="button" (click)="delete(d)" style="color:var(--danger-on)">
+              <mat-icon style="color:var(--danger-on)">delete</mat-icon> {{ 'ddt.azioni.elimina' | t }}
             </button>
           </mat-menu>
         </td>
@@ -153,10 +153,10 @@
       <tr class="mat-row" *matNoDataRow>
         <td class="mat-cell" [colSpan]="displayedColumns.length">
           @if (dataSource.filter) {
-            <app-empty-state compact icon="search_off" [title]="'ddt.empty.nessunRisultatoTitle' | t"
+            <app-empty-state [letturaKo]="caricamentoKo" compact icon="search_off" [title]="'ddt.empty.nessunRisultatoTitle' | t"
               [message]="'ddt.empty.nessunRisultatoMsg' | t" />
           } @else {
-            <app-empty-state icon="local_shipping" [title]="'ddt.empty.title' | t"
+            <app-empty-state [letturaKo]="caricamentoKo" icon="local_shipping" [title]="'ddt.empty.title' | t"
               [message]="'ddt.empty.msg' | t">
               <button mat-flat-button color="primary" type="button" (click)="open()">
                 <mat-icon>add</mat-icon> {{ 'ddt.nuovo' | t }}

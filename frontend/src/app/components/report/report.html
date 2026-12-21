@@ -84,7 +84,7 @@
         <div class="kpi-body">
           <div class="kpi-label">{{ 'andamento.kpi.dsoMedio' | t }}</div>
           <div class="kpi-value">
-            @if (bi.dsoMedio !== null) { {{ bi.dsoMedio }} {{ 'andamento.kpi.giorni' | t }} }
+            @if (bi.dsoMedio !== null) { {{ bi.dsoMedio | number:'1.0-1':'it' }} {{ 'andamento.kpi.giorni' | t }} }
             @else { — }
           </div>
           <div class="kpi-sub">{{ 'andamento.kpi.giorniMediIncasso' | t }}</div>
@@ -191,7 +191,7 @@
                 <div class="classe-badge B" (click)="abcFiltro='B'" [class.active]="abcFiltro==='B'" [matTooltip]="'andamento.classeB' | t">B</div>
                 <div class="classe-badge C" (click)="abcFiltro='C'" [class.active]="abcFiltro==='C'" [matTooltip]="'andamento.classeC' | t">C</div>
                 <div class="classe-badge" (click)="abcFiltro='tutti'" [class.active]="abcFiltro==='tutti'">{{ 'andamento.tutti' | t }}</div>
-                <button mat-icon-button (click)="exportAbc()" [matTooltip]="'andamento.esportaExcel' | t">
+                <button mat-icon-button (click)="exportAbc()" [matTooltip]="'andamento.esportaExcel' | t" [attr.aria-label]="'andamento.esportaExcel' | t">
                   <mat-icon>download</mat-icon>
                 </button>
               </div>
@@ -212,11 +212,11 @@
               <tbody>
                 @for (c of abcVisibili; track c.nome; let i = $index) {
                   <tr [class]="'riga-classe-' + c.classe">
-                    <td style="color:#94a3b8;font-size:12px">{{ i + 1 }}</td>
+                    <td style="color:var(--text-tertiary);font-size:12px">{{ i + 1 }}</td>
                     <td class="report-td-name" [title]="c.nome"><b>{{ c.nome }}</b></td>
                     <td style="text-align:right">{{ c.fatturato | currency:'EUR':'symbol':'1.0-0':'it' }}</td>
-                    <td style="text-align:right;color:#64748b">{{ c.pct | number:'1.1-1' }}%</td>
-                    <td style="text-align:right;color:#64748b">{{ c.pctCumulativa | number:'1.1-1' }}%</td>
+                    <td style="text-align:right;color:var(--text-tertiary)">{{ c.pct | number:'1.1-1' }}%</td>
+                    <td style="text-align:right;color:var(--text-tertiary)">{{ c.pctCumulativa | number:'1.1-1' }}%</td>
                     <td><span class="classe-badge {{ c.classe }}">{{ c.classe }}</span></td>
                     <td style="text-align:center">{{ c.numFatture }}</td>
                     <td>
@@ -227,7 +227,7 @@
                   </tr>
                 }
                 @if (!abcVisibili.length) {
-                  <tr><td colspan="8" style="text-align:center;color:#94a3b8;padding:24px">{{ 'andamento.nessunDato' | t }}</td></tr>
+                  <tr><td colspan="8" style="text-align:center;color:var(--text-tertiary);padding:24px">{{ 'andamento.nessunDato' | t }}</td></tr>
                 }
               </tbody>
             </table></div>
@@ -245,7 +245,7 @@
           <div class="card">
             <div class="card-title" style="justify-content:space-between">
               <span><mat-icon>trending_up</mat-icon> {{ 'andamento.topProdottiMargine' | t }}</span>
-              <button mat-icon-button (click)="exportMargini()" [matTooltip]="'andamento.esportaExcel' | t">
+              <button mat-icon-button (click)="exportMargini()" [matTooltip]="'andamento.esportaExcel' | t" [attr.aria-label]="'andamento.esportaExcel' | t">
                 <mat-icon>download</mat-icon>
               </button>
             </div>
@@ -275,7 +275,7 @@
                   </tr>
                 }
                 @if (!bi.prodottiMargini?.length) {
-                  <tr><td colspan="4" style="text-align:center;color:#94a3b8;padding:24px">{{ 'andamento.nessunDato' | t }}</td></tr>
+                  <tr><td colspan="4" style="text-align:center;color:var(--text-tertiary);padding:24px">{{ 'andamento.nessunDato' | t }}</td></tr>
                 }
               </tbody>
             </table></div>
@@ -336,19 +336,19 @@
                   <tr>
                     <td class="report-td-name" [title]="c.nome">{{ c.nome }}</td>
                     <td style="text-align:right">{{ c.ricavo | currency:'EUR':'symbol':'1.0-0':'it' }}</td>
-                    <td style="text-align:right;color:#94a3b8">{{ c.costo | currency:'EUR':'symbol':'1.0-0':'it' }}</td>
+                    <td style="text-align:right;color:var(--text-tertiary)">{{ c.costo | currency:'EUR':'symbol':'1.0-0':'it' }}</td>
                     <td style="text-align:right" [style.color]="c.margine >= 0 ? '#22c55e' : '#ef4444'"><b>{{ c.margine | currency:'EUR':'symbol':'1.0-0':'it' }}</b></td>
                     <td style="text-align:right" [style.color]="(c.marginePct ?? 0) >= 20 ? '#22c55e' : (c.marginePct ?? 0) >= 8 ? '#f59e0b' : '#ef4444'">{{ c.marginePct != null ? (c.marginePct | number:'1.0-0') + '%' : '—' }}</td>
                   </tr>
                 }
                 @if (!margini?.clienti?.length) {
-                  <tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:24px">{{ 'andamento.nessunDatoPrezzoAcquisto' | t }}</td></tr>
+                  <tr><td colspan="5" style="text-align:center;color:var(--text-tertiary);padding:24px">{{ 'andamento.nessunDatoPrezzoAcquisto' | t }}</td></tr>
                 }
               </tbody>
             </table></div>
           </div>
           <div class="card">
-            <div class="card-title"><mat-icon>inventory_2</mat-icon> {{ 'andamento.margineProdotto' | t }} <span style="font-weight:400;color:#94a3b8;font-size:12px">· {{ 'andamento.sottocostoRosso' | t }}</span></div>
+            <div class="card-title"><mat-icon>inventory_2</mat-icon> {{ 'andamento.margineProdotto' | t }} <span style="font-weight:400;color:var(--text-tertiary);font-size:12px">· {{ 'andamento.sottocostoRosso' | t }}</span></div>
             <div class="report-table-wrap"><table class="report-table">
               <thead>
                 <tr>
@@ -364,13 +364,13 @@
                   <tr [style.background]="p.margine < 0 ? 'var(--danger-soft)' : 'transparent'">
                     <td class="report-td-name" [title]="p.codice">{{ p.codice }}</td>
                     <td style="text-align:right">{{ p.ricavo | currency:'EUR':'symbol':'1.0-0':'it' }}</td>
-                    <td style="text-align:right;color:#94a3b8">{{ p.costo | currency:'EUR':'symbol':'1.0-0':'it' }}</td>
+                    <td style="text-align:right;color:var(--text-tertiary)">{{ p.costo | currency:'EUR':'symbol':'1.0-0':'it' }}</td>
                     <td style="text-align:right" [style.color]="p.margine >= 0 ? '#22c55e' : '#ef4444'"><b>{{ p.margine | currency:'EUR':'symbol':'1.0-0':'it' }}</b></td>
                     <td style="text-align:right" [style.color]="(p.marginePct ?? 0) >= 30 ? '#22c55e' : (p.marginePct ?? 0) >= 10 ? '#f59e0b' : '#ef4444'">{{ p.marginePct != null ? (p.marginePct | number:'1.0-0') + '%' : '—' }}</td>
                   </tr>
                 }
                 @if (!margini?.prodotti?.length) {
-                  <tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:24px">{{ 'andamento.nessunDatoPrezzoAcquisto' | t }}</td></tr>
+                  <tr><td colspan="5" style="text-align:center;color:var(--text-tertiary);padding:24px">{{ 'andamento.nessunDatoPrezzoAcquisto' | t }}</td></tr>
                 }
               </tbody>
             </table></div>

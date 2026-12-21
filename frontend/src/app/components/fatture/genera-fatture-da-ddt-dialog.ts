@@ -72,7 +72,7 @@ interface ClienteGroup { clienteId: number | null; clienteNome: string; items: D
   template: `
     <mat-dialog-content style="min-width:560px;max-width:700px">
       <div class="dialog-hero">
-        <div class="dialog-hero-icon" style="background:linear-gradient(135deg,#0ea5e9 0%,#38bdf8 100%)">
+        <div class="dialog-hero-icon">
           <mat-icon>receipt_long</mat-icon>
         </div>
         <div class="dialog-hero-text">
@@ -86,7 +86,7 @@ interface ClienteGroup { clienteId: number | null; clienteNome: string; items: D
           <mat-spinner diameter="40" style="margin:0 auto"></mat-spinner>
         </div>
       } @else if (!groups.length) {
-        <div style="text-align:center;padding:40px;color:#94a3b8">
+        <div style="text-align:center;padding:40px;color:var(--text-tertiary)">
           <mat-icon style="font-size:48px;width:48px;height:48px;display:block;margin:0 auto 12px">check_circle_outline</mat-icon>
           <p style="margin:0;font-size:14px">{{ 'fatture.generaDdt.nessunDdt' | t }}</p>
         </div>
@@ -100,7 +100,7 @@ interface ClienteGroup { clienteId: number | null; clienteNome: string; items: D
                   [indeterminate]="isGroupIndeterminate(g)"
                   (change)="toggleGroup(g, $event.checked)">
                 </mat-checkbox>
-                <mat-icon style="color:#11769b;font-size:18px;width:18px;height:18px">person</mat-icon>
+                <mat-icon style="color:var(--primary);font-size:18px;width:18px;height:18px">person</mat-icon>
                 <span class="gd-cliente">{{ g.clienteNome }}</span>
                 <mat-select [(ngModel)]="g.tipoPagamentoId" class="gd-pagamento-select"
                             [placeholder]="'fatture.generaDdt.tipoPagamentoPh' | t">
@@ -114,7 +114,7 @@ interface ClienteGroup { clienteId: number | null; clienteNome: string; items: D
               @for (item of g.items; track item.ddt.id) {
                 <div class="gd-ddt-row" [class.gd-unchecked]="!item.checked">
                   <mat-checkbox [(ngModel)]="item.checked"></mat-checkbox>
-                  <mat-icon style="font-size:15px;width:15px;height:15px;color:#64748b">local_shipping</mat-icon>
+                  <mat-icon style="font-size:15px;width:15px;height:15px;color:var(--text-tertiary)">local_shipping</mat-icon>
                   <span class="gd-ddt-num">{{ 'fatture.generaDdt.docTrasportoN' | t }}&nbsp;{{ item.ddt.numero }}</span>
                   <span class="gd-ddt-data">{{ item.ddt.dataEmissione | date:'dd/MM/yyyy' }}</span>
                   <span class="gd-ddt-tot">{{ item.ddt.totale | currency:'EUR':'symbol':'1.2-2':'it' }}</span>
@@ -145,19 +145,19 @@ interface ClienteGroup { clienteId: number | null; clienteNome: string; items: D
     </mat-dialog-actions>`,
   styles: [`
     .gd-groups { display:flex; flex-direction:column; gap:8px; margin:16px 0 8px; }
-    .gd-group { border:1px solid #e2e8f0; border-radius:8px; overflow:hidden; }
-    .gd-group-header { display:flex; align-items:center; gap:10px; padding:8px 14px; background:#f8fafc; font-weight:600; font-size:14px; }
+    .gd-group { border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+    .gd-group-header { display:flex; align-items:center; gap:10px; padding:8px 14px; background:var(--bg-surface-2); font-weight:600; font-size:14px; }
     .gd-pagamento-select { font-size:12px; min-width:190px; max-width:220px; }
     .gd-cliente { flex:1; color:var(--text-primary); }
     .opt-due-righe .mdc-list-item__primary-text { display:flex; flex-direction:column; line-height:1.25; }
     .opt-titolo { font-size:14px; }
     .opt-sub { font-size:12px; color:var(--text-tertiary); }
-    .gd-group-total { font-size:13px; color:#374151; font-weight:700; }
-    .gd-ddt-row { display:flex; align-items:center; gap:10px; padding:8px 14px 8px 28px; border-top:1px solid #f1f5f9; font-size:13px; transition:background 0.15s; }
-    .gd-ddt-row:hover { background:#f8fafc; }
+    .gd-group-total { font-size:13px; color:var(--text-secondary); font-weight:700; }
+    .gd-ddt-row { display:flex; align-items:center; gap:10px; padding:8px 14px 8px 28px; border-top:1px solid var(--border-subtle); font-size:13px; transition:background 0.15s; }
+    .gd-ddt-row:hover { background:var(--bg-surface-2); }
     .gd-unchecked { opacity:0.5; }
-    .gd-ddt-num { font-weight:500; color:#374151; min-width:110px; }
-    .gd-ddt-data { color:#64748b; flex:1; }
+    .gd-ddt-num { font-weight:500; color:var(--text-secondary); min-width:110px; }
+    .gd-ddt-data { color:var(--text-tertiary); flex:1; }
     .gd-ddt-tot { font-weight:600; color:var(--text-primary); }
     .gd-summary { display:flex; align-items:center; gap:8px; padding:10px 14px; background:#f0f9ff; border-radius:8px; font-size:13px; color:#0369a1; margin-top:8px; }
     .gd-summary mat-icon { font-size:18px; width:18px; height:18px; }

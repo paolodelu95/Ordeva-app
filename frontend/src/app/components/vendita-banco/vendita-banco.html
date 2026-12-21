@@ -397,7 +397,7 @@
                             <mat-option [value]="c.name" (onSelectionChange)="$event.isUserInput && comune.scegli(c)"><app-opzione-comune [c]="c" /></mat-option>
                           }
                         </mat-autocomplete>
-                        <button mat-icon-button type="button" [matTooltip]="'shared.citySearch.tooltip' | t" (click)="cercaComune()">
+                        <button mat-icon-button type="button" [matTooltip]="'shared.citySearch.tooltip' | t" [attr.aria-label]="'shared.citySearch.tooltip' | t" (click)="cercaComune()">
                           <mat-icon>search</mat-icon>
                         </button>
                       </div>
@@ -462,7 +462,7 @@
 
           <ng-container matColumnDef="cliente">
             <th mat-header-cell *matHeaderCellDef>{{ 'venditaBanco.col.cliente' | t }}</th>
-            <td mat-cell *matCellDef="let v">{{ v.clienteNome || ('venditaBanco.alBanco' | t) }}</td>
+            <td mat-cell *matCellDef="let v" class="cella-lunga" [title]="v.clienteNome || ''">{{ v.clienteNome || ('venditaBanco.alBanco' | t) }}</td>
           </ng-container>
 
           <ng-container matColumnDef="metodo">

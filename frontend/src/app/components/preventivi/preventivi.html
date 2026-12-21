@@ -84,7 +84,7 @@
 
       <ng-container matColumnDef="clienteNome">
         <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'preventivi.col.cliente' | t }}</th>
-        <td mat-cell *matCellDef="let p">
+        <td mat-cell *matCellDef="let p" class="cella-lunga" [title]="p.clienteNome || ''">
           {{ p.clienteNome || '—' }}
           @if (filtroClienti.length) { <app-righe-sintesi [righe]="righeDoc.di(p.id)" /> }
         </td>
@@ -137,8 +137,8 @@
             <button mat-menu-item type="button" (click)="open(p)">
               <mat-icon>edit</mat-icon> {{ 'preventivi.azioni.modifica' | t }}
             </button>
-            <button mat-menu-item type="button" (click)="delete(p)" style="color:#dc2626">
-              <mat-icon style="color:#dc2626">delete</mat-icon> {{ 'preventivi.azioni.elimina' | t }}
+            <button mat-menu-item type="button" (click)="delete(p)" style="color:var(--danger-on)">
+              <mat-icon style="color:var(--danger-on)">delete</mat-icon> {{ 'preventivi.azioni.elimina' | t }}
             </button>
           </mat-menu>
         </td>
@@ -149,10 +149,10 @@
       <tr class="mat-row" *matNoDataRow>
         <td class="mat-cell" [colSpan]="displayedColumns.length">
           @if (dataSource.filter) {
-            <app-empty-state compact icon="search_off" [title]="'preventivi.empty.nessunRisultatoTitle' | t"
+            <app-empty-state [letturaKo]="caricamentoKo" compact icon="search_off" [title]="'preventivi.empty.nessunRisultatoTitle' | t"
               [message]="'preventivi.empty.nessunRisultatoMsg' | t" />
           } @else {
-            <app-empty-state icon="request_quote" [title]="'preventivi.empty.title' | t"
+            <app-empty-state [letturaKo]="caricamentoKo" icon="request_quote" [title]="'preventivi.empty.title' | t"
               [message]="'preventivi.empty.msg' | t">
               <button mat-flat-button color="primary" type="button" (click)="open()">
                 <mat-icon>add</mat-icon> {{ 'preventivi.nuovo' | t }}

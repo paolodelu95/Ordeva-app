@@ -54,7 +54,7 @@ import { selezionabili } from '../../utils/anagrafiche';
   template: `
     <mat-dialog-content>
       <div class="dialog-hero">
-        <div class="dialog-hero-icon is-success">
+        <div class="dialog-hero-icon">
           <mat-icon>inventory_2</mat-icon>
         </div>
         <div class="dialog-hero-text">

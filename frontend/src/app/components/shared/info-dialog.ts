@@ -62,21 +62,21 @@ export interface InfoDialogData {
   styles: [`
     .section-title {
       font-size: 11px; font-weight: 700; text-transform: uppercase;
-      letter-spacing: 0.6px; color: #94a3b8; margin: 16px 0 6px;
+      letter-spacing: 0.6px; color: var(--text-tertiary); margin: 16px 0 6px;
     }
     .section-title:first-child { margin-top: 4px; }
     .info-row {
       display: flex; gap: 12px; padding: 5px 0;
-      border-bottom: 1px solid #f1f5f9;
+      border-bottom: 1px solid var(--border-subtle);
       align-items: baseline;
     }
     .info-row:last-child { border-bottom: none; }
     .info-label {
-      font-size: 12px; color: #64748b; font-weight: 500;
+      font-size: 12px; color: var(--text-tertiary); font-weight: 500;
       min-width: 130px; flex-shrink: 0;
     }
     .info-value {
-      font-size: 13px; color: #0f172a; word-break: break-word;
+      font-size: 13px; color: var(--text-primary); word-break: break-word;
     }
     .info-value.mono { font-family: monospace; font-size: 12px; }
     .chip {

@@ -12,13 +12,14 @@ import { retry, timer, throwError } from 'rxjs';
 import { DataService } from '../../services/data.service';
 import { ExcelService } from '../../services/excel.service';
 import { I18nService } from '../../services/i18n.service';
+import { EmptyStateComponent } from '../shared/empty-state';
 import { TPipe } from '../../pipes/t.pipe';
 import { isoOggi } from '../../utils/data-locale';
 
 @Component({
   selector: 'app-compliance',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatTabsModule, MatSelectModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSnackBarModule, TPipe],
+  imports: [CommonModule, FormsModule, MatTabsModule, MatSelectModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatSnackBarModule, TPipe, EmptyStateComponent],
   template: `
     <div class="page">
       <div class="page-header">
@@ -52,7 +53,9 @@ import { isoOggi } from '../../utils/data-locale';
               </button>
             </div>
 
-            @if (iva) {
+            @if (caricamentoKo) {
+              <app-empty-state compact [letturaKo]="true" />
+            } @else if (iva) {
               <div class="kpi-grid kpi-3col" style="margin-top:16px">
                 <div class="kpi-card">
                   <div class="kpi-accent is-uscita"></div>
@@ -78,30 +81,30 @@ import { isoOggi } from '../../utils/data-locale';
                 <div>
                   <b>{{ 'compliance.venditeIvaDebito' | t }}</b>
                   <table class="iva-table">
-                    <thead><tr><th>{{ 'compliance.col.aliquota' | t }}</th><th>{{ 'compliance.col.imponibile' | t }}</th><th>{{ 'compliance.col.iva' | t }}</th></tr></thead>
+                    <thead><tr><th>{{ 'compliance.col.aliquota' | t }}</th><th class="r">{{ 'compliance.col.imponibile' | t }}</th><th class="r">{{ 'compliance.col.iva' | t }}</th></tr></thead>
                     <tbody>
                       @for (r of iva.venditePerAliquota; track r.aliquota) {
                         <tr><td>{{ r.aliquota }}%</td><td class="euro">{{ r.imponibile | currency:'EUR':'symbol':'1.2-2':'it' }}</td><td class="euro">{{ r.iva | currency:'EUR':'symbol':'1.2-2':'it' }}</td></tr>
                       }
-                      @if (!iva.venditePerAliquota.length) { <tr><td colspan="3" style="color:#94a3b8">{{ 'compliance.nessunaVendita' | t }}</td></tr> }
+                      @if (!iva.venditePerAliquota.length) { <tr><td colspan="3" style="color:var(--text-tertiary)">{{ 'compliance.nessunaVendita' | t }}</td></tr> }
                     </tbody>
                   </table>
                 </div>
                 <div>
                   <b>{{ 'compliance.acquistiIvaCredito' | t }}</b>
                   <table class="iva-table">
-                    <thead><tr><th>{{ 'compliance.col.aliquota' | t }}</th><th>{{ 'compliance.col.imponibile' | t }}</th><th>{{ 'compliance.col.iva' | t }}</th></tr></thead>
+                    <thead><tr><th>{{ 'compliance.col.aliquota' | t }}</th><th class="r">{{ 'compliance.col.imponibile' | t }}</th><th class="r">{{ 'compliance.col.iva' | t }}</th></tr></thead>
                     <tbody>
                       @for (r of iva.acquistiPerAliquota; track r.aliquota) {
                         <tr><td>{{ r.aliquota }}%</td><td class="euro">{{ r.imponibile | currency:'EUR':'symbol':'1.2-2':'it' }}</td><td class="euro">{{ r.iva | currency:'EUR':'symbol':'1.2-2':'it' }}</td></tr>
                       }
-                      @if (!iva.acquistiPerAliquota.length) { <tr><td colspan="3" style="color:#94a3b8">{{ 'compliance.nessunAcquisto' | t }}</td></tr> }
+                      @if (!iva.acquistiPerAliquota.length) { <tr><td colspan="3" style="color:var(--text-tertiary)">{{ 'compliance.nessunAcquisto' | t }}</td></tr> }
                     </tbody>
                   </table>
                 </div>
               </div>
 
-              <p style="margin-top:16px;font-size:12px;color:#94a3b8">
+              <p style="margin-top:16px;font-size:12px;color:var(--text-tertiary)">
                 {{ 'compliance.periodoInfo.part1' | t }} {{ iva.periodo.from | date:'dd/MM/yyyy' }} {{ 'compliance.periodoInfo.part2' | t }} {{ iva.periodo.to | date:'dd/MM/yyyy' }}.
                 {{ 'compliance.periodoInfo.part3' | t }}
               </p>
@@ -125,7 +128,7 @@ import { isoOggi } from '../../utils/data-locale';
                 <mat-icon>download</mat-icon> {{ 'compliance.scaricaExcel' | t }}
               </button>
             </div>
-            <p style="margin-top:8px;font-size:13px;color:#64748b">
+            <p style="margin-top:8px;font-size:13px;color:var(--text-tertiary)">
               {{ 'compliance.exportHelp' | t }}
             </p>
           </div>
@@ -146,7 +149,7 @@ import { isoOggi } from '../../utils/data-locale';
                 <mat-icon>picture_as_pdf</mat-icon> {{ 'compliance.registroAcquisti' | t }}
               </button>
             </div>
-            <p style="margin-top:8px;font-size:13px;color:#64748b">
+            <p style="margin-top:8px;font-size:13px;color:var(--text-tertiary)">
               {{ 'compliance.registroHelp' | t }}
             </p>
           </div>
@@ -168,7 +171,7 @@ import { isoOggi } from '../../utils/data-locale';
                 <mat-icon>download</mat-icon> {{ 'compliance.scaricaCsv' | t }}
               </button>
             </div>
-            <p style="margin-top:8px;font-size:13px;color:#64748b">
+            <p style="margin-top:8px;font-size:13px;color:var(--text-tertiary)">
               {{ 'compliance.esterometroHelp.part1' | t }} <b>{{ 'compliance.esterometroHelp.flag' | t }}</b>
               {{ 'compliance.esterometroHelp.part2' | t }}
             </p>
@@ -192,6 +195,8 @@ import { isoOggi } from '../../utils/data-locale';
   `]
 })
 export class ComplianceComponent implements OnInit {
+  /** Ultima lettura fallita: "non caricato" non è "vuoto" (vedi app-empty-state). */
+  caricamentoKo = false;
   i18n = inject(I18nService);
   anno = new Date().getFullYear();
   trimestre = Math.floor(new Date().getMonth() / 3) + 1;
@@ -205,12 +210,14 @@ export class ComplianceComponent implements OnInit {
   ngOnInit() { this.loadIva(); }
 
   loadIva() {
+    this.caricamentoKo = false;
     // Ritenta in caso di rate-limit transitorio (429) prima di disturbare l'utente.
     this.ds.getIvaTrimestre(this.anno, this.trimestre).pipe(
       retry({ count: 2, delay: (err, n) => err?.status === 429 ? timer(800 * n) : throwError(() => err) }),
     ).subscribe({
       next: r => this.iva = r,
       error: (e) => {
+        this.caricamentoKo = true;
         // 429 dopo i retry o errori reali: messaggio non bloccante (la pagina resta usabile).
         if (e?.status !== 429) {
           this.snack.open(this.i18n.t('compliance.msg.liquidazioneNonDisponibile'), '', { duration: 2500 });

@@ -19,6 +19,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { SelectionModel } from '@angular/cdk/collections';
 import { forkJoin } from 'rxjs';
+import { tap } from 'rxjs';
 import { DataService } from '../../services/data.service';
 import { Pagamento, Fattura, TipoPagamento, ScadenzarioEntry, CausalePagamento } from '../../models';
 import { I18nService } from '../../services/i18n.service';
@@ -264,6 +265,8 @@ export class PagamentoDialogComponent implements OnInit {
   styleUrl: './pagamenti.scss'
 })
 export class PagamentiComponent implements OnInit {
+  /** Ultima lettura fallita: "non caricato" non è "vuoto" (vedi app-empty-state). */
+  caricamentoKo = false;
   i18n = inject(I18nService);
   private confirm = inject(ConfirmService);
   private allPagamenti: Pagamento[] = [];
@@ -291,26 +294,30 @@ export class PagamentiComponent implements OnInit {
   constructor(private ds: DataService, private dialog: MatDialog, private snack: MatSnackBar) {}
 
   ngOnInit() {
+    this.caricamentoKo = false;
     forkJoin({
       pagamenti: this.ds.getPagamenti(),
       scadenzario: this.ds.getScadenzario(),
       tipi: this.ds.getTipiPagamento(),
-    }).subscribe(r => {
+    }).pipe(this.segnaKo()).subscribe(r => {
       this.allPagamenti = r.pagamenti;
       this.allScadenzario = r.scadenzario;
       this.tipiPagamento = r.tipi.filter(t => t.attivo);
     });
   }
 
+  private segnaKo<T>() { return tap<T>({ error: () => { this.caricamentoKo = true; } }); }
+
   load() {
     this.selection.clear();
+    this.caricamentoKo = false;
     if (this.filtro === 'DA_SALDARE') {
-      this.ds.getScadenzario().subscribe(s => { this.allScadenzario = s; });
+      this.ds.getScadenzario().pipe(this.segnaKo()).subscribe(s => { this.allScadenzario = s; });
     } else if (this.filtro === 'TUTTI') {
       forkJoin({ pagamenti: this.ds.getPagamenti(), scadenzario: this.ds.getScadenzario() })
-        .subscribe(r => { this.allPagamenti = r.pagamenti; this.allScadenzario = r.scadenzario; });
+        .pipe(this.segnaKo()).subscribe(r => { this.allPagamenti = r.pagamenti; this.allScadenzario = r.scadenzario; });
     } else {
-      this.ds.getPagamenti(this.filtro).subscribe(p => { this.allPagamenti = p; });
+      this.ds.getPagamenti(this.filtro).pipe(this.segnaKo()).subscribe(p => { this.allPagamenti = p; });
     }
   }
 
@@ -319,7 +326,7 @@ export class PagamentiComponent implements OnInit {
   print() {
     const t = (k: string) => this.i18n.t(k);
     const d = (s: string) => { const p = (s||'').substring(0,10).split('-'); return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:'—'; };
-    const e = (n: number|undefined) => new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'}).format(n??0);
+    const e = (n: number|undefined) => new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR', useGrouping: true}).format(n??0);
     let html: string;
     if (this.filtro === 'DA_SALDARE') {
       const rows = this.selection.hasValue() ? this.selection.selected : this.scadenzario;

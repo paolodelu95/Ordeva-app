@@ -87,7 +87,7 @@ export interface WipEndpoint {
   styles: [`
     .wip-page { padding: 32px; max-width: 800px; margin: 0 auto; }
     .wip-card { background: var(--bg-surface, #fff); border-radius: 12px; padding: 32px; border: 1px solid var(--border-subtle, #e2e8f0); text-align: center; }
-    .wip-icon { display: inline-flex; padding: 14px; border-radius: 50%; background: #fef3c7; color: #92400e; margin-bottom: 12px; }
+    .wip-icon { display: inline-flex; padding: 14px; border-radius: 50%; background: var(--warning-soft); color: var(--warning-on); margin-bottom: 12px; }
     .wip-icon mat-icon { font-size: 32px; width: 32px; height: 32px; }
     .wip-title { font-size: 24px; font-weight: 700; margin: 0 0 4px; color: var(--text-primary, #0f172a); }
     .wip-sub { font-size: 14px; color: var(--text-secondary, #64748b); margin: 0 0 18px; }
@@ -101,7 +101,7 @@ export interface WipEndpoint {
     .wip-table td { padding: 6px 8px; border-top: 1px solid var(--border-subtle, #f1f5f9); vertical-align: middle; }
     .method { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; background: #dbeafe; color: #1e40af; }
     .method.post { background: #d1fae5; color: #065f46; }
-    .method.put { background: #fef3c7; color: #92400e; }
+    .method.put { background: var(--warning-soft); color: var(--warning-on); }
     .method.del { background: #fee2e2; color: #991b1b; }
     code { background: var(--bg-surface-2, #f1f5f9); padding: 1px 6px; border-radius: 4px; font-size: 11px; }
     .wip-code { background: #0f172a; color: #e2e8f0; padding: 10px 12px; border-radius: 6px; font-size: 12px; overflow-x: auto; font-family: ui-monospace, monospace; }

@@ -212,7 +212,7 @@ import { TPipe } from '../../pipes/t.pipe';
     .wel-overlay {
       position: fixed; inset: 0; z-index: 1000;
       display: flex; align-items: center; justify-content: center; padding: 20px;
-      background: linear-gradient(135deg, #0e2a38 0%, #11769b 100%);
+      background: linear-gradient(135deg, #0e2a38 0%, var(--primary) 100%);
       overflow: auto;
     }
     .wel-card {
@@ -223,7 +223,7 @@ import { TPipe } from '../../pipes/t.pipe';
     .wel-logo {
       width: 30px; height: 30px; border-radius: 8px; color: #fff; font-weight: 800;
       display: inline-flex; align-items: center; justify-content: center;
-      background: linear-gradient(135deg, #11769b, #15a4a2);
+      background: var(--primary);
     }
     .wel-title { font-size: 24px; font-weight: 800; color: #0f172a; margin: 0 0 6px; letter-spacing: -0.02em; }
     .wel-sub { font-size: 14px; color: #64748b; margin: 0 0 22px; }
@@ -233,12 +233,12 @@ import { TPipe } from '../../pipes/t.pipe';
       padding: 18px; border-radius: 14px; cursor: pointer;
       background: #fafbfd; border: 1.5px solid #eef0f4; transition: border-color .12s, transform .12s, box-shadow .12s;
     }
-    .wel-choice:hover:not([disabled]) { border-color: #11769b; transform: translateY(-2px); box-shadow: 0 10px 24px rgba(17,118,155,0.12); }
+    .wel-choice:hover:not([disabled]) { border-color: var(--primary); transform: translateY(-2px); box-shadow: 0 10px 24px rgba(17,118,155,0.12); }
     .wel-choice[disabled] { opacity: .6; cursor: default; }
     .wel-choice-ic {
       width: 42px; height: 42px; border-radius: 10px; margin-bottom: 4px;
       display: flex; align-items: center; justify-content: center; color: #fff;
-      background: linear-gradient(135deg, #11769b, #15a4a2);
+      background: var(--primary);
     }
     .wel-choice-ic.demo { background: linear-gradient(135deg, #7c3aed, #6d28d9); }
     .wel-choice-ic.restore { background: linear-gradient(135deg, #0891b2, #0e7490); }
@@ -260,8 +260,8 @@ import { TPipe } from '../../pipes/t.pipe';
       background: #fff; color: #0f172a; font-size: 14px; font-weight: 600;
       font-family: inherit; cursor: pointer; transition: border-color .15s, background .15s;
     }
-    .wel-lang:hover { border-color: #11769b; }
-    .wel-lang.selected { border-color: #11769b; background: rgba(17,118,155,0.08); color: #11769b; }
+    .wel-lang:hover { border-color: var(--primary); }
+    .wel-lang.selected { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
     .wel-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
     .wel-actions button mat-spinner { display: inline-block; }
     .wel-err { margin-top: 12px; padding: 10px 14px; border-radius: 10px; background: #fef2f2; color: #b91c1c; font-size: 13px; }

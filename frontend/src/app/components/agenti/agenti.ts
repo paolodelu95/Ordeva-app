@@ -120,7 +120,7 @@ export class AgenteDialogComponent {
                 </tbody>
               </table>
             } @else {
-              <app-empty-state compact icon="support_agent" [title]="'agenti.nessunAgente' | t" [message]="'agenti.empty.msg' | t">
+              <app-empty-state [letturaKo]="caricamentoKo" compact icon="support_agent" [title]="'agenti.nessunAgente' | t" [message]="'agenti.empty.msg' | t">
                 <button mat-flat-button color="primary" type="button" (click)="nuovo()"><mat-icon>person_add</mat-icon> {{ 'agenti.nuovoAgente' | t }}</button>
               </app-empty-state>
             }
@@ -187,6 +187,8 @@ export class AgenteDialogComponent {
   `]
 })
 export class AgentiComponent implements OnInit {
+  /** Ultima lettura fallita: "non caricato" non è "vuoto" (vedi app-empty-state). */
+  caricamentoKo = false;
   private i18n = inject(I18nService);
   agenti: Agente[] = [];
   report: any[] = [];
@@ -208,7 +210,10 @@ export class AgentiComponent implements OnInit {
 
   ngOnInit() { this.load(); }
 
-  load() { this.ds.getAgenti().subscribe({ next: a => this.agenti = a, error: () => {} }); }
+  load() {
+    this.caricamentoKo = false;
+    this.ds.getAgenti().subscribe({ next: a => this.agenti = a, error: () => this.caricamentoKo = true });
+  }
 
   baseLabel(b?: string) { return basi(this.i18n).find(x => x.v === (b || 'IMPONIBILE'))?.l || b; }
 

@@ -62,39 +62,39 @@ interface ScadenzarioItem {
       <!-- Riepilogo documenti -->
       <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:20px">
         <thead>
-          <tr style="background:#f8fafc">
-            <th style="text-align:left;padding:7px 10px;border-bottom:1px solid #e2e8f0;font-size:11px;font-weight:600;text-transform:uppercase;color:#64748b">{{ 'scadenzario.dialog.colNumero' | t }}</th>
-            <th style="text-align:left;padding:7px 10px;border-bottom:1px solid #e2e8f0;font-size:11px;font-weight:600;text-transform:uppercase;color:#64748b">{{ 'scadenzario.col.controparte' | t }}</th>
-            <th style="text-align:left;padding:7px 10px;border-bottom:1px solid #e2e8f0;font-size:11px;font-weight:600;text-transform:uppercase;color:#64748b">{{ 'scadenzario.dialog.colScadenza' | t }}</th>
-            <th style="text-align:right;padding:7px 10px;border-bottom:1px solid #e2e8f0;font-size:11px;font-weight:600;text-transform:uppercase;color:#64748b">{{ 'scadenzario.col.importo' | t }}</th>
+          <tr style="background:var(--bg-surface-2)">
+            <th style="text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);font-size:11px;font-weight:600;text-transform:uppercase;color:var(--text-tertiary)">{{ 'scadenzario.dialog.colNumero' | t }}</th>
+            <th style="text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);font-size:11px;font-weight:600;text-transform:uppercase;color:var(--text-tertiary)">{{ 'scadenzario.col.controparte' | t }}</th>
+            <th style="text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);font-size:11px;font-weight:600;text-transform:uppercase;color:var(--text-tertiary)">{{ 'scadenzario.dialog.colScadenza' | t }}</th>
+            <th style="text-align:right;padding:7px 10px;border-bottom:1px solid var(--border);font-size:11px;font-weight:600;text-transform:uppercase;color:var(--text-tertiary)">{{ 'scadenzario.col.importo' | t }}</th>
           </tr>
         </thead>
         <tbody>
           @for (item of data.items; track item.id) {
-            <tr style="border-bottom:1px solid #f1f5f9">
+            <tr style="border-bottom:1px solid var(--border-subtle)">
               <td style="padding:7px 10px;font-weight:600">
                 <span style="font-size:10px;background:{{ item.direzione === 'ENTRATA' ? '#dcfce7' : '#fee2e2' }};color:{{ item.direzione === 'ENTRATA' ? '#166534' : '#991b1b' }};padding:1px 6px;border-radius:3px;margin-right:5px">
                   {{ item.tipo === 'fattura' ? 'FAT' : item.tipo === 'acquisto' ? 'ACQ' : (i18n.t('scadenzario.manuale.badge')) }}
                 </span>
                 {{ item.numero }}
               </td>
-              <td style="padding:7px 10px;color:#374151">{{ item.controparte || '—' }}</td>
-              <td style="padding:7px 10px;color:#64748b;font-size:12px">{{ item.dataScadenza ? (item.dataScadenza | date:'dd/MM/yyyy') : '—' }}</td>
+              <td style="padding:7px 10px;color:var(--text-secondary)">{{ item.controparte || '—' }}</td>
+              <td style="padding:7px 10px;color:var(--text-tertiary);font-size:12px">{{ item.dataScadenza ? (item.dataScadenza | date:'dd/MM/yyyy') : '—' }}</td>
               <td style="padding:7px 10px;text-align:right;font-weight:600">{{ item.totale | currency:'EUR':'symbol':'1.2-2':'it' }}</td>
             </tr>
           }
         </tbody>
         <tfoot>
           <tr>
-            <td colspan="3" style="padding:9px 10px;font-weight:600;background:#f8fafc;border-top:2px solid #e2e8f0">{{ 'scadenzario.dialog.totaleDaSaldare' | t }}</td>
-            <td style="padding:9px 10px;text-align:right;font-weight:700;font-size:15px;background:#f8fafc;border-top:2px solid #e2e8f0;color:#1e293b">{{ totale | currency:'EUR':'symbol':'1.2-2':'it' }}</td>
+            <td colspan="3" style="padding:9px 10px;font-weight:600;background:var(--bg-surface-2);border-top:2px solid var(--border)">{{ 'scadenzario.dialog.totaleDaSaldare' | t }}</td>
+            <td style="padding:9px 10px;text-align:right;font-weight:700;font-size:15px;background:var(--bg-surface-2);border-top:2px solid var(--border);color:var(--text-primary)">{{ totale | currency:'EUR':'symbol':'1.2-2':'it' }}</td>
           </tr>
         </tfoot>
       </table>
 
       <!-- Parametri pagamento -->
-      <div style="background:#f8fafc;border-radius:8px;padding:16px;border:1px solid #e2e8f0">
-        <p style="margin:0 0 14px;font-size:12px;font-weight:600;text-transform:uppercase;color:#64748b;letter-spacing:.05em">{{ 'scadenzario.dialog.parametriPagamento' | t }}</p>
+      <div style="background:var(--bg-surface-2);border-radius:8px;padding:16px;border:1px solid var(--border)">
+        <p style="margin:0 0 14px;font-size:12px;font-weight:600;text-transform:uppercase;color:var(--text-tertiary);letter-spacing:.05em">{{ 'scadenzario.dialog.parametriPagamento' | t }}</p>
         <div style="display:flex;gap:12px;flex-wrap:wrap">
           <mat-form-field style="flex:1;min-width:160px">
             <mat-label>{{ 'scadenzario.dialog.dataPagamento' | t }}</mat-label>
@@ -181,6 +181,8 @@ export class SaldoMultiploDialogComponent implements OnInit {
   styleUrl: './scadenzario.scss',
 })
 export class ScadenzarioComponent implements OnInit, AfterViewInit {
+  /** Ultima lettura fallita: "non caricato" non è "vuoto" (vedi app-empty-state). */
+  caricamentoKo = false;
   /** Lo stato arriva grezzo dal backend ("EMESSA"): va reso come nelle liste
    *  documento, dove lo stesso chip mostra "Emessa". */
   /**
@@ -262,13 +264,14 @@ export class ScadenzarioComponent implements OnInit, AfterViewInit {
   }
 
   load() {
+    this.caricamentoKo = false;
     this.ds.getScadenzarioFull(this.filtroMese || undefined).subscribe({
       next: items => {
         this.allItems = items as ScadenzarioItem[];
         this.selection.clear();
         this.applyVista();
       },
-      error: () => { this.allItems = []; this.applyVista(); },
+      error: () => { this.caricamentoKo = true; this.allItems = []; this.applyVista(); },
     });
   }
 
@@ -285,7 +288,7 @@ export class ScadenzarioComponent implements OnInit, AfterViewInit {
 
   inviaSollecito(item: ScadenzarioItem) {
     if (item.tipo !== 'fattura') return;
-    const residuoFmt = item.totale.toLocaleString('it-IT', { style: 'currency', currency: 'EUR' });
+    const residuoFmt = item.totale.toLocaleString('it-IT', { style: 'currency', currency: 'EUR', useGrouping: true });
     const ref = this.dialog.open(EmailDialogComponent, {
       width: '520px',
       maxWidth: '96vw',
@@ -318,7 +321,7 @@ export class ScadenzarioComponent implements OnInit, AfterViewInit {
 
   async segnaPagato(item: ScadenzarioItem) {
     if (item.tipo === 'manuale') {
-      const importoFmt = item.totale.toLocaleString('it-IT', { style: 'currency', currency: 'EUR' });
+      const importoFmt = item.totale.toLocaleString('it-IT', { style: 'currency', currency: 'EUR', useGrouping: true });
       if (!await this.confirm.ask(this.i18n.t('scadenzario.msg.confermaSegnaPagato', { label: this.i18n.t('scadenzario.manuale.badge'), numero: item.controparte || '', importo: importoFmt }))) return;
       this.ds.saldaPagamento(item.id).subscribe({
         next: () => { this.snack.open(this.i18n.t('scadenzario.msg.pagamentoRegistrato'), '', { duration: 2500 }); this.load(); },
@@ -327,7 +330,7 @@ export class ScadenzarioComponent implements OnInit, AfterViewInit {
       return;
     }
     const label = this.i18n.t(item.tipo === 'fattura' ? 'scadenzario.msg.fattura' : 'scadenzario.msg.acquisto');
-    const importoFmt = item.totale.toLocaleString('it-IT', { style: 'currency', currency: 'EUR' });
+    const importoFmt = item.totale.toLocaleString('it-IT', { style: 'currency', currency: 'EUR', useGrouping: true });
     if (!await this.confirm.ask(this.i18n.t('scadenzario.msg.confermaSegnaPagato', { label, numero: item.numero, importo: importoFmt }))) return;
     const today = isoOggi();
     this.ds.createPagamento({

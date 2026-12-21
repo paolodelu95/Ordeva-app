@@ -22,6 +22,8 @@ export function localeForLang(lang?: string | null): string {
 export function fmtImporto(value: number, lang?: string | null, decimals = 2): string {
   const n = Number.isFinite(value) ? value : 0;
   return new Intl.NumberFormat(localeForLang(lang), {
+    // `it` raggruppa solo da cinque cifre in su: senza, "6110,30" accanto a "18.420,50".
+    useGrouping: true,
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(n);
@@ -33,6 +35,8 @@ export function fmtEuro(value: number, lang?: string | null, decimals = 2): stri
   return new Intl.NumberFormat(localeForLang(lang), {
     style: 'currency',
     currency: 'EUR',
+    // `it` raggruppa solo da cinque cifre in su: senza, "6110,30" accanto a "18.420,50".
+    useGrouping: true,
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(n);

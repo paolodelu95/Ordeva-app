@@ -80,12 +80,12 @@
 
       <ng-container matColumnDef="fornitoreNome">
         <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'acquisti.col.fornitore' | t }}</th>
-        <td mat-cell *matCellDef="let a">{{ a.fornitoreNome || '—' }}</td>
+        <td mat-cell *matCellDef="let a" class="cella-lunga" [title]="a.fornitoreNome || ''">{{ a.fornitoreNome || '—' }}</td>
       </ng-container>
 
       <ng-container matColumnDef="tipoPagamentoNome">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'acquisti.col.pagamento' | t }}</th>
-        <td mat-cell *matCellDef="let a">{{ a.tipoPagamentoNome || '—' }}</td>
+        <th mat-header-cell *matHeaderCellDef mat-sort-header class="hide-tablet">{{ 'acquisti.col.pagamento' | t }}</th>
+        <td mat-cell *matCellDef="let a" class="hide-tablet">{{ a.tipoPagamentoNome || '—' }}</td>
       </ng-container>
 
       <ng-container matColumnDef="totale">
@@ -127,13 +127,13 @@
               <mat-icon>content_copy</mat-icon> {{ 'acquisti.menu.duplica' | t }}
             </button>
             <button mat-menu-item type="button" (click)="registra(a)">
-              <mat-icon style="color:#11769b">task_alt</mat-icon> {{ 'acquisti.menu.registra' | t }}
+              <mat-icon style="color:var(--primary)">task_alt</mat-icon> {{ 'acquisti.menu.registra' | t }}
             </button>
             <button mat-menu-item type="button" (click)="generaArrivoMerce(a)">
               <mat-icon style="color:#0d9488">move_to_inbox</mat-icon> {{ 'acquisti.menu.caricaMagazzino' | t }}
             </button>
-            <button mat-menu-item type="button" (click)="delete(a)" style="color:#dc2626">
-              <mat-icon style="color:#dc2626">delete</mat-icon> {{ 'acquisti.menu.elimina' | t }}
+            <button mat-menu-item type="button" (click)="delete(a)" style="color:var(--danger-on)">
+              <mat-icon style="color:var(--danger-on)">delete</mat-icon> {{ 'acquisti.menu.elimina' | t }}
             </button>
           </mat-menu>
         </td>
@@ -144,10 +144,10 @@
       <tr class="mat-row" *matNoDataRow>
         <td class="mat-cell" [colSpan]="displayedColumns.length">
           @if (dataSource.filter) {
-            <app-empty-state compact icon="search_off" [title]="'acquisti.empty.searchTitle' | t"
+            <app-empty-state [letturaKo]="caricamentoKo" compact icon="search_off" [title]="'acquisti.empty.searchTitle' | t"
               [message]="'acquisti.empty.searchMessage' | t" />
           } @else {
-            <app-empty-state icon="shopping_bag" [title]="'acquisti.empty.title' | t"
+            <app-empty-state [letturaKo]="caricamentoKo" icon="shopping_bag" [title]="'acquisti.empty.title' | t"
               [message]="'acquisti.empty.message' | t">
               <button mat-flat-button color="primary" type="button" (click)="open()">
                 <mat-icon>add</mat-icon> {{ 'acquisti.new' | t }}

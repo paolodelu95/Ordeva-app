@@ -116,7 +116,7 @@ interface Analisi {
           {{ 'acquisti.magazzino.notaFinale' | t }}
         </p>
       } @else {
-        <p style="color:#b91c1c">{{ 'acquisti.magazzino.erroreAnalisi' | t:{ msg: (errorMsg || ('acquisti.magazzino.impossibileLeggere' | t)) } }}</p>
+        <p style="color:var(--danger-on)">{{ 'acquisti.magazzino.erroreAnalisi' | t:{ msg: (errorMsg || ('acquisti.magazzino.impossibileLeggere' | t)) } }}</p>
       }
     </mat-dialog-content>
 
@@ -130,7 +130,7 @@ interface Analisi {
     </mat-dialog-actions>
   `,
   styles: [`
-    .lead { font-size: 14px; color: #334155; margin: 0 0 16px; line-height: 1.55; }
+    .lead { font-size: 14px; color: var(--text-secondary); margin: 0 0 16px; line-height: 1.55; }
     .summary { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
     .chip {
       display: inline-flex; align-items: center; gap: 6px;
@@ -146,12 +146,12 @@ interface Analisi {
       max-height: 360px; overflow-y: auto;
       border: 1px solid #e6e8ee; border-radius: 8px;
       padding: 4px;
-      background: #f8fafc;
+      background: var(--bg-surface-2);
     }
     .riga {
       display: flex; gap: 10px;
       padding: 10px 12px;
-      background: #ffffff;
+      background: var(--bg-surface);
       border-radius: 6px;
       border: 1px solid #eef0f4;
       transition: opacity 0.15s;
@@ -160,7 +160,7 @@ interface Analisi {
     .riga-body { flex: 1; min-width: 0; }
     .riga-top { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
     .riga-desc { font-weight: 600; font-size: 13px; color: #0e2a38; overflow: hidden; text-overflow: ellipsis; }
-    .riga-qty { font-size: 12px; color: #64748b; white-space: nowrap; }
+    .riga-qty { font-size: 12px; color: var(--text-tertiary); white-space: nowrap; }
     .riga-meta {
       display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
       font-size: 12px;
@@ -169,15 +169,15 @@ interface Analisi {
       display: inline-flex; align-items: center; gap: 4px;
       font-size: 12px;
       mat-icon { font-size: 14px; width: 14px; height: 14px; }
-      .cod { color: #94a3b8; font-family: 'SF Mono', Menlo, monospace; font-size: 11px; }
+      .cod { color: var(--text-tertiary); font-family: 'SF Mono', Menlo, monospace; font-size: 11px; }
     }
-    .badge-ok    { color: #15803d; }
-    .badge-warn  { color: #b45309; }
-    .badge-muted { color: #64748b; }
-    .tiny ::ng-deep label { font-size: 11px; color: #64748b; }
+    .badge-ok    { color: var(--success-on); }
+    .badge-warn  { color: var(--warning-on); }
+    .badge-muted { color: var(--text-tertiary); }
+    .tiny ::ng-deep label { font-size: 11px; color: var(--text-tertiary); }
     .note {
       display: flex; align-items: flex-start; gap: 6px;
-      font-size: 12px; color: #64748b;
+      font-size: 12px; color: var(--text-tertiary);
       margin: 14px 0 0;
       mat-icon { font-size: 16px; width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px; }
     }

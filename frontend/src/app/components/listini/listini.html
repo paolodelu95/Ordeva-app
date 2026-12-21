@@ -40,7 +40,7 @@
               </td>
               <td class="num" [attr.data-label]="'listini.col.scontoDefault' | t">
                 @if (l.scontoDefault) {
-                  <span class="stato-chip inviato">-{{ l.scontoDefault }}%</span>
+                  −{{ l.scontoDefault }}%
                 } @else {
                   <span class="lst-muted">—</span>
                 }
@@ -71,7 +71,7 @@
                 <button mat-icon-button type="button" [matMenuTriggerFor]="lstMenu" [title]="'listini.altreAzioniTooltip' | t"><mat-icon>more_vert</mat-icon></button>
                 <mat-menu #lstMenu="matMenu">
                   <button mat-menu-item type="button" (click)="apri(l.id!)"><mat-icon>edit</mat-icon> {{ 'listini.azioni.apriEditor' | t }}</button>
-                  <button mat-menu-item type="button" (click)="deleteListino(l)" style="color:#dc2626"><mat-icon style="color:#dc2626">delete</mat-icon> {{ 'listini.azioni.elimina' | t }}</button>
+                  <button mat-menu-item type="button" (click)="deleteListino(l)" style="color:var(--danger-on)"><mat-icon style="color:var(--danger-on)">delete</mat-icon> {{ 'listini.azioni.elimina' | t }}</button>
                 </mat-menu>
               </td>
             </tr>
@@ -79,7 +79,7 @@
         </tbody>
       </table>
       @if (!listini.length) {
-        <app-empty-state compact icon="sell" [title]="'listini.empty.title' | t"
+        <app-empty-state [letturaKo]="caricamentoKo" compact icon="sell" [title]="'listini.empty.title' | t"
           [message]="'listini.empty.msg' | t" />
       }
     </div>
@@ -89,7 +89,7 @@
   @if (sel) {
     <div class="page-header">
       <div class="ed-title">
-        <button mat-icon-button type="button" (click)="chiudiEditor()" [matTooltip]="'listini.torna' | t">
+        <button mat-icon-button type="button" (click)="chiudiEditor()" [matTooltip]="'listini.torna' | t" [attr.aria-label]="'listini.torna' | t">
           <mat-icon>arrow_back</mat-icon>
         </button>
         <h1 class="page-title">{{ sel.nome }}</h1>
@@ -190,12 +190,12 @@
                 [matTooltip]="'listini.forzaScontoTooltip' | t">
           <mat-icon>percent</mat-icon> {{ 'listini.forzaSuTutte' | t }}
         </button>
-        <button mat-icon-button type="button" [matMenuTriggerFor]="moreMenu" [matTooltip]="'listini.altreAzioniTooltip' | t">
+        <button mat-icon-button type="button" [matMenuTriggerFor]="moreMenu" [matTooltip]="'listini.altreAzioniTooltip' | t" [attr.aria-label]="'listini.altreAzioniTooltip' | t">
           <mat-icon>more_vert</mat-icon>
         </button>
         <mat-menu #moreMenu="matMenu">
-          <button mat-menu-item type="button" (click)="svuotaListino()" [disabled]="!prezzi.length && !sezioni.length" style="color:#dc2626">
-            <mat-icon style="color:#dc2626">delete_sweep</mat-icon> {{ 'listini.svuotaListino' | t }}
+          <button mat-menu-item type="button" (click)="svuotaListino()" [disabled]="!prezzi.length && !sezioni.length" style="color:var(--danger-on)">
+            <mat-icon style="color:var(--danger-on)">delete_sweep</mat-icon> {{ 'listini.svuotaListino' | t }}
           </button>
         </mat-menu>
       </div>
@@ -234,7 +234,7 @@
                     </td>
                     <td>
                       <button mat-icon-button type="button" (click)="deleteSezione(r.sezione!)"
-                              [matTooltip]="'listini.tooltip.eliminaSezione' | t">
+                              [matTooltip]="'listini.tooltip.eliminaSezione' | t" [attr.aria-label]="'listini.tooltip.eliminaSezione' | t">
                         <mat-icon class="del-icon">close</mat-icon>
                       </button>
                     </td>
@@ -325,7 +325,7 @@
                       }
                     }
                     <td>
-                      <button mat-icon-button type="button" (click)="removeRiga(r.prezzo!)" [matTooltip]="'listini.tooltip.rimuoviDalListino' | t">
+                      <button mat-icon-button type="button" (click)="removeRiga(r.prezzo!)" [matTooltip]="'listini.tooltip.rimuoviDalListino' | t" [attr.aria-label]="'listini.tooltip.rimuoviDalListino' | t">
                         <mat-icon class="del-icon">close</mat-icon>
                       </button>
                     </td>

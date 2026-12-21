@@ -109,7 +109,7 @@ export class KeychainEntryDialogComponent {
         </div>
       </div>
       @if (data.mode === 'imposta') {
-        <p style="font-size:12px;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:8px;padding:8px 10px;line-height:1.4">
+        <p style="font-size:12px;color:var(--warning-on);background:var(--warning-soft);border:1px solid #fde68a;border-radius:8px;padding:8px 10px;line-height:1.4">
           <mat-icon style="vertical-align:middle;font-size:16px;width:16px;height:16px;margin-right:4px">warning_amber</mat-icon>
           {{ 'portachiavi.setup.avviso' | t }}
         </p>
@@ -125,9 +125,9 @@ export class KeychainEntryDialogComponent {
         <input matInput type="password" [(ngModel)]="conferma" required>
       </mat-form-field>
       @if (nuova && nuova.length < 8) {
-        <p style="font-size:12px;color:#dc2626">{{ 'portachiavi.dialog.passwordTroppoCorta' | t }}</p>
+        <p style="font-size:12px;color:var(--danger-on)">{{ 'portachiavi.dialog.passwordTroppoCorta' | t }}</p>
       } @else if (conferma && nuova !== conferma) {
-        <p style="font-size:12px;color:#dc2626">{{ 'portachiavi.dialog.passwordNonCoincidono' | t }}</p>
+        <p style="font-size:12px;color:var(--danger-on)">{{ 'portachiavi.dialog.passwordNonCoincidono' | t }}</p>
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
@@ -205,9 +205,9 @@ export class KeychainMasterPasswordDialogComponent {
         </div>
       } @else if (stato) {
         <div class="pc-toolbar">
-          <mat-form-field appearance="outline" subscriptSizing="dynamic" style="width:320px">
-            <mat-icon matPrefix style="margin-right:6px;color:#94a3b8">search</mat-icon>
-            <input matInput [(ngModel)]="filtro" [placeholder]="'portachiavi.cercaPlaceholder' | t">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="search-field">
+            <input matInput [(ngModel)]="filtro" [placeholder]="'portachiavi.cercaPlaceholder' | t" [attr.aria-label]="'portachiavi.cercaPlaceholder' | t">
+            <mat-icon matSuffix>search</mat-icon>
           </mat-form-field>
         </div>
 
@@ -225,7 +225,7 @@ export class KeychainMasterPasswordDialogComponent {
                   @if (e.url) { <span class="pc-row-url"> · {{ e.url }}</span> }
                 </div>
               </div>
-              <button mat-icon-button [matTooltip]="'portachiavi.copiaPassword' | t" (click)="copiaPassword(e)">
+              <button mat-icon-button [matTooltip]="'portachiavi.copiaPassword' | t" [attr.aria-label]="'portachiavi.copiaPassword' | t" (click)="copiaPassword(e)">
                 <mat-icon>content_copy</mat-icon>
               </button>
               <button mat-icon-button [matMenuTriggerFor]="menu" [attr.aria-label]="'comune.azioni' | t">
@@ -255,7 +255,7 @@ export class KeychainMasterPasswordDialogComponent {
 
     .pc-setup { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;
       padding: 60px 20px; color: var(--text-secondary, #475569); }
-    .pc-setup > mat-icon { font-size: 44px; width: 44px; height: 44px; color: var(--primary, #11769b); opacity: .7; }
+    .pc-setup > mat-icon { font-size: 44px; width: 44px; height: 44px; color: var(--primary); opacity: .7; }
     .pc-setup h2 { margin: 0; }
     .pc-setup p { max-width: 420px; margin: 0; font-size: 13px; }
 
@@ -264,12 +264,12 @@ export class KeychainMasterPasswordDialogComponent {
     .pc-list { display: flex; flex-direction: column; gap: 6px; }
     .pc-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px;
       border: 1px solid var(--border-subtle, #e2e8f0); border-radius: 10px; background: var(--bg-surface, #fff); }
-    .pc-row-icon { color: #94a3b8; }
+    .pc-row-icon { color: var(--text-tertiary); }
     .pc-row-main { flex: 1; min-width: 0; }
     .pc-row-titolo { font-weight: 700; font-size: 14px; display: flex; align-items: center; gap: 8px; }
-    .pc-row-sub { font-size: 12px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pc-row-sub { font-size: 12px; color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    .pc-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 50px 20px; color: #94a3b8; }
+    .pc-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 50px 20px; color: var(--text-tertiary); }
     .pc-empty mat-icon { font-size: 40px; width: 40px; height: 40px; opacity: .5; }
   `],
 })

@@ -69,7 +69,7 @@ const FILTRI: PecFiltro[] = ['tutti', 'sdi', 'ricevute', 'nonLetti'];
         }
         @case ('errore') {
           <div class="card">
-            <app-empty-state icon="cloud_off" [title]="'pec.irraggiungibile' | t" [message]="erroreCartelle">
+            <app-empty-state error [conRiprova]="false" icon="cloud_off" [title]="'pec.irraggiungibile' | t" [message]="erroreCartelle">
               <button mat-stroked-button type="button" (click)="caricaCartelle()"><mat-icon>refresh</mat-icon> {{ 'pec.azione.riprova' | t }}</button>
             </app-empty-state>
           </div>
@@ -117,7 +117,7 @@ const FILTRI: PecFiltro[] = ['tutti', 'sdi', 'ricevute', 'nonLetti'];
                 @if (caricamentoLista && !elenco) {
                   <app-loading-skeleton [rows]="8" />
                 } @else if (erroreLista) {
-                  <app-empty-state compact icon="cloud_off" [title]="'pec.irraggiungibile' | t" [message]="erroreLista">
+                  <app-empty-state error [conRiprova]="false" compact icon="cloud_off" [title]="'pec.irraggiungibile' | t" [message]="erroreLista">
                     <button mat-stroked-button type="button" (click)="aggiorna()"><mat-icon>refresh</mat-icon> {{ 'pec.azione.riprova' | t }}</button>
                   </app-empty-state>
                 } @else if (!messaggi.length) {
@@ -225,7 +225,7 @@ const FILTRI: PecFiltro[] = ['tutti', 'sdi', 'ricevute', 'nonLetti'];
     .riga-basso { padding-left: 16px; }
     .oggetto { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .riga.non-letto .mittente, .riga.non-letto .oggetto { font-weight: 700; color: var(--text-primary); }
-    .badge { flex: 0 0 auto; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: var(--radius-full); background: var(--bg-subtle); color: var(--text-secondary); }
+    .badge { flex: 0 0 auto; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: var(--radius-full); background: var(--bg-subtle); color: var(--text-secondary); }
     .badge.tipo-messaggio { background: var(--primary-soft); color: var(--primary); }
     .badge.tipo-accettazione, .badge.tipo-consegna { background: var(--success-soft); color: var(--success-on); }
     .badge.tipo-errore { background: var(--danger-soft); color: var(--danger-on); }

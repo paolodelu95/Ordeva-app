@@ -58,6 +58,7 @@ import { righeDaSalvare } from '../../utils/righe-documento';
 import { gestitoAScorta, quantitaScaricate, avvisoScorta, AvvisoScorta } from '../../utils/scorta';
 import { isoOggi, isoOraLocale } from '../../utils/data-locale';
 import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
+import { ChiusuraProtettaService } from '../../services/chiusura-protetta.service';
 
 @Component({
   selector: 'app-ddt-dialog',
@@ -72,7 +73,7 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
   template: `
     <mat-dialog-content>
       <div class="dialog-hero">
-        <div class="dialog-hero-icon is-info">
+        <div class="dialog-hero-icon">
           <mat-icon>local_shipping</mat-icon>
         </div>
         <div class="dialog-hero-text">
@@ -89,7 +90,7 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
                   class="dialog-lock-btn"
                   [class.is-locked]="locked"
                   [class.is-unlocked]="!locked"
-                  [matTooltip]="(locked ? 'fatture.dialog.tooltipBloccato' : 'fatture.dialog.tooltipSbloccato') | t"
+                  [matTooltip]="(locked ? 'fatture.dialog.tooltipBloccato' : 'fatture.dialog.tooltipSbloccato') | t" [attr.aria-label]="(locked ? 'fatture.dialog.tooltipBloccato' : 'fatture.dialog.tooltipSbloccato') | t"
                   (click)="toggleLock()">
             <mat-icon>{{ locked ? 'lock' : 'lock_open' }}</mat-icon>
           </button>
@@ -564,9 +565,13 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
     /* La scelta sui prezzi sta accanto ai pulsanti di stampa: è lì che serve. */
     mat-dialog-actions { align-items: center; }
     .ddt-prezzi-check { font-size: 13px; margin-right: auto; }
+    /* Su tablet "Salva" finiva da solo su una seconda riga: il totale è già nella
+       barra sopra le note. */
+    @media (max-width: 1023.98px) { .dialog-footer-total { display: none; } }
   `]
 })
 export class DdtDialogComponent implements OnInit, AfterViewInit, OnDestroy {
+  private chiusura = inject(ChiusuraProtettaService);
   i18n = inject(I18nService);
   prezzoFmt = inject(PrezzoFormatService);
 
@@ -1409,6 +1414,7 @@ export class DdtDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       onAnnullato: () => { this.salvandoEStampando = false; },
       onSalvato: (id) => {
         this.salvandoEStampando = false;
+        this.chiusura.salvato(this.dialogRef);
         this.draft.clear(this.draftTipo);
         this.data = { ...this.data, ...result, id };
         this.ricordaPrezziCliente();

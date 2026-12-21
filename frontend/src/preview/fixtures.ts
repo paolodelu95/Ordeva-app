@@ -453,10 +453,6 @@ const COLLEZIONI: Record<string, () => any[]> = {
   'tipi-pagamento': () => TIPI_PAGAMENTO,
   causali: () => ([{ id: 1, descrizione: 'Vendita' }, { id: 2, descrizione: 'Conto visione' }, { id: 3, descrizione: 'Reso' }]),
   'note-rapide': () => ([{ id: 1, testo: 'Merce resa franco cantiere' }, { id: 2, testo: 'Garanzia 24 mesi' }]),
-  lavagna: () => coll('lavagna', () => ([
-    { id: 1, testo: 'Richiamare Rossi per il preventivo del capannone', colore: 'giallo', x: 40, y: 40 },
-    { id: 2, testo: 'Ordinare cemento: scorta sotto soglia', colore: 'rosa', x: 260, y: 90 },
-  ])),
   'audit/recent': () => {
     const tipi: { entityType: string; azioni: { action: string; payload: any }[] }[] = [
       { entityType: 'fattura', azioni: [
@@ -500,7 +496,77 @@ function mesiAnno(seed: number, base: number): any[] {
   }));
 }
 
+const PEC_ESEMPI: { da: string; ind: string; oggetto: string; tipo: string }[] = [
+  { da: 'Edil Forniture S.p.A.', ind: 'amministrazione@pec.edilforniture.example', oggetto: 'Sollecito consegna documentazione cantiere via Verdi', tipo: 'messaggio' },
+  { da: 'Sistema di Interscambio', ind: 'sdi23@pec.fatturapa.it', oggetto: 'Invio File 9182736455', tipo: 'messaggio' },
+  { da: 'Gestore PEC', ind: 'posta-certificata@pec.example.it', oggetto: 'CONSEGNA: Diffida ad adempiere', tipo: 'consegna' },
+  { da: 'Gestore PEC', ind: 'posta-certificata@pec.example.it', oggetto: 'ACCETTAZIONE: Diffida ad adempiere', tipo: 'accettazione' },
+  { da: 'Comune di Assago', ind: 'protocollo@pec.comune.example', oggetto: 'Autorizzazione occupazione suolo pubblico n. 118/2026', tipo: 'messaggio' },
+  { da: 'Gestore PEC', ind: 'posta-certificata@pec.example.it', oggetto: 'AVVISO DI MANCATA CONSEGNA: Offerta commerciale', tipo: 'errore' },
+];
+
 const AGGREGATI: Record<string, () => any> = {
+  // ── Pagine nate dopo la prima galleria ─────────────────────────────────────
+  lavagna: () => ({ note: [
+    { id: 'n1', titolo: 'Cantiere Rossi', colore: '#fef3c7', x: 40, y: 40, w: 250, h: 200, tipo: 'testo', testo: 'Richiamare per il preventivo del capannone. Chiedere le misure aggiornate.', voci: [] },
+    { id: 'n2', titolo: 'Da ordinare', colore: '#dbeafe', x: 330, y: 70, w: 250, h: 220, tipo: 'todo', testo: '', voci: [{ t: 'Cemento Portland, 40 sacchi' }, { t: 'Profili alluminio', fatto: true }, { t: 'Guaina bituminosa' }] },
+  ] }),
+  'keychain/stato': () => ({ configurato: true, sbloccato: true }),
+  'keychain/entries': () => ['Portale Fatture e Corrispettivi', 'Home banking', 'Portale fornitore Edil Forniture', 'Casella PEC'].map((titolo, i) => ({
+    id: i + 1, titolo, username: 'azienda' + (i + 1), url: 'https://esempio.it/accesso', categoria: '', createdAt: iso(90 - i), updatedAt: iso(20 + i),
+  })),
+  'buoni/storico': () => genClienti().slice(8, 16).map((c, i) => ({
+    id: i + 50, codice: `BA-${7100 + i}`, importo: 25 * (i + 1), clienteNome: c.ragioneSociale, dataEmissione: iso(120 - i),
+    dataUtilizzo: i % 3 === 2 ? undefined : iso(30 + i), esito: ['REDENTO', 'REDENTO_CON_RESIDUO', 'ANNULLATO'][i % 3],
+    buonoResiduoCodice: i % 3 === 1 ? `BA-${7200 + i}` : undefined, importoResiduo: i % 3 === 1 ? 10 : undefined,
+  })),
+  buoni: () => genClienti().slice(0, 8).map((c, i) => ({
+    id: i + 1, codice: `BA-${7300 + i}`, importo: 50 * (i + 1), dataEmissione: iso(i * 6), clienteNome: i % 4 === 3 ? '' : c.ragioneSociale,
+    clienteEmail: c.email, stato: 'ATTIVO', origine: i % 4 === 1 ? 'RESIDUO' : 'EMISSIONE',
+  })),
+  'ddt/conto-vendita': () => {
+    const c = genClienti(); const p = genProdotti();
+    return Array.from({ length: 9 }, (_, i) => {
+      const uscita = 10 + i * 4, fatturata = i % 3, rientrata = i % 2, fuori = uscita - fatturata - rientrata;
+      const cl = c[Math.floor(i / 3)]; const pr = p[i + 1];
+      return {
+        clienteId: cl.id, clienteNome: cl.ragioneSociale, prodottoId: pr.id, codice: pr.codice, descrizione: pr.descrizione,
+        variante: '', unitaMisura: pr.unitaMisura, uscita, fatturata, rientrata, fuori, valore: round2(fuori * (pr.prezzo || 0)),
+        primaData: iso(20 + i * 9), ddt: [{ id: i + 1, numero: `DDT/${String(180 - i).padStart(4, '0')}`, dataEmissione: iso(20 + i * 9) }],
+      };
+    });
+  },
+  commesse: () => {
+    const c = genClienti(); const r = makeRng(733);
+    const nomi = ['Ristrutturazione capannone via Verdi', 'Impianto elettrico uffici', 'Manutenzione annuale ascensori', 'Ampliamento magazzino', 'Rifacimento tetto condominio', 'Cablaggio sede nuova', 'Posa pavimenti industriali'];
+    return nomi.map((nome, i) => {
+      const ricavi = round2(4000 + r() * 60000), costiAcquisti = round2(ricavi * (0.3 + r() * 0.5)), costiDiretti = round2(ricavi * r() * 0.3);
+      const costiTotali = round2(costiAcquisti + costiDiretti), margine = round2(ricavi - costiTotali);
+      return {
+        id: i + 1, codice: `COM-2026-${String(i + 1).padStart(3, '0')}`, nome, clienteId: c[i].id, clienteNome: c[i].ragioneSociale,
+        stato: ['IN_CORSO', 'APERTA', 'SOSPESA', 'CONCLUSA', 'IN_CORSO', 'ANNULLATA', 'IN_CORSO'][i], dataInizio: iso(100 - i * 9),
+        budget: i % 2 ? 0 : 50000, ricavi, costiAcquisti, costiDiretti, costiTotali, margine,
+        marginePerc: round2(margine / ricavi * 100), numDocumenti: 2 + i,
+      };
+    });
+  },
+  'pec/cartelle': () => ({ indirizzo: 'lamiaazienda@pec.example.it', cartelle: [
+    { nome: 'INBOX', etichetta: 'Posta in arrivo', speciale: 'inbox' }, { nome: 'Sent', etichetta: 'Inviata', speciale: 'sent' },
+    { nome: 'Drafts', etichetta: 'Bozze', speciale: 'drafts' }, { nome: 'Trash', etichetta: 'Cestino', speciale: 'trash' },
+    { nome: 'PEC 2025', etichetta: 'PEC 2025', speciale: '' },
+  ] }),
+  'pec/messaggi': () => ({ totale: 64, pagina: 1, perPagina: 25, messaggi: Array.from({ length: 25 }, (_, i) => {
+    const m = PEC_ESEMPI[i % PEC_ESEMPI.length];
+    return { uid: 900 - i, da: m.da, daIndirizzo: m.ind, a: ['lamiaazienda@pec.example.it'], oggetto: m.oggetto, data: `${iso(i)}T0${i % 9}:24:00Z`, letto: i > 2 && i % 5 !== 0, dimensione: 24000 + i * 900, tipo: m.tipo };
+  }) }),
+  'pec/messaggio': () => ({
+    uid: 900, tipo: 'messaggio', mittenteCertificato: 'posta-certificata@pec.example.it', da: 'Edil Forniture S.p.A.', daIndirizzo: 'amministrazione@pec.edilforniture.example',
+    a: ['lamiaazienda@pec.example.it'], cc: ['ufficio.acquisti@pec.example.it'], oggetto: 'Sollecito consegna documentazione cantiere via Verdi', data: `${iso(0)}T08:24:00Z`, messageId: '<x@example>',
+    html: null, testo: 'Buongiorno,\n\nin allegato trasmettiamo la documentazione richiesta per il cantiere di via Verdi e la fattura del mese.\nRestiamo in attesa di un vostro riscontro entro venerdì.\n\nCordiali saluti\nUfficio amministrativo',
+    immaginiEsterne: false, contatto: { tipo: 'fornitore', id: 1, nome: 'Edil Forniture S.p.A.' },
+    allegati: [{ indice: 0, nome: 'IT03334445556_00042.xml.p7m', tipo: 'application/pkcs7-mime', dimensione: 18400, fattura: true }, { indice: 1, nome: 'Documentazione cantiere.pdf', tipo: 'application/pdf', dimensione: 842000, fattura: false }],
+  }),
+  'pec/archivio': () => ({ anni: [{ anno: 2025, arrivo: 412, inviata: 96 }, { anno: 2024, arrivo: 388, inviata: 71 }], cartellaInviata: 'Sent', fuoriRicezione: [] }),
   // Prima nota: la schermata legge { entries, totaleEntrate, totaleUscite, saldo }.
   // Senza questa fixture i tre riquadri KPI restavano vuoti e la lista pure,
   // quindi la schermata non si poteva giudicare (UI-COERENZA C27).

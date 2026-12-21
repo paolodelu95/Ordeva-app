@@ -94,7 +94,7 @@ import { EmptyStateComponent } from '../shared/empty-state';
               <th class="c-fatto"></th>
               <th class="c-data">{{ 'scadenzeFiscali.col.data' | t }}</th>
               <th>{{ 'scadenzeFiscali.col.scadenza' | t }}</th>
-              <th class="c-cat">{{ 'scadenzeFiscali.col.categoria' | t }}</th>
+              <th class="c-cat hide-tablet">{{ 'scadenzeFiscali.col.categoria' | t }}</th>
               <th class="c-imp">{{ 'scadenzeFiscali.col.importo' | t }}</th>
               <th class="c-stato">{{ 'scadenzeFiscali.col.stato' | t }}</th>
               <th class="c-az"></th>
@@ -128,7 +128,7 @@ import { EmptyStateComponent } from '../shared/empty-state';
                     }
                   }
                 </td>
-                <td class="c-cat">{{ categoriaLabel(s.categoria) }}</td>
+                <td class="c-cat hide-tablet">{{ categoriaLabel(s.categoria) }}</td>
                 <td class="c-imp">
                   @if (s.iva) {
                     @if (s.iva.aCredito) { <span class="credito">{{ fmt(-s.iva.saldo) }}</span> }
@@ -162,7 +162,7 @@ import { EmptyStateComponent } from '../shared/empty-state';
         </table>
 
         @if (scadenze.length === 0) {
-          <app-empty-state compact icon="event_available"
+          <app-empty-state [letturaKo]="caricamentoKo" compact icon="event_available"
             [title]="i18n.t('scadenzeFiscali.nessunaScadenza', { anno })"
             [message]="'scadenzeFiscali.empty.message' | t" />
         }
@@ -190,6 +190,7 @@ import { EmptyStateComponent } from '../shared/empty-state';
     .titolo { font-weight:500; }
     /* Dettagli di pagamento: leggibili ma secondari rispetto alla scadenza. */
     .nota { color:var(--text-tertiary); font-size:12px; margin-left:8px; white-space:nowrap; }
+    @media (max-width: 1023.98px) { .titolo, .nota { white-space:normal; } }
     .nota-warn { color:var(--danger-on); font-weight:600; cursor:help; }
     .credito { color:var(--success-on); font-weight:600; }
     .vuoto-cella { color:var(--text-tertiary); }
@@ -201,6 +202,8 @@ import { EmptyStateComponent } from '../shared/empty-state';
   `],
 })
 export class ScadenzeFiscaliComponent implements OnInit {
+  /** Ultima lettura fallita: "non caricato" non è "vuoto" (vedi app-empty-state). */
+  caricamentoKo = false;
   i18n = inject(I18nService);
   private ds = inject(DataService);
   private confirm = inject(ConfirmService);
@@ -221,7 +224,7 @@ export class ScadenzeFiscaliComponent implements OnInit {
   };
   /** Importo in euro come lo scrive chi compila un F24. */
   fmt(n: number): string {
-    return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(n ?? 0);
+    return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', useGrouping: true }).format(n ?? 0);
   }
 
   categoriaLabel(c: string | undefined): string {
@@ -234,13 +237,14 @@ export class ScadenzeFiscaliComponent implements OnInit {
   ngOnInit() { this.carica(); }
 
   carica() {
+    this.caricamentoKo = false;
     this.ds.getScadenzeFiscali(this.anno).subscribe({
       next: r => {
         this.scadenze = r.scadenze;
         this.ivaPeriodicita = r.config.ivaPeriodicita;
         this.sostitutoImposta = r.config.sostitutoImposta;
       },
-      error: () => this.scadenze = [],
+      error: () => { this.scadenze = []; this.caricamentoKo = true; },
     });
   }
 

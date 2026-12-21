@@ -115,11 +115,15 @@ button, input, select, textarea, [role="button"] { font-family: inherit; }
   --mat-sys-on-surface-variant: #5f6b7a;
 
   // Brand / accents — Ordeva palette
-  --primary: #11769b;
-  --primary-hover: #0e6480;
-  --primary-active: #0b5066;
-  --primary-soft: #e6f1f6;
-  --primary-soft-hover: #cde3ec;
+  // Lo stesso verde petrolio dei bottoni (mat.$cyan-palette, tono 40). Prima i
+  // bottoni erano verde petrolio e chip, link, titoli di sezione e totali erano
+  // azzurri: due accenti nella stessa schermata, e l'azzurro è già il colore
+  // degli stati informativi ("Emessa", "Inviata").
+  --primary: #00696b;
+  --primary-hover: #005658;
+  --primary-active: #004345;
+  --primary-soft: #e2f1f0;
+  --primary-soft-hover: #c8e4e2;
   --primary-on: #ffffff;
   --brand-teal: #15a4a2;
   --brand-mid: #128498;
@@ -162,7 +166,7 @@ button, input, select, textarea, [role="button"] { font-family: inherit; }
   --shadow-md: 0 4px 6px -1px rgba(15, 23, 42, 0.07), 0 2px 4px -2px rgba(15, 23, 42, 0.05);
   --shadow-lg: 0 10px 15px -3px rgba(15, 23, 42, 0.08), 0 4px 6px -4px rgba(15, 23, 42, 0.05);
   --shadow-xl: 0 20px 25px -5px rgba(15, 23, 42, 0.10), 0 8px 10px -6px rgba(15, 23, 42, 0.05);
-  --shadow-focus: 0 0 0 3px rgba(17, 118, 155, 0.22);
+  --shadow-focus: 0 0 0 3px rgba(0, 105, 107, 0.22);
 
   // Radii
   --radius-xs: 4px;
@@ -593,7 +597,6 @@ td.mat-mdc-cell {
 .mat-mdc-row {
   transition: background var(--transition-fast);
   cursor: pointer;                          // le righe sono apribili (doppio-click)
-  &:nth-child(even) { background: var(--bg-subtle) !important; }
   // Hover di riga più marcato: aiuta a seguire una riga lunga su monitor ampi.
   &:hover { background: color-mix(in srgb, var(--primary) 9%, var(--bg-surface)) !important; }
 }
@@ -672,14 +675,14 @@ td.mat-mdc-cell.warn     { color: var(--danger-on) !important; font-weight: 600;
     position: sticky !important;
     right: 0 !important;
     z-index: 3;
-    background: var(--bg-surface-2) !important;
+    background: var(--bg-surface) !important;
     // Ombra sinistra: indica che c'è contenuto scrollabile sotto
     &::after {
       content: '';
       position: absolute;
       top: 0; bottom: 0; left: -16px;
       width: 16px;
-      background: linear-gradient(to right, transparent, var(--bg-surface-2));
+      background: linear-gradient(to right, transparent, var(--bg-surface));
       pointer-events: none;
     }
   }
@@ -697,12 +700,6 @@ td.mat-mdc-cell.warn     { color: var(--danger-on) !important; font-weight: 600;
       background: linear-gradient(to right, transparent, var(--bg-surface));
       pointer-events: none;
     }
-  }
-
-  // Righe pari: il fade segue il colore della riga
-  tr.mat-mdc-row:nth-child(even) td.table-actions {
-    background: var(--bg-surface-2) !important;
-    &::after { background: linear-gradient(to right, transparent, var(--bg-surface-2)); }
   }
 
   // Hover: segue il colore hover della riga
@@ -787,7 +784,7 @@ td.mat-mdc-cell.warn     { color: var(--danger-on) !important; font-weight: 600;
   background: var(--bg-subtle);
   color: var(--text-secondary);
 
-  &.primary { background: var(--primary-soft); color: var(--primary); }
+  &.primary { background: var(--primary-soft); color: color-mix(in srgb, var(--primary) 80%, var(--text-primary)); }
   &.success { background: var(--success-soft); color: var(--success-on); }
   &.warning { background: var(--warning-soft); color: var(--warning-on); }
   &.danger  { background: var(--danger-soft);  color: var(--danger-on); }
@@ -1286,12 +1283,6 @@ mat-dialog-content .mat-mdc-form-field.mat-form-field-disabled {
 .icon-warning { color: var(--warning) !important; }
 .icon-info    { color: var(--info) !important; }
 
-// Modificatori colore dell'icona hero (sostituiscono i gradient inline per-documento)
-.dialog-hero-icon.is-danger  { background: linear-gradient(135deg, var(--danger) 0%, #b91c1c 100%); box-shadow: 0 4px 12px -2px rgba(239, 68, 68, 0.35); }
-.dialog-hero-icon.is-info    { background: linear-gradient(135deg, var(--info) 0%, #0369a1 100%); box-shadow: 0 4px 12px -2px rgba(14, 165, 233, 0.35); }
-.dialog-hero-icon.is-success { background: linear-gradient(135deg, var(--success) 0%, #047857 100%); box-shadow: 0 4px 12px -2px rgba(16, 185, 129, 0.35); }
-.dialog-hero-icon.is-purple  { background: linear-gradient(135deg, var(--brand-teal) 0%, #6d28d9 100%); }
-
 // Dark mode for sections
 .dark-mode {
   .form-section {
@@ -1681,7 +1672,6 @@ body.dark-mode { --field-fill: #232c41; --field-fill-disabled: #1c2336; }
   // Tables
   .mat-mdc-table { background: transparent !important; }
   .mat-mdc-row { background: transparent !important; color: var(--text-primary) !important; }
-  .mat-mdc-row:nth-child(even) { background: var(--bg-surface-2) !important; }
   .mat-mdc-row:hover { background: color-mix(in srgb, var(--primary) 10%, var(--bg-surface-2)) !important; }
   .mat-mdc-header-row { background: var(--bg-surface-2) !important; }
   th.mat-mdc-header-cell {
@@ -3316,6 +3306,7 @@ html.density-compact {
   }
   // Tutto ciò che va a destra (filtri rapidi, conteggi): classe di comodo.
   > .filtri-destra { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  > mat-button-toggle-group.filtri-destra { gap: 0; }
   // Etichetta di un filtro con più controlli ("Dal 01/01 Al 31/12").
   > .filter-group { display: flex; align-items: center; gap: 6px; }
   .filter-label { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
@@ -3366,7 +3357,7 @@ td.mat-mdc-cell.col-stretta, th.mat-mdc-header-cell.col-stretta { white-space: n
   tbody tr:last-child td { border-bottom: none; }
   // Importi a destra con cifre tabulari, come nelle tabelle Material.
   th.num, td.num, th.r, td.r, th.euro, td.euro, th.euro-neg, td.euro-neg,
-  th.mkt-num, td.mkt-num { text-align: right; }
+  th.mkt-num, td.mkt-num, th.num-col, th.col-num, th.c-imp, th.td-totale { text-align: right; }
 }
 
 // ── Titolo dei dialog secondari (UI-COERENZA P8) ─────────────────────────────
@@ -3461,10 +3452,6 @@ html.density-compact {
       height: 34px;
       border-bottom: 1px solid var(--border-subtle);
     }
-    // Niente zebra: a 34 px fa "tappeto" e toglie leggibilità. La riga sotto
-    // il puntatore si schiarisce, e basta.
-    tr.mat-mdc-row:nth-child(even) td.mat-mdc-cell { background: transparent; }
-    tr.mat-mdc-row:hover td.mat-mdc-cell { background: var(--bg-subtle); }
   }
   .card table:not(.mat-mdc-table) {
     th { height: 34px; padding: 0 10px; border-bottom: 1px solid var(--border-strong); }
@@ -3577,4 +3564,159 @@ html.density-compact .alert-chip {
   gap: 6px;
   mat-icon { font-size: 16px; width: 16px; height: 16px; }
   &:hover { transform: none; box-shadow: none; }
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// REVISIONE PC + TABLET  (21/12/2026 — docs/UI-REVISIONE-PC-TABLET.md)
+// ════════════════════════════════════════════════════════════════════════════
+
+// ── Intestazioni sopra i numeri ─────────────────────────────────────────────
+// Le intestazioni ordinabili avvolgono il testo in un flex allineato a
+// sinistra: con text-align:right i numeri stavano a destra e il titolo no.
+th.num, th.r, th.num-col, th.col-num, th.euro, th.euro-neg, th.mkt-num, th.c-imp, th.td-totale,
+th[style*="text-align:right"] {
+  text-align: right;
+  // Freccia prima del testo: dopo, anche nascosta, spostava il titolo di 18px.
+  .mat-sort-header-container { justify-content: flex-end; }
+  .mat-sort-header-arrow { order: -1; }
+}
+td.mat-mdc-cell.num, th.mat-mdc-header-cell.num { text-align: right !important; }
+td.num, td.r, td.euro, td.euro-neg, td.num-col, td.col-num { font-variant-numeric: tabular-nums; }
+
+// Conteggio di cose da sistemare accanto a un filtro ("Da pagare 62"). Bianco
+// sul rosso pieno stava a 3,8:1.
+.conta-allerta {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: var(--radius-full);
+  background: var(--danger-soft);
+  color: var(--danger-on);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.card table:not(.mat-mdc-table) th, .nowrap, .stato-chip, .badge { white-space: nowrap; }
+
+// Quattro campi corti sulla stessa riga, larghi uguali.
+.doc-field-grid.quattro-pari {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  @media (max-width: 1023.98px) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+// Il contenuto cercato sotto il nome del cliente resta leggibile per intero.
+td.cella-lunga app-righe-sintesi { display: block; white-space: normal; }
+
+// Un suggerimento più lungo del campo finiva sotto la lente.
+input::placeholder { text-overflow: ellipsis; }
+.search-field input { text-overflow: ellipsis; }
+
+// Cinque riquadri affiancati su tablet: la cifra a 24px toccava il bordo.
+@media (max-width: 1099.98px) {
+  .kpi-5col { gap: 10px; .kpi-card { padding: 12px 10px; } .kpi-value { font-size: 16px; } }
+}
+
+html.density-compact {
+  // ── Testo lungo: prende lo spazio libero ──────────────────────────────────
+  // `max-width: 1px` serve ai puntini, ma da solo lasciava la descrizione a 13
+  // caratteri con mezza tabella vuota accanto. La percentuale le dà la
+  // precedenza sullo spazio che avanza.
+  .mat-mdc-table td.cella-lunga,
+  .card table:not(.mat-mdc-table) td.cella-lunga { width: 34%; }
+
+  // ── Dialog: i campi non si toccano ────────────────────────────────────────
+  // Con la riga dei suggerimenti "dynamic" i campi messi direttamente nel
+  // contenuto finivano attaccati e l'etichetta di uno copriva il bordo
+  // dell'altro. Le sezioni (.form-section, .dialog-form) hanno già il loro gap.
+  .mat-mdc-dialog-content {
+    > .mat-mdc-form-field,
+    > div:has(> .mat-mdc-form-field):not(.dialog-form):not(.form-section),
+    > form > .mat-mdc-form-field { margin-bottom: 10px; }
+    div[style*="flex-wrap"] { row-gap: 10px !important; }
+  }
+  // Material azzera lo spazio sotto il titolo: l'etichetta del primo campo
+  // restava tagliata a metà (si vedeva in "Nuova PEC").
+  .mat-mdc-dialog-title + .mat-mdc-dialog-content { padding-top: 8px !important; }
+}
+
+// ── Dito (tablet, PC con schermo tattile) ───────────────────────────────────
+// Le misure per il dito in cima al file perdevano contro la densità compatta,
+// che è quella predefinita: su tablet restavano bottoni da 32 px e righe da 34.
+@media (pointer: coarse) {
+  html.density-compact {
+    --mat-table-row-item-container-height: 44px;
+    .mat-mdc-table td.mat-mdc-cell,
+    .card table:not(.mat-mdc-table) td { height: 44px; }
+
+    .mat-mdc-icon-button { width: 40px; height: 40px; padding: 8px; }
+    .mat-mdc-unelevated-button, .mat-mdc-outlined-button,
+    .mat-mdc-raised-button, .mat-mdc-button { height: 40px; min-height: 40px; }
+    .card > .filter-bar, .card > .card-toolbar > .filter-bar { --filtro-h: 40px; }
+
+    // Righe documento: campi e icone si toccano, non si puntano.
+    .mat-mdc-dialog-container .riga-input { min-height: 38px; height: 38px; }
+    .alert-chip { min-height: 40px; }
+    .chip, .inv-pill, .kpi-chip, .cv-chip, .nav-item, .sidenav-util-btn { min-height: 38px; }
+    .nav-pin-btn { min-width: 38px; min-height: 38px; }
+    .postit-tipo button { min-width: 36px; min-height: 36px; }
+    .voce .chk { min-width: 36px; min-height: 36px; align-items: center; justify-content: center; }
+    .lav-page .voce button, .lav-page .add-voce, .lav-page .postit-head button { min-width: 36px; min-height: 36px; }
+    .mat-mdc-dialog-container .righe-table .td-actions button,
+    .mat-mdc-dialog-container .righe-actions .righe-tip-btn { width: 38px !important; height: 38px !important; padding: 7px !important; }
+  }
+}
+
+// ── Righe documento su tablet ───────────────────────────────────────────────
+// La finestra usa tutta la larghezza e le colonne dei numeri si stringono: prima
+// IVA, totale e tasti della riga restavano fuori vista a destra. Se una colonna in
+// più (codice fornitore) non ci sta, la tabella scorre ma i tasti restano fermi.
+.mat-mdc-dialog-container .righe-table th.td-totale { text-align: right !important; }
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .cdk-overlay-pane.mat-mdc-dialog-panel[style*="90vw"] { width: calc(100vw - 32px) !important; max-width: none !important; }
+  .cdk-overlay-pane.mat-mdc-dialog-panel[style*="90vw"] .mat-mdc-dialog-surface { max-width: none !important; }
+  .page .righe-table,
+  .mat-mdc-dialog-container .righe-table {
+    min-width: 660px;
+    th { padding-left: 5px; padding-right: 5px; letter-spacing: 0.02em; white-space: normal; }
+    // Sotto queste misure il valore non si legge: piuttosto la tabella scorre.
+    .td-qta .riga-input, .td-iva .riga-input { min-width: 50px; }
+    .td-um .riga-input { min-width: 58px; }
+    .td-prezzo .riga-input { min-width: 72px; }
+    .td-sconto .riga-input { min-width: 46px; }
+    .riga-input { padding-left: 6px; padding-right: 6px; }
+    select.riga-input { padding-right: 20px; background-position: right 4px center; }
+    .td-drag { width: 24px; }
+    .td-desc { min-width: 126px; }
+    .td-search, .td-history { width: 36px; }
+    .td-qta { width: 62px; }
+    .td-um { width: 66px; }
+    .td-prezzo { width: 84px; }
+    .td-sconto { width: 56px; }
+    .td-iva { width: 68px; }
+    .td-totale { width: 76px; }
+    .td-codfornitore { width: 100px; }
+    .td-scarico { width: 58px; }
+    th.td-scarico { letter-spacing: 0; }
+    .riga-input.num, .riga-input--num, .riga-input.sconto, .riga-input--sconto { width: 100%; }
+    .td-actions { position: sticky; right: 0; z-index: 1; background: var(--bg-surface); }
+    td[colspan] { white-space: normal; }
+    th.td-actions { background: var(--bg-surface-2); }
+  }
+}
+
+// ── Elenchi su tablet in verticale ──────────────────────────────────────────
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  // La ricerca è il filtro più usato: non si stringe fino a tagliare il suo testo.
+  .card .filter-bar .search-field { min-width: 210px; }
+  // Il nome intero sta nel suggerimento, che col dito non si apre: due righe.
+  html.density-compact .card .mat-mdc-table td.cella-lunga,
+  html.density-compact .card table:not(.mat-mdc-table):not(.righe-table) td.cella-lunga {
+    white-space: normal; line-height: 1.25; overflow-wrap: break-word; font-size: 12px; min-width: 88px; max-width: none;
+  }
+  // Quattro contatti su una riga tagliavano email e PEC: due per riga.
+  .settings-content .form-row { flex-wrap: wrap; > mat-form-field { min-width: 240px; } }
+  .card .mat-mdc-table .mat-mdc-header-cell, .card .mat-mdc-table .mat-mdc-cell { padding-left: 5px; padding-right: 5px; }
+  .card table:not(.mat-mdc-table):not(.righe-table) {
+    th { white-space: normal; padding: 0 6px; }
+    td { padding: 0 6px; }
+  }
 }

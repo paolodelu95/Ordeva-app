@@ -63,7 +63,7 @@
         <mat-icon [style.color]="filtroSottoSoglia ? 'var(--danger-on)' : 'var(--warning-on)'">warning_amber</mat-icon>
         {{ 'prodotti.filter.sottoSoglia' | t }}
         @if (sottoSogliaCount > 0) {
-          <span style="background:var(--danger);color:#fff;border-radius:99px;padding:1px 7px;font-size:11px;font-weight:700;margin-left:6px">{{ sottoSogliaCount }}</span>
+          <span class="conta-allerta">{{ sottoSogliaCount }}</span>
         }
       </button>
       <button mat-stroked-button type="button"
@@ -120,7 +120,7 @@
       </ng-container>
       <ng-container matColumnDef="barcode">
         <th mat-header-cell *matHeaderCellDef mat-sort-header class="hide-tablet">{{ 'prodotti.col.barcode' | t }}</th>
-        <td mat-cell *matCellDef="let p" class="hide-tablet" style="font-size:12px;color:#64748b">
+        <td mat-cell *matCellDef="let p" class="hide-tablet" style="font-size:12px;color:var(--text-tertiary)">
           {{ p.barcode || '—' }}
           @if (p.haVarianti) { <span style="margin-left:4px;background:#cffafe;color:#6d28d9;padding:2px 6px;border-radius:99px;font-size:10px;font-weight:700">{{ 'prodotti.col.varianti' | t }}</span> }
         </td>
@@ -130,12 +130,12 @@
         <td mat-cell *matCellDef="let p" class="euro">{{ prezzoVisualizzato(p, 'prezzo') | currency:'EUR':'symbol':prezzoFmt.digitsInfo():'it' }}</td>
       </ng-container>
       <ng-container matColumnDef="margine">
-        <th mat-header-cell *matHeaderCellDef class="hide-mobile">{{ 'prodotti.col.margine' | t }}</th>
-        <td mat-cell *matCellDef="let p" class="hide-mobile">
+        <th mat-header-cell *matHeaderCellDef class="hide-mobile num">{{ 'prodotti.col.margine' | t }}</th>
+        <td mat-cell *matCellDef="let p" class="hide-mobile num">
           @if (marginePerc(p) === null) {
-            <span style="color:#94a3b8;font-size:12px">—</span>
+            <span style="color:var(--text-tertiary);font-size:12px">—</span>
           } @else {
-            <span [style.color]="marginePerc(p)! < 0 ? '#dc2626' : marginePerc(p)! < 15 ? '#f97316' : '#16a34a'"
+            <span [style.color]="marginePerc(p)! < 0 ? 'var(--danger-on)' : marginePerc(p)! < 15 ? 'var(--warning-on)' : 'var(--text-primary)'"
                   style="font-weight:600">
               {{ marginePerc(p) }}%
             </span>
@@ -143,13 +143,13 @@
         </td>
       </ng-container>
       <ng-container matColumnDef="quantita">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'prodotti.col.quantita' | t }}</th>
-        <td mat-cell *matCellDef="let p" [class.warn]="isSottoSoglia(p)">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'prodotti.col.quantita' | t }}</th>
+        <td mat-cell *matCellDef="let p" class="num" [class.warn]="isSottoSoglia(p)">
           {{ p.quantita }}
           @if (p.haVarianti && p.varianti?.length) {
             <div style="margin-top:3px;display:flex;flex-wrap:wrap;gap:3px">
               @for (v of p.varianti; track v.id) {
-                <span style="font-size:10px;background:#f1f5f9;border-radius:4px;padding:1px 5px;white-space:nowrap"
+                <span style="font-size:10px;background:var(--bg-subtle);border-radius:4px;padding:1px 5px;white-space:nowrap"
                       [style.color]="v.quantita === 0 ? '#ef4444' : '#1e293b'">
                   {{ v.taglia && v.colore ? v.taglia + '/' + v.colore : (v.taglia || v.colore || '#' + v.id) }}: {{ v.quantita }}
                 </span>
@@ -159,8 +159,8 @@
         </td>
       </ng-container>
       <ng-container matColumnDef="sogliaMinima">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header class="hide-tablet">{{ 'prodotti.col.sogliaMinima' | t }}</th>
-        <td mat-cell *matCellDef="let p" class="hide-tablet">{{ p.sogliaMinima }}</td>
+        <th mat-header-cell *matHeaderCellDef mat-sort-header class="hide-tablet num">{{ 'prodotti.col.sogliaMinima' | t }}</th>
+        <td mat-cell *matCellDef="let p" class="hide-tablet num">{{ p.sogliaMinima }}</td>
       </ng-container>
       <ng-container matColumnDef="iva">
         <th mat-header-cell *matHeaderCellDef mat-sort-header class="hide-tablet">{{ 'prodotti.col.iva' | t }}</th>
@@ -168,7 +168,7 @@
       </ng-container>
       <ng-container matColumnDef="codiceFornitore">
         <th mat-header-cell *matHeaderCellDef mat-sort-header class="hide-tablet">{{ 'prodotti.col.codiceFornitore' | t }}</th>
-        <td mat-cell *matCellDef="let p" class="hide-tablet" style="font-size:12px;color:#64748b">{{ p.codiceFornitore }}</td>
+        <td mat-cell *matCellDef="let p" class="hide-tablet" style="font-size:12px;color:var(--text-tertiary)">{{ p.codiceFornitore }}</td>
       </ng-container>
       <ng-container matColumnDef="prezzoAcquisto">
         <th mat-header-cell *matHeaderCellDef mat-sort-header class="hide-tablet euro">{{ (prezzoVista === 'ivato' ? 'prodotti.col.prezzoAcqIvato' : 'prodotti.col.prezzoAcqNetto') | t }}</th>
@@ -187,7 +187,7 @@
             <button mat-menu-item type="button" (click)="openRettifica(p)"><mat-icon style="color:#0891b2">tune</mat-icon> {{ 'prodotti.menu.rettifica' | t }}</button>
             <button mat-menu-item type="button" (click)="open(p)"><mat-icon>edit</mat-icon> {{ 'prodotti.menu.modifica' | t }}</button>
             <button mat-menu-item type="button" (click)="duplica(p)"><mat-icon>content_copy</mat-icon> {{ 'prodotti.menu.duplica' | t }}</button>
-            <button mat-menu-item type="button" (click)="delete(p)" style="color:#dc2626"><mat-icon style="color:#dc2626">delete</mat-icon> {{ 'prodotti.menu.elimina' | t }}</button>
+            <button mat-menu-item type="button" (click)="delete(p)" style="color:var(--danger-on)"><mat-icon style="color:var(--danger-on)">delete</mat-icon> {{ 'prodotti.menu.elimina' | t }}</button>
           </mat-menu>
         </td>
       </ng-container>

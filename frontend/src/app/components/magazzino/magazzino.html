@@ -117,7 +117,7 @@
           </ng-container>
 
           <ng-container matColumnDef="quantita">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header style="text-align:right">{{ 'magazzino.col.quantita' | t }}</th>
+            <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'magazzino.col.quantita' | t }}</th>
             <td mat-cell *matCellDef="let m" style="text-align:right">
               <b [style.color]="coloreQuantita(m.tipo)">
                 {{ segnoQuantita(m.tipo) }}{{ m.quantita | number:'1.0-4':'it' }}
@@ -152,7 +152,7 @@
           <tr mat-row *matRowDef="let row; columns: colMovimenti;"></tr>
           <tr class="mat-row" *matNoDataRow>
             <td class="mat-cell" [colSpan]="colMovimenti.length">
-              <app-empty-state compact icon="warehouse" [title]="'magazzino.empty.movimentiTitle' | t"
+              <app-empty-state [letturaKo]="movimentiKo" compact icon="warehouse" [title]="'magazzino.empty.movimentiTitle' | t"
                 [message]="'magazzino.empty.movimentiMsg' | t" />
             </td>
           </tr>
@@ -200,7 +200,7 @@
             </ng-container>
 
             <ng-container matColumnDef="quantita">
-              <th mat-header-cell *matHeaderCellDef mat-sort-header style="text-align:right">{{ 'magazzino.col.quantita' | t }}</th>
+              <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'magazzino.col.quantita' | t }}</th>
               <td mat-cell *matCellDef="let g" style="text-align:right">
                 <span [class.qty-low]="g.sogliaMinima && g.quantita <= g.sogliaMinima"
                       [class.qty-ok]="!g.sogliaMinima || g.quantita > g.sogliaMinima">
@@ -215,7 +215,7 @@
             </ng-container>
 
             <ng-container matColumnDef="sogliaMinima">
-              <th mat-header-cell *matHeaderCellDef mat-sort-header style="text-align:right">{{ 'magazzino.col.sogliaMinima' | t }}</th>
+              <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'magazzino.col.sogliaMinima' | t }}</th>
               <td mat-cell *matCellDef="let g" style="text-align:right;color:var(--text-tertiary)">
                 {{ g.sogliaMinima || '—' }}
               </td>
@@ -245,7 +245,7 @@
         </div>
 
         @if (!proposte.length) {
-          <app-empty-state compact icon="inventory_2" [title]="'magazzino.riordino.emptyTitle' | t"
+          <app-empty-state [letturaKo]="proposteKo" compact icon="inventory_2" [title]="'magazzino.riordino.emptyTitle' | t"
             [message]="'magazzino.riordino.emptyMsg' | t" />
         } @else {
           <table class="riordino-table">
@@ -329,7 +329,7 @@
         }
 
         @if (!giacenzeDeposito.length) {
-          <app-empty-state compact icon="inventory_2" [title]="'magazzino.deposito.vuotoTitle' | t"
+          <app-empty-state [letturaKo]="giacenzeKo" compact icon="inventory_2" [title]="'magazzino.deposito.vuotoTitle' | t"
             [message]="'magazzino.deposito.vuotoMsg' | t" />
         } @else {
           <table mat-table [dataSource]="dsGiacenze" matSort #sortGiac="matSort" class="mat-elevation-z0" style="width:100%">
@@ -352,7 +352,7 @@
               <td mat-cell *matCellDef="let g">{{ g.scadenza ? fd(g.scadenza) : '—' }}</td>
             </ng-container>
             <ng-container matColumnDef="quantita">
-              <th mat-header-cell *matHeaderCellDef mat-sort-header style="text-align:right">{{ 'magazzino.col.giacenza' | t }}</th>
+              <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'magazzino.col.giacenza' | t }}</th>
               <td mat-cell *matCellDef="let g" style="text-align:right;font-weight:700">{{ g.quantita }} {{ g.unitaMisura }}</td>
             </ng-container>
             <tr mat-header-row *matHeaderRowDef="colGiacenze"></tr>

@@ -17,6 +17,7 @@ import { MatPaginatorModule, MatPaginator } from '@angular/material/paginator';
 import { MatChipsModule } from '@angular/material/chips';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatMenuModule } from '@angular/material/menu';
+import { tap } from 'rxjs';
 import { DataService } from '../../services/data.service';
 import { ArrivoMerce, Acquisto, Fornitore, Prodotto, RigaArrivoMerce, UnitaMisura, Magazzino } from '../../models';
 import { findProdottoByCodice } from '../../utils/prodotto-match';
@@ -50,12 +51,12 @@ import { isoOggi } from '../../utils/data-locale';
       <div style="margin-top:12px;max-height:420px;overflow-y:auto">
         <table style="width:100%;border-collapse:collapse">
           <thead>
-            <tr style="background:#f8fafc;position:sticky;top:0;z-index:1">
-              <th style="padding:8px 12px;text-align:left;font-size:11px;font-weight:700;color:#64748b;border-bottom:2px solid #e2e8f0">{{ 'arriviMerce.selAcquisto.col.numero' | t }}</th>
-              <th style="padding:8px 12px;text-align:left;font-size:11px;font-weight:700;color:#64748b;border-bottom:2px solid #e2e8f0">{{ 'arriviMerce.selAcquisto.col.data' | t }}</th>
-              <th style="padding:8px 12px;text-align:left;font-size:11px;font-weight:700;color:#64748b;border-bottom:2px solid #e2e8f0">{{ 'arriviMerce.selAcquisto.col.fornitore' | t }}</th>
-              <th style="padding:8px 12px;text-align:right;font-size:11px;font-weight:700;color:#64748b;border-bottom:2px solid #e2e8f0">{{ 'arriviMerce.selAcquisto.col.importo' | t }}</th>
-              <th style="padding:8px 4px;border-bottom:2px solid #e2e8f0"></th>
+            <tr style="background:var(--bg-surface-2);position:sticky;top:0;z-index:1">
+              <th style="padding:8px 12px;text-align:left;font-size:11px;font-weight:700;color:var(--text-secondary);border-bottom:2px solid var(--border)">{{ 'arriviMerce.selAcquisto.col.numero' | t }}</th>
+              <th style="padding:8px 12px;text-align:left;font-size:11px;font-weight:700;color:var(--text-secondary);border-bottom:2px solid var(--border)">{{ 'arriviMerce.selAcquisto.col.data' | t }}</th>
+              <th style="padding:8px 12px;text-align:left;font-size:11px;font-weight:700;color:var(--text-secondary);border-bottom:2px solid var(--border)">{{ 'arriviMerce.selAcquisto.col.fornitore' | t }}</th>
+              <th style="padding:8px 12px;text-align:right;font-size:11px;font-weight:700;color:var(--text-secondary);border-bottom:2px solid var(--border)">{{ 'arriviMerce.selAcquisto.col.importo' | t }}</th>
+              <th style="padding:8px 4px;border-bottom:2px solid var(--border)"></th>
             </tr>
           </thead>
           <tbody>
@@ -64,20 +65,20 @@ import { isoOggi } from '../../utils/data-locale';
                   (mouseenter)="hovered=a.id??null" (mouseleave)="hovered=null"
                   [style.background]="hovered===a.id ? 'var(--bg-subtle)' : 'var(--bg-surface)'"
                   (click)="select(a)">
-                <td style="padding:10px 12px;font-weight:600;color:#0e6480">{{ a.numero }}</td>
-                <td style="padding:10px 12px;color:#64748b">{{ a.dataEmissione | date:'dd/MM/yyyy' }}</td>
+                <td style="padding:10px 12px;font-weight:600;color:var(--primary)">{{ a.numero }}</td>
+                <td style="padding:10px 12px;color:var(--text-secondary)">{{ a.dataEmissione | date:'dd/MM/yyyy' }}</td>
                 <td style="padding:10px 12px">{{ a.fornitoreNome || '—' }}</td>
                 <td style="padding:10px 12px;text-align:right;font-weight:600">
                   {{ a.totale | currency:'EUR':'symbol':'1.2-2':'it' }}
                 </td>
                 <td style="padding:10px 4px;text-align:center">
-                  <mat-icon style="color:#0e6480;font-size:18px">chevron_right</mat-icon>
+                  <mat-icon style="color:var(--primary);font-size:18px">chevron_right</mat-icon>
                 </td>
               </tr>
             }
             @if (!righeVisibili.length) {
               <tr>
-                <td colspan="5" style="padding:24px;text-align:center;color:#94a3b8">
+                <td colspan="5" style="padding:24px;text-align:center;color:var(--text-tertiary)">
                   {{ 'arriviMerce.selAcquisto.nessunaFattura' | t }}
                 </td>
               </tr>
@@ -115,17 +116,18 @@ const STYLES = `
   .righe-section { margin-top: 16px; }
   .righe-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
   .righe-table { width: 100%; border-collapse: collapse; }
-  .righe-table th { background: #f8fafc; padding: 8px; font-size: 12px; text-align: left; border-bottom: 1px solid #e2e8f0; }
-  .righe-table td { padding: 4px 2px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
-  .riga-input { border: 1px solid #e2e8f0; border-radius: 4px; padding: 4px 8px; font-size: 13px; width: 100%; box-sizing: border-box; }
+  .righe-table th { background: var(--bg-surface-2); color: var(--text-tertiary); padding: 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; text-align: left; border-bottom: 1px solid var(--border); }
+  .righe-table td { padding: 4px 2px; border-bottom: 1px solid var(--border-subtle); vertical-align: middle; }
+  .riga-input { border: 1px solid var(--border-strong); border-radius: 7px; background: var(--row-input-bg); color: var(--text-primary); padding: 4px 8px; font-size: 13px; width: 100%; box-sizing: border-box; }
   .riga-input.num { width: 80px; }
+  .righe-table td:first-child { min-width: 170px; }
   .riga-input.cod { width: 110px; }
   .td-search { width: 36px; padding: 0 !important; }
   .badge-ricevuto { background:#dcfce7;color:#166534;border-radius:12px;padding:2px 10px;font-size:12px;font-weight:600; }
   .badge-attesa  { background:#fef9c3;color:#854d0e;border-radius:12px;padding:2px 10px;font-size:12px;font-weight:600; }
   .badge-annullato { background:#fee2e2;color:#991b1b;border-radius:12px;padding:2px 10px;font-size:12px;font-weight:600; }
-  .warn-row { color: #9ca3af; font-style: italic; }
-  .totale-riga { text-align: right; padding: 10px 16px; font-weight: 700; background: #f8fafc; border-top: 2px solid #e2e8f0; }
+  .warn-row { color: var(--text-tertiary); font-style: italic; }
+  .totale-riga { text-align: right; padding: 10px 16px; font-weight: 700; background: var(--bg-surface-2); border-top: 2px solid var(--border); }
 `;
 
 // ── Dialog creazione rapida prodotto ─────────────────────────────────────────
@@ -319,10 +321,10 @@ export class QuickProdottoDialogComponent {
                   <input class="riga-input cod" [(ngModel)]="riga.codiceFornitore" placeholder="—">
                 </td>
                 <td>
-                  <input class="riga-input num" type="number" min="0" step="1" [(ngModel)]="riga.quantita">
+                  <input class="riga-input num" style="min-width:56px" type="number" min="0" step="1" [(ngModel)]="riga.quantita">
                 </td>
                 <td>
-                  <select class="riga-input num" [(ngModel)]="riga.unitaMisura">
+                  <select class="riga-input num" style="min-width:64px" [(ngModel)]="riga.unitaMisura">
                     <option value="">—</option>
                     @for (u of unitaMisura; track u.id) {
                       <option [value]="u.simbolo">{{ u.simbolo }}</option>
@@ -585,6 +587,8 @@ export class ArrivoMerceDialogComponent implements OnInit, AfterViewInit {
   templateUrl: './arrivi-merce.html',
 })
 export class ArriviMerceComponent implements OnInit, AfterViewInit {
+  /** Ultima lettura fallita: "non caricato" non è "vuoto" (vedi app-empty-state). */
+  caricamentoKo = false;
   i18n = inject(I18nService);
   private confirm = inject(ConfirmService);
   private allArrivi: ArrivoMerce[] = [];
@@ -641,7 +645,8 @@ export class ArriviMerceComponent implements OnInit, AfterViewInit {
   }
 
   load() {
-    this.ds.getArriviMerce().subscribe(a => {
+    this.caricamentoKo = false;
+    this.ds.getArriviMerce().pipe(tap({ error: () => { this.caricamentoKo = true; } })).subscribe(a => {
       this.allArrivi = a;
       this.applyFilters();
     });

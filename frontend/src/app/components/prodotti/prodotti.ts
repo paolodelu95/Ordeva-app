@@ -305,7 +305,7 @@ export class ProdottiComponent implements OnInit, AfterViewInit {
   print() {
     const t = (k: string) => this.i18n.t(k);
     const rows = this.dataSource.data;
-    const e = (n: number|undefined) => new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'}).format(n??0);
+    const e = (n: number|undefined) => new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR', useGrouping: true}).format(n??0);
     const body = rows.map(p=>`<tr><td>${p.codice}</td><td>${p.descrizione||'—'}</td><td>${p.categoria||'—'}</td><td>${p.barcode||'—'}</td><td class="r">${e(p.prezzo)}</td><td class="r">${p.quantita??0}</td><td class="r">${p.sogliaMinima??0}</td><td class="r">${p.iva??0}%</td></tr>`).join('');
     const html = `<!DOCTYPE html><html><head><title>${t('prodotti.entityLabel')}</title><style>body{font-family:Arial,sans-serif;font-size:12px;margin:20px}h1{font-size:16px;margin:0 0 12px}table{width:100%;border-collapse:collapse}th{background:#f8fafc;padding:8px;text-align:left;border-bottom:2px solid #ddd;font-size:11px}td{padding:6px 8px;border-bottom:1px solid #f0f0f0}.r{text-align:right}</style></head><body><h1>${t('prodotti.entityLabel')}</h1><table><thead><tr><th>${t('prodotti.field.codice')}</th><th>${t('prodotti.field.descrizione')}</th><th>${t('prodotti.field.categoria')}</th><th>${t('prodotti.field.barcode')}</th><th class="r">${t('prodotti.col.prezzoNetto')}</th><th class="r">${t('prodotti.col.quantita')}</th><th class="r">${t('prodotti.col.sogliaMinima')}</th><th class="r">${t('prodotti.col.iva')}</th></tr></thead><tbody>${body}</tbody></table></body></html>`;
     const w = window.open('','_blank'); if(w){w.document.write(html);w.document.close();w.print();}
@@ -385,7 +385,7 @@ export class ProdottiComponent implements OnInit, AfterViewInit {
 
   info(p: Prodotto) {
     const t = (k: string, params?: Record<string, string | number>) => this.i18n.t(k, params);
-    const fmt = (n: number | undefined) => n != null ? new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(n) : undefined;
+    const fmt = (n: number | undefined) => n != null ? new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', useGrouping: true }).format(n) : undefined;
     const data: InfoDialogData = {
       title: p.codice,
       subtitle: p.descrizione || p.categoria || undefined,
@@ -522,7 +522,7 @@ export class ProdottiComponent implements OnInit, AfterViewInit {
       maxWidth: '1040px', width: '96vw', autoFocus: false,
     }).afterClosed().subscribe(esito => {
       if (!esito) return;
-      const valFmt = (esito.deltaValore ?? 0).toLocaleString('it-IT', { style: 'currency', currency: 'EUR' });
+      const valFmt = (esito.deltaValore ?? 0).toLocaleString('it-IT', { style: 'currency', currency: 'EUR', useGrouping: true });
       this.snack.open(
         this.i18n.t('inventario.msg.applicato', {
           n: esito.rettificati,

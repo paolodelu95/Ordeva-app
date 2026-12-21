@@ -72,7 +72,7 @@
 
       <ng-container matColumnDef="clienteNome">
         <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'noteCredito.col.cliente' | t }}</th>
-        <td mat-cell *matCellDef="let n">
+        <td mat-cell *matCellDef="let n" class="cella-lunga" [title]="n.clienteNome || ''">
           {{ n.clienteNome || '—' }}
           @if (filtroClienti.length) { <app-righe-sintesi [righe]="righeDoc.di(n.id)" /> }
         </td>
@@ -118,8 +118,8 @@
             <button mat-menu-item type="button" (click)="open(n)">
               <mat-icon>edit</mat-icon> {{ 'noteCredito.azioni.modifica' | t }}
             </button>
-            <button mat-menu-item type="button" (click)="delete(n)" style="color:#dc2626">
-              <mat-icon style="color:#dc2626">delete</mat-icon> {{ 'noteCredito.azioni.elimina' | t }}
+            <button mat-menu-item type="button" (click)="delete(n)" style="color:var(--danger-on)">
+              <mat-icon style="color:var(--danger-on)">delete</mat-icon> {{ 'noteCredito.azioni.elimina' | t }}
             </button>
           </mat-menu>
         </td>
@@ -130,10 +130,10 @@
       <tr class="mat-row" *matNoDataRow>
         <td class="mat-cell" [colSpan]="displayedColumns.length">
           @if (dataSource.filter) {
-            <app-empty-state compact icon="search_off" [title]="'noteCredito.empty.nessunRisultatoTitle' | t"
+            <app-empty-state [letturaKo]="caricamentoKo" compact icon="search_off" [title]="'noteCredito.empty.nessunRisultatoTitle' | t"
               [message]="'noteCredito.empty.nessunRisultatoMsg' | t" />
           } @else {
-            <app-empty-state icon="note_alt" [title]="'noteCredito.empty.title' | t"
+            <app-empty-state [letturaKo]="caricamentoKo" icon="note_alt" [title]="'noteCredito.empty.title' | t"
               [message]="'noteCredito.empty.msg' | t">
               <button mat-flat-button color="primary" type="button" (click)="open()">
                 <mat-icon>add</mat-icon> {{ 'noteCredito.nuovo' | t }}

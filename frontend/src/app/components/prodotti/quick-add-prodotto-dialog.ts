@@ -16,6 +16,7 @@ import { I18nService } from '../../services/i18n.service';
 import { PrezzoFormatService } from '../../services/prezzo-format.service';
 import { TPipe } from '../../pipes/t.pipe';
 import { TnPipe } from '../../pipes/tn.pipe';
+import { ChiusuraProtettaService } from '../../services/chiusura-protetta.service';
 
 @Component({
   selector: 'app-quick-add-prodotto-dialog',
@@ -28,7 +29,7 @@ import { TnPipe } from '../../pipes/tn.pipe';
   template: `
     <mat-dialog-content class="quick-add-content">
       <div class="dialog-hero">
-        <div class="dialog-hero-icon" style="background:linear-gradient(135deg,#10b981 0%,#059669 100%);box-shadow:0 4px 12px -2px rgba(16,185,129,0.35)">
+        <div class="dialog-hero-icon">
           <mat-icon>flash_on</mat-icon>
         </div>
         <div class="dialog-hero-text">
@@ -210,6 +211,7 @@ import { TnPipe } from '../../pipes/tn.pipe';
   `]
 })
 export class QuickAddProdottoDialogComponent implements OnInit, AfterViewInit {
+  private chiusura = inject(ChiusuraProtettaService);
   private i18n = inject(I18nService);
   prezzoFmt = inject(PrezzoFormatService);
   @ViewChild('codiceInput') codiceInputRef?: ElementRef<HTMLInputElement>;
@@ -313,6 +315,7 @@ export class QuickAddProdottoDialogComponent implements OnInit, AfterViewInit {
         this.saving = false;
         this.snack.open(this.i18n.t('prodotti.quickAdd.msg.creato', { nome: this.p.codice! }), '', { duration: 1500 });
         this.p = this.blank();
+        this.chiusura.salvato(this.dialogRef);
         setTimeout(() => this.codiceInputRef?.nativeElement?.focus(), 50);
       },
       error: (e: any) => {

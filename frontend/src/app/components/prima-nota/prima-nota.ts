@@ -134,6 +134,8 @@ export class PrimaNotaDialogComponent {
   styleUrl: './prima-nota.scss',
 })
 export class PrimaNotaComponent implements OnInit, AfterViewInit {
+  /** Ultima lettura fallita: "non caricato" non è "vuoto" (vedi app-empty-state). */
+  caricamentoKo = false;
   i18n = inject(I18nService);
   private confirm = inject(ConfirmService);
   @ViewChild(MatSort)      sort!: MatSort;
@@ -183,6 +185,7 @@ export class PrimaNotaComponent implements OnInit, AfterViewInit {
 
   load() {
     const mese = this.buildMeseParam();
+    this.caricamentoKo = false;
     this.ds.getPrimaNota(mese).subscribe({
       next: (res: any) => {
         this.totaleEntrate = res.totaleEntrate;
@@ -193,7 +196,10 @@ export class PrimaNotaComponent implements OnInit, AfterViewInit {
         if (this.filtroTipo)  entries = entries.filter(e => e.tipo  === this.filtroTipo);
         this.dataSource.data = entries;
       },
-      error: err => this.snack.open(err.message || this.i18n.t('primaNota.msg.erroreCaricamento'), '', { duration: 3000 }),
+      error: err => {
+        this.caricamentoKo = true;
+        this.snack.open(err.error?.error || this.i18n.t('primaNota.msg.erroreCaricamento'), '', { duration: 3000 });
+      },
     });
   }
 

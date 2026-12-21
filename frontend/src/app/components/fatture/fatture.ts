@@ -106,7 +106,7 @@ export class FattureComponent implements OnInit, AfterViewInit {
 
   /** Dettaglio dello storno parziale: quanto è stato stornato e su quale totale. */
   tooltipStornoParziale(f: Fattura): string {
-    const eur = (n: number) => new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(n);
+    const eur = (n: number) => new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', useGrouping: true }).format(n);
     return this.i18n.t('fatture.badge.stornataParzialeTooltip', {
       importo: eur(f.stornato ?? 0), totale: eur(f.totale ?? 0),
     });
@@ -243,7 +243,7 @@ export class FattureComponent implements OnInit, AfterViewInit {
     const t = (k: string) => this.i18n.t(k);
     const rows = this.selection.hasValue() ? this.selection.selected : this.dataSource.data;
     const d = (s: string) => { const p = (s||'').substring(0,10).split('-'); return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:'—'; };
-    const e = (n: number|undefined) => new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'}).format(n??0);
+    const e = (n: number|undefined) => new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR', useGrouping: true}).format(n??0);
     const body = rows.map(f=>`<tr><td>${f.numero}</td><td>${d(f.dataEmissione)}</td><td>${f.clienteNome||'—'}</td><td class="r">${e(f.totale)}</td><td>${f.stato}</td></tr>`).join('');
     const html = `<!DOCTYPE html><html><head><title>${t('nav.fatture')}</title><style>body{font-family:Arial,sans-serif;font-size:12px;margin:20px}h1{font-size:16px;margin:0 0 12px}table{width:100%;border-collapse:collapse}th{background:#f8fafc;padding:8px;text-align:left;border-bottom:2px solid #ddd;font-size:11px}td{padding:6px 8px;border-bottom:1px solid #f0f0f0}.r{text-align:right;font-weight:600}</style></head><body><h1>${t('nav.fatture')}</h1><table><thead><tr><th>${t('fatture.col.numero')}</th><th>${t('fatture.col.data')}</th><th>${t('fatture.col.cliente')}</th><th class="r">${t('fatture.col.importo')}</th><th>${t('fatture.col.stato')}</th></tr></thead><tbody>${body}</tbody></table></body></html>`;
     const w = window.open('','_blank'); if(w){w.document.write(html);w.document.close();w.print();}
@@ -425,7 +425,7 @@ export class FattureComponent implements OnInit, AfterViewInit {
             cliente: cliente?.ragioneSociale || f.clienteNome || '',
             numero: f.numero || '',
             data: f.dataEmissione || '',
-            totale: f.totale != null ? new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(f.totale) : '',
+            totale: f.totale != null ? new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', useGrouping: true }).format(f.totale) : '',
             azienda: az?.ragioneSociale || '',
           },
         },

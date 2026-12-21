@@ -18,7 +18,7 @@
       </ng-container>
       <ng-container matColumnDef="fornitore">
         <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'ordini.dialog.fornitore' | t }}</th>
-        <td mat-cell *matCellDef="let o">{{ o.fornitoreNome || '—' }}</td>
+        <td mat-cell *matCellDef="let o" class="cella-lunga" [title]="o.fornitoreNome || ''">{{ o.fornitoreNome || '—' }}</td>
       </ng-container>
       <ng-container matColumnDef="stato">
         <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'ordiniFornitore.col.stato' | t }}</th>
@@ -33,8 +33,8 @@
         </td>
       </ng-container>
       <ng-container matColumnDef="totale">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header class="euro">{{ 'ordiniFornitore.col.totale' | t }}</th>
-        <td mat-cell *matCellDef="let o" class="euro">{{ (o.totale ?? 0) | currency:'EUR':'symbol':'1.2-2':'it' }}</td>
+        <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'ordiniFornitore.col.totale' | t }}</th>
+        <td mat-cell *matCellDef="let o" class="num">{{ (o.totale ?? 0) | currency:'EUR':'symbol':'1.2-2':'it' }}</td>
       </ng-container>
       <ng-container matColumnDef="azioni">
         <th mat-header-cell *matHeaderCellDef></th>
@@ -59,7 +59,7 @@
           @if (o.stato !== 'ANNULLATO') {
             <button mat-menu-item type="button" (click)="setStato(o, 'ANNULLATO')"><mat-icon>cancel</mat-icon> {{ 'ordiniFornitore.azioni.annulla' | t }}</button>
           }
-          <button mat-menu-item type="button" (click)="elimina(o)" style="color:#dc2626"><mat-icon style="color:#dc2626">delete</mat-icon> {{ 'ordini.azioni.elimina' | t }}</button>
+          <button mat-menu-item type="button" (click)="elimina(o)" style="color:var(--danger-on)"><mat-icon style="color:var(--danger-on)">delete</mat-icon> {{ 'ordini.azioni.elimina' | t }}</button>
         </ng-template>
       </mat-menu>
 
@@ -67,7 +67,7 @@
       <tr mat-row *matRowDef="let row; columns: cols;"></tr>
       <tr class="mat-row" *matNoDataRow>
         <td class="mat-cell" [colSpan]="cols.length">
-          <app-empty-state icon="shopping_cart" [title]="'ordiniFornitore.empty.title' | t"
+          <app-empty-state [letturaKo]="caricamentoKo" icon="shopping_cart" [title]="'ordiniFornitore.empty.title' | t"
             [message]="'ordiniFornitore.empty.msg' | t">
             <button mat-flat-button color="primary" type="button" (click)="nuovo()">
               <mat-icon>add</mat-icon> {{ 'ordiniFornitore.nuovo' | t }}

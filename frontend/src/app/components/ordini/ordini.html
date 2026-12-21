@@ -81,7 +81,7 @@
 
       <ng-container matColumnDef="controparte">
         <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'ordini.col.cliente' | t }}</th>
-        <td mat-cell *matCellDef="let o">
+        <td mat-cell *matCellDef="let o" class="cella-lunga" [title]="o.clienteNome || ''">
           {{ o.clienteNome || '—' }}
           @if (filtroClienti.length) { <app-righe-sintesi [righe]="righeDoc.di(o.id)" /> }
         </td>
@@ -127,8 +127,8 @@
             <button mat-menu-item type="button" (click)="open(o)">
               <mat-icon>edit</mat-icon> {{ 'ordini.azioni.modifica' | t }}
             </button>
-            <button mat-menu-item type="button" (click)="delete(o)" style="color:#dc2626">
-              <mat-icon style="color:#dc2626">delete</mat-icon> {{ 'ordini.azioni.elimina' | t }}
+            <button mat-menu-item type="button" (click)="delete(o)" style="color:var(--danger-on)">
+              <mat-icon style="color:var(--danger-on)">delete</mat-icon> {{ 'ordini.azioni.elimina' | t }}
             </button>
           </mat-menu>
         </td>
@@ -139,10 +139,10 @@
       <tr class="mat-row" *matNoDataRow>
         <td class="mat-cell" [colSpan]="displayedColumns.length">
           @if (dataSource.filter) {
-            <app-empty-state compact icon="search_off" [title]="'ordini.empty.nessunRisultatoTitle' | t"
+            <app-empty-state [letturaKo]="caricamentoKo" compact icon="search_off" [title]="'ordini.empty.nessunRisultatoTitle' | t"
               [message]="'ordini.empty.nessunRisultatoMsg' | t" />
           } @else {
-            <app-empty-state icon="shopping_cart" [title]="'ordini.empty.title' | t"
+            <app-empty-state [letturaKo]="caricamentoKo" icon="shopping_cart" [title]="'ordini.empty.title' | t"
               [message]="'ordini.empty.msg' | t">
               <button mat-flat-button color="primary" type="button" (click)="open()">
                 <mat-icon>add</mat-icon> {{ 'ordini.nuovoBreve' | t }}

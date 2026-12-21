@@ -304,7 +304,7 @@ const VALUTE = ['EUR', 'USD', 'GBP', 'CHF', 'SEK', 'DKK', 'NOK', 'PLN', 'CZK', '
           @if (caricando) {
             <div class="attesa"><mat-spinner diameter="36"></mat-spinner></div>
           } @else if (!elenco.length) {
-            <app-empty-state icon="swap_horiz"
+            <app-empty-state [letturaKo]="caricamentoKo" icon="swap_horiz"
                              [title]="'autofatture.nessuna' | t"
                              [message]="'autofatture.nessunaSub' | t">
               <button mat-flat-button type="button" (click)="fileInput.click()">
@@ -319,7 +319,7 @@ const VALUTE = ['EUR', 'USD', 'GBP', 'CHF', 'SEK', 'DKK', 'NOK', 'PLN', 'CZK', '
                   <th mat-sort-header="data">{{ 'autofatture.campo.data' | t }}</th>
                   <th mat-sort-header="tipoDocumento">{{ 'autofatture.campo.tipo' | t }}</th>
                   <th mat-sort-header="fornitoreNome">{{ 'autofatture.campo.fornitore' | t }}</th>
-                  <th mat-sort-header="fatturaEsteraNumero">{{ 'autofatture.campo.fatturaEstera' | t }}</th>
+                  <th class="hide-tablet" mat-sort-header="fatturaEsteraNumero">{{ 'autofatture.campo.fatturaEstera' | t }}</th>
                   <th class="col-num" mat-sort-header="totale">{{ 'autofatture.campo.totale' | t }}</th>
                   <th mat-sort-header="stato">{{ 'autofatture.campo.stato' | t }}</th>
                   <th class="col-azioni"></th>
@@ -337,7 +337,7 @@ const VALUTE = ['EUR', 'USD', 'GBP', 'CHF', 'SEK', 'DKK', 'NOK', 'PLN', 'CZK', '
                         <span>{{ a.fornitoreNome || '—' }}</span>
                       </div>
                     </td>
-                    <td>{{ a.fatturaEsteraNumero || '—' }}</td>
+                    <td class="hide-tablet">{{ a.fatturaEsteraNumero || '—' }}</td>
                     <td class="col-num">{{ a.totale | currency:'EUR':'symbol':'1.2-2':'it' }}</td>
                     <td>
                       <span class="stato-chip" [class.bozza]="a.stato !== 'CONFERMATA'" [class.confermata]="a.stato === 'CONFERMATA'">
@@ -490,7 +490,7 @@ const VALUTE = ['EUR', 'USD', 'GBP', 'CHF', 'SEK', 'DKK', 'NOK', 'PLN', 'CZK', '
                 <mat-icon>list_alt</mat-icon>{{ 'autofatture.righe' | t }}
                 @if (!bloccato) {
                   <button mat-icon-button type="button" class="azione-inline"
-                          [matTooltip]="'autofatture.scansionaRighe' | t" (click)="fileInput.click()">
+                          [matTooltip]="'autofatture.scansionaRighe' | t" [attr.aria-label]="'autofatture.scansionaRighe' | t" (click)="fileInput.click()">
                     <mat-icon>document_scanner</mat-icon>
                   </button>
                 }
@@ -656,6 +656,8 @@ const VALUTE = ['EUR', 'USD', 'GBP', 'CHF', 'SEK', 'DKK', 'NOK', 'PLN', 'CZK', '
   `,
 })
 export class AutofattureComponent {
+  /** Ultima lettura fallita: "non caricato" non è "vuoto" (vedi app-empty-state). */
+  caricamentoKo = false;
   @ViewChild('fileInput') fileInputRef!: ElementRef<HTMLInputElement>;
 
   readonly i18n = inject(I18nService);
@@ -727,8 +729,8 @@ export class AutofattureComponent {
   private caricaElenco() {
     this.caricando = true;
     this.http.get<Autofattura[]>(`${environment.apiUrl}/autofatture`).subscribe({
-      next: (r) => { this.elenco = r ?? []; this.caricando = false; },
-      error: () => { this.elenco = []; this.caricando = false; },
+      next: (r) => { this.elenco = r ?? []; this.caricando = false; this.caricamentoKo = false; },
+      error: () => { this.elenco = []; this.caricando = false; this.caricamentoKo = true; },
     });
   }
 
@@ -1010,7 +1012,7 @@ export class AutofattureComponent {
   }
 
   formatta(n: number): string {
-    return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(n ?? 0);
+    return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', useGrouping: true }).format(n ?? 0);
   }
 
   /**

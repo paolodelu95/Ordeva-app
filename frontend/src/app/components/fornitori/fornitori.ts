@@ -97,7 +97,7 @@ function buildFornitoriFields(i18n: I18nService): FieldDef[] { return [
   template: `
     <mat-dialog-content>
       <div class="dialog-hero">
-        <div class="dialog-hero-icon is-info">
+        <div class="dialog-hero-icon">
           <mat-icon>local_shipping</mat-icon>
         </div>
         <div class="dialog-hero-text">
@@ -217,7 +217,7 @@ function buildFornitoriFields(i18n: I18nService): FieldDef[] { return [
                   <mat-option [value]="c.name" (onSelectionChange)="$event.isUserInput && comune.scegli(c)"><app-opzione-comune [c]="c" /></mat-option>
                 }
               </mat-autocomplete>
-              <button mat-icon-button matSuffix type="button" [matTooltip]="'shared.citySearch.tooltip' | t" (click)="cercaComune()">
+              <button mat-icon-button matSuffix type="button" [matTooltip]="'shared.citySearch.tooltip' | t" [attr.aria-label]="'shared.citySearch.tooltip' | t" (click)="cercaComune()">
                 <mat-icon>search</mat-icon>
               </button>
             </mat-form-field>

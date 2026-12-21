@@ -88,7 +88,7 @@ import { TPipe } from '../../pipes/t.pipe';
         </div>
       } @else {
         <div class="mkt-stato">
-          <mat-icon style="color:#16a34a">check_circle</mat-icon>
+          <mat-icon style="color:var(--success-on)">check_circle</mat-icon>
           <span class="mkt-stato-label">
             {{ 'marketplace.connesso' | t }}
             @if (shopifyConfig?.accountLabel) { <span class="mkt-stato-sub"> · {{ shopifyConfig?.accountLabel }}</span> }
@@ -117,7 +117,7 @@ import { TPipe } from '../../pipes/t.pipe';
       <div class="card mkt-amazon" style="max-width:640px;margin-top:16px">
         <h3 class="section-title">Amazon</h3>
         <div class="mkt-stato">
-          <mat-icon style="color:#94a3b8">hourglass_empty</mat-icon>
+          <mat-icon style="color:var(--text-tertiary)">hourglass_empty</mat-icon>
           <span class="mkt-stato-label mkt-stato-attesa">{{ 'marketplace.amazonAttesa' | t }}</span>
         </div>
       </div>
@@ -161,15 +161,15 @@ import { TPipe } from '../../pipes/t.pipe';
   styles: [`
     .section-title {
       font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;
-      color: #64748b; margin: 0 0 8px; padding-bottom: 6px; border-bottom: 1px solid #e2e8f0;
+      color: var(--text-tertiary); margin: 0 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--border);
     }
     .mkt-amazon { opacity: 0.65; }
-    .mkt-intro { color: #64748b; font-size: 13px; margin: 0 0 14px; }
-    .mkt-stato { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid #e2e8f0; }
+    .mkt-intro { color: var(--text-tertiary); font-size: 13px; margin: 0 0 14px; }
+    .mkt-stato { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 0; border-bottom: 1px solid var(--border); }
     .mkt-stato-label { flex: 1; min-width: 180px; font-size: 14px; color: var(--text-primary); }
-    .mkt-stato-attesa { color: #64748b; min-width: 220px; }
-    .mkt-stato-sub { color: #64748b; }
-    .mkt-ultima-sync { color: #94a3b8; font-size: 12px; margin: 8px 0 0; }
+    .mkt-stato-attesa { color: var(--text-tertiary); min-width: 220px; }
+    .mkt-stato-sub { color: var(--text-tertiary); }
+    .mkt-ultima-sync { color: var(--text-tertiary); font-size: 12px; margin: 8px 0 0; }
     .mkt-azioni { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
     .mkt-spinner { display: inline-block; vertical-align: middle; margin-right: 6px; }
     .mkt-shopify-form { display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap; }

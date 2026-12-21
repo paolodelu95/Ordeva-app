@@ -99,7 +99,7 @@ interface ConteggioRiga {
               <span class="inv-delta" [class.up]="delta(r) > 0" [class.down]="delta(r) < 0">
                 {{ delta(r) > 0 ? '+' : '' }}{{ delta(r) }}
               </span>
-              <button mat-icon-button class="inv-del" (click)="rimuovi(r)" [matTooltip]="'magazzino.inventarioScan.rimuovi' | t"><mat-icon>delete_outline</mat-icon></button>
+              <button mat-icon-button class="inv-del" (click)="rimuovi(r)" [matTooltip]="'magazzino.inventarioScan.rimuovi' | t" [attr.aria-label]="'magazzino.inventarioScan.rimuovi' | t"><mat-icon>delete_outline</mat-icon></button>
             </div>
           }
         </div>

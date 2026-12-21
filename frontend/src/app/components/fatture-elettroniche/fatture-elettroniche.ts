@@ -113,14 +113,14 @@ const STATI: StatoMeta[] = [
             @for (s of stati; track s.key) { <mat-option [value]="s.key">{{ s.label | t }}</mat-option> }
           </mat-select>
           @if (search || filtroAnno || filtroStato) {
-            <button mat-icon-button type="button" [matTooltip]="'fattureElettroniche.rimuoviFiltri' | t" (click)="resetFiltri()"><mat-icon>clear</mat-icon></button>
+            <button mat-icon-button type="button" [matTooltip]="'fattureElettroniche.rimuoviFiltri' | t" [attr.aria-label]="'fattureElettroniche.rimuoviFiltri' | t" (click)="resetFiltri()"><mat-icon>clear</mat-icon></button>
           }
         </div>
 
         @if (loading) {
           <app-loading-skeleton />
         } @else if (!filtered.length) {
-          <app-empty-state compact icon="receipt_long"
+          <app-empty-state [letturaKo]="caricamentoKo" compact icon="receipt_long"
             [title]="'fattureElettroniche.nessunaFattura' | t"
             [message]="'fattureElettroniche.empty.message' | t" />
         } @else {
@@ -131,7 +131,7 @@ const STATI: StatoMeta[] = [
                 <th class="c-data">{{ 'fattureElettroniche.col.data' | t }}</th>
                 <th>{{ 'fattureElettroniche.col.cliente' | t }}</th>
                 <th class="c-imp">{{ 'fattureElettroniche.col.importo' | t }}</th>
-                <th class="c-invio">{{ 'fattureElettroniche.col.invioSdi' | t }}</th>
+                <th class="c-invio hide-tablet">{{ 'fattureElettroniche.col.invioSdi' | t }}</th>
                 <th class="c-stato">{{ 'fattureElettroniche.col.stato' | t }}</th>
               </tr>
             </thead>
@@ -140,9 +140,9 @@ const STATI: StatoMeta[] = [
                 <tr [class.riga-ko]="daSistemareStati.has(f.statoSdi)">
                   <td class="c-num"><b>{{ f.numero }}</b></td>
                   <td class="c-data">{{ f.dataEmissione | date:'dd/MM/yyyy' }}</td>
-                  <td class="c-cli">{{ f.clienteNome || '—' }}</td>
+                  <td class="c-cli" [title]="f.clienteNome || ''">{{ f.clienteNome || '—' }}</td>
                   <td class="c-imp">{{ f.totale | currency:'EUR':'symbol':'1.2-2':'it' }}</td>
-                  <td class="c-invio">
+                  <td class="c-invio hide-tablet">
                     @if (f.dataInvioSdi) {
                       <span [matTooltip]="f.idTrasmissioneSdi ? i18n.t('fattureElettroniche.idTrasmissione', { id: f.idTrasmissioneSdi }) : ''">{{ f.dataInvioSdi | date:'dd/MM/yyyy' }}</span>
                     } @else { <span class="muted">—</span> }
@@ -204,6 +204,8 @@ const STATI: StatoMeta[] = [
     th.c-invio, td.c-invio { width: 104px; white-space: nowrap; font-variant-numeric: tabular-nums; }
     th.c-stato, td.c-stato { width: 300px; }
     td.c-cli { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    /* Con le larghezze del PC su tablet la colonna Cliente spariva del tutto. */
+    @media (max-width: 1023.98px) { th.c-stato, td.c-stato { width: 190px; } }
     .stato-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
     .fe-motivo { font-size: 12px; color: var(--danger-on); min-width: 0;
                  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: help; }
@@ -236,6 +238,8 @@ const STATI: StatoMeta[] = [
   `]
 })
 export class FattureElettronicheComponent implements OnInit {
+  /** Ultima lettura fallita: "non caricato" non è "vuoto" (vedi app-empty-state). */
+  caricamentoKo = false;
   i18n = inject(I18nService);
   readonly stati = STATI;
   loading = true;
@@ -348,6 +352,7 @@ export class FattureElettronicheComponent implements OnInit {
 
   load() {
     this.loading = true;
+    this.caricamentoKo = false;
     this.ds.getFatture().subscribe({
       next: (r: any[]) => {
         this.all = (r || []).map(f => ({
@@ -363,7 +368,7 @@ export class FattureElettronicheComponent implements OnInit {
         this.loading = false;
         this.caricaEsiti();
       },
-      error: () => { this.all = []; this.filtered = []; this.loading = false; },
+      error: () => { this.all = []; this.filtered = []; this.loading = false; this.caricamentoKo = true; },
     });
   }
 

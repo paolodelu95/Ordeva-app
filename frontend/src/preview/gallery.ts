@@ -22,6 +22,7 @@ const GRUPPI: Gruppo[] = [
     { label: 'Agenda', path: 'agenda' },
     { label: 'Lavagna', path: 'lavagna' },
     { label: 'Rubrica', path: 'rubrica' },
+    { label: 'Portachiavi', path: 'portachiavi' },
   ]},
   { titolo: 'Anagrafiche', voci: [
     { label: 'Clienti', path: 'clienti' },
@@ -33,11 +34,14 @@ const GRUPPI: Gruppo[] = [
     { label: 'Preventivi', path: 'preventivi' },
     { label: 'Ordini cliente', path: 'ordini' },
     { label: 'Documenti di trasporto', path: 'ddt' },
+    { label: 'Conto vendita', path: 'conto-vendita' },
     { label: 'Fatture', path: 'fatture' },
     { label: 'Note di credito', path: 'note-credito' },
     { label: 'Ricorrenti', path: 'fatture-ricorrenti' },
     { label: 'Marketplace', path: 'marketplace' },
     { label: 'Listini', path: 'listini' },
+    { label: 'Commesse', path: 'commesse' },
+    { label: 'Buoni acquisto', path: 'buoni' },
   ]},
   { titolo: 'Acquisti e magazzino', voci: [
     { label: 'Acquisti', path: 'acquisti' },
@@ -49,6 +53,8 @@ const GRUPPI: Gruppo[] = [
   { titolo: 'Fatture elettroniche', voci: [
     { label: 'Emesse (SDI)', path: 'fatture-elettroniche' },
     { label: 'Ricevute (SDI)', path: 'sdi-passive' },
+    { label: 'Casella PEC', path: 'pec' },
+    { label: 'Autofatture', path: 'autofatture' },
   ]},
   { titolo: 'Contabilità', voci: [
     { label: 'Pagamenti', path: 'pagamenti' },
@@ -66,18 +72,9 @@ const GRUPPI: Gruppo[] = [
     { label: 'Storico', path: 'storico' },
     { label: 'Aiuto', path: 'aiuto' },
   ]},
-  { titolo: 'Accesso e pubbliche', voci: [
-    // NB: `login` non ha una rotta in app.routes.ts — il componente esiste ma non è
-    // raggiungibile. Al suo posto una rotta inesistente, che mostra il vuoto lasciato
-    // dalla mancanza di una rotta jolly `**` (nessuna pagina "non trovata").
-    { label: 'Rotta inesistente (404)', path: 'rotta-inesistente' },
-    { label: 'FAQ', path: 'faq' },
-    { label: 'Termini', path: 'termini' },
-    { label: 'Privacy', path: 'privacy' },
-  ]},
-  { titolo: 'Amministrazione', voci: [
-    { label: 'Admin', path: 'admin' },
-    { label: 'Console SaaS', path: 'super-admin' },
+  { titolo: 'Casi particolari', voci: [
+    // Una rotta sconosciuta riporta alla dashboard.
+    { label: 'Rotta inesistente', path: 'rotta-inesistente' },
   ]},
 ];
 

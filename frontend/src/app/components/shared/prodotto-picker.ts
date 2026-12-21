@@ -76,7 +76,7 @@ export interface ProdottoPick {
           }
           @if (!filtered.length) {
             <div style="padding:24px 0; text-align:center">
-              <p style="color:#94a3b8; margin:0 0 12px">{{ 'shared.prodottoPicker.nessunProdotto' | t }}</p>
+              <p style="color:var(--text-tertiary); margin:0 0 12px">{{ 'shared.prodottoPicker.nessunProdotto' | t }}</p>
               <button mat-flat-button color="primary" type="button" (click)="creaNuovo()">
                 <mat-icon>add</mat-icon> {{ query ? i18n.t('shared.prodottoPicker.creaConQuery', { query }) : ('shared.prodottoPicker.creaNuovoProdotto' | t) }}
               </button>
@@ -84,37 +84,37 @@ export interface ProdottoPick {
           }
         </div>
       } @else {
-        <div style="margin-bottom:12px;color:#64748b;font-size:13px">
+        <div style="margin-bottom:12px;color:var(--text-tertiary);font-size:13px">
           {{ 'shared.prodottoPicker.selezionaVariante' | t }}
         </div>
         <div class="picker-list">
           <!-- Option: take the product without a specific variant -->
           <div class="picker-row picker-row-no-variant" (click)="selectWithoutVariant()">
-            <mat-icon style="color:#94a3b8;font-size:18px">inventory_2</mat-icon>
-            <span style="flex:1;font-style:italic;color:#64748b">{{ 'shared.prodottoPicker.nessunaVarianteSpecifica' | t }}</span>
+            <mat-icon style="color:var(--text-tertiary);font-size:18px">inventory_2</mat-icon>
+            <span style="flex:1;font-style:italic;color:var(--text-tertiary)">{{ 'shared.prodottoPicker.nessunaVarianteSpecifica' | t }}</span>
           </div>
           @for (v of variantiList; track v.id) {
             <div class="picker-row" (click)="selectVariante(v)"
                  [style.opacity]="v.quantita === 0 ? '0.45' : '1'">
               <div style="flex:1;display:flex;align-items:center;gap:12px">
                 @if (v.taglia) {
-                  <span style="background:#f1f5f9;border-radius:6px;padding:3px 10px;font-weight:700;font-size:13px">{{ v.taglia }}</span>
+                  <span style="background:var(--bg-subtle);border-radius:6px;padding:3px 10px;font-weight:700;font-size:13px">{{ v.taglia }}</span>
                 }
                 @if (v.colore) {
                   <span style="background:#cffafe;color:#6d28d9;border-radius:6px;padding:3px 10px;font-weight:700;font-size:13px">{{ v.colore }}</span>
                 }
                 @if (v.barcode) {
-                  <span style="font-size:11px;color:#94a3b8;font-family:monospace">{{ v.barcode }}</span>
+                  <span style="font-size:11px;color:var(--text-tertiary);font-family:monospace">{{ v.barcode }}</span>
                 }
               </div>
-              <span style="font-size:13px;color:#1e293b;font-weight:600">
+              <span style="font-size:13px;color:var(--text-primary);font-weight:600">
                 {{ i18n.t('shared.prodottoPicker.qta', { n: v.quantita }) }}
-                @if (v.quantita === 0) { <span style="color:#ef4444;font-size:11px"> ({{ 'shared.prodottoPicker.esaurito' | t }})</span> }
+                @if (v.quantita === 0) { <span style="color:var(--danger-on);font-size:11px"> ({{ 'shared.prodottoPicker.esaurito' | t }})</span> }
               </span>
             </div>
           }
           @if (!variantiList.length) {
-            <p style="color:#94a3b8;padding:24px;text-align:center">{{ 'shared.prodottoPicker.nessunaVarianteConfigurata' | t }}</p>
+            <p style="color:var(--text-tertiary);padding:24px;text-align:center">{{ 'shared.prodottoPicker.nessunaVarianteConfigurata' | t }}</p>
           }
         </div>
       }
@@ -131,23 +131,23 @@ export interface ProdottoPick {
     .picker-list { max-height: 380px; overflow-y: auto; }
     .picker-row {
       display: flex; align-items: center; padding: 10px 8px; cursor: pointer;
-      gap: 10px; border-bottom: 1px solid #f1f5f9;
+      gap: 10px; border-bottom: 1px solid var(--border-subtle);
     }
     .picker-row:hover { background: #f0f4ff; }
-    .picker-row-no-variant { border: 1px dashed #e2e8f0; border-radius: 8px; margin-bottom: 8px; }
-    .picker-code { font-family: monospace; font-weight: 700; min-width: 90px; color: #0e6480; font-size: 13px; }
+    .picker-row-no-variant { border: 1px dashed var(--border); border-radius: 8px; margin-bottom: 8px; }
+    .picker-code { font-family: monospace; font-weight: 700; min-width: 90px; color: var(--primary); font-size: 13px; }
     /* min-width:0 obbligatorio: senza, la descrizione non scende sotto la sua
        larghezza minima e le righe con barcode sbordano a destra. */
     .picker-nome { flex: 1; min-width: 0; font-weight: 500; }
-    .picker-cat { color: #64748b; font-size: 12px; min-width: 70px; }
-    .picker-barcode { font-family: monospace; font-size: 11px; color: #94a3b8; min-width: 88px; }
+    .picker-cat { color: var(--text-tertiary); font-size: 12px; min-width: 70px; }
+    .picker-barcode { font-family: monospace; font-size: 11px; color: var(--text-tertiary); min-width: 88px; }
     .picker-stock { font-size: 12px; font-weight: 700; min-width: 62px; text-align: right; }
     .picker-stock--ok    { color: var(--success-on, #047857); }
     .picker-stock--basso { color: var(--warning-on, #b45309); }
     .picker-stock--zero  { color: var(--danger-on, #b91c1c); }
     .picker-stock--nd    { color: var(--text-tertiary, #94a3b8); font-weight: 400; }
-    .picker-price { color: #059669; font-weight: 600; min-width: 80px; text-align: right; }
-    .picker-iva { color: #94a3b8; font-size: 12px; min-width: 40px; text-align: right; }
+    .picker-price { color: var(--success-on); font-weight: 600; min-width: 80px; text-align: right; }
+    .picker-iva { color: var(--text-tertiary); font-size: 12px; min-width: 40px; text-align: right; }
   `]
 })
 export class ProdottoPickerComponent implements OnInit {

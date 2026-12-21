@@ -1,6 +1,7 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { EmptyStateComponent } from '../shared/empty-state';
+import { tap } from 'rxjs';
 import { DataService } from '../../services/data.service';
 import { MarketplaceStatistica } from '../../models';
 import { TPipe } from '../../pipes/t.pipe';
@@ -40,7 +41,7 @@ import { TPipe } from '../../pipes/t.pipe';
               @for (r of statistiche; track r.data + r.canale) {
                 <tr>
                   <td>{{ r.data | date:'dd/MM/yyyy' }}</td>
-                  <td><span class="badge" [class.primary]="r.canale === 'EBAY'" [class.success]="r.canale === 'SHOPIFY'" [class.warning]="r.canale === 'AMAZON'">{{ canaleLabel(r.canale) }}</span></td>
+                  <td>{{ canaleLabel(r.canale) }}</td>
                   <td class="mkt-num">{{ r.numeroVendite }}</td>
                   <td class="mkt-num">{{ r.totale | currency:'EUR' }}</td>
                 </tr>
@@ -48,7 +49,7 @@ import { TPipe } from '../../pipes/t.pipe';
             </tbody>
           </table>
         } @else {
-          <app-empty-state compact icon="storefront" [title]="'marketplace.empty.title' | t" [message]="'marketplace.statistiche.vuoto' | t" />
+          <app-empty-state [letturaKo]="caricamentoKo" compact icon="storefront" [title]="'marketplace.empty.title' | t" [message]="'marketplace.statistiche.vuoto' | t" />
         }
       </div>
     </div>
@@ -63,12 +64,14 @@ import { TPipe } from '../../pipes/t.pipe';
   `],
 })
 export class MarketplaceComponent implements OnInit {
+  /** Ultima lettura fallita: "non caricato" non è "vuoto" (vedi app-empty-state). */
+  caricamentoKo = false;
   private ds = inject(DataService);
 
   statistiche: MarketplaceStatistica[] = [];
 
   ngOnInit() {
-    this.ds.getMarketplaceStatistiche().subscribe(r => this.statistiche = r ?? []);
+    this.ds.getMarketplaceStatistiche().pipe(tap({ error: () => { this.caricamentoKo = true; } })).subscribe(r => this.statistiche = r ?? []);
   }
 
   canaleLabel(canale: string): string {

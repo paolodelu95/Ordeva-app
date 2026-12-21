@@ -151,7 +151,7 @@ interface Analisi {
           {{ 'acquisti.registra.notaFinale' | t }}
         </p>
       } @else {
-        <p style="color:#b91c1c">{{ 'acquisti.registra.errore' | t:{ msg: (errorMsg || ('acquisti.magazzino.impossibileLeggere' | t)) } }}</p>
+        <p style="color:var(--danger-on)">{{ 'acquisti.registra.errore' | t:{ msg: (errorMsg || ('acquisti.magazzino.impossibileLeggere' | t)) } }}</p>
       }
     </mat-dialog-content>
 
@@ -168,12 +168,12 @@ interface Analisi {
     .section { border: 1px solid var(--border-subtle, #e6e8ee); border-radius: 10px; padding: 12px 14px; margin-bottom: 14px; }
     .section-head { font-weight: 600; }
     .section-title { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
-    .section-title mat-icon { font-size: 18px; width: 18px; height: 18px; color: #11769b; }
+    .section-title mat-icon { font-size: 18px; width: 18px; height: 18px; color: var(--primary); }
     .summary { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 10px; }
     .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
     .chip mat-icon { font-size: 15px; width: 15px; height: 15px; }
-    .chip-ok { background: rgba(22,163,74,0.12); color: #15803d; }
-    .chip-warn { background: rgba(217,119,6,0.12); color: #b45309; }
+    .chip-ok { background: rgba(22,163,74,0.12); color: var(--success-on); }
+    .chip-warn { background: rgba(217,119,6,0.12); color: var(--warning-on); }
     .chip-muted { background: var(--bg-subtle); color: var(--text-secondary); }
     .righe-list { display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; }
     .riga { display: flex; gap: 10px; padding: 8px 10px; background: var(--bg-surface-2, #f8fafc); border-radius: 6px; }
@@ -185,7 +185,7 @@ interface Analisi {
     .riga-meta { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 12px; margin-top: 2px; }
     .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
     .badge mat-icon { font-size: 14px; width: 14px; height: 14px; }
-    .badge-ok { color: #15803d; } .badge-warn { color: #b45309; } .badge-muted { color: #64748b; }
+    .badge-ok { color: var(--success-on); } .badge-warn { color: var(--warning-on); } .badge-muted { color: var(--text-tertiary); }
     .tiny ::ng-deep label { font-size: 11px; }
     .pay-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin-top: 10px; }
     .pay-grid mat-form-field { width: 100%; }

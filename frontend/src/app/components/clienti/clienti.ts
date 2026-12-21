@@ -241,7 +241,7 @@ function buildClientiFields(i18n: I18nService): FieldDef[] { return [
                   <mat-option [value]="c.name" (onSelectionChange)="$event.isUserInput && comune.scegli(c)"><app-opzione-comune [c]="c" /></mat-option>
                 }
               </mat-autocomplete>
-              <button mat-icon-button matSuffix type="button" [matTooltip]="'shared.citySearch.tooltip' | t" (click)="cercaComune()">
+              <button mat-icon-button matSuffix type="button" [matTooltip]="'shared.citySearch.tooltip' | t" [attr.aria-label]="'shared.citySearch.tooltip' | t" (click)="cercaComune()">
                 <mat-icon>search</mat-icon>
               </button>
             </mat-form-field>
@@ -990,7 +990,7 @@ export class ClientiComponent implements OnInit, AfterViewInit {
   }
 
   info(c: Cliente) {
-    const fmtCurrency = (n: number) => new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(n);
+    const fmtCurrency = (n: number) => new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', useGrouping: true }).format(n);
     const fmtDate = (s: string) => { const p = s.substring(0, 10).split('-'); return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : s; };
     const t = (k: string, params?: Record<string, string | number>) => this.i18n.t(k, params);
     const baseData: InfoDialogData = {

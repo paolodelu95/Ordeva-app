@@ -42,7 +42,7 @@ import { isoOggi } from '../../utils/data-locale';
   template: `
     <mat-dialog-content>
       <div class="dialog-hero">
-        <div class="dialog-hero-icon is-purple">
+        <div class="dialog-hero-icon">
           <mat-icon>repeat</mat-icon>
         </div>
         <div class="dialog-hero-text">
@@ -79,7 +79,7 @@ import { isoOggi } from '../../utils/data-locale';
 
         <div class="form-section">
           <div class="form-section-header"><mat-icon>event_repeat</mat-icon><span>{{ 'fattureRicorrenti.dialog.pianificazione' | t }}</span></div>
-          <div class="doc-field-grid has-2-extra" [formGroup]="form">
+          <div class="doc-field-grid quattro-pari" [formGroup]="form">
             <mat-form-field>
               <mat-label>{{ 'fattureRicorrenti.dialog.frequenza' | t }}</mat-label>
               <mat-select formControlName="frequenza">
@@ -268,6 +268,8 @@ export class FatturaRicorrenteDialogComponent implements OnInit {
   styleUrl: './fatture-ricorrenti.scss'
 })
 export class FattureRicorrentiComponent implements OnInit {
+  /** Ultima lettura fallita: "non caricato" non è "vuoto" (vedi app-empty-state). */
+  caricamentoKo = false;
   i18n = inject(I18nService);
   private confirm = inject(ConfirmService);
   ricorrenti: any[] = [];
@@ -291,7 +293,8 @@ export class FattureRicorrentiComponent implements OnInit {
   ngOnInit() { this.load(); }
 
   load() {
-    this.ds.getFattureRicorrenti().subscribe({ next: d => this.ricorrenti = d, error: () => {} });
+    this.caricamentoKo = false;
+    this.ds.getFattureRicorrenti().subscribe({ next: d => this.ricorrenti = d, error: () => this.caricamentoKo = true });
   }
 
   isScaduta(r: any) { return r.prossimaEmissione && r.prossimaEmissione < this.today; }

@@ -22,6 +22,7 @@ import { AuthService } from './services/auth.service';
 import { NotificationService, NotificationBadges } from './services/notifications.service';
 import { RemindersService, Reminder } from './services/reminders.service';
 import { OfflineService } from './services/offline.service';
+import { ChiusuraProtettaService } from './services/chiusura-protetta.service';
 import { SelftestService } from './services/selftest.service';
 import { ModuliService } from './services/moduli.service';
 import { DocLockService } from './services/doc-lock.service';
@@ -57,6 +58,9 @@ interface NavItem {
   /** Se true, la voce è nascosta nell'edizione offline desktop (parti SaaS/cloud). */
   hideOffline?: boolean;
 }
+
+/** Sotto questa larghezza la barra laterale parte a sole icone. */
+const SOGLIA_BARRA_PX = 1200;
 
 @Component({
   selector: 'app-root',
@@ -226,6 +230,7 @@ export class App implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
     private desktop: DesktopService,
     private i18n: I18nService,
     private selftest: SelftestService,
+    private chiusuraProtetta: ChiusuraProtettaService,
   ) {
     this.loggedIn = authSvc.isLoggedIn();
     this.favoriteRoutes = this.loadFavorites();
@@ -253,6 +258,7 @@ export class App implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
   }
 
   ngOnInit() {
+    this.chiusuraProtetta.avvia();   // Esc / clic fuori: conferma se si è scritto qualcosa
     this.nativeMenu.start();   // ponte menu nativo → azioni SPA (no-op su web)
     this.setupNativeFeel();    // comportamenti "da app" (solo desktop offline)
     // Tema chiaro/scuro: applicato dal costruttore di LayoutService (stesso
@@ -318,7 +324,7 @@ export class App implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
       error: () => {},
     });
     this.moduli.load().subscribe();
-    if (window.innerWidth < 768) this.collapsed = true;
+    this.adattaBarra();
 
     // Verifica freshness dello stato email del'utente: se ha appena confermato
     // da un altro tab, il banner deve sparire automaticamente.
@@ -375,7 +381,7 @@ export class App implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
     this.loggedIn = true;
     this.ds.getAzienda().subscribe({ next: a => { this.azienda = a; this.windowTitle.setAzienda(a?.ragioneSociale); }, error: () => {} });
     this.moduli.load(true).subscribe();
-    if (window.innerWidth < 768) this.collapsed = true;
+    this.adattaBarra();
     this.notifSvc.start();
     this.remindersSvc.start();
     if (this.offline) this.preferenzeSync.avvia();
@@ -501,14 +507,30 @@ export class App implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
     ref.onAction().subscribe(() => this.router.navigate(['/agenda']));
   }
 
+  /**
+   * Barra a sole icone quando la larghezza non basta: sotto i 1200 px (tablet da
+   * 10", finestra affiancata) aperta si prendeva un terzo dello schermo e
+   * le tabelle scorrevano di lato. Tornando larghi si riapre, ma solo se l'aveva
+   * chiusa la larghezza; chi la apre o la chiude a mano decide lui, finché la
+   * finestra non passa di nuovo la soglia.
+   */
+  private eraStretta = false;
+  private eraCoprente = false;
+  private adattaBarra() {
+    const stretta = window.innerWidth < SOGLIA_BARRA_PX;
+    // Sotto i 768 px la barra aperta copre la pagina: ruotando il tablet si chiude.
+    const coprente = window.innerWidth < 768;
+    if (coprente && !this.eraCoprente) this.collapsed = true;
+    this.eraCoprente = coprente;
+    if (stretta === this.eraStretta) return;
+    this.eraStretta = stretta;
+    if (stretta && !this.collapsed) { this.collapsed = true; this.compressaPerLargezza = true; }
+    else if (!stretta && this.compressaPerLargezza) { this.collapsed = false; this.compressaPerLargezza = false; }
+  }
+
   @HostListener('window:resize')
   onResize() {
-    // Comprime sotto i 768px e RIAPRE tornando sopra: prima la compressione era
-    // a senso unico, così una finestra rimpicciolita e poi riallargata lasciava
-    // la barra a sole icone finché non la si riapriva a mano.
-    const stretta = window.innerWidth < 768;
-    if (stretta) { this.collapsed = true; this.compressaPerLargezza = true; }
-    else if (this.compressaPerLargezza) { this.collapsed = false; this.compressaPerLargezza = false; }
+    this.adattaBarra();
     this.updateDateLabel();
   }
 

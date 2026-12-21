@@ -25,6 +25,7 @@ import { Prodotto, Ddt, Fattura, Acquisto, TipoPagamento, BackupConfig, BackupHe
 import { getSdiSeenIds } from '../../utils/sdi-letture';
 import { I18nService } from '../../services/i18n.service';
 import { NotificationService } from '../../services/notifications.service';
+import { coloreToken, coloriGrafici } from '../../utils/colore-token';
 import { TPipe } from '../../pipes/t.pipe';
 import { TnPipe } from '../../pipes/tn.pipe';
 import { isoOggi, isoLocale } from '../../utils/data-locale';
@@ -160,6 +161,8 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   todoList: DashboardTodoItem[] = [];
   /** Quante letture della dashboard sono fallite nell'ultimo caricamento. */
   lettureFallite = 0;
+  /** Quali letture sono fallite: il riquadro lo dice, invece di "Tutto incassato" o 0 €. */
+  ko: Partial<Record<string, boolean>> = {};
   tipiPagamento: TipoPagamento[] = [];
 
   ddtCols = ['numero', 'dataEmissione', 'clienteNome', 'totale', 'azione'];
@@ -221,28 +224,29 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     // uno zero vero e un dato mancante erano indistinguibili. Ora le letture
     // fallite si contano e la pagina lo dichiara.
     this.lettureFallite = 0;
-    const safe = <T>(obs: Observable<T>, fallback: T): Observable<T> =>
-      obs.pipe(catchError(() => { this.lettureFallite++; return of(fallback); }));
+    this.ko = {};
+    const safe = <T>(chiave: string, obs: Observable<T>, fallback: T): Observable<T> =>
+      obs.pipe(catchError(() => { this.lettureFallite++; this.ko[chiave] = true; return of(fallback); }));
     forkJoin({
-      count: safe(this.ds.getProdottiCount(), 0),
-      valore: safe(this.ds.getProdottiValore(), 0),
-      ordini: safe(this.ds.getOrdiniApertiCount(), 0),
-      clienti: safe(this.ds.getClientiCount(), 0),
-      sotto: safe(this.ds.getProdottiSottoSoglia(), []),
-      ddt: safe(this.ds.getDdt(), []),
-      fatture: safe(this.ds.getFatture(), []),
-      acquisti: safe(this.ds.getAcquisti(), []),
-      tipi: safe(this.ds.getTipiPagamento(), []),
-      vendite: safe(this.ds.getVenditeMensili(), []),
-      top: safe(this.ds.getTopProdotti(), []),
-      cashflow: safe(this.ds.getCashflow(), this.cashflow),
-      forecast: safe(this.ds.getCashflowForecast(60), { giorni: 60, items: [], saldoFinale: 0, totEntrate: 0, totUscite: 0 }),
-      kpi: safe(this.ds.getKpiAnno(), this.kpi),
-      cf306090: safe(this.ds.getCashflow306090(), this.cashflow306090),
-      agenda: safe(this.ds.getAgendaImminenti(7), this.agendaImminenti),
-      todoList: safe(this.ds.getTodoList(), []),
-      sdiRicevute: safe(this.ds.getSdiRicevute(), []),
-      backupCfg: this.offline ? safe<BackupConfig | null>(this.ds.getBackupConfig(), null) : of(null),
+      count: safe('count', this.ds.getProdottiCount(), 0),
+      valore: safe('valore', this.ds.getProdottiValore(), 0),
+      ordini: safe('ordini', this.ds.getOrdiniApertiCount(), 0),
+      clienti: safe('clienti', this.ds.getClientiCount(), 0),
+      sotto: safe('sotto', this.ds.getProdottiSottoSoglia(), []),
+      ddt: safe('ddt', this.ds.getDdt(), []),
+      fatture: safe('fatture', this.ds.getFatture(), []),
+      acquisti: safe('acquisti', this.ds.getAcquisti(), []),
+      tipi: safe('tipi', this.ds.getTipiPagamento(), []),
+      vendite: safe('vendite', this.ds.getVenditeMensili(), []),
+      top: safe('top', this.ds.getTopProdotti(), []),
+      cashflow: safe('cashflow', this.ds.getCashflow(), this.cashflow),
+      forecast: safe('forecast', this.ds.getCashflowForecast(60), { giorni: 60, items: [], saldoFinale: 0, totEntrate: 0, totUscite: 0 }),
+      kpi: safe('kpi', this.ds.getKpiAnno(), this.kpi),
+      cf306090: safe('cf306090', this.ds.getCashflow306090(), this.cashflow306090),
+      agenda: safe('agenda', this.ds.getAgendaImminenti(7), this.agendaImminenti),
+      todoList: safe('todoList', this.ds.getTodoList(), []),
+      sdiRicevute: safe('sdiRicevute', this.ds.getSdiRicevute(), []),
+      backupCfg: this.offline ? safe<BackupConfig | null>('backupCfg', this.ds.getBackupConfig(), null) : of(null),
     }).subscribe({
       next: r => {
         this.prodottiCount = r.count;
@@ -369,9 +373,10 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   private renderForecastChart() {
     if (!this.forecastCanvas || !this.forecast.items?.length || !this.isVisible('cashflow-forecast')) return;
     this.chartForecast?.destroy();
-    const labels = this.forecast.items.map(i => i.date.slice(5));
+    const labels = this.forecast.items.map(i => `${i.date.slice(8, 10)}/${i.date.slice(5, 7)}`);
     const data = this.forecast.items.map(i => i.cumulativo);
     const colors = data.map(v => v >= 0 ? 'rgba(34,197,94,0.6)' : 'rgba(239,68,68,0.6)');
+    coloriGrafici();
     this.chartForecast = new Chart(this.forecastCanvas.nativeElement, {
       type: 'line',
       data: {
@@ -379,7 +384,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
         datasets: [{
           label: this.i18n.t('dashboard.chart.saldoCumulativo'),
           data,
-          borderColor: '#11769b',
+          borderColor: coloreToken('--primary'),
           backgroundColor: 'rgba(21, 164, 162,0.1)',
           fill: true,
           tension: 0.25,
@@ -414,6 +419,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     this.chartVendite?.destroy();
     const labels = this.venditeMensili.map(v => v.mese);
     const data = this.venditeMensili.map(v => v.imponibile);
+    coloriGrafici();
     this.chartVendite = new Chart(this.chartVenditeRef.nativeElement, {
       type: 'bar',
       data: {
@@ -422,7 +428,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
           label: this.i18n.t('dashboard.chart.imponibile'),
           data,
           backgroundColor: 'rgba(21, 164, 162,0.7)',
-          borderColor: '#11769b',
+          borderColor: coloreToken('--primary'),
           borderWidth: 1,
           borderRadius: 4,
         }]
@@ -440,11 +446,12 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     if (!this.chartTopRef || !this.topProdotti.length || !this.isVisible('chart-top')) return;
     this.chartTop?.destroy();
     const top5 = this.topProdotti.slice(0, 5);
-    const colors = ['#11769b','#22c55e','#f59e0b','#ef4444','#0891b2'];
+    const colors = [coloreToken('--primary'),'#22c55e','#f59e0b','#ef4444','#0891b2'];
     // Codici prodotto lunghi stiravano la legenda su una riga larghissima:
     // il codice per intero resta nel tooltip, in legenda solo la versione troncata.
     const tronca = (s: string, n = 28) => s.length > n ? s.slice(0, n - 1) + '…' : s;
     const nomiCompleti = top5.map(p => p.codice || 'N/D');
+    coloriGrafici();
     this.chartTop = new Chart(this.chartTopRef.nativeElement, {
       type: 'doughnut',
       data: {

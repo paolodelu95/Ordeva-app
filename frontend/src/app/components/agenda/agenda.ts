@@ -20,6 +20,7 @@ import { DataService } from '../../services/data.service';
 import { Cliente, Fornitore, GoogleSyncConfig, GoogleSyncResult } from '../../models';
 import { forkJoin, Observable } from 'rxjs';
 import { I18nService } from '../../services/i18n.service';
+import { EmptyStateComponent } from '../shared/empty-state';
 import { TPipe } from '../../pipes/t.pipe';
 import { TnPipe } from '../../pipes/tn.pipe';
 import { selezionabili } from '../../utils/anagrafiche';
@@ -178,17 +179,17 @@ interface Todo {
         <textarea matInput rows="2" [(ngModel)]="data.app.descrizione"></textarea>
       </mat-form-field>
 
-      <div style="background:#f1f5f9;border-radius:8px;padding:10px 12px;margin-top:8px">
+      <div style="background:var(--bg-subtle);border-radius:8px;padding:10px 12px;margin-top:8px">
         <mat-checkbox [(ngModel)]="data.app.condiviso">
           <span style="font-weight:600">{{ 'agenda.dialog.condividiGruppo' | t }}</span>
         </mat-checkbox>
-        <div style="font-size:11px;color:#64748b;margin-top:4px;margin-left:32px">
+        <div style="font-size:11px;color:var(--text-tertiary);margin-top:4px;margin-left:32px">
           {{ 'agenda.dialog.condividiHint' | t }}
         </div>
       </div>
 
       @if (data.app.id && data.app.autoreUsername) {
-        <p style="font-size:11px;color:#94a3b8;margin-top:8px;text-align:right">
+        <p style="font-size:11px;color:var(--text-tertiary);margin-top:8px;text-align:right">
           {{ 'agenda.dialog.creatoDa' | t }} <b>{{ data.app.autoreNome || data.app.autoreUsername }}</b>
         </p>
       }
@@ -315,12 +316,12 @@ export class AppuntamentoDialogComponent {
       </div>
     </div>
     <mat-dialog-content style="min-width:520px;max-width:600px">
-      <p style="font-size:13px;color:#475569;line-height:1.5">
+      <p style="font-size:13px;color:var(--text-secondary);line-height:1.5">
         {{ 'agenda.sync.intro' | t }}
       </p>
 
-      <div style="background:#f1f5f9;border-radius:8px;padding:12px;margin:12px 0">
-        <div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">
+      <div style="background:var(--bg-subtle);border-radius:8px;padding:12px;margin:12px 0">
+        <div style="font-size:11px;font-weight:700;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">
           {{ 'agenda.sync.urlFeed' | t }}
         </div>
         <mat-form-field appearance="outline" subscriptSizing="dynamic" style="width:100%">
@@ -337,16 +338,16 @@ export class AppuntamentoDialogComponent {
       </div>
 
       <div style="margin-top:18px">
-        <div style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">
+        <div style="font-size:11px;font-weight:700;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">
           {{ 'agenda.sync.istruzioniProvider' | t }}
         </div>
 
-        <details style="margin-bottom:8px;padding:8px 12px;border:1px solid #e2e8f0;border-radius:6px">
+        <details style="margin-bottom:8px;padding:8px 12px;border:1px solid var(--border);border-radius:6px">
           <summary style="cursor:pointer;font-weight:600;font-size:13px">
             <mat-icon style="vertical-align:middle;color:#4285f4;font-size:18px;width:18px;height:18px">event</mat-icon>
             {{ 'agenda.sync.google.title' | t }}
           </summary>
-          <ol style="font-size:13px;color:#475569;margin:8px 0 0;padding-left:20px;line-height:1.7">
+          <ol style="font-size:13px;color:var(--text-secondary);margin:8px 0 0;padding-left:20px;line-height:1.7">
             <li>{{ 'agenda.sync.google.li1' | t }} <a href="https://calendar.google.com/" target="_blank" rel="noopener">calendar.google.com</a></li>
             <li>{{ 'agenda.sync.google.li2Prefix' | t }} <b>{{ 'agenda.sync.google.altriCalendari' | t }}</b> → <b>+</b> → <b>{{ 'agenda.sync.google.daUrl' | t }}</b></li>
             <li>{{ 'agenda.sync.google.li3' | t }}</li>
@@ -354,23 +355,23 @@ export class AppuntamentoDialogComponent {
           </ol>
         </details>
 
-        <details style="margin-bottom:8px;padding:8px 12px;border:1px solid #e2e8f0;border-radius:6px">
+        <details style="margin-bottom:8px;padding:8px 12px;border:1px solid var(--border);border-radius:6px">
           <summary style="cursor:pointer;font-weight:600;font-size:13px">
             <mat-icon style="vertical-align:middle;color:#0078d4;font-size:18px;width:18px;height:18px">event</mat-icon>
             {{ 'agenda.sync.outlook.title' | t }}
           </summary>
-          <ol style="font-size:13px;color:#475569;margin:8px 0 0;padding-left:20px;line-height:1.7">
+          <ol style="font-size:13px;color:var(--text-secondary);margin:8px 0 0;padding-left:20px;line-height:1.7">
             <li>{{ 'agenda.sync.outlook.li1Prefix' | t }} <b>{{ 'agenda.sync.outlook.aggiungiCalendario' | t }}</b> → <b>{{ 'agenda.sync.outlook.sottoscriviWeb' | t }}</b></li>
             <li>{{ 'agenda.sync.outlook.li2' | t }}</li>
           </ol>
         </details>
 
-        <details style="margin-bottom:8px;padding:8px 12px;border:1px solid #e2e8f0;border-radius:6px">
+        <details style="margin-bottom:8px;padding:8px 12px;border:1px solid var(--border);border-radius:6px">
           <summary style="cursor:pointer;font-weight:600;font-size:13px">
             <mat-icon style="vertical-align:middle;color:#000;font-size:18px;width:18px;height:18px">event</mat-icon>
             {{ 'agenda.sync.apple.title' | t }}
           </summary>
-          <ol style="font-size:13px;color:#475569;margin:8px 0 0;padding-left:20px;line-height:1.7">
+          <ol style="font-size:13px;color:var(--text-secondary);margin:8px 0 0;padding-left:20px;line-height:1.7">
             <li>{{ 'agenda.sync.apple.macPrefix' | t }} <b>{{ 'agenda.sync.apple.macBold' | t }}</b> {{ 'agenda.sync.apple.li1Suffix' | t }}</li>
             <li>{{ 'agenda.sync.apple.iphonePrefix' | t }} <b>{{ 'agenda.sync.apple.iphoneBold' | t }}</b></li>
             <li>{{ 'agenda.sync.apple.li3Prefix' | t }} <b>{{ 'agenda.sync.apple.li3Bold' | t }}</b> {{ 'agenda.sync.apple.li3Suffix' | t }}</li>
@@ -378,8 +379,8 @@ export class AppuntamentoDialogComponent {
         </details>
       </div>
 
-      <p style="font-size:11px;color:#94a3b8;margin-top:16px;padding:8px;background:#fef3c7;border-radius:6px">
-        <mat-icon style="vertical-align:middle;font-size:14px;width:14px;height:14px;color:#92400e">info</mat-icon>
+      <p style="font-size:11px;color:var(--text-tertiary);margin-top:16px;padding:8px;background:var(--warning-soft);border-radius:6px">
+        <mat-icon style="vertical-align:middle;font-size:14px;width:14px;height:14px;color:var(--warning-on)">info</mat-icon>
         {{ 'agenda.sync.tokenWarning' | t }}
       </p>
     </mat-dialog-content>
@@ -449,7 +450,7 @@ export class TodoDialogComponent {
   imports: [
     CommonModule, FormsModule, MatTabsModule, MatButtonModule, MatIconModule,
     MatFormFieldModule, MatInputModule, MatSelectModule, MatCheckboxModule,
-    MatDialogModule, MatSnackBarModule, MatMenuModule, MatTooltipModule, TPipe, TnPipe,
+    MatDialogModule, MatSnackBarModule, MatMenuModule, MatTooltipModule, TPipe, TnPipe, EmptyStateComponent,
   ],
   template: `
     <div class="page agenda-page">
@@ -506,6 +507,9 @@ export class TodoDialogComponent {
         </div>
       </div>
 
+      @if (caricamentoKo) {
+        <div class="card"><app-empty-state [letturaKo]="true" /></div>
+      } @else {
       <mat-tab-group animationDuration="0" [(selectedIndex)]="tabIndex">
         <!-- ── Vista calendario mensile ───────────────────────────────────── -->
         <mat-tab [label]="'agenda.tab.calendario' | t">
@@ -558,7 +562,7 @@ export class TodoDialogComponent {
         <mat-tab [label]="'agenda.tab.listaAppuntamenti' | t">
           <div class="card" style="margin-top:16px">
             <div style="display:flex;justify-content:space-between;margin-bottom:12px;align-items:center">
-              <div style="color:#64748b;font-size:13px">{{ appuntamenti.length | tn:'agenda.nAppuntamenti' }}</div>
+              <div style="color:var(--text-tertiary);font-size:13px">{{ appuntamenti.length | tn:'agenda.nAppuntamenti' }}</div>
               <button mat-flat-button (click)="nuovoAppuntamento()"><mat-icon>add</mat-icon> {{ 'agenda.nuovo' | t }}</button>
             </div>
             <table class="lista hide-mobile">
@@ -571,14 +575,14 @@ export class TodoDialogComponent {
                     </td>
                     <td>
                       <b>{{ a.titolo }}</b>
-                      @if (a.condiviso) { <span style="font-size:10px;background:#cde3ec;color:#0b5066;padding:1px 6px;border-radius:8px;margin-left:6px">{{ 'agenda.condiviso' | t }}</span> }
-                      @if (a.descrizione) { <div style="font-size:11px;color:#94a3b8">{{ a.descrizione }}</div> }
+                      @if (a.condiviso) { <span style="font-size:11px;background:var(--info-soft);color:var(--info-on);padding:1px 6px;border-radius:8px;margin-left:6px">{{ 'agenda.condiviso' | t }}</span> }
+                      @if (a.descrizione) { <div style="font-size:11px;color:var(--text-tertiary)">{{ a.descrizione }}</div> }
                     </td>
                     <td>
                       @if (a.userId === userId) {
-                        <span style="color:#0f172a">{{ 'agenda.io' | t }}</span>
+                        <span style="color:var(--text-primary)">{{ 'agenda.io' | t }}</span>
                       } @else {
-                        <span style="color:#64748b">{{ a.autoreNome || a.autoreUsername || '—' }}</span>
+                        <span style="color:var(--text-tertiary)">{{ a.autoreNome || a.autoreUsername || '—' }}</span>
                       }
                     </td>
                     <td>{{ a.luogo || '—' }}</td>
@@ -590,23 +594,23 @@ export class TodoDialogComponent {
                         <mat-menu #aMenu="matMenu">
                           <button mat-menu-item (click)="modificaAppuntamento(a)"><mat-icon>edit</mat-icon> {{ 'agenda.modifica' | t }}</button>
                           <button mat-menu-item (click)="cambiaStatoApp(a, 'COMPLETATO')" [disabled]="a.stato==='COMPLETATO'">
-                            <mat-icon style="color:#16a34a">check_circle</mat-icon> {{ 'agenda.segnaCompletato' | t }}
+                            <mat-icon style="color:var(--success-on)">check_circle</mat-icon> {{ 'agenda.segnaCompletato' | t }}
                           </button>
                           <button mat-menu-item (click)="cambiaStatoApp(a, 'ANNULLATO')" [disabled]="a.stato==='ANNULLATO'">
                             <mat-icon style="color:#f59e0b">cancel</mat-icon> {{ 'agenda.annullaAzione' | t }}
                           </button>
-                          <button mat-menu-item (click)="eliminaAppuntamento(a)" style="color:#dc2626">
-                            <mat-icon style="color:#dc2626">delete</mat-icon> {{ 'agenda.elimina' | t }}
+                          <button mat-menu-item (click)="eliminaAppuntamento(a)" style="color:var(--danger-on)">
+                            <mat-icon style="color:var(--danger-on)">delete</mat-icon> {{ 'agenda.elimina' | t }}
                           </button>
                         </mat-menu>
                       } @else {
-                        <mat-icon style="color:#94a3b8;font-size:18px;width:18px;height:18px" [title]="'agenda.soloLetturaTooltip' | t">visibility</mat-icon>
+                        <mat-icon style="color:var(--text-tertiary);font-size:18px;width:18px;height:18px" [title]="'agenda.soloLetturaTooltip' | t">visibility</mat-icon>
                       }
                     </td>
                   </tr>
                 }
                 @if (appuntamenti.length === 0) {
-                  <tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:24px">{{ 'agenda.nessunAppuntamento' | t }}</td></tr>
+                  <tr><td colspan="6" style="text-align:center;color:var(--text-tertiary);padding:24px">{{ 'agenda.nessunAppuntamento' | t }}</td></tr>
                 }
               </tbody>
             </table>
@@ -638,15 +642,15 @@ export class TodoDialogComponent {
                     <button mat-icon-button [matMenuTriggerFor]="mMenu" class="app-card-action" [attr.aria-label]="'comune.azioni' | t"><mat-icon>more_vert</mat-icon></button>
                     <mat-menu #mMenu="matMenu">
                       <button mat-menu-item type="button" (click)="modificaAppuntamento(a)"><mat-icon>edit</mat-icon> {{ 'agenda.modifica' | t }}</button>
-                      <button mat-menu-item type="button" (click)="cambiaStatoApp(a, 'COMPLETATO')" [disabled]="a.stato==='COMPLETATO'"><mat-icon style="color:#16a34a">check_circle</mat-icon> {{ 'agenda.completatoShort' | t }}</button>
+                      <button mat-menu-item type="button" (click)="cambiaStatoApp(a, 'COMPLETATO')" [disabled]="a.stato==='COMPLETATO'"><mat-icon style="color:var(--success-on)">check_circle</mat-icon> {{ 'agenda.completatoShort' | t }}</button>
                       <button mat-menu-item type="button" (click)="cambiaStatoApp(a, 'ANNULLATO')" [disabled]="a.stato==='ANNULLATO'"><mat-icon style="color:#f59e0b">cancel</mat-icon> {{ 'agenda.annullaAzione' | t }}</button>
-                      <button mat-menu-item type="button" (click)="eliminaAppuntamento(a)" style="color:#dc2626"><mat-icon style="color:#dc2626">delete</mat-icon> {{ 'agenda.elimina' | t }}</button>
+                      <button mat-menu-item type="button" (click)="eliminaAppuntamento(a)" style="color:var(--danger-on)"><mat-icon style="color:var(--danger-on)">delete</mat-icon> {{ 'agenda.elimina' | t }}</button>
                     </mat-menu>
                   }
                 </div>
               }
               @if (appuntamenti.length === 0) {
-                <p style="text-align:center;color:#94a3b8;padding:24px">{{ 'agenda.nessunAppuntamento' | t }}</p>
+                <p style="text-align:center;color:var(--text-tertiary);padding:24px">{{ 'agenda.nessunAppuntamento' | t }}</p>
               }
             </div>
           </div>
@@ -656,7 +660,7 @@ export class TodoDialogComponent {
         <mat-tab [label]="'agenda.tab.todo' | t">
           <div class="card" style="margin-top:16px">
             <div style="display:flex;justify-content:space-between;margin-bottom:12px;align-items:center">
-              <div style="color:#64748b;font-size:13px">
+              <div style="color:var(--text-tertiary);font-size:13px">
                 {{ todoPending() | tn:'agenda.todo.daFare' }} · {{ todoInCorso() | tn:'agenda.todo.inCorso' }} · {{ todoFatte() | tn:'agenda.todo.completate' }}
               </div>
               <button mat-flat-button (click)="nuovaTodo()"><mat-icon>add</mat-icon> {{ 'agenda.todo.nuovaTodo' | t }}</button>
@@ -670,9 +674,9 @@ export class TodoDialogComponent {
                       <span class="pri" [class.pri-alta]="t.priorita==='ALTA'" [class.pri-media]="t.priorita==='MEDIA'">{{ prioritaKey(t.priorita) | t | uppercase }}</span>
                       @if (t.categoria) { <span class="cat">{{ t.categoria }}</span> }
                     </div>
-                    @if (t.descrizione) { <div style="font-size:12px;color:#64748b">{{ t.descrizione }}</div> }
+                    @if (t.descrizione) { <div style="font-size:12px;color:var(--text-tertiary)">{{ t.descrizione }}</div> }
                     @if (t.scadenza) {
-                      <div style="font-size:11px;color:#94a3b8;margin-top:2px">
+                      <div style="font-size:11px;color:var(--text-tertiary);margin-top:2px">
                         <mat-icon style="font-size:12px;width:12px;height:12px;vertical-align:middle">schedule</mat-icon>
                         {{ i18n.t('agenda.todo.scadenzaLabel', { data: (t.scadenza | date:'EEE dd MMM HH:mm') ?? '' }) }}
                       </div>
@@ -681,19 +685,20 @@ export class TodoDialogComponent {
                   <button mat-icon-button [matMenuTriggerFor]="tMenu" [attr.aria-label]="'comune.azioni' | t"><mat-icon>more_vert</mat-icon></button>
                   <mat-menu #tMenu="matMenu">
                     <button mat-menu-item (click)="modificaTodo(t)"><mat-icon>edit</mat-icon> {{ 'agenda.modifica' | t }}</button>
-                    <button mat-menu-item (click)="eliminaTodo(t)" style="color:#dc2626">
-                      <mat-icon style="color:#dc2626">delete</mat-icon> {{ 'agenda.elimina' | t }}
+                    <button mat-menu-item (click)="eliminaTodo(t)" style="color:var(--danger-on)">
+                      <mat-icon style="color:var(--danger-on)">delete</mat-icon> {{ 'agenda.elimina' | t }}
                     </button>
                   </mat-menu>
                 </div>
               }
-              @if (todoList.length === 0) {
-                <p style="color:#94a3b8;text-align:center;padding:24px">{{ 'agenda.todo.nessunaTodo' | t }}</p>
+              @if (todoKo) { <app-empty-state compact [letturaKo]="true" /> } @else if (todoList.length === 0) {
+                <p style="color:var(--text-tertiary);text-align:center;padding:24px">{{ 'agenda.todo.nessunaTodo' | t }}</p>
               }
             </div>
           </div>
         </mat-tab>
       </mat-tab-group>
+      }
     </div>
   `,
   styles: [`
@@ -744,7 +749,7 @@ export class TodoDialogComponent {
       border-right: 1px solid var(--border-subtle, #f1f5f9);
       padding-right: 8px;
     }
-    .app-card-day { font-size: 10px; text-transform: uppercase; letter-spacing: 0.4px; color: #94a3b8; }
+    .app-card-day { font-size: 11px; text-transform: uppercase; letter-spacing: 0.4px; color: var(--text-tertiary); }
     .app-card-date { font-size: 14px; font-weight: 700; color: var(--text-primary); }
     .app-card-hour { font-size: 13px; font-weight: 600; color: var(--text-secondary); margin-top: 2px; }
     .app-card-body { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
@@ -755,10 +760,10 @@ export class TodoDialogComponent {
     .badge-cond { font-size: 12px; margin-left: 4px; }
     .app-card-meta {
       display: flex; align-items: center; gap: 4px;
-      font-size: 12px; color: #64748b;
+      font-size: 12px; color: var(--text-tertiary);
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .app-card-meta .mi { font-size: 12px; width: 12px; height: 12px; color: #94a3b8; flex-shrink: 0; }
+    .app-card-meta .mi { font-size: 12px; width: 12px; height: 12px; color: var(--text-tertiary); flex-shrink: 0; }
     .app-card-action { flex-shrink: 0; }
 
     .cal-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
@@ -767,20 +772,20 @@ export class TodoDialogComponent {
     .cal-legend span { display: inline-flex; align-items: center; gap: 4px; }
     .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 
-    .cal-grid-head, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; background: var(--border-subtle, #e2e8f0); border: 1px solid var(--border-subtle, #e2e8f0); }
+    .cal-grid-head, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; background: var(--border-subtle, #e2e8f0); border: 1px solid var(--border-subtle, #e2e8f0); }
     .cal-grid-head > div { background: var(--bg-surface-2, #f8fafc); padding: 6px 8px; font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-tertiary, #64748b); text-align: center; }
     .cal-grid { margin-top: 0; }
-    .cal-cell { background: var(--bg-surface, #fff); min-height: 100px; padding: 4px 6px; cursor: pointer; transition: background 0.1s; position: relative; }
+    .cal-cell { min-width: 0; background: var(--bg-surface, #fff); min-height: 100px; padding: 4px 6px; cursor: pointer; transition: background 0.1s; position: relative; }
     .cal-cell:hover { background: var(--bg-surface-2, #f8fafc); }
     .cal-cell.out { background: var(--bg-surface-2); color: var(--text-tertiary); }
-    .cal-cell.oggi { background: var(--warning-soft); }
-    .cal-cell.oggi .cal-num { background: var(--warning-on); color: var(--bg-surface); }
+    .cal-cell.oggi { background: var(--primary-soft); }
+    .cal-cell.oggi .cal-num { background: var(--primary); color: var(--primary-on); }
     .cal-num { font-size: 12px; font-weight: 600; width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
     .cal-eventi { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
-    .cal-event { font-size: 10px; color: var(--text-inverse); padding: 1px 5px; border-radius: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+    .cal-event { font-size: 11px; line-height: 16px; color: var(--text-inverse); padding: 1px 5px; border-radius: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
     .cal-event.cal-event--ink { color: var(--ink-on-bright); }
     .cal-event:hover { opacity: 0.85; }
-    .cal-more { font-size: 10px; color: var(--text-tertiary, #64748b); padding-left: 4px; }
+    .cal-more { font-size: 11px; color: var(--text-tertiary, #64748b); padding-left: 4px; }
 
     .lista { width: 100%; border-collapse: collapse; font-size: 13px; }
     .lista th { background: var(--bg-surface-2, #f8fafc); padding: 8px 10px; text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-tertiary, #64748b); }
@@ -789,10 +794,10 @@ export class TodoDialogComponent {
     .todo-row { display: flex; align-items: flex-start; gap: 12px; padding: 10px 12px; border: 1px solid var(--border-subtle, #e2e8f0); border-radius: 8px; background: var(--bg-surface, #fff); }
     .todo-row.done { opacity: 0.5; text-decoration: line-through; }
     .todo-row.alta { border-left: 3px solid var(--danger); }
-    .pri { display: inline-block; padding: 1px 6px; border-radius: 10px; font-size: 10px; font-weight: 700; margin-left: 6px; background: var(--bg-subtle); color: var(--text-secondary); }
+    .pri { display: inline-block; padding: 1px 6px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 700; margin-left: 6px; background: var(--bg-subtle); color: var(--text-secondary); }
     .pri.pri-alta { background: var(--danger-soft); color: var(--danger-on); }
     .pri.pri-media { background: var(--warning-soft); color: var(--warning-on); }
-    .cat { display: inline-block; padding: 1px 6px; border-radius: 10px; font-size: 10px; background: var(--info-soft); color: var(--info-on); margin-left: 4px; }
+    .cat { display: inline-block; padding: 1px 6px; border-radius: var(--radius-sm); font-size: 11px; background: var(--info-soft); color: var(--info-on); margin-left: 4px; }
 
     @media (max-width: 700px) {
       .cal-toolbar { gap: 6px; }
@@ -818,6 +823,9 @@ export class TodoDialogComponent {
   `],
 })
 export class AgendaComponent implements OnInit {
+  /** Ultima lettura fallita: "non caricato" non è "vuoto" (vedi app-empty-state). */
+  caricamentoKo = false;
+  todoKo = false;
   i18n = inject(I18nService);
   private confirm = inject(ConfirmService);
   tabIndex = 0;
@@ -878,12 +886,14 @@ export class AgendaComponent implements OnInit {
   }
 
   onVistaChange() {
+    this.caricamentoKo = false;
     this.caricaCalendario();
     this.caricaAppuntamenti();
   }
 
   // ── Calendario ──────────────────────────────────────────────────────────
   meseShift(d: number) {
+    this.caricamentoKo = false;
     this.mese += d;
     if (this.mese < 0) { this.mese = 11; this.anno--; }
     if (this.mese > 11) { this.mese = 0; this.anno++; }
@@ -892,6 +902,7 @@ export class AgendaComponent implements OnInit {
     this.caricaAppuntamenti();
   }
   oggi() {
+    this.caricamentoKo = false;
     this.mese = new Date().getMonth(); this.anno = new Date().getFullYear();
     this.calcolaCelle(); this.caricaCalendario(); this.caricaAppuntamenti();
   }
@@ -921,7 +932,7 @@ export class AgendaComponent implements OnInit {
     // Estende il range ai giorni "fuori mese" mostrati nelle celle (6 settimane visibili)
     const start = this.celle[0]?.iso ? `${this.celle[0].iso}T00:00:00` : fallbackDa;
     const end   = this.celle.length ? `${this.celle[this.celle.length - 1].iso}T23:59:59` : fallbackA;
-    this.api.get<CalEvent[]>(`agenda/calendario?dataDa=${start}&dataA=${end}&vista=${this.vista}`).subscribe(e => this.eventi = e);
+    this.api.get<CalEvent[]>(`agenda/calendario?dataDa=${start}&dataA=${end}&vista=${this.vista}`).subscribe({ next: e => this.eventi = e, error: () => this.caricamentoKo = true });
   }
 
   eventiDelGiorno(iso: string): CalEvent[] {
@@ -996,7 +1007,7 @@ export class AgendaComponent implements OnInit {
     const da = `${this.anno}-${String(this.mese + 1).padStart(2,'0')}-01T00:00:00`;
     const lastDay = new Date(this.anno, this.mese + 1, 0).getDate();
     const a  = `${this.anno}-${String(this.mese + 1).padStart(2,'0')}-${lastDay}T23:59:59`;
-    this.api.get<any[]>(`agenda/appuntamenti?dataDa=${da}&dataA=${a}&vista=${this.vista}`).subscribe(r => this.appuntamenti = r);
+    this.api.get<any[]>(`agenda/appuntamenti?dataDa=${da}&dataA=${a}&vista=${this.vista}`).subscribe({ next: r => this.appuntamenti = r, error: () => this.caricamentoKo = true });
   }
 
   nuovoAppuntamento(preset?: Partial<Appuntamento>) {
@@ -1069,6 +1080,7 @@ export class AgendaComponent implements OnInit {
 
   /** Ricarica tutti i dati visualizzati nell'agenda. */
   private refreshAll() {
+    this.caricamentoKo = false;
     this.caricaAppuntamenti();
     this.caricaCalendario();
     this.caricaTodo();
@@ -1076,7 +1088,7 @@ export class AgendaComponent implements OnInit {
 
   // ── Todo ────────────────────────────────────────────────────────────────
   caricaTodo() {
-    this.api.get<Todo[]>('agenda/todo').subscribe(r => this.todoList = r);
+    this.api.get<Todo[]>('agenda/todo').subscribe({ next: r => { this.todoList = r; this.todoKo = false; }, error: () => this.todoKo = true });
   }
   todoOrdinate(): Todo[] {
     return [...this.todoList].sort((a, b) => {

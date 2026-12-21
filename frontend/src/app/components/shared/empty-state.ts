@@ -31,13 +31,14 @@ import { I18nService } from '../../services/i18n.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, MatIconModule, MatButtonModule],
   template: `
-    <div class="empty-state" [class.compact]="compact" [class.errore]="error">
-      <div class="es-icon"><mat-icon>{{ icon }}</mat-icon></div>
-      <div class="es-title">{{ title }}</div>
-      @if (message) { <div class="es-message">{{ message }}</div> }
+    <div class="empty-state" [class.compact]="compact" [class.errore]="error || letturaKo">
+      <div class="es-icon"><mat-icon>{{ letturaKo ? 'cloud_off' : icon }}</mat-icon></div>
+      <div class="es-title">{{ letturaKo ? i18n.t('comune.erroreCaricamento.titolo') : title }}</div>
+      @if (letturaKo) { <div class="es-message">{{ i18n.t('comune.erroreCaricamento.messaggio') }}</div> }
+      @else if (message) { <div class="es-message">{{ message }}</div> }
       <div class="es-actions">
-        <ng-content></ng-content>
-        @if (error) {
+        @if (!letturaKo) { <ng-content></ng-content> }
+        @if ((error && conRiprova) || letturaKo) {
           <button mat-stroked-button type="button" (click)="riprova()">
             <mat-icon>refresh</mat-icon> {{ i18n.t('comune.riprova') }}
           </button>
@@ -90,6 +91,16 @@ export class EmptyStateComponent {
   @Input({ transform: booleanAttribute }) compact = false;
   /** Stato di ERRORE di caricamento, non di elenco vuoto. */
   @Input({ transform: booleanAttribute }) error = false;
+
+  /** Con `error`: metti false se la pagina offre già il suo "Riprova". */
+  @Input() conRiprova = true;
+
+  /**
+   * La lettura che riempie questo elenco è fallita: al posto del "vuoto" (e del
+   * suo invito a creare il primo elemento) compare "Dati non caricati".
+   *   <app-empty-state [letturaKo]="caricamentoKo" icon="…" [title]="…" />
+   */
+  @Input() letturaKo = false;
 
   /** Ricarica la SPA: è il modo più semplice per ritentare tutte le letture. */
   riprova() { location.reload(); }

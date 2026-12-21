@@ -63,9 +63,9 @@
         <td mat-cell *matCellDef="let r" class="table-actions">
           <button mat-icon-button type="button" [matMenuTriggerFor]="frMenu" [title]="'fattureRicorrenti.azioni' | t"><mat-icon>more_vert</mat-icon></button>
           <mat-menu #frMenu="matMenu">
-            <button mat-menu-item type="button" (click)="emetti(r)"><mat-icon style="color:#11769b">send</mat-icon> {{ 'fattureRicorrenti.emettiOra' | t }}</button>
+            <button mat-menu-item type="button" (click)="emetti(r)"><mat-icon style="color:var(--primary)">send</mat-icon> {{ 'fattureRicorrenti.emettiOra' | t }}</button>
             <button mat-menu-item type="button" (click)="open(r)"><mat-icon>edit</mat-icon> {{ 'fattureRicorrenti.modifica' | t }}</button>
-            <button mat-menu-item type="button" (click)="delete(r)" style="color:#dc2626"><mat-icon style="color:#dc2626">delete</mat-icon> {{ 'fattureRicorrenti.elimina' | t }}</button>
+            <button mat-menu-item type="button" (click)="delete(r)" style="color:var(--danger-on)"><mat-icon style="color:var(--danger-on)">delete</mat-icon> {{ 'fattureRicorrenti.elimina' | t }}</button>
           </mat-menu>
         </td>
       </ng-container>
@@ -75,10 +75,10 @@
       <tr class="mat-row" *matNoDataRow>
         <td class="mat-cell" [colSpan]="displayedColumns.length">
           @if (ricorrenti.length > 0) {
-            <app-empty-state compact icon="search_off" [title]="'fattureRicorrenti.empty.nessunRisultatoTitle' | t"
+            <app-empty-state [letturaKo]="caricamentoKo" compact icon="search_off" [title]="'fattureRicorrenti.empty.nessunRisultatoTitle' | t"
               [message]="'fattureRicorrenti.empty.nessunRisultatoMsg' | t" />
           } @else {
-            <app-empty-state icon="autorenew" [title]="'fattureRicorrenti.empty.vuotaTitle' | t"
+            <app-empty-state [letturaKo]="caricamentoKo" icon="autorenew" [title]="'fattureRicorrenti.empty.vuotaTitle' | t"
               [message]="'fattureRicorrenti.empty.vuotaMsg' | t">
               <button mat-flat-button color="primary" type="button" (click)="open()">
                 <mat-icon>add</mat-icon> {{ 'fattureRicorrenti.nuovaRicorrente' | t }}

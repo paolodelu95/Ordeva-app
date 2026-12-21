@@ -97,7 +97,7 @@
           } @else {
             <button mat-menu-item (click)="setNascosto(f, true)"><mat-icon class="icon-muted">visibility_off</mat-icon> {{ 'fornitori.menu.nascondi' | t }}</button>
           }
-          <button mat-menu-item (click)="delete(f)" style="color:#ef4444"><mat-icon style="color:#ef4444">delete</mat-icon> {{ 'fornitori.menu.elimina' | t }}</button>
+          <button mat-menu-item (click)="delete(f)" style="color:var(--danger-on)"><mat-icon style="color:var(--danger-on)">delete</mat-icon> {{ 'fornitori.menu.elimina' | t }}</button>
         </ng-template>
       </mat-menu>
       <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>

@@ -33,7 +33,7 @@ interface RigaConta extends InventarioFoglioRiga {
   template: `
     <mat-dialog-content class="inv-content">
       <div class="dialog-hero">
-        <div class="dialog-hero-icon is-info"><mat-icon>fact_check</mat-icon></div>
+        <div class="dialog-hero-icon"><mat-icon>fact_check</mat-icon></div>
         <div class="dialog-hero-text">
           <span class="dialog-hero-title">{{ 'inventario.title' | t }}</span>
           <span class="dialog-hero-sub">{{ 'inventario.sub' | t }}</span>
@@ -76,7 +76,7 @@ interface RigaConta extends InventarioFoglioRiga {
                    [placeholder]="'inventario.scannerPh' | t">
             <button mat-icon-button matSuffix type="button"
                     [disabled]="!scanCode.trim()"
-                    [matTooltip]="'inventario.scannerAdd' | t"
+                    [matTooltip]="'inventario.scannerAdd' | t" [attr.aria-label]="'inventario.scannerAdd' | t"
                     (click)="onScanEnter()">
               <mat-icon>add_circle_outline</mat-icon>
             </button>
@@ -145,7 +145,7 @@ interface RigaConta extends InventarioFoglioRiga {
                   <td class="center">
                     <div class="inv-qty-ctrl">
                       <button mat-icon-button type="button"
-                              [matTooltip]="'inventario.diminuisci' | t"
+                              [matTooltip]="'inventario.diminuisci' | t" [attr.aria-label]="'inventario.diminuisci' | t"
                               (click)="adjust(r, -1)">
                         <mat-icon>remove</mat-icon>
                       </button>
@@ -154,12 +154,12 @@ interface RigaConta extends InventarioFoglioRiga {
                              (ngModelChange)="setContato(r, $event)"
                              [placeholder]="'—'">
                       <button mat-icon-button type="button"
-                              [matTooltip]="'inventario.aumenta' | t"
+                              [matTooltip]="'inventario.aumenta' | t" [attr.aria-label]="'inventario.aumenta' | t"
                               (click)="adjust(r, 1)">
                         <mat-icon>add</mat-icon>
                       </button>
                       <button mat-icon-button type="button"
-                              [matTooltip]="'inventario.confermaTeorico' | t"
+                              [matTooltip]="'inventario.confermaTeorico' | t" [attr.aria-label]="'inventario.confermaTeorico' | t"
                               (click)="r.contato = r.giacenza">
                         <mat-icon>done</mat-icon>
                       </button>
@@ -453,7 +453,7 @@ export class InventarioDialogComponent implements OnInit, AfterViewInit {
   async applica() {
     const daRettificare = this.righe.filter(r => this.hasDiff(r));
     if (!daRettificare.length || this.saving) return;
-    const valFmt = this.deltaValoreTot.toLocaleString('it-IT', { style: 'currency', currency: 'EUR' });
+    const valFmt = this.deltaValoreTot.toLocaleString('it-IT', { style: 'currency', currency: 'EUR', useGrouping: true });
     const ok = await this.confirm.ask({
       title: this.i18n.t('inventario.conferma.title'),
       message: this.i18n.t('inventario.conferma.message', {

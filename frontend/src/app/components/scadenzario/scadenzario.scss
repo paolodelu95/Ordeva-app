@@ -73,9 +73,10 @@
 
     &.active-btn {
       // !important: vince sul layer MDC del bottone outlined (altrimenti lo
-      // sfondo resta trasparente e il testo bianco diventa invisibile).
-      background: var(--primary) !important;
-      color: var(--primary-on) !important;
+      // sfondo resta trasparente). Tinta tenue: un filtro scelto non è l'azione
+      // principale della pagina.
+      background: var(--primary-soft) !important;
+      color: var(--primary) !important;
       border-color: var(--primary) !important;
     }
   }
@@ -84,3 +85,13 @@
 @media (max-width: 480px) {
   .vista-buttons button { font-size: 12px; padding: 0 8px; }
 }
+
+// Tablet in verticale: basta la freccia (il testo resta nel tooltip e per chi usa
+// un lettore di schermo), così i giorni non finiscono sotto i tasti.
+@media (max-width: 1023.98px) {
+  .tipo-testo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+// Senza sollecito resta il posto vuoto: "segna pagato" non cambia colonna.
+.posto-sollecito { display: inline-block; width: var(--posto-tasto, 32px); }
+@media (max-width: 1023.98px) { .posto-sollecito { --posto-tasto: 40px; } }

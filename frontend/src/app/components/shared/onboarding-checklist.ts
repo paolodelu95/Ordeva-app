@@ -84,7 +84,7 @@ interface OnbStep {
     .onb-hero-icon {
       width: 46px; height: 46px; border-radius: var(--radius-md, 8px); flex-shrink: 0;
       display: flex; align-items: center; justify-content: center; color: #fff;
-      background: linear-gradient(135deg, var(--primary, #11769b) 0%, var(--brand-teal, #15a4a2) 100%);
+      background: var(--primary);
     }
     .onb-hero-icon mat-icon { font-size: 24px; width: 24px; height: 24px; }
     .onb-title { font-size: 16px; font-weight: 700; color: var(--text-primary, #0f172a); }
@@ -95,7 +95,7 @@ interface OnbStep {
     }
     .onb-progress-bar {
       height: 100%; border-radius: 99px; transition: width 0.4s ease;
-      background: linear-gradient(90deg, var(--primary, #11769b), var(--brand-teal, #15a4a2));
+      background: linear-gradient(90deg, var(--primary), var(--brand-teal, #15a4a2));
     }
     .onb-steps { display: flex; flex-direction: column; gap: 8px; }
     .onb-step {

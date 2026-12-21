@@ -53,7 +53,7 @@ interface Candidato {
       <mat-tab-group animationDuration="0">
         <mat-tab [label]="'riconciliazione.tab1' | t">
           <div class="card" style="margin-top:16px">
-            <p style="font-size:13px;color:#64748b;margin-top:0">
+            <p style="font-size:13px;color:var(--text-tertiary);margin-top:0">
               {{ 'riconciliazione.intro.part1' | t }} <b>OFX</b> {{ 'riconciliazione.intro.ofxNote' | t }}
               {{ 'riconciliazione.intro.or' | t }}
               <b>CSV</b> {{ 'riconciliazione.intro.part2' | t }}
@@ -66,7 +66,7 @@ interface Candidato {
                         [placeholder]="'riconciliazione.contenutoPlaceholder' | t"></textarea>
             </mat-form-field>
 
-            <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:12px">
               <mat-form-field appearance="outline" style="max-width:140px">
                 <mat-label>{{ 'riconciliazione.formato' | t }}</mat-label>
                 <mat-select [(ngModel)]="formato">
@@ -103,12 +103,12 @@ interface Candidato {
         <mat-tab [label]="'riconciliazione.tab2' | t">
           <div class="card" style="margin-top:16px">
             @if (transazioni.length === 0) {
-              <p style="color:#94a3b8;text-align:center;padding:32px">
+              <p style="color:var(--text-tertiary);text-align:center;padding:32px">
                 {{ 'riconciliazione.caricaEstratto' | t }}
               </p>
             } @else {
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-                <div style="font-size:13px;color:#64748b">
+                <div style="font-size:13px;color:var(--text-tertiary)">
                   {{ transazioni.length | tn:'riconciliazione.transazioniTrovate' }}
                   {{ 'riconciliazione.confermate' | t }} <b>{{ confermateCount() }}</b> / {{ transazioni.length }}
                 </div>
@@ -133,14 +133,14 @@ interface Candidato {
                       <td style="text-align:right" [style.color]="t.importo >= 0 ? '#16a34a' : '#dc2626'">
                         <b>{{ t.importo | currency:'EUR':'symbol':'1.2-2':'it' }}</b>
                       </td>
-                      <td style="font-size:12px;color:#64748b;max-width:280px">
+                      <td style="font-size:12px;color:var(--text-tertiary);max-width:280px">
                         {{ t.descrizione }}
                       </td>
                       <td>
                         @if (t.loading) {
                           <mat-spinner diameter="16"></mat-spinner>
                         } @else if (!t.candidati || t.candidati.length === 0) {
-                          <span style="color:#94a3b8;font-size:12px">{{ 'riconciliazione.nessunaCorrispondenza' | t }}</span>
+                          <span style="color:var(--text-tertiary);font-size:12px">{{ 'riconciliazione.nessunaCorrispondenza' | t }}</span>
                         } @else {
                           <mat-form-field appearance="outline" subscriptSizing="dynamic" style="width:100%">
                             <mat-select [(ngModel)]="t.matchScelto" [placeholder]="'riconciliazione.scegliScadenza' | t">

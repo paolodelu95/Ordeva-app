@@ -24,6 +24,7 @@ import { SelectionModel } from '@angular/cdk/collections';
 import { DragDropModule, CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import { forkJoin, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
+import { tap } from 'rxjs';
 import { DataService } from '../../services/data.service';
 import { PrintService } from '../../services/print.service';
 import { ExcelService, ExcelColumn } from '../../services/excel.service';
@@ -73,6 +74,8 @@ export { DdtDialogComponent };
   styleUrl: './ddt.scss'
 })
 export class DdtComponent implements OnInit, AfterViewInit {
+  /** Ultima lettura fallita: "non caricato" non è "vuoto" (vedi app-empty-state). */
+  caricamentoKo = false;
   private cdr = inject(ChangeDetectorRef);
   i18n = inject(I18nService);
   private confirm = inject(ConfirmService);
@@ -180,7 +183,8 @@ export class DdtComponent implements OnInit, AfterViewInit {
   }
 
   load() {
-    this.ds.getDdt().subscribe(d => {
+    this.caricamentoKo = false;
+    this.ds.getDdt().pipe(tap({ error: () => { this.caricamentoKo = true; this.cdr.markForCheck(); } })).subscribe(d => {
       this.allDdt = d; this.righeDoc.invalida(); this.applyFilters(); this.selection.clear();
       this.cdr.markForCheck();
       const da = this.daAprire ? d.find(x => x.id === this.daAprire) : undefined;
@@ -227,7 +231,7 @@ export class DdtComponent implements OnInit, AfterViewInit {
     const t = (k: string) => this.i18n.t(k);
     const rows = this.selection.hasValue() ? this.selection.selected : this.dataSource.data;
     const d = (s: string) => { const p = (s||'').substring(0,10).split('-'); return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:'—'; };
-    const e = (n: number|undefined) => new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'}).format(n??0);
+    const e = (n: number|undefined) => new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR', useGrouping: true}).format(n??0);
     const body = rows.map(r=>`<tr><td>${r.numero}</td><td>${d(r.dataEmissione)}</td><td>${r.clienteNome||'—'}</td><td class="r">${e(r.totale)}</td><td>${r.stato}</td><td>${r.fatturaNumero||'—'}</td></tr>`).join('');
     const html = `<!DOCTYPE html><html><head><title>${t('ddt.title')}</title><style>body{font-family:Arial,sans-serif;font-size:12px;margin:20px}h1{font-size:16px;margin:0 0 12px}table{width:100%;border-collapse:collapse}th{background:#f8fafc;padding:8px;text-align:left;border-bottom:2px solid #ddd;font-size:11px}td{padding:6px 8px;border-bottom:1px solid #f0f0f0}.r{text-align:right;font-weight:600}</style></head><body><h1>${t('ddt.title')}</h1><table><thead><tr><th>${t('ddt.col.numero')}</th><th>${t('ddt.col.data')}</th><th>${t('ddt.filtri.cliente')}</th><th class="r">${t('ddt.col.importo')}</th><th>${t('ddt.col.stato')}</th><th>${t('ddt.col.fattura')}</th></tr></thead><tbody>${body}</tbody></table></body></html>`;
     const w = window.open('','_blank'); if(w){w.document.write(html);w.document.close();w.print();}
@@ -308,7 +312,7 @@ export class DdtComponent implements OnInit, AfterViewInit {
             cliente: cliente?.ragioneSociale || d.clienteNome || '',
             numero: d.numero || '',
             data: d.dataEmissione || '',
-            totale: d.totale != null ? new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(d.totale) : '',
+            totale: d.totale != null ? new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', useGrouping: true }).format(d.totale) : '',
             azienda: az?.ragioneSociale || '',
           },
         },

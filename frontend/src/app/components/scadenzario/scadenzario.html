@@ -18,6 +18,7 @@
   </div>
 
   <!-- KPI cards -->
+  @if (!caricamentoKo) {
   <div class="kpi-grid">
     <div class="kpi-card">
       <div class="kpi-accent is-entrata"></div>
@@ -40,6 +41,7 @@
       <div class="kpi-value" style="color:var(--primary)">{{ countInScadenza30 }}</div>
     </div>
   </div>
+  }
 
   <!-- Filter bar -->
 
@@ -72,11 +74,11 @@
       </div>
 
       @if (selection.hasValue()) {
-        <div style="margin-left:auto;display:flex;align-items:center;gap:8px;padding:0 4px;color:#11769b;font-size:13px;font-weight:500">
+        <div style="margin-left:auto;display:flex;align-items:center;gap:8px;padding:0 4px;color:var(--primary);font-size:13px;font-weight:500">
           <mat-icon style="font-size:16px;width:16px;height:16px">check_box</mat-icon>
           {{ selection.selected.length | tn:'scadenzario.selectedCount' }}
           · {{ selectedTotal | currency:'EUR':'symbol':'1.2-2':'it' }}
-          <button mat-icon-button type="button" style="width:28px;height:28px;line-height:28px" (click)="selection.clear()" [matTooltip]="'scadenzario.deselezionaTutto' | t">
+          <button mat-icon-button type="button" style="width:28px;height:28px;line-height:28px" (click)="selection.clear()" [matTooltip]="'scadenzario.deselezionaTutto' | t" [attr.aria-label]="'scadenzario.deselezionaTutto' | t">
             <mat-icon style="font-size:16px;width:16px;height:16px">close</mat-icon>
           </button>
         </div>
@@ -104,9 +106,9 @@
       <ng-container matColumnDef="direzione">
         <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'scadenzario.col.tipo' | t }}</th>
         <td mat-cell *matCellDef="let item">
-          <span class="tipo-chip" [class.entrata]="item.direzione === 'ENTRATA'" [class.uscita]="item.direzione === 'USCITA'">
+          <span class="tipo-chip" [title]="(item.direzione === 'ENTRATA' ? 'scadenzario.direzione.entrata' : 'scadenzario.direzione.uscita') | t" [class.entrata]="item.direzione === 'ENTRATA'" [class.uscita]="item.direzione === 'USCITA'">
             <mat-icon>{{ item.direzione === 'ENTRATA' ? 'arrow_downward' : 'arrow_upward' }}</mat-icon>
-            {{ (item.direzione === 'ENTRATA' ? 'scadenzario.direzione.entrata' : 'scadenzario.direzione.uscita') | t }}
+            <span class="tipo-testo">{{ (item.direzione === 'ENTRATA' ? 'scadenzario.direzione.entrata' : 'scadenzario.direzione.uscita') | t }}</span>
           </span>
         </td>
       </ng-container>
@@ -116,7 +118,7 @@
         <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'scadenzario.col.numero' | t }}</th>
         <td mat-cell *matCellDef="let item">
           @if (item.tipo === 'manuale') {
-            <span class="stato-chip" style="background:#e0e7ff;color:#4338ca">{{ 'scadenzario.manuale.badge' | t }}</span>
+            <span class="stato-chip" style="color:var(--text-secondary)">{{ 'scadenzario.manuale.badge' | t }}</span>
           } @else {
             <b>{{ item.numero }}</b>
           }
@@ -136,7 +138,7 @@
       <!-- Controparte -->
       <ng-container matColumnDef="controparte">
         <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'scadenzario.col.controparte' | t }}</th>
-        <td mat-cell *matCellDef="let item">{{ item.controparte || '—' }}</td>
+        <td mat-cell *matCellDef="let item" class="cella-lunga" [title]="item.controparte || ''">{{ item.controparte || '—' }}</td>
       </ng-container>
 
       <!-- Importo -->
@@ -150,16 +152,16 @@
 
       <!-- Stato -->
       <ng-container matColumnDef="stato">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'scadenzario.col.stato' | t }}</th>
-        <td mat-cell *matCellDef="let item">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header class="hide-tablet">{{ 'scadenzario.col.stato' | t }}</th>
+        <td mat-cell *matCellDef="let item" class="hide-tablet">
           <span class="stato-chip" [class]="item.stato?.toLowerCase()">{{ labelStato(item) }}</span>
         </td>
       </ng-container>
 
       <!-- Giorni mancanti -->
       <ng-container matColumnDef="giorni">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'scadenzario.col.giorni' | t }}</th>
-        <td mat-cell *matCellDef="let item">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'scadenzario.col.giorni' | t }}</th>
+        <td mat-cell *matCellDef="let item" class="num">
           @if (item.giorniMancanti !== null) {
             <span class="giorni-badge" [class]="giorniBadgeClass(item)">
               @if (item.scaduto) {
@@ -169,7 +171,7 @@
               }
             </span>
           } @else {
-            <span style="color:#94a3b8">—</span>
+            <span style="color:var(--text-tertiary)">—</span>
           }
         </td>
       </ng-container>
@@ -180,13 +182,13 @@
         <td mat-cell *matCellDef="let item" class="table-actions">
           @if (item.tipo === 'fattura' && item.direzione === 'ENTRATA') {
             <button mat-icon-button type="button"
-                    [matTooltip]="'scadenzario.azioni.sollecito' | t"
+                    [matTooltip]="'scadenzario.azioni.sollecito' | t" [attr.aria-label]="'scadenzario.azioni.sollecito' | t"
                     (click)="$event.stopPropagation(); inviaSollecito(item)">
               <mat-icon>notifications_active</mat-icon>
             </button>
-          }
+          } @else { <span class="posto-sollecito"></span> }
           <button mat-icon-button type="button" color="primary"
-                  [matTooltip]="'scadenzario.azioni.segnaPagato' | t"
+                  [matTooltip]="'scadenzario.azioni.segnaPagato' | t" [attr.aria-label]="'scadenzario.azioni.segnaPagato' | t"
                   (click)="$event.stopPropagation(); segnaPagato(item)">
             <mat-icon>check_circle</mat-icon>
           </button>
@@ -203,7 +205,7 @@
       </tr>
       <tr class="mat-row" *matNoDataRow>
         <td class="mat-cell" [colSpan]="displayedColumns.length">
-          <app-empty-state compact icon="event_available" [title]="'scadenzario.empty.title' | t"
+          <app-empty-state [letturaKo]="caricamentoKo" compact icon="event_available" [title]="'scadenzario.empty.title' | t"
             [message]="'scadenzario.empty.message' | t" />
         </td>
       </tr>

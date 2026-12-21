@@ -13,6 +13,7 @@ import { DataService } from '../../services/data.service';
 import { DesktopService } from '../../services/desktop.service';
 import { ConfirmService } from '../shared/confirm-dialog';
 import { I18nService } from '../../services/i18n.service';
+import { EmptyStateComponent } from '../shared/empty-state';
 import { TPipe } from '../../pipes/t.pipe';
 
 interface Arc { slug: string; nome: string; cifrato: boolean; }
@@ -26,7 +27,7 @@ interface Arc { slug: string; nome: string; cifrato: boolean; }
   selector: 'app-archivi',
   standalone: true,
   imports: [CommonModule, FormsModule, MatButtonModule, MatIconModule, MatMenuModule,
-            MatFormFieldModule, MatInputModule, MatTooltipModule, MatProgressSpinnerModule, TPipe],
+            MatFormFieldModule, MatInputModule, MatTooltipModule, MatProgressSpinnerModule, TPipe, EmptyStateComponent],
   template: `
     <div class="page">
       <div class="page-header">
@@ -38,6 +39,8 @@ interface Arc { slug: string; nome: string; cifrato: boolean; }
 
       @if (loading) {
         <div style="text-align:center;padding:40px"><mat-spinner diameter="36" style="margin:0 auto"></mat-spinner></div>
+      } @else if (caricamentoKo) {
+        <div class="card"><app-empty-state [letturaKo]="true" /></div>
       } @else {
         <div class="card">
           @for (a of archivi; track a.slug) {
@@ -78,7 +81,7 @@ interface Arc { slug: string; nome: string; cifrato: boolean; }
                     }
                   }
                   @if (a.slug !== corrente) {
-                    <button mat-menu-item (click)="elimina(a)" style="color:#dc2626"><mat-icon style="color:#dc2626">delete</mat-icon> {{ 'archivi.elimina' | t }}</button>
+                    <button mat-menu-item (click)="elimina(a)" style="color:var(--danger-on)"><mat-icon style="color:var(--danger-on)">delete</mat-icon> {{ 'archivi.elimina' | t }}</button>
                   }
                 </mat-menu>
               }
@@ -126,6 +129,8 @@ interface Arc { slug: string; nome: string; cifrato: boolean; }
   `],
 })
 export class ArchiviComponent implements OnInit {
+  /** Ultima lettura fallita: "non caricato" non è "vuoto" (vedi app-empty-state). */
+  caricamentoKo = false;
   private ds = inject(DataService);
   private desktop = inject(DesktopService);
   private confirm = inject(ConfirmService);
@@ -145,9 +150,10 @@ export class ArchiviComponent implements OnInit {
 
   load() {
     this.loading = true;
+    this.caricamentoKo = false;
     this.ds.getArchivi().subscribe({
       next: r => { this.archivi = r.archivi || []; this.corrente = r.corrente; this.loading = false; },
-      error: () => { this.loading = false; this.snack.open(this.i18n.t('archivi.msg.erroreLettura'), '', { duration: 3000 }); },
+      error: () => { this.loading = false; this.caricamentoKo = true; this.snack.open(this.i18n.t('archivi.msg.erroreLettura'), '', { duration: 3000 }); },
     });
   }
 

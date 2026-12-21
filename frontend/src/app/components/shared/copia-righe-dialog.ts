@@ -82,7 +82,7 @@ interface DocItem {
 
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap">
           @if (entityIdForTipo != null) {
-            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;color:#374151;white-space:nowrap">
+            <label style="display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;color:var(--text-secondary);white-space:nowrap">
               <mat-checkbox [(ngModel)]="soloStessoSoggetto" (change)="filterDocs()"></mat-checkbox>
               {{ i18n.t('shared.copiaRighe.soloStessoSoggetto', { soggetto: soggetto || i18n.t('shared.copiaRighe.stessoSoggettoDefault') }) }}
             </label>
@@ -90,7 +90,7 @@ interface DocItem {
           <div style="flex:1;min-width:180px">
             <mat-form-field style="width:100%" appearance="outline">
               <mat-label>{{ 'shared.copiaRighe.cercaDocumento' | t }}</mat-label>
-              <input matInput [(ngModel)]="cerca" (ngModelChange)="filterDocs()" autocomplete="off">
+              <input matInput type="search" [(ngModel)]="cerca" (ngModelChange)="filterDocs()" autocomplete="off">
               <mat-icon matSuffix>search</mat-icon>
             </mat-form-field>
           </div>
@@ -101,7 +101,7 @@ interface DocItem {
             <mat-spinner diameter="36" style="margin:0 auto"></mat-spinner>
           </div>
         } @else if (!filteredDocs.length) {
-          <p style="text-align:center;color:#94a3b8;padding:40px 0;margin:0">
+          <p style="text-align:center;color:var(--text-tertiary);padding:40px 0;margin:0">
             {{ 'shared.copiaRighe.nessunDocumento' | t }}
           </p>
         } @else {
@@ -116,7 +116,7 @@ interface DocItem {
                 </div>
                 @if (selectedTipo === 'kit') {
                   <button mat-icon-button type="button" (click)="eliminaKit($event, doc.id)" [title]="'shared.copiaRighe.eliminaKit' | t">
-                    <mat-icon style="color:#ef4444">delete</mat-icon>
+                    <mat-icon style="color:var(--danger-on)">delete</mat-icon>
                   </button>
                 }
                 <mat-icon style="color:#cbd5e1;flex-shrink:0">chevron_right</mat-icon>
@@ -148,7 +148,7 @@ interface DocItem {
             <mat-spinner diameter="36" style="margin:0 auto"></mat-spinner>
           </div>
         } @else if (!docRighe.length) {
-          <p style="text-align:center;color:#94a3b8;padding:40px 0;margin:0">{{ 'shared.copiaRighe.nessunaRiga' | t }}</p>
+          <p style="text-align:center;color:var(--text-tertiary);padding:40px 0;margin:0">{{ 'shared.copiaRighe.nessunaRiga' | t }}</p>
         } @else {
           <table class="righe-table">
             <thead>
@@ -180,7 +180,7 @@ interface DocItem {
                   </td>
                   <td style="padding:6px 4px">
                     @if (r.codiceProdotto) {
-                      <div style="font-size:11px;color:#64748b;margin-bottom:1px">{{ r.codiceProdotto }}</div>
+                      <div style="font-size:11px;color:var(--text-tertiary);margin-bottom:1px">{{ r.codiceProdotto }}</div>
                     }
                     {{ r.descrizione }}
                   </td>
@@ -200,7 +200,7 @@ interface DocItem {
         }
       </mat-dialog-content>
       <mat-dialog-actions align="end" style="padding:8px 24px 16px">
-        <span style="flex:1;font-size:13px;color:#64748b">
+        <span style="flex:1;font-size:13px;color:var(--text-tertiary)">
           {{ countSelezionate | tn:'shared.copiaRighe.rigaSelezionata' }}
         </span>
         <button mat-button (click)="dialogRef.close()">{{ 'shared.copiaRighe.annulla' | t }}</button>
@@ -215,14 +215,14 @@ interface DocItem {
   `,
   styles: [`
     .tipo-chip {
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--border);
       border-radius: 99px;
       padding: 4px 14px;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      background: #f8fafc;
-      color: #374151;
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
       transition: background .15s, color .15s;
     }
     .tipo-chip:hover { background: #e0f2fe; color: #0369a1; border-color: #bae6fd; }
@@ -232,24 +232,24 @@ interface DocItem {
     .doc-row {
       display: flex; align-items: center; gap: 8px;
       padding: 10px 12px; border-radius: 8px; cursor: pointer;
-      border: 1px solid #f1f5f9; background: #fafbfc;
+      border: 1px solid var(--border-subtle); background: var(--bg-surface-2);
       transition: background .12s;
     }
     .doc-row:hover { background: #f0f9ff; border-color: #bae6fd; }
-    .doc-label { font-size: 13px; font-weight: 600; color: #1e293b; }
-    .doc-entity { font-size: 11px; color: #64748b; margin-top: 1px; }
+    .doc-label { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+    .doc-entity { font-size: 11px; color: var(--text-tertiary); margin-top: 1px; }
 
     .righe-table { width: 100%; border-collapse: collapse; }
     .righe-table th {
-      background: #f8fafc; padding: 8px 4px;
+      background: var(--bg-surface-2); padding: 8px 4px;
       font-size: 11px; font-weight: 700; text-align: left;
-      border-bottom: 2px solid #e2e8f0; color: #475569;
+      border-bottom: 2px solid var(--border); color: var(--text-secondary);
       text-transform: uppercase; letter-spacing: .4px;
     }
     .riga-row { cursor: pointer; transition: background .1s; }
-    .riga-row:hover { background: #f8fafc; }
+    .riga-row:hover { background: var(--bg-surface-2); }
     .riga-row--selected { background: #f0f9ff; }
-    .riga-row td { border-bottom: 1px solid #f1f5f9; font-size: 13px; }
+    .riga-row td { border-bottom: 1px solid var(--border-subtle); font-size: 13px; }
     .riga-row--selected td { border-bottom-color: #e0f2fe; }
   `]
 })

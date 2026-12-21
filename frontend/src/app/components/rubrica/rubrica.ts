@@ -233,17 +233,17 @@ export class ContattoDialogComponent {
                     @if (c.ruolo) { <span class="rb-ruolo">{{ c.ruolo }}</span> }
                     @if (c.email) { <div class="rb-muted">{{ c.email }}</div> }
                   </td>
-                  <td><span class="rb-chip" [attr.data-tipo]="c.tipo">{{ etichetta(c.tipo) }}</span></td>
+                  <td><span class="rb-chip">{{ etichetta(c.tipo) }}</span></td>
                   <td>
                     @if (c.telefono) {
                       <a class="rb-tel" [href]="'tel:' + c.telefono">{{ c.telefono }}</a>
                     } @else { <span class="rb-muted">—</span> }
                   </td>
-                  <td class="hide-tablet">
+                  <td class="hide-tablet cella-lunga" [title]="c.controparteNome || ''">
                     @if (c.controparteNome) {
                       <span class="rb-controparte">
                         <mat-icon>{{ c.controparteTipo === 'FORNITORE' ? 'local_shipping' : 'people' }}</mat-icon>
-                        {{ c.controparteNome }}
+                        <span class="rb-nome">{{ c.controparteNome }}</span>
                       </span>
                     } @else { <span class="rb-muted">—</span> }
                   </td>
@@ -272,10 +272,12 @@ export class ContattoDialogComponent {
     .rb-conteggio { margin-left: auto; font-size: 12px; color: var(--text-tertiary); }
 
     .rb-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    .rb-table td { vertical-align: top; }
+    .rb-table td { vertical-align: middle; }
     .rb-table tbody tr { cursor: pointer; }
     .rb-table tbody tr:hover { background: color-mix(in srgb, var(--primary) 8%, var(--bg-surface)); }
     .rb-muted { color: var(--text-tertiary); font-size: 12px; }
+    .rb-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rb-controparte { max-width: 100%; }
     .rb-ruolo { margin-left: 8px; font-size: 12px; color: var(--text-secondary); }
     /* Il numero non deve mai spezzarsi a metà: è la cosa che si legge per chiamare. */
     .rb-table td:nth-child(3) { white-space: nowrap; }
@@ -287,17 +289,13 @@ export class ContattoDialogComponent {
     .rb-azioni { text-align: right; white-space: nowrap; }
     .rb-del { color: var(--danger-on); }
 
-    /* Chip del tipo: colori dai token, così seguono chiaro/scuro da soli. */
+    /* Il reparto non è un esito: un colore per reparto faceva sembrare
+       "Assistenza" un errore e "Direzione" un avviso. */
     .rb-chip {
-      display: inline-block; padding: 2px 9px; border-radius: 99px;
-      font-size: 12px; font-weight: 600; white-space: nowrap;
+      display: inline-block; padding: 2px 8px; border-radius: var(--radius-sm);
+      font-size: 11px; font-weight: 600; white-space: nowrap;
       background: var(--bg-subtle); color: var(--text-secondary);
     }
-    .rb-chip[data-tipo="AMMINISTRAZIONE"] { background: var(--info-soft); color: var(--info-on); }
-    .rb-chip[data-tipo="CONTABILITA"]     { background: var(--success-soft); color: var(--success-on); }
-    .rb-chip[data-tipo="COMMERCIALE"]     { background: var(--primary-soft); color: var(--primary); }
-    .rb-chip[data-tipo="DIREZIONE"]       { background: var(--warning-soft); color: var(--warning-on); }
-    .rb-chip[data-tipo="ASSISTENZA"]      { background: var(--danger-soft); color: var(--danger-on); }
 
     @media (max-width: 1023.98px) { .hide-tablet { display: none; } }
   `],

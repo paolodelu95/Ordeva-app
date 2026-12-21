@@ -14,15 +14,16 @@ import { DataService } from '../../services/data.service';
 import { ExcelService } from '../../services/excel.service';
 import { I18nService } from '../../services/i18n.service';
 import { fmtEuro as fmtEuroFull } from '../../utils/format';
+import { coloreToken, coloriGrafici } from '../../utils/colore-token';
 import { TPipe } from '../../pipes/t.pipe';
 import { TnPipe } from '../../pipes/tn.pipe';
 
 Chart.register(...registerables);
 
 function fmtEuro(v: number): string {
-  if (v >= 1_000_000) return '€' + (v / 1_000_000).toFixed(1) + 'M';
-  if (v >= 1_000)     return '€' + (v / 1_000).toFixed(0) + 'k';
-  return '€' + v.toFixed(0);
+  return new Intl.NumberFormat(document.documentElement.lang || 'it', {
+    notation: 'compact', style: 'currency', currency: 'EUR', maximumFractionDigits: 1,
+  }).format(v);
 }
 
 @Component({
@@ -153,6 +154,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private buildCharts() {
+    coloriGrafici();
     this.destroyCharts();
     this.buildYoyChart();
     this.buildMargineChart();
@@ -180,7 +182,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
         labels,
         datasets: [
           { label: `${annoStr}`, data: dataCorr, backgroundColor: 'rgba(21, 164, 162,0.8)', borderRadius: 4 },
-          { label: `${precStr}`, data: dataPrec, backgroundColor: 'rgba(21, 164, 162,0.2)', borderRadius: 4 },
+          { label: `${precStr}`, data: dataPrec, backgroundColor: 'rgba(21, 164, 162,0.4)', borderRadius: 4 },
         ]
       },
       options: {
@@ -214,7 +216,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
         datasets: [
           { label: this.i18n.t('andamento.legend.ricavi'), data: fat, backgroundColor: 'rgba(34,197,94,0.7)', borderRadius: 4, stack: 'a' },
           { label: this.i18n.t('andamento.legend.costi'), data: acq, backgroundColor: 'rgba(239,68,68,0.7)', borderRadius: 4, stack: 'b' },
-          { type: 'line', label: this.i18n.t('andamento.legend.margine'), data: margini, borderColor: '#11769b',
+          { type: 'line', label: this.i18n.t('andamento.legend.margine'), data: margini, borderColor: coloreToken('--primary'),
             backgroundColor: 'rgba(21, 164, 162,0.1)', tension: 0.4, fill: true, pointRadius: 3 } as any,
         ]
       },
@@ -231,7 +233,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
   private buildCategorieChart() {
     if (!this.chartCatRef || !this.bi?.categorie?.length) return;
     const top = this.bi.categorie.slice(0, 8);
-    const colors = ['#11769b','#22c55e','#f59e0b','#ef4444','#06b6d4','#0891b2','#ec4899','#14b8a6'];
+    const colors = [coloreToken('--primary'),'#22c55e','#f59e0b','#ef4444','#06b6d4','#0891b2','#ec4899','#14b8a6'];
     this.charts.push(new Chart(this.chartCatRef.nativeElement, {
       type: 'doughnut',
       data: {
@@ -259,9 +261,9 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
         datasets: [{
           label: this.i18n.t('andamento.legend.mediaMensile'),
           data: byMese,
-          backgroundColor: 'rgba(21, 164, 162,0.2)',
-          borderColor: '#11769b',
-          pointBackgroundColor: '#11769b',
+          backgroundColor: 'rgba(21, 164, 162,0.4)',
+          borderColor: coloreToken('--primary'),
+          pointBackgroundColor: coloreToken('--primary'),
         }]
       },
       options: {

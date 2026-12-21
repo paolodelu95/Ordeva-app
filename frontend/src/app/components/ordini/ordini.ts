@@ -22,6 +22,7 @@ import { MatSortModule, MatSort } from '@angular/material/sort';
 import { MatPaginatorModule, MatPaginator } from '@angular/material/paginator';
 import { SelectionModel } from '@angular/cdk/collections';
 import { DragDropModule, CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
+import { tap } from 'rxjs';
 import { DataService } from '../../services/data.service';
 import { PrintService } from '../../services/print.service';
 import { ExcelService, ExcelColumn } from '../../services/excel.service';
@@ -60,7 +61,7 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
   template: `
     <mat-dialog-content>
       <div class="dialog-hero">
-        <div class="dialog-hero-icon is-warning">
+        <div class="dialog-hero-icon">
           <mat-icon>shopping_cart</mat-icon>
         </div>
         <div class="dialog-hero-text">
@@ -77,7 +78,7 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
                   class="dialog-lock-btn"
                   [class.is-locked]="locked"
                   [class.is-unlocked]="!locked"
-                  [matTooltip]="(locked ? 'fatture.dialog.tooltipBloccato' : 'fatture.dialog.tooltipSbloccato') | t"
+                  [matTooltip]="(locked ? 'fatture.dialog.tooltipBloccato' : 'fatture.dialog.tooltipSbloccato') | t" [attr.aria-label]="(locked ? 'fatture.dialog.tooltipBloccato' : 'fatture.dialog.tooltipSbloccato') | t"
                   (click)="toggleLock()">
             <mat-icon>{{ locked ? 'lock' : 'lock_open' }}</mat-icon>
           </button>
@@ -409,7 +410,6 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
               [matTooltip]="locked ? ('fatture.dialog.sbloccaTooltip' | t) : (form.get('numero')?.hasError('numeroDuplicato') ? ('fatture.dialog.numeroEsistente' | t) : '')">{{ 'fatture.dialog.salva' | t }}</button>
     </mat-dialog-actions>`,
   styles: [RIGHE_STYLES + `
-    .dialog-hero-icon.is-warning { background: linear-gradient(135deg, var(--warning) 0%, var(--warning-on) 100%); box-shadow: 0 4px 12px -2px color-mix(in srgb, var(--warning) 35%, transparent); }
   `]
 })
 export class OrdineDialogComponent implements OnInit, AfterViewInit, OnDestroy {
@@ -935,6 +935,8 @@ export class OrdineDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   styleUrl: './ordini.scss'
 })
 export class OrdiniComponent implements OnInit, AfterViewInit {
+  /** Ultima lettura fallita: "non caricato" non è "vuoto" (vedi app-empty-state). */
+  caricamentoKo = false;
   i18n = inject(I18nService);
   private confirm = inject(ConfirmService);
   private allOrdini: Ordine[] = [];
@@ -1035,7 +1037,8 @@ export class OrdiniComponent implements OnInit, AfterViewInit {
   }
 
   load() {
-    this.ds.getOrdini().subscribe(o => {
+    this.caricamentoKo = false;
+    this.ds.getOrdini().pipe(tap({ error: () => { this.caricamentoKo = true; } })).subscribe(o => {
       this.allOrdini = o.filter(x => x.tipo === 'CLIENTE');
       this.righeDoc.invalida(); this.applyFilters();
       this.selection.clear();
@@ -1068,7 +1071,7 @@ export class OrdiniComponent implements OnInit, AfterViewInit {
     const t = (k: string) => this.i18n.t(k);
     const rows = this.selection.hasValue() ? this.selection.selected : this.dataSource.data;
     const d = (s: string) => { const p = (s||'').substring(0,10).split('-'); return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:'—'; };
-    const e = (n: number|undefined) => new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'}).format(n??0);
+    const e = (n: number|undefined) => new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR', useGrouping: true}).format(n??0);
     const body = rows.map(o=>`<tr><td>${o.numero}</td><td>${d(o.dataOrdine)}</td><td>${o.tipo}</td><td>${o.clienteNome||o.fornitoreNome||'—'}</td><td class="r">${e(o.totale)}</td><td>${o.stato}</td></tr>`).join('');
     const html = `<!DOCTYPE html><html><head><title>${t('ordini.title')}</title><style>body{font-family:Arial,sans-serif;font-size:12px;margin:20px}h1{font-size:16px;margin:0 0 12px}table{width:100%;border-collapse:collapse}th{background:#f8fafc;padding:8px;text-align:left;border-bottom:2px solid #ddd;font-size:11px}td{padding:6px 8px;border-bottom:1px solid #f0f0f0}.r{text-align:right;font-weight:600}</style></head><body><h1>${t('ordini.title')}</h1><table><thead><tr><th>${t('ordini.col.numero')}</th><th>${t('ordini.col.data')}</th><th>${t('ordini.col.tipo')}</th><th>${t('ordini.col.controparte')}</th><th class="r">${t('ordini.col.importo')}</th><th>${t('ordini.col.stato')}</th></tr></thead><tbody>${body}</tbody></table></body></html>`;
     const w = window.open('','_blank'); if(w){w.document.write(html);w.document.close();w.print();}
@@ -1162,7 +1165,7 @@ export class OrdiniComponent implements OnInit, AfterViewInit {
             cliente: parte?.ragioneSociale || o.clienteNome || o.fornitoreNome || '',
             numero: o.numero || '',
             data: o.dataOrdine || '',
-            totale: o.totale != null ? new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(o.totale) : '',
+            totale: o.totale != null ? new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', useGrouping: true }).format(o.totale) : '',
             azienda: az?.ragioneSociale || '',
           },
         },

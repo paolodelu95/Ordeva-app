@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, inject } from '@angular/core';
+import { Component, HostListener, OnInit, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatIconModule } from '@angular/material/icon';
@@ -10,6 +10,8 @@ import { Subject } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
 import { DataService } from '../../services/data.service';
 import { I18nService } from '../../services/i18n.service';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { EmptyStateComponent } from '../shared/empty-state';
 import { TPipe } from '../../pipes/t.pipe';
 
 type TipoCorpo = 'testo' | 'elenco' | 'todo';
@@ -43,7 +45,7 @@ const COLORI = [
 @Component({
   selector: 'app-lavagna',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatIconModule, MatButtonModule, MatMenuModule, MatTooltipModule, DragDropModule, TPipe],
+  imports: [CommonModule, FormsModule, MatIconModule, MatButtonModule, MatMenuModule, MatTooltipModule, DragDropModule, TPipe, EmptyStateComponent],
   template: `
     <div class="lav-page">
       <div class="page-header lav-header">
@@ -52,12 +54,15 @@ const COLORI = [
           <p class="page-sub">{{ 'lavagna.hint' | t }}</p>
         </div>
         <div class="header-actions">
-          <button mat-flat-button color="primary" type="button" (click)="aggiungi()">
+          <button mat-flat-button color="primary" type="button" [disabled]="!letta" (click)="aggiungi()">
             <mat-icon>add</mat-icon> {{ 'lavagna.nuovoPostIt' | t }}
           </button>
         </div>
       </div>
 
+      @if (caricamentoKo) {
+        <div class="card lav-errore"><app-empty-state [letturaKo]="true" /></div>
+      } @else {
       <div class="lav-body">
         <!-- Canvas scrollabile -->
         <div class="lav-board">
@@ -72,7 +77,7 @@ const COLORI = [
                 <div class="postit-bar">
                   <mat-icon class="grip" cdkDragHandle [matTooltip]="'lavagna.trascina' | t">drag_indicator</mat-icon>
                   <span class="bar-spacer"></span>
-                  <button mat-icon-button type="button" [matMenuTriggerFor]="colorMenu" [matTooltip]="'lavagna.colore' | t">
+                  <button mat-icon-button type="button" [matMenuTriggerFor]="colorMenu" [matTooltip]="'lavagna.colore' | t" [attr.aria-label]="'lavagna.colore' | t">
                     <mat-icon>palette</mat-icon>
                   </button>
                   <mat-menu #colorMenu="matMenu" class="color-menu">
@@ -83,10 +88,10 @@ const COLORI = [
                       }
                     </div>
                   </mat-menu>
-                  <button mat-icon-button type="button" [matTooltip]="'lavagna.riduci' | t" (click)="minimizza(n)">
+                  <button mat-icon-button type="button" [matTooltip]="'lavagna.riduci' | t" [attr.aria-label]="'lavagna.riduci' | t" (click)="minimizza(n)">
                     <mat-icon>remove</mat-icon>
                   </button>
-                  <button mat-icon-button type="button" [matTooltip]="'lavagna.elimina' | t" (click)="elimina(n)">
+                  <button mat-icon-button type="button" [matTooltip]="'lavagna.elimina' | t" [attr.aria-label]="'lavagna.elimina' | t" (click)="elimina(n)">
                     <mat-icon>close</mat-icon>
                   </button>
                 </div>
@@ -95,9 +100,9 @@ const COLORI = [
                        [placeholder]="'lavagna.titoloPlaceholder' | t">
 
                 <div class="postit-tipo">
-                  <button type="button" [class.on]="n.tipo === 'testo'" (click)="setTipo(n, 'testo')" [matTooltip]="'lavagna.testoLibero' | t"><mat-icon>notes</mat-icon></button>
-                  <button type="button" [class.on]="n.tipo === 'elenco'" (click)="setTipo(n, 'elenco')" [matTooltip]="'lavagna.elencoPuntato' | t"><mat-icon>format_list_bulleted</mat-icon></button>
-                  <button type="button" [class.on]="n.tipo === 'todo'" (click)="setTipo(n, 'todo')" [matTooltip]="'lavagna.checklist' | t"><mat-icon>checklist</mat-icon></button>
+                  <button type="button" [class.on]="n.tipo === 'testo'" (click)="setTipo(n, 'testo')" [matTooltip]="'lavagna.testoLibero' | t" [attr.aria-label]="'lavagna.testoLibero' | t"><mat-icon>notes</mat-icon></button>
+                  <button type="button" [class.on]="n.tipo === 'elenco'" (click)="setTipo(n, 'elenco')" [matTooltip]="'lavagna.elencoPuntato' | t" [attr.aria-label]="'lavagna.elencoPuntato' | t"><mat-icon>format_list_bulleted</mat-icon></button>
+                  <button type="button" [class.on]="n.tipo === 'todo'" (click)="setTipo(n, 'todo')" [matTooltip]="'lavagna.checklist' | t" [attr.aria-label]="'lavagna.checklist' | t"><mat-icon>checklist</mat-icon></button>
                 </div>
 
                 <div class="postit-corpo">
@@ -111,7 +116,7 @@ const COLORI = [
                         @for (v of n.voci; track $index) {
                           <div class="voce" [class.is-todo]="n.tipo === 'todo'">
                             @if (n.tipo === 'todo') {
-                              <button type="button" class="chk" (click)="v.fatto = !v.fatto; touch()">
+                              <button type="button" class="chk" role="checkbox" [attr.aria-checked]="v.fatto" [attr.aria-label]="v.t || ('lavagna.vocePlaceholder' | t)" (click)="v.fatto = !v.fatto; touch()">
                                 <mat-icon>{{ v.fatto ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
                               </button>
                             } @else {
@@ -122,7 +127,7 @@ const COLORI = [
                                    (keydown.enter)="aggiungiVoce(n, $index + 1)"
                                    (keydown.backspace)="rimuoviVoceSeVuota(n, $index, $event)"
                                    [placeholder]="'lavagna.vocePlaceholder' | t">
-                            <button type="button" class="voce-x" (click)="rimuoviVoce(n, $index)"><mat-icon>close</mat-icon></button>
+                            <button type="button" class="voce-x" [attr.aria-label]="'comune.elimina' | t" (click)="rimuoviVoce(n, $index)"><mat-icon>close</mat-icon></button>
                           </div>
                         }
                         <button type="button" class="add-voce" (click)="aggiungiVoce(n, n.voci.length)">
@@ -136,7 +141,7 @@ const COLORI = [
             }
           </div>
 
-          @if (!note.length) {
+          @if (letta && !note.length) {
             <div class="lav-empty">
               <mat-icon>sticky_note_2</mat-icon>
               <p>{{ 'lavagna.nessunPostIt' | t }}</p>
@@ -158,6 +163,7 @@ const COLORI = [
           </div>
         }
       </div>
+      }
     </div>
   `,
   styles: [`
@@ -171,6 +177,7 @@ const COLORI = [
     .lav-board { position: relative; flex: 1; overflow: auto; background:
       radial-gradient(circle, var(--border-subtle) 1px, transparent 1px) 0 0 / 26px 26px,
       var(--bg-subtle); }
+    .lav-errore { flex: 1; }
     .lav-canvas { position: relative; width: 2400px; height: 1600px; }
 
     .postit {
@@ -186,6 +193,8 @@ const COLORI = [
     .bar-spacer { flex: 1; }
     .postit-bar .mat-mdc-icon-button { width: 30px; height: 30px; padding: 4px; color: rgba(0,0,0,0.55); }
     .postit-bar .mat-mdc-icon-button mat-icon { font-size: 18px; width: 18px; height: 18px; }
+
+    @media (pointer: coarse) { .postit-bar .mat-mdc-icon-button { width: 38px; height: 38px; padding: 8px; } }
 
     .postit-titolo {
       border: none; background: transparent; font-size: 18px; font-weight: 800;
@@ -260,25 +269,50 @@ export class LavagnaComponent implements OnInit, OnDestroy {
   readonly colori = COLORI;
   private save$ = new Subject<void>();
   private sub: any;
+  /** La bacheca è stata letta: solo da qui in poi si può salvare. */
+  letta = false;
+  caricamentoKo = false;
+  private daSalvare = false;
+  private snack = inject(MatSnackBar);
+  private i18n = inject(I18nService);
 
   constructor(private ds: DataService) {}
 
   ngOnInit() {
-    this.ds.getLavagna().subscribe(b => {
-      this.note = (b?.note ?? []).map(n => this.normalizza(n));
+    this.ds.getLavagna().subscribe({
+      next: b => { this.note = (b?.note ?? []).map(n => this.normalizza(n)); this.letta = true; },
+      error: () => { this.caricamentoKo = true; },
     });
-    this.sub = this.save$.pipe(debounceTime(600)).subscribe(() => {
-      this.ds.saveLavagna({ note: this.note }).subscribe({ error: () => {} });
-    });
+    this.sub = this.save$.pipe(debounceTime(600)).subscribe(() => this.salva());
   }
 
-  ngOnDestroy() { this.sub?.unsubscribe(); }
+  /** Uscendo entro il ritardo del salvataggio l'ultima modifica andava persa. */
+  ngOnDestroy() { this.sub?.unsubscribe(); this.salvaOra(); }
+
+  /** Anche chiudendo la finestra o ricaricando l'app. */
+  @HostListener('window:pagehide') salvaOra() { if (this.daSalvare) this.salva(); }
+
+  private salva() {
+    this.daSalvare = false;
+    this.ds.saveLavagna({ note: this.note }).subscribe({
+      error: () => {
+        this.daSalvare = true;
+        this.snack.open(this.i18n.t('lavagna.msg.nonSalvata'), 'OK', { duration: 6000, panelClass: 'snack-error' });
+      },
+    });
+  }
 
   attivi(): PostIt[] { return this.note.filter(n => !n.minimizzato); }
   ridotti(): PostIt[] { return this.note.filter(n => n.minimizzato); }
 
   /** Segna modifica → salvataggio debounced. */
-  touch() { this.save$.next(); }
+  touch() {
+    // Si salva l'intera bacheca: senza averla letta, il salvataggio cancellerebbe
+    // tutti i post-it esistenti.
+    if (!this.letta) return;
+    this.daSalvare = true;
+    this.save$.next();
+  }
 
   aggiungi() {
     const n = this.attivi().length;

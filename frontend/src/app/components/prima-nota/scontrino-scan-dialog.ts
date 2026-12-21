@@ -57,7 +57,7 @@ import { isoOggi } from '../../utils/data-locale';
         <div class="sc-preview">
           @if (isImage) { <img [src]="previewUrl" alt="scontrino"> }
           @else { <div class="sc-pdf"><mat-icon>picture_as_pdf</mat-icon><span>{{ fileName }}</span></div> }
-          <button mat-icon-button class="sc-preview-x" (click)="resetFile()" [matTooltip]="'primaNota.scontrino.cambia' | t"><mat-icon>close</mat-icon></button>
+          <button mat-icon-button class="sc-preview-x" (click)="resetFile()" [matTooltip]="'primaNota.scontrino.cambia' | t" [attr.aria-label]="'primaNota.scontrino.cambia' | t"><mat-icon>close</mat-icon></button>
         </div>
 
         @if (analyzing) {

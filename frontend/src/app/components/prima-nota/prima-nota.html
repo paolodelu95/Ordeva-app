@@ -12,6 +12,7 @@
   </div>
 
   <!-- KPI row -->
+  @if (!caricamentoKo) {
   <div class="kpi-grid kpi-3col" style="margin-bottom:20px">
     <div class="kpi-card">
       <div class="kpi-accent is-entrata"></div>
@@ -33,6 +34,7 @@
       </div>
     </div>
   </div>
+  }
 
   <!-- Filter bar -->
 
@@ -77,9 +79,8 @@
       <ng-container matColumnDef="tipo">
         <th mat-header-cell *matHeaderCellDef>{{ 'primaNota.col.tipo' | t }}</th>
         <td mat-cell *matCellDef="let e">
-          <span class="stato-chip" style="font-size:11px"
-                [style.background]="e.tipo === 'ENTRATA' ? 'var(--success-soft)' : 'var(--danger-soft)'"
-                [style.color]="e.tipo === 'ENTRATA' ? '#16a34a' : '#dc2626'">
+          <span class="stato-chip"
+                [style.color]="e.tipo === 'ENTRATA' ? 'var(--success-on)' : 'var(--danger-on)'">
             {{ (e.tipo === 'ENTRATA' ? 'primaNota.tipo.entrata' : 'primaNota.tipo.uscita') | t }}
           </span>
         </td>
@@ -95,7 +96,7 @@
       <ng-container matColumnDef="conto">
         <th mat-header-cell *matHeaderCellDef>{{ 'primaNota.col.conto' | t }}</th>
         <td mat-cell *matCellDef="let e" style="white-space:nowrap">
-          <mat-icon style="font-size:16px;vertical-align:middle;color:#64748b;margin-right:4px">
+          <mat-icon style="font-size:16px;vertical-align:middle;color:var(--text-tertiary);margin-right:4px">
             {{ e.conto === 'CASSA' ? 'account_balance_wallet' : 'account_balance' }}
           </mat-icon>
           {{ e.conto }}
@@ -104,7 +105,7 @@
 
       <!-- Importo -->
       <ng-container matColumnDef="importo">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header style="text-align:right">{{ 'primaNota.col.importo' | t }}</th>
+        <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'primaNota.col.importo' | t }}</th>
         <td mat-cell *matCellDef="let e" style="text-align:right">
           <b [class.euro]="e.tipo === 'ENTRATA'" [class.euro-neg]="e.tipo === 'USCITA'">
             {{ e.importo | currency:'EUR':'symbol':'1.2-2':'it' }}
@@ -115,7 +116,7 @@
       <!-- Note -->
       <ng-container matColumnDef="note">
         <th mat-header-cell *matHeaderCellDef>{{ 'primaNota.col.note' | t }}</th>
-        <td mat-cell *matCellDef="let e" style="color:#64748b;font-size:13px">{{ e.note || '—' }}</td>
+        <td mat-cell *matCellDef="let e" style="color:var(--text-tertiary);font-size:13px">{{ e.note || '—' }}</td>
       </ng-container>
 
       <!-- Azioni -->
@@ -125,7 +126,7 @@
           <button mat-icon-button [matMenuTriggerFor]="pnMenu" [title]="'primaNota.azioni' | t"><mat-icon>more_vert</mat-icon></button>
           <mat-menu #pnMenu="matMenu">
             <button mat-menu-item type="button" (click)="open(e)"><mat-icon>edit</mat-icon> {{ 'primaNota.azioni.modifica' | t }}</button>
-            <button mat-menu-item type="button" (click)="delete(e)" style="color:#dc2626"><mat-icon style="color:#dc2626">delete</mat-icon> {{ 'primaNota.azioni.elimina' | t }}</button>
+            <button mat-menu-item type="button" (click)="delete(e)" style="color:var(--danger-on)"><mat-icon style="color:var(--danger-on)">delete</mat-icon> {{ 'primaNota.azioni.elimina' | t }}</button>
           </mat-menu>
         </td>
       </ng-container>
@@ -135,7 +136,7 @@
     </table>
 
     @if (!dataSource.data.length) {
-      <app-empty-state compact icon="menu_book" [title]="'primaNota.empty.title' | t"
+      <app-empty-state [letturaKo]="caricamentoKo" compact icon="menu_book" [title]="'primaNota.empty.title' | t"
         [message]="'primaNota.empty.message' | t" />
     }
 

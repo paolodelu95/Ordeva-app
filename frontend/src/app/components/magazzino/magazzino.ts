@@ -17,6 +17,7 @@ import { ActivatedRoute } from '@angular/router';
 import { EmptyStateComponent } from '../shared/empty-state';
 import { InventarioScanComponent } from './inventario-scan';
 import { InventarioDialogComponent } from './inventario-dialog';
+import { tap } from 'rxjs';
 import { DataService } from '../../services/data.service';
 import { MovimentoMagazzino, GiacenzaStorica, Prodotto, Cliente, PropostaRiordino, Magazzino, Giacenza, ScadenzaLotto } from '../../models';
 import { I18nService } from '../../services/i18n.service';
@@ -24,6 +25,7 @@ import { TPipe } from '../../pipes/t.pipe';
 import { TnPipe } from '../../pipes/tn.pipe';
 import { selezionabili } from '../../utils/anagrafiche';
 import { stepPerUnita, arrotondaPerUnita } from '../../utils/unita';
+import { ChiusuraProtettaService } from '../../services/chiusura-protetta.service';
 
 // ── Rettifica giacenza con scelta prodotto (dal Magazzino) ───────────────────
 @Component({
@@ -111,10 +113,6 @@ export class MagazzinoRettificaDialogComponent {
   ],
   templateUrl: './magazzino.html',
   styles: [`
-    .card { background: var(--bg-surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-xs); border: 1px solid var(--border-subtle); overflow-x: auto; padding: 0; }
-    .filter-bar { display: flex; flex-wrap: wrap; gap: 10px; padding: 16px; border-bottom: 1px solid var(--border-subtle); align-items: center; }
-    .filter-bar mat-select { min-width: 150px; }
-    .filter-bar input[type=date] { border: 1px solid var(--border-strong); border-radius: 6px; padding: 6px 10px; font-size: 13px; color: var(--text-primary); background: var(--bg-surface); height: 36px; accent-color: var(--brand-teal, #15a4a2); }
     .filter-label { font-size: 12px; color: var(--text-tertiary); font-weight: 600; letter-spacing:.5px; }
     .filter-group { display: flex; align-items: center; gap: 6px; }
     mat-table { width: 100%; }
@@ -143,6 +141,10 @@ export class MagazzinoRettificaDialogComponent {
   `]
 })
 export class MagazzinoComponent implements OnInit, AfterViewInit {
+  /** Ultima lettura fallita: "non caricato" non è "vuoto" (vedi app-empty-state). */
+  movimentiKo = false;
+  proposteKo = false;
+  giacenzeKo = false;
   private cdr = inject(ChangeDetectorRef);
   i18n = inject(I18nService);
 
@@ -241,7 +243,8 @@ export class MagazzinoComponent implements OnInit, AfterViewInit {
   @ViewChild('sortGiac') set sortGiac(s: MatSort | undefined) { if (s) this.dsGiacenze.sort = s; }
 
   loadDepositi() {
-    this.ds.getMagazzini().subscribe(m => {
+    this.giacenzeKo = false;
+    this.ds.getMagazzini().pipe(tap({ error: () => { this.giacenzeKo = true; this.cdr.markForCheck(); } })).subscribe(m => {
       this.magazzini = m;
       if (this.depositoSel == null) this.depositoSel = m.find(x => x.predefinito)?.id ?? m[0]?.id ?? null;
       this.cdr.markForCheck();
@@ -250,7 +253,8 @@ export class MagazzinoComponent implements OnInit, AfterViewInit {
   }
   loadGiacenze() {
     if (this.depositoSel == null) { this.giacenzeDeposito = []; this.dsGiacenze.data = []; this.cdr.markForCheck(); return; }
-    this.ds.getGiacenze({ magazzinoId: this.depositoSel, soloDisponibili: 1 }).subscribe(g => {
+    this.giacenzeKo = false;
+    this.ds.getGiacenze({ magazzinoId: this.depositoSel, soloDisponibili: 1 }).pipe(tap({ error: () => { this.giacenzeKo = true; this.cdr.markForCheck(); } })).subscribe(g => {
       this.giacenzeDeposito = g; this.dsGiacenze.data = g; this.cdr.markForCheck();
     });
   }
@@ -267,7 +271,8 @@ export class MagazzinoComponent implements OnInit, AfterViewInit {
   giorniAScadenza(s: ScadenzaLotto): number { return Math.ceil((new Date(s.scadenza).getTime() - Date.now()) / 86400000); }
 
   loadProposte() {
-    this.ds.getProposteRiordino().subscribe(p => {
+    this.proposteKo = false;
+    this.ds.getProposteRiordino().pipe(tap({ error: () => { this.proposteKo = true; this.cdr.markForCheck(); } })).subscribe(p => {
       this.proposte = p.map(x => ({ ...x, selected: x.fornitoreId != null }));
       this.cdr.markForCheck();
     });
@@ -314,7 +319,7 @@ export class MagazzinoComponent implements OnInit, AfterViewInit {
       maxWidth: '1040px', width: '96vw', autoFocus: false,
     }).afterClosed().subscribe(esito => {
       if (!esito) return;
-      const valFmt = (esito.deltaValore ?? 0).toLocaleString('it-IT', { style: 'currency', currency: 'EUR' });
+      const valFmt = (esito.deltaValore ?? 0).toLocaleString('it-IT', { style: 'currency', currency: 'EUR', useGrouping: true });
       this.snack.open(
         this.i18n.t('inventario.msg.applicato', {
           n: esito.rettificati,
@@ -395,9 +400,10 @@ export class MagazzinoComponent implements OnInit, AfterViewInit {
     if (this.filtroMese)     f['mese']        = this.filtroMese;
     if (this.filtroDataFrom) f['dataFrom']    = this.filtroDataFrom;
     if (this.filtroDataTo)   f['dataTo']      = this.filtroDataTo;
+    this.movimentiKo = false;
     this.ds.getMovimentiMagazzino(f).subscribe({
       next: data => { this.movimenti = data; this.dsMovimenti.data = data; this.cdr.markForCheck(); },
-      error: () => { this.cdr.markForCheck(); this.snack.open(this.i18n.t('magazzino.msg.erroreMovimenti'), '', { duration: 2000 }); }
+      error: () => { this.movimentiKo = true; this.cdr.markForCheck(); this.snack.open(this.i18n.t('magazzino.msg.erroreMovimenti'), '', { duration: 2000 }); }
     });
   }
 
@@ -468,7 +474,7 @@ export class MagazzinoComponent implements OnInit, AfterViewInit {
           } @else {
             <button mat-button type="button" (click)="rendiPredefinito(m)" [matTooltip]="'magazzino.depositiDialog.impostaPredefinito' | t">{{ 'magazzino.depositiDialog.predef' | t }}</button>
           }
-          <button mat-icon-button type="button" color="warn" (click)="elimina(m)" [disabled]="m.predefinito" [matTooltip]="'magazzino.depositiDialog.elimina' | t">
+          <button mat-icon-button type="button" color="warn" (click)="elimina(m)" [disabled]="m.predefinito" [matTooltip]="'magazzino.depositiDialog.elimina' | t" [attr.aria-label]="'magazzino.depositiDialog.elimina' | t">
             <mat-icon>delete</mat-icon>
           </button>
         </div>
@@ -488,11 +494,13 @@ export class MagazzinoComponent implements OnInit, AfterViewInit {
     .dep-row { display:flex; align-items:center; gap:8px; padding:6px 0; }
     .dep-in { border:1px solid var(--border,#cbd5e1); border-radius:8px; padding:7px 10px; font:inherit; background:var(--bg-surface,#fff); }
     .dep-nome { flex:1; } .dep-cod { width:80px; }
-    .dep-badge { font-size:11px; font-weight:700; color:var(--primary,#11769b); background:var(--primary-soft,#e0f2fe); padding:3px 8px; border-radius:999px; }
+    .dep-badge { font-size:11px; font-weight:700; color:var(--primary); background:var(--primary-soft,#e0f2fe); padding:3px 8px; border-radius:999px; }
     .dep-new { margin-top:8px; border-top:1px solid var(--border-subtle,#e2e8f0); padding-top:12px; }
   `]
 })
 export class DepositiDialogComponent {
+  private chiusura = inject(ChiusuraProtettaService);
+  private dialogRef = inject<MatDialogRef<DepositiDialogComponent>>(MatDialogRef);
   i18n = inject(I18nService);
   lista: Magazzino[] = [];
   nuovo: Magazzino = { nome: '', codice: '', indirizzo: '' };
@@ -504,14 +512,14 @@ export class DepositiDialogComponent {
   aggiungi() {
     if (!this.nuovo.nome.trim()) return;
     this.ds.createMagazzino(this.nuovo).subscribe({
-      next: () => { this.changed = true; this.nuovo = { nome: '', codice: '', indirizzo: '' }; this.reload(); },
+      next: () => { this.changed = true; this.nuovo = { nome: '', codice: '', indirizzo: '' }; this.chiusura.salvato(this.dialogRef); this.reload(); },
       error: e => this.snack.open(e?.error?.error || e?.message || this.i18n.t('comune.erroreOperazione'), 'OK', { duration: 3500, panelClass: 'snack-error' }),
     });
   }
   salva(m: Magazzino) {
     if (!m.nome?.trim()) return;
     this.ds.updateMagazzino(m.id!, m).subscribe({
-      next: () => { this.changed = true; },
+      next: () => { this.changed = true; if (!this.nuovo.nome.trim()) this.chiusura.salvato(this.dialogRef); },
       error: e => this.snack.open(e?.error?.error || e?.message || this.i18n.t('comune.erroreOperazione'), 'OK', { duration: 3500, panelClass: 'snack-error' }),
     });
   }

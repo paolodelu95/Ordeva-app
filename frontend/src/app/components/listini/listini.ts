@@ -20,6 +20,7 @@ import { DragDropModule, CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-
 import { forkJoin, of } from 'rxjs';
 import { EmptyStateComponent } from '../shared/empty-state';
 import { ConfirmService } from '../shared/confirm-dialog';
+import { tap } from 'rxjs';
 import { DataService } from '../../services/data.service';
 import { PrintService } from '../../services/print.service';
 import { ViewChild } from '@angular/core';
@@ -65,9 +66,9 @@ export interface RigaListino {
                     [placeholder]="'listini.nuovoDialog.descrizionePh' | t"></textarea>
         </mat-form-field>
         <mat-form-field style="max-width:200px">
-          <mat-label>{{ 'listini.nuovoDialog.scontoDefault' | t }}</mat-label>
+          <mat-label>{{ 'listini.col.scontoDefault' | t }}</mat-label>
           <input matInput type="number" step="0.5" min="0" max="100" [(ngModel)]="scontoDefault">
-          <mat-icon matSuffix>percent</mat-icon>
+          <span matTextSuffix>%</span>
         </mat-form-field>
       </div>
     </mat-dialog-content>
@@ -122,15 +123,15 @@ export class NuovoListinoDialogComponent {
                    [disabled]="!c.visibile">
             <span class="fmt-group">
               <button type="button" class="fmt-btn" [class.on]="c.bold" [disabled]="!c.visibile"
-                      (click)="c.bold = !c.bold" [matTooltip]="'listini.colDialog.grassettoTooltip' | t">
+                      (click)="c.bold = !c.bold" [matTooltip]="'listini.colDialog.grassettoTooltip' | t" [attr.aria-label]="'listini.colDialog.grassettoTooltip' | t">
                 <mat-icon>format_bold</mat-icon>
               </button>
               <button type="button" class="fmt-btn" [class.on]="c.italic" [disabled]="!c.visibile"
-                      (click)="c.italic = !c.italic" [matTooltip]="'listini.colDialog.corsivoTooltip' | t">
+                      (click)="c.italic = !c.italic" [matTooltip]="'listini.colDialog.corsivoTooltip' | t" [attr.aria-label]="'listini.colDialog.corsivoTooltip' | t">
                 <mat-icon>format_italic</mat-icon>
               </button>
               <button type="button" class="fmt-btn" [class.on]="!!c.align" [disabled]="!c.visibile"
-                      (click)="cycleAlign(c)" [matTooltip]="i18n.t('listini.colDialog.allineamento', { label: alignLabel(c) })">
+                      (click)="cycleAlign(c)" [matTooltip]="i18n.t('listini.colDialog.allineamento', { label: alignLabel(c) })" [attr.aria-label]="i18n.t('listini.colDialog.allineamento', { label: alignLabel(c) })">
                 <mat-icon>{{ alignIcon(c) }}</mat-icon>
               </button>
             </span>
@@ -138,7 +139,7 @@ export class NuovoListinoDialogComponent {
               <span class="col-key" [matTooltip]="i18n.t('listini.colDialog.colonnaStandard', { label: placeholderDi(c) })">{{ placeholderDi(c) }}</span>
             } @else {
               <span class="col-badge">{{ 'listini.colDialog.personalizzata' | t }}</span>
-              <button mat-icon-button type="button" (click)="rimuovi(c)" [matTooltip]="'listini.colDialog.eliminaColonnaTooltip' | t">
+              <button mat-icon-button type="button" (click)="rimuovi(c)" [matTooltip]="'listini.colDialog.eliminaColonnaTooltip' | t" [attr.aria-label]="'listini.colDialog.eliminaColonnaTooltip' | t">
                 <mat-icon style="color:#dc2626;font-size:18px">delete</mat-icon>
               </button>
             }
@@ -329,7 +330,7 @@ export class ColonneListinoDialogComponent {
       <div class="sp-filters">
         <mat-form-field style="flex:2" subscriptSizing="dynamic">
           <mat-label>{{ 'listini.selDialog.cerca' | t }}</mat-label>
-          <input matInput [(ngModel)]="query" (ngModelChange)="filtra()" autofocus>
+          <input matInput type="search" [(ngModel)]="query" (ngModelChange)="filtra()" autofocus>
           <mat-icon matSuffix>search</mat-icon>
         </mat-form-field>
         <mat-form-field style="flex:1;min-width:170px" subscriptSizing="dynamic">
@@ -386,7 +387,7 @@ export class ColonneListinoDialogComponent {
       border-bottom: 1px solid var(--border-subtle);
     }
     .sp-row:hover { background: var(--bg-surface-2); }
-    .sp-code { font-family: monospace; font-size: 12px; color: #0e6480; min-width: 84px; }
+    .sp-code { font-family: monospace; font-size: 12px; color: var(--primary); min-width: 84px; }
     .sp-nome { flex: 1; font-weight: 500; font-size: 13px; }
     .sp-cat { color: var(--text-tertiary); font-size: 12px; min-width: 90px; }
     .sp-price { color: #059669; font-weight: 600; font-size: 13px; min-width: 80px; text-align: right;
@@ -481,6 +482,8 @@ export class SelezioneProdottiDialogComponent implements OnInit {
   styleUrl: './listini.scss',
 })
 export class ListiniComponent implements OnInit {
+  /** Ultima lettura fallita: "non caricato" non è "vuoto" (vedi app-empty-state). */
+  caricamentoKo = false;
   i18n = inject(I18nService);
   prezzoFmt = inject(PrezzoFormatService);
   private confirm = inject(ConfirmService);
@@ -515,7 +518,10 @@ export class ListiniComponent implements OnInit {
 
   ngOnInit() { this.loadListini(); }
 
-  loadListini() { this.ds.getListini().subscribe(l => this.listini = l); }
+  loadListini() {
+    this.caricamentoKo = false;
+    this.ds.getListini().pipe(tap({ error: () => { this.caricamentoKo = true; } })).subscribe(l => this.listini = l);
+  }
 
   /** Colonne personalizzate di un listino (per i chip nell'elenco). */
   colonneExtraDi(l: Listino): ListinoColonnaCfg[] {

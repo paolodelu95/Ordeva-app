@@ -26,7 +26,7 @@ import { ordinaPer } from '../../utils/ordina';
   standalone: true,
   imports: [CommonModule, FormsModule, MatDialogModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, TPipe],
   template: `
-    <mat-dialog-content style="min-width:420px;max-width:100%">
+    <mat-dialog-content style="width:560px;max-width:100%">
       <div class="dialog-hero">
         <div class="dialog-hero-icon"><mat-icon>card_giftcard</mat-icon></div>
         <div class="dialog-hero-text">
@@ -99,9 +99,9 @@ export class EmettiBuonoDialogComponent {
                 <tbody>
                   @for (b of attiviOrdinati; track b.id) {
                     <tr>
-                      <td><code>{{ b.codice }}</code>@if (b.origine === 'RESIDUO') { <span class="bn-badge">{{ 'buoni.residuo' | t }}</span> }</td>
+                      <td class="nowrap"><code>{{ b.codice }}</code>@if (b.origine === 'RESIDUO') { <span class="bn-badge">{{ 'buoni.residuo' | t }}</span> }</td>
                       <td class="r">{{ b.importo | currency:'EUR':'symbol':'1.2-2':'it' }}</td>
-                      <td class="bn-muted">{{ b.clienteNome || '—' }}</td>
+                      <td class="bn-muted cella-lunga" [title]="b.clienteNome || ''">{{ b.clienteNome || '—' }}</td>
                       <td class="bn-muted">{{ b.dataEmissione | date:'dd/MM/yy' }}</td>
                       <td class="r" style="white-space:nowrap">
                         <button mat-icon-button type="button" [matMenuTriggerFor]="menuBuono" [matMenuTriggerData]="{ b: b }"
@@ -114,7 +114,7 @@ export class EmettiBuonoDialogComponent {
                 </tbody>
               </table>
             } @else {
-              <app-empty-state compact icon="card_giftcard" [title]="'buoni.nessunBuono' | t" [message]="'buoni.empty.msg' | t">
+              <app-empty-state [letturaKo]="caricamentoKo" compact icon="card_giftcard" [title]="'buoni.nessunBuono' | t" [message]="'buoni.empty.msg' | t">
                 <button mat-flat-button color="primary" type="button" (click)="nuovo()"><mat-icon>card_giftcard</mat-icon> {{ 'buoni.nuovoBuono' | t }}</button>
               </app-empty-state>
             }
@@ -135,9 +135,9 @@ export class EmettiBuonoDialogComponent {
                 <tbody>
                   @for (s of storicoOrdinato; track s.id) {
                     <tr>
-                      <td><code>{{ s.codice }}</code></td>
+                      <td class="nowrap"><code>{{ s.codice }}</code></td>
                       <td class="r">{{ s.importo | currency:'EUR':'symbol':'1.2-2':'it' }}</td>
-                      <td class="bn-muted">{{ s.clienteNome || '—' }}</td>
+                      <td class="bn-muted cella-lunga" [title]="s.clienteNome || ''">{{ s.clienteNome || '—' }}</td>
                       <td class="bn-muted">{{ (s.dataUtilizzo || s.dataEmissione) | date:'dd/MM/yy' }}</td>
                       <td>{{ ('buoni.esito.' + s.esito) | t }}@if (s.buonoResiduoCodice) { <span class="bn-muted"> — {{ 'buoni.residuoGenerato' | t }} <code>{{ s.buonoResiduoCodice }}</code></span> }</td>
                     </tr>
@@ -145,7 +145,7 @@ export class EmettiBuonoDialogComponent {
                 </tbody>
               </table>
             } @else {
-              <app-empty-state compact icon="history" [title]="'buoni.nessunoStorico' | t" [message]="'buoni.emptyStorico.msg' | t"></app-empty-state>
+              <app-empty-state [letturaKo]="caricamentoKo" compact icon="history" [title]="'buoni.nessunoStorico' | t" [message]="'buoni.emptyStorico.msg' | t"></app-empty-state>
             }
           </div>
         </mat-tab>
@@ -164,10 +164,12 @@ export class EmettiBuonoDialogComponent {
     .bn-table .r, th.r { text-align:right; }
     .bn-table code { font-size:12px; }
     .bn-muted { color:var(--text-tertiary); font-size:12px; }
-    .bn-badge { font-size:11px; background:var(--accent-soft,#eef2ff); color:var(--accent-on,#4f46e5); border-radius:99px; padding:1px 7px; margin-left:6px; }
+    .bn-badge { font-size:11px; background:var(--bg-subtle); color:var(--text-secondary); border-radius:99px; padding:1px 7px; margin-left:6px; }
   `],
 })
 export class BuoniComponent implements OnInit {
+  /** Ultima lettura fallita: "non caricato" non è "vuoto" (vedi app-empty-state). */
+  caricamentoKo = false;
   private i18n = inject(I18nService);
   attivi: Buono[] = [];
   storico: BuonoStorico[] = [];
@@ -188,8 +190,9 @@ export class BuoniComponent implements OnInit {
   ngOnInit() { this.load(); }
 
   load() {
-    this.ds.getBuoni().subscribe({ next: b => this.attivi = b, error: () => {} });
-    this.ds.getBuoniStorico().subscribe({ next: s => this.storico = s, error: () => {} });
+    this.caricamentoKo = false;
+    this.ds.getBuoni().subscribe({ next: b => this.attivi = b, error: () => this.caricamentoKo = true });
+    this.ds.getBuoniStorico().subscribe({ next: s => this.storico = s, error: () => this.caricamentoKo = true });
   }
 
   nuovo() {

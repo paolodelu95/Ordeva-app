@@ -105,7 +105,7 @@
                   {{ w.label | t }}
                 </span>
               </div>
-              <button mat-icon-button (click)="toggleVisible(w)" [matTooltip]="(w.visible ? 'dashboard.hide' : 'dashboard.show') | t">
+              <button mat-icon-button (click)="toggleVisible(w)" [matTooltip]="(w.visible ? 'dashboard.hide' : 'dashboard.show') | t" [attr.aria-label]="(w.visible ? 'dashboard.hide' : 'dashboard.show') | t">
                 <mat-icon>{{ w.visible ? 'visibility' : 'visibility_off' }}</mat-icon>
               </button>
             </div>
@@ -201,22 +201,22 @@
               <div class="kpi-card">
                 <div class="kpi-accent is-info"></div>
                 <div class="kpi-label">{{ 'dashboard.kpi.prodottiMagazzino' | t }}</div>
-                <div class="kpi-value">{{ prodottiCount }}</div>
+                <div class="kpi-value">{{ ko['count'] ? '—' : prodottiCount }}</div>
               </div>
               <div class="kpi-card">
                 <div class="kpi-accent is-entrata"></div>
                 <div class="kpi-label">{{ 'dashboard.kpi.valoreMagazzino' | t }}</div>
-                <div class="kpi-value">{{ valoremagazzino | currency:'EUR':'symbol':'1.2-2':'it' }}</div>
+                <div class="kpi-value">{{ ko['valore'] ? '—' : (valoremagazzino | currency:'EUR':'symbol':'1.2-2':'it') }}</div>
               </div>
               <div class="kpi-card">
                 <div class="kpi-accent is-attesa"></div>
                 <div class="kpi-label">{{ 'dashboard.kpi.ordiniAperti' | t }}</div>
-                <div class="kpi-value">{{ ordiniAperti }}</div>
+                <div class="kpi-value">{{ ko['ordini'] ? '—' : ordiniAperti }}</div>
               </div>
               <div class="kpi-card">
                 <div class="kpi-accent is-info"></div>
                 <div class="kpi-label">{{ 'nav.clienti' | t }}</div>
-                <div class="kpi-value">{{ clientiCount }}</div>
+                <div class="kpi-value">{{ ko['clienti'] ? '—' : clientiCount }}</div>
               </div>
             </div>
           }
@@ -227,18 +227,18 @@
               <div class="kpi-card">
                 <div class="kpi-accent is-entrata"></div>
                 <div class="kpi-label">{{ 'dashboard.kpi.fatturatoAnno' | t }}</div>
-                <div class="kpi-value">{{ kpi.fatturato | currency:'EUR':'symbol':'1.2-2':'it' }}</div>
+                <div class="kpi-value">{{ ko['kpi'] ? '—' : (kpi.fatturato | currency:'EUR':'symbol':'1.2-2':'it') }}</div>
               </div>
               <div class="kpi-card">
                 <div class="kpi-accent is-uscita"></div>
                 <div class="kpi-label">{{ 'dashboard.kpi.costiAnno' | t }}</div>
-                <div class="kpi-value">{{ kpi.costi | currency:'EUR':'symbol':'1.2-2':'it' }}</div>
+                <div class="kpi-value">{{ ko['kpi'] ? '—' : (kpi.costi | currency:'EUR':'symbol':'1.2-2':'it') }}</div>
               </div>
               <div class="kpi-card">
                 <div class="kpi-accent" [class.is-entrata]="kpi.margine >= 0" [class.is-uscita]="kpi.margine < 0"></div>
                 <div class="kpi-label">{{ 'dashboard.kpi.margineAnno' | t }}</div>
                 <div class="kpi-value" [class]="kpi.margine >= 0 ? 'kpi-margine-pos' : 'kpi-margine-neg'">
-                  {{ kpi.margine | currency:'EUR':'symbol':'1.2-2':'it' }}
+                  {{ ko['kpi'] ? '—' : (kpi.margine | currency:'EUR':'symbol':'1.2-2':'it') }}
                 </div>
               </div>
               <div class="kpi-card cashflow-card">
@@ -246,14 +246,14 @@
                   <div class="cashflow-accent" style="background:var(--success)"></div>
                   <div>
                     <div class="kpi-label">{{ 'dashboard.kpi.daIncassare' | t }}</div>
-                    <div class="cashflow-val-pos">{{ cashflow.daIncassare | currency:'EUR':'symbol':'1.0-0':'it' }}</div>
+                    <div class="cashflow-val-pos">{{ ko['cashflow'] ? '—' : (cashflow.daIncassare | currency:'EUR':'symbol':'1.0-0':'it') }}</div>
                   </div>
                 </div>
                 <div class="cashflow-row">
                   <div class="cashflow-accent" style="background:var(--danger)"></div>
                   <div>
                     <div class="kpi-label">{{ 'dashboard.kpi.daPagare' | t }}</div>
-                    <div class="cashflow-val-neg">{{ cashflow.daPagare | currency:'EUR':'symbol':'1.0-0':'it' }}</div>
+                    <div class="cashflow-val-neg">{{ ko['cashflow'] ? '—' : (cashflow.daPagare | currency:'EUR':'symbol':'1.0-0':'it') }}</div>
                   </div>
                 </div>
               </div>
@@ -266,21 +266,21 @@
               <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
                 <div>
                   <h3 class="section-title" style="margin:0">{{ 'dashboard.forecast.title' | t }}</h3>
-                  <div style="font-size:12px;color:#94a3b8;margin-top:4px">
-                    {{ 'dashboard.forecast.entratePreviste' | t }} <b style="color:#16a34a">{{ forecast.totEntrate | currency:'EUR':'symbol':'1.2-2':'it' }}</b>
-                    · {{ 'dashboard.forecast.uscite' | t }} <b style="color:#dc2626">{{ forecast.totUscite | currency:'EUR':'symbol':'1.2-2':'it' }}</b>
+                  <div style="font-size:12px;color:var(--text-tertiary);margin-top:4px">
+                    {{ 'dashboard.forecast.entratePreviste' | t }} <b style="color:var(--success-on)">{{ ko['forecast'] ? '—' : (forecast.totEntrate | currency:'EUR':'symbol':'1.2-2':'it') }}</b>
+                    · {{ 'dashboard.forecast.uscite' | t }} <b style="color:var(--danger-on)">{{ ko['forecast'] ? '—' : (forecast.totUscite | currency:'EUR':'symbol':'1.2-2':'it') }}</b>
                   </div>
                 </div>
-                <div [style.color]="forecast.saldoFinale >= 0 ? '#16a34a' : '#dc2626'"
+                <div [style.color]="forecast.saldoFinale >= 0 ? 'var(--success-on)' : 'var(--danger-on)'"
                      style="font-size:20px;font-weight:700">
-                  {{ forecast.saldoFinale | currency:'EUR':'symbol':'1.2-2':'it' }}
+                  {{ ko['forecast'] ? '—' : (forecast.saldoFinale | currency:'EUR':'symbol':'1.2-2':'it') }}
                 </div>
               </div>
               <div class="chart-container" style="height:240px;margin-top:8px">
                 @if (forecast.items.length) {
                   <canvas #forecastCanvas></canvas>
                 } @else {
-                  <app-empty-state compact icon="event_available" [title]="'dashboard.forecast.emptyTitle' | t" [message]="'dashboard.forecast.emptyMessage' | t" />
+                  <app-empty-state [letturaKo]="!!ko['forecast']" compact icon="event_available" [title]="'dashboard.forecast.emptyTitle' | t" [message]="'dashboard.forecast.emptyMessage' | t" />
                 }
               </div>
             </div>
@@ -296,8 +296,8 @@
                   <a routerLink="/agenda" class="section-link">{{ 'nav.agenda' | t }} →</a>
                 </div>
                 @if (agendaImminenti.eventi.length === 0) {
-                  <p style="text-align:center;color:#94a3b8;padding:16px;font-size:13px">
-                    {{ 'dashboard.agenda.empty' | t }}
+                  <p style="text-align:center;color:var(--text-tertiary);padding:16px;font-size:13px">
+                    {{ (ko['agenda'] ? 'comune.erroreCaricamento.titolo' : 'dashboard.agenda.empty') | t }}
                   </p>
                 } @else {
                   <div class="mini-list">
@@ -327,8 +327,8 @@
                   <a routerLink="/agenda" class="section-link">{{ 'dashboard.todo.all' | t }} →</a>
                 </div>
                 @if (topTodoDaFare.length === 0) {
-                  <p style="text-align:center;color:#94a3b8;padding:16px;font-size:13px">
-                    {{ 'dashboard.todo.empty' | t }}
+                  <p style="text-align:center;color:var(--text-tertiary);padding:16px;font-size:13px">
+                    {{ (ko['todoList'] ? 'comune.erroreCaricamento.titolo' : 'dashboard.todo.empty') | t }}
                   </p>
                 } @else {
                   <div class="mini-list">
@@ -352,38 +352,44 @@
           @if (w.id === 'cashflow-3060-90') {
             <div class="card">
               <h3 class="section-title" style="margin:0 0 8px">{{ 'dashboard.cf3060.title' | t }}</h3>
-              <div style="font-size:12px;color:#94a3b8;margin-bottom:12px">
-                {{ 'dashboard.cf3060.saldoAttuale' | t }} <b>{{ cashflow306090.saldoOggi | currency:'EUR':'symbol':'1.2-2':'it' }}</b>
+              <div style="font-size:12px;color:var(--text-tertiary);margin-bottom:12px">
+                {{ 'dashboard.cf3060.saldoAttuale' | t }} <b>{{ ko['cf306090'] ? '—' : (cashflow306090.saldoOggi | currency:'EUR':'symbol':'1.2-2':'it') }}</b>
               </div>
               <div class="kpi-grid kpi-3col">
                 <div class="kpi-card">
                   <div class="kpi-label">{{ 'dashboard.cf3060.d30' | t }}</div>
-                  <div class="kpi-value" [style.color]="cashflow306090.bucket30.saldo >= 0 ? '#16a34a' : '#dc2626'">
-                    {{ cashflow306090.bucket30.saldo | currency:'EUR':'symbol':'1.2-2':'it' }}
+                  <div class="kpi-value" [style.color]="cashflow306090.bucket30.saldo >= 0 ? 'var(--success-on)' : 'var(--danger-on)'">
+                    {{ ko['cf306090'] ? '—' : (cashflow306090.bucket30.saldo | currency:'EUR':'symbol':'1.2-2':'it') }}
                   </div>
-                  <div style="font-size:11px;color:#94a3b8;margin-top:6px">
-                    +{{ cashflow306090.bucket30.in | currency:'EUR':'symbol':'1.0-0':'it' }}
-                    / −{{ cashflow306090.bucket30.out | currency:'EUR':'symbol':'1.0-0':'it' }}
+                  <div style="font-size:11px;color:var(--text-tertiary);margin-top:6px">
+                    @if (!ko['cf306090']) {
+                      +{{ cashflow306090.bucket30.in | currency:'EUR':'symbol':'1.0-0':'it' }}
+                      / −{{ cashflow306090.bucket30.out | currency:'EUR':'symbol':'1.0-0':'it' }}
+                    }
                   </div>
                 </div>
                 <div class="kpi-card">
                   <div class="kpi-label">{{ 'dashboard.cf3060.d60' | t }}</div>
-                  <div class="kpi-value" [style.color]="cashflow306090.bucket60.saldo >= 0 ? '#16a34a' : '#dc2626'">
-                    {{ cashflow306090.bucket60.saldo | currency:'EUR':'symbol':'1.2-2':'it' }}
+                  <div class="kpi-value" [style.color]="cashflow306090.bucket60.saldo >= 0 ? 'var(--success-on)' : 'var(--danger-on)'">
+                    {{ ko['cf306090'] ? '—' : (cashflow306090.bucket60.saldo | currency:'EUR':'symbol':'1.2-2':'it') }}
                   </div>
-                  <div style="font-size:11px;color:#94a3b8;margin-top:6px">
-                    +{{ cashflow306090.bucket60.in | currency:'EUR':'symbol':'1.0-0':'it' }}
-                    / −{{ cashflow306090.bucket60.out | currency:'EUR':'symbol':'1.0-0':'it' }}
+                  <div style="font-size:11px;color:var(--text-tertiary);margin-top:6px">
+                    @if (!ko['cf306090']) {
+                      +{{ cashflow306090.bucket60.in | currency:'EUR':'symbol':'1.0-0':'it' }}
+                      / −{{ cashflow306090.bucket60.out | currency:'EUR':'symbol':'1.0-0':'it' }}
+                    }
                   </div>
                 </div>
                 <div class="kpi-card">
                   <div class="kpi-label">{{ 'dashboard.cf3060.d90' | t }}</div>
-                  <div class="kpi-value" [style.color]="cashflow306090.bucket90.saldo >= 0 ? '#16a34a' : '#dc2626'">
-                    {{ cashflow306090.bucket90.saldo | currency:'EUR':'symbol':'1.2-2':'it' }}
+                  <div class="kpi-value" [style.color]="cashflow306090.bucket90.saldo >= 0 ? 'var(--success-on)' : 'var(--danger-on)'">
+                    {{ ko['cf306090'] ? '—' : (cashflow306090.bucket90.saldo | currency:'EUR':'symbol':'1.2-2':'it') }}
                   </div>
-                  <div style="font-size:11px;color:#94a3b8;margin-top:6px">
-                    +{{ cashflow306090.bucket90.in | currency:'EUR':'symbol':'1.0-0':'it' }}
-                    / −{{ cashflow306090.bucket90.out | currency:'EUR':'symbol':'1.0-0':'it' }}
+                  <div style="font-size:11px;color:var(--text-tertiary);margin-top:6px">
+                    @if (!ko['cf306090']) {
+                      +{{ cashflow306090.bucket90.in | currency:'EUR':'symbol':'1.0-0':'it' }}
+                      / −{{ cashflow306090.bucket90.out | currency:'EUR':'symbol':'1.0-0':'it' }}
+                    }
                   </div>
                 </div>
               </div>
@@ -456,7 +462,7 @@
                 }
               </div>
               @if (!prodottiSottoSoglia.length) {
-                <app-empty-state compact icon="inventory_2" [title]="'dashboard.table.sottoEmptyTitle' | t" [message]="'dashboard.table.sottoEmptyMessage' | t" />
+                <app-empty-state [letturaKo]="!!ko['sotto']" compact icon="inventory_2" [title]="'dashboard.table.sottoEmptyTitle' | t" [message]="'dashboard.table.sottoEmptyMessage' | t" />
               }
             </div>
           }
@@ -479,7 +485,7 @@
                 </ng-container>
                 <ng-container matColumnDef="clienteNome">
                   <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.table.colCliente' | t }}</th>
-                  <td mat-cell *matCellDef="let d">{{ d.clienteNome || '-' }}</td>
+                  <td mat-cell *matCellDef="let d" class="cella-lunga" [title]="d.clienteNome || ''">{{ d.clienteNome || '-' }}</td>
                 </ng-container>
                 <ng-container matColumnDef="totale">
                   <th mat-header-cell *matHeaderCellDef class="euro">{{ 'dashboard.table.colImporto' | t }}</th>
@@ -512,7 +518,7 @@
                   </div>
                 }
               </div>
-              @if (!ddtDaFatturare.length) { <app-empty-state compact icon="receipt_long" [title]="'dashboard.table.ddtEmpty' | t" /> }
+              @if (!ddtDaFatturare.length) { <app-empty-state [letturaKo]="!!ko['ddt']" compact icon="receipt_long" [title]="'dashboard.table.ddtEmpty' | t" /> }
             </div>
           }
 
@@ -543,7 +549,7 @@
                 </ng-container>
                 <ng-container matColumnDef="clienteNome">
                   <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.table.colCliente' | t }}</th>
-                  <td mat-cell *matCellDef="let f">{{ f.clienteNome || '-' }}</td>
+                  <td mat-cell *matCellDef="let f" class="cella-lunga" [title]="f.clienteNome || ''">{{ f.clienteNome || '-' }}</td>
                 </ng-container>
                 <ng-container matColumnDef="totale">
                   <th mat-header-cell *matHeaderCellDef class="euro">{{ 'dashboard.table.colImporto' | t }}</th>
@@ -569,7 +575,7 @@
                   </a>
                 }
               </div>
-              @if (!fattureDaIncassare.length) { <app-empty-state compact icon="task_alt" [title]="'dashboard.table.incassareEmpty' | t" /> }
+              @if (!fattureDaIncassare.length) { <app-empty-state [letturaKo]="!!ko['fatture']" compact icon="task_alt" [title]="'dashboard.table.incassareEmpty' | t" /> }
             </div>
           }
 
@@ -591,7 +597,7 @@
                 </ng-container>
                 <ng-container matColumnDef="fornitoreNome">
                   <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.table.colFornitore' | t }}</th>
-                  <td mat-cell *matCellDef="let a">{{ a.fornitoreNome || '-' }}</td>
+                  <td mat-cell *matCellDef="let a" class="cella-lunga" [title]="a.fornitoreNome || ''">{{ a.fornitoreNome || '-' }}</td>
                 </ng-container>
                 <ng-container matColumnDef="totale">
                   <th mat-header-cell *matHeaderCellDef class="euro">{{ 'dashboard.table.colImporto' | t }}</th>
@@ -613,7 +619,7 @@
                   </a>
                 }
               </div>
-              @if (!fattureDaPagare.length) { <app-empty-state compact icon="task_alt" [title]="'dashboard.table.pagareEmpty' | t" /> }
+              @if (!fattureDaPagare.length) { <app-empty-state [letturaKo]="!!ko['acquisti']" compact icon="task_alt" [title]="'dashboard.table.pagareEmpty' | t" /> }
             </div>
           }
 

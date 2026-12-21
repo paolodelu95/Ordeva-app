@@ -88,7 +88,7 @@ interface ReportResult { key: string; nome: string; parametri: any; colonne: Rep
         <div style="text-align:center;padding:32px"><mat-spinner diameter="32" style="margin:0 auto"></mat-spinner></div>
       } @else if (!result) {
         <div class="card">
-          <app-empty-state icon="table_chart" [title]="'reportsTabellari.empty.title' | t" [message]="'reportsTabellari.empty.msg' | t" />
+          <app-empty-state [letturaKo]="caricamentoKo" icon="table_chart" [title]="'reportsTabellari.empty.title' | t" [message]="'reportsTabellari.empty.msg' | t" />
         </div>
       } @else {
         <div class="card" #reportArea>
@@ -148,6 +148,8 @@ interface ReportResult { key: string; nome: string; parametri: any; colonne: Rep
   `],
 })
 export class ReportsComponent implements OnInit {
+  /** Ultima lettura fallita: "non caricato" non è "vuoto" (vedi app-empty-state). */
+  caricamentoKo = false;
   private i18n = inject(I18nService);
   templates: ReportTpl[] = [];
   selKey: string = '';
@@ -164,7 +166,7 @@ export class ReportsComponent implements OnInit {
               private currency: CurrencyPipe, private number: DecimalPipe, private date: DatePipe) {}
 
   ngOnInit() {
-    this.api.get<ReportTpl[]>('reports').subscribe(t => this.templates = t);
+    this.api.get<ReportTpl[]>('reports').subscribe({ next: t => this.templates = t, error: () => this.caricamentoKo = true });
   }
 
   categorie(): string[] {

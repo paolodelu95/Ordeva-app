@@ -12,6 +12,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatSortModule, Sort } from '@angular/material/sort';
+import { tap } from 'rxjs';
 import { DataService } from '../../services/data.service';
 import { PrintService } from '../../services/print.service';
 import { ConfirmService } from '../shared/confirm-dialog';
@@ -79,6 +80,8 @@ export class CollegaFatturaDialogComponent {
   templateUrl: './ordini-fornitore.html',
 })
 export class OrdiniFornitoreComponent implements OnInit {
+  /** Ultima lettura fallita: "non caricato" non è "vuoto" (vedi app-empty-state). */
+  caricamentoKo = false;
   i18n = inject(I18nService);
   private confirm = inject(ConfirmService);
   ordini: Ordine[] = [];
@@ -91,7 +94,8 @@ export class OrdiniFornitoreComponent implements OnInit {
   ngOnInit() { this.load(); this.ds.getAcquisti().subscribe(a => this.acquisti = a); }
 
   load() {
-    this.ds.getOrdini().subscribe(o => this.ordini = o.filter(x => x.tipo === 'FORNITORE'));
+    this.caricamentoKo = false;
+    this.ds.getOrdini().pipe(tap({ error: () => { this.caricamentoKo = true; } })).subscribe(o => this.ordini = o.filter(x => x.tipo === 'FORNITORE'));
   }
 
   ordPageIndex = 0;

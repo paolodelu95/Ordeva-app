@@ -61,6 +61,7 @@ import { gestitoAScorta, quantitaScaricate, avvisoScorta, AvvisoScorta } from '.
 import { isoOggi } from '../../utils/data-locale';
 import { fmtImporto } from '../../utils/format';
 import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
+import { ChiusuraProtettaService } from '../../services/chiusura-protetta.service';
 
 @Component({
   selector: 'app-fattura-dialog',
@@ -90,7 +91,7 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
                   class="dialog-lock-btn"
                   [class.is-locked]="locked"
                   [class.is-unlocked]="!locked"
-                  [matTooltip]="(locked ? 'fatture.dialog.tooltipBloccato' : 'fatture.dialog.tooltipSbloccato') | t"
+                  [matTooltip]="(locked ? 'fatture.dialog.tooltipBloccato' : 'fatture.dialog.tooltipSbloccato') | t" [attr.aria-label]="(locked ? 'fatture.dialog.tooltipBloccato' : 'fatture.dialog.tooltipSbloccato') | t"
                   (click)="toggleLock()">
             <mat-icon>{{ locked ? 'lock' : 'lock_open' }}</mat-icon>
           </button>
@@ -739,6 +740,7 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
   `]
 })
 export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy {
+  private chiusura = inject(ChiusuraProtettaService);
   i18n = inject(I18nService);
   /** Costi d'acquisto, per segnalare le righe vendute sotto costo. */
   readonly costi = inject(CostiService);
@@ -1719,6 +1721,7 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
       onAnnullato: () => { this.salvandoEStampando = false; },
       onSalvato: (id) => {
         this.salvandoEStampando = false;
+        this.chiusura.salvato(this.dialogRef);
         this.draft.clear(this.draftTipo);
         this.data = { ...this.data, ...result, id };
         // Come nei DDT: dopo "Salva e stampa" la finestra resta aperta e il

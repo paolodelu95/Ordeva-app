@@ -320,7 +320,7 @@ type Step = 'idle' | 'loading' | 'preview' | 'success' | 'error';
             <h2 class="preview-title">{{ 'ocrFatture.datiEstratti' | t }}</h2>
             <p class="preview-sub">{{ 'ocrFatture.previewSub' | t }}</p>
           </div>
-          <button mat-icon-button [matTooltip]="'ocrFatture.ricomincia' | t" (click)="reset()">
+          <button mat-icon-button [matTooltip]="'ocrFatture.ricomincia' | t" [attr.aria-label]="'ocrFatture.ricomincia' | t" (click)="reset()">
             <mat-icon>close</mat-icon>
           </button>
         </div>
@@ -1071,6 +1071,6 @@ export class OcrFattureComponent {
   }
 
   formatCurrency(n: number): string {
-    return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(n ?? 0);
+    return new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', useGrouping: true }).format(n ?? 0);
   }
 }

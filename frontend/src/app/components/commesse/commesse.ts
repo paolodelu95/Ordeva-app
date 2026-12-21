@@ -10,6 +10,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatMenuModule } from '@angular/material/menu';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
@@ -21,6 +23,7 @@ import { ConfirmService } from '../shared/confirm-dialog';
 import { EmptyStateComponent } from '../shared/empty-state';
 import { TPipe } from '../../pipes/t.pipe';
 import { isoOggi } from '../../utils/data-locale';
+import { ChiusuraProtettaService } from '../../services/chiusura-protetta.service';
 
 const STATI_COMMESSA: CommessaStato[] = ['APERTA', 'IN_CORSO', 'SOSPESA', 'CONCLUSA', 'ANNULLATA'];
 
@@ -154,7 +157,7 @@ export class CommessaDialogComponent {
   template: `
     <mat-dialog-content style="min-width:640px;max-width:860px">
       <div class="dialog-hero">
-        <div class="dialog-hero-icon is-info"><mat-icon>analytics</mat-icon></div>
+        <div class="dialog-hero-icon"><mat-icon>analytics</mat-icon></div>
         <div class="dialog-hero-text">
           <span class="dialog-hero-title">{{ detail?.codice }} · {{ detail?.nome }}</span>
           <span class="dialog-hero-sub">
@@ -258,7 +261,7 @@ export class CommessaDialogComponent {
                       <td class="num"><strong>{{ c.totale | currency:'EUR':'symbol':'1.2-2':'it' }}</strong></td>
                       <td class="num">
                         <button mat-icon-button type="button" color="warn"
-                                [matTooltip]="'comune.elimina' | t"
+                                [matTooltip]="'comune.elimina' | t" [attr.aria-label]="'comune.elimina' | t"
                                 (click)="eliminaCosto(c)">
                           <mat-icon>delete_outline</mat-icon>
                         </button>
@@ -354,6 +357,7 @@ export class CommessaDialogComponent {
   `],
 })
 export class CommessaDettaglioDialogComponent implements OnInit {
+  private chiusura = inject(ChiusuraProtettaService);
   readonly Math = Math;
   i18n = inject(I18nService);
   private ds = inject(DataService);
@@ -406,6 +410,7 @@ export class CommessaDettaglioDialogComponent implements OnInit {
         this.nuovoCosto.descrizione = '';
         this.nuovoCosto.quantita = 1;
         this.nuovoCosto.costoUnitario = 0;
+        this.chiusura.salvato(this.dialogRef);
         this.reload();
       },
       error: err => {
@@ -443,6 +448,7 @@ export class CommessaDettaglioDialogComponent implements OnInit {
   selector: 'app-commesse',
   standalone: true,
   imports: [
+    MatMenuModule, MatButtonToggleModule,
     CommonModule, FormsModule,
     MatTableModule, MatSortModule, MatPaginatorModule,
     MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule,
@@ -453,6 +459,8 @@ export class CommessaDettaglioDialogComponent implements OnInit {
   styleUrl: './commesse.scss',
 })
 export class CommesseComponent implements OnInit, AfterViewInit {
+  /** Ultima lettura fallita: "non caricato" non è "vuoto" (vedi app-empty-state). */
+  caricamentoKo = false;
   i18n = inject(I18nService);
   private confirm = inject(ConfirmService);
 
@@ -513,12 +521,14 @@ export class CommesseComponent implements OnInit, AfterViewInit {
   }
 
   load() {
+    this.caricamentoKo = false;
     this.ds.getCommesse().subscribe({
       next: list => {
         this.commesse = list;
         this.applyFilters();
       },
       error: () => {
+        this.caricamentoKo = true;
         this.commesse = [];
         this.applyFilters();
       },

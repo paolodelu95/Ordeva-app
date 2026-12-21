@@ -118,7 +118,7 @@
             <span [style.color]="(giorniDormienza(c) ?? 0) > 90 ? '#f59e0b' : ''" [title]="(c.ultimoAcquisto | date:'dd/MM/yyyy') + ' (' + giorniDormienza(c) + ' giorni fa)'">
               {{ c.ultimoAcquisto | date:'dd/MM/yyyy' }}
             </span>
-          } @else { <span style="color:#94a3b8">{{ 'clienti.col.mai' | t }}</span> }
+          } @else { <span style="color:var(--text-tertiary)">{{ 'clienti.col.mai' | t }}</span> }
         </td>
       </ng-container>
       <ng-container matColumnDef="fattureInsolute">
@@ -128,7 +128,7 @@
             <span style="background:var(--danger-soft);color:var(--danger-on);padding:2px 8px;border-radius:99px;font-size:12px;font-weight:700">
               {{ c.fattureInsolute }}
             </span>
-          } @else { <span style="color:#94a3b8">—</span> }
+          } @else { <span style="color:var(--text-tertiary)">—</span> }
         </td>
       </ng-container>
       <ng-container matColumnDef="azioni">
@@ -143,7 +143,7 @@
       <mat-menu #menuC="matMenu">
         <ng-template matMenuContent let-c="c">
           <button mat-menu-item (click)="info(c)"><mat-icon style="color:#3b82f6">info_outline</mat-icon> {{ 'clienti.menu.datiAnagrafici' | t }}</button>
-          <button mat-menu-item (click)="apriFatture(c)"><mat-icon style="color:#16a34a">receipt</mat-icon> {{ 'clienti.menu.fattureCliente' | t }}</button>
+          <button mat-menu-item (click)="apriFatture(c)"><mat-icon style="color:var(--success-on)">receipt</mat-icon> {{ 'clienti.menu.fattureCliente' | t }}</button>
           <button mat-menu-item (click)="apriScheda(c)"><mat-icon>badge</mat-icon> {{ 'clienti.menu.schedaCommerciale' | t }}</button>
           <button mat-menu-item (click)="open(c)"><mat-icon>edit</mat-icon> {{ 'clienti.menu.modifica' | t }}</button>
           @if (c.nascosto) {
@@ -151,7 +151,7 @@
           } @else {
             <button mat-menu-item (click)="setNascosto(c, true)"><mat-icon class="icon-muted">visibility_off</mat-icon> {{ 'clienti.menu.nascondi' | t }}</button>
           }
-          <button mat-menu-item (click)="delete(c)" style="color:#ef4444"><mat-icon style="color:#ef4444">delete</mat-icon> {{ 'clienti.menu.elimina' | t }}</button>
+          <button mat-menu-item (click)="delete(c)" style="color:var(--danger-on)"><mat-icon style="color:var(--danger-on)">delete</mat-icon> {{ 'clienti.menu.elimina' | t }}</button>
         </ng-template>
       </mat-menu>
       <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>

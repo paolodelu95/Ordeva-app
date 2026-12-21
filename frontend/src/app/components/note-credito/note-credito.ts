@@ -21,6 +21,7 @@ import { MatSortModule, MatSort } from '@angular/material/sort';
 import { MatPaginatorModule, MatPaginator } from '@angular/material/paginator';
 import { SelectionModel } from '@angular/cdk/collections';
 import { DragDropModule, CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
+import { tap } from 'rxjs';
 import { DataService } from '../../services/data.service';
 import { PrintService } from '../../services/print.service';
 import { ExcelService, ExcelColumn } from '../../services/excel.service';
@@ -60,7 +61,7 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
   template: `
     <mat-dialog-content>
       <div class="dialog-hero">
-        <div class="dialog-hero-icon is-danger">
+        <div class="dialog-hero-icon">
           <mat-icon>note_alt</mat-icon>
         </div>
         <div class="dialog-hero-text">
@@ -77,7 +78,7 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
                   class="dialog-lock-btn"
                   [class.is-locked]="locked"
                   [class.is-unlocked]="!locked"
-                  [matTooltip]="(locked ? 'fatture.dialog.tooltipBloccato' : 'fatture.dialog.tooltipSbloccato') | t"
+                  [matTooltip]="(locked ? 'fatture.dialog.tooltipBloccato' : 'fatture.dialog.tooltipSbloccato') | t" [attr.aria-label]="(locked ? 'fatture.dialog.tooltipBloccato' : 'fatture.dialog.tooltipSbloccato') | t"
                   (click)="toggleLock()">
             <mat-icon>{{ locked ? 'lock' : 'lock_open' }}</mat-icon>
           </button>
@@ -440,7 +441,7 @@ export class NotaCreditoDialogComponent implements OnInit, AfterViewInit, OnDest
 
   /** Frase per esteso: nell'opzione ci sta solo l'importo. */
   tooltipResiduo(f: Fattura): string {
-    const eur = (n: number) => new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(n);
+    const eur = (n: number) => new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', useGrouping: true }).format(n);
     return this.i18n.t('noteCredito.dialog.residuoDaStornare', {
       importo: eur(this.residuoDaStornare(f)), stornato: eur(f.stornato ?? 0),
     });
@@ -815,6 +816,8 @@ export class NotaCreditoDialogComponent implements OnInit, AfterViewInit, OnDest
   styleUrl: './note-credito.scss'
 })
 export class NoteCreditoComponent implements OnInit, AfterViewInit {
+  /** Ultima lettura fallita: "non caricato" non è "vuoto" (vedi app-empty-state). */
+  caricamentoKo = false;
   i18n = inject(I18nService);
   private confirm = inject(ConfirmService);
   private allNoteCredito: NotaCredito[] = [];
@@ -910,7 +913,8 @@ export class NoteCreditoComponent implements OnInit, AfterViewInit {
   }
 
   load() {
-    this.ds.getNoteCredito().subscribe(n => {
+    this.caricamentoKo = false;
+    this.ds.getNoteCredito().pipe(tap({ error: () => { this.caricamentoKo = true; } })).subscribe(n => {
       this.allNoteCredito = n;
       this.righeDoc.invalida(); this.applyFilters();
       this.selection.clear();
@@ -942,7 +946,7 @@ export class NoteCreditoComponent implements OnInit, AfterViewInit {
     const t = (k: string) => this.i18n.t(k);
     const rows = this.selection.hasValue() ? this.selection.selected : this.dataSource.data;
     const d = (s: string) => { const p = (s||'').substring(0,10).split('-'); return p.length===3?`${p[2]}/${p[1]}/${p[0]}`:'—'; };
-    const e = (n: number|undefined) => new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'}).format(n??0);
+    const e = (n: number|undefined) => new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR', useGrouping: true}).format(n??0);
     const body = rows.map(n=>`<tr><td>${n.numero}</td><td>${d(n.dataEmissione)}</td><td>${n.clienteNome||'—'}</td><td class="r">${e(n.totale)}</td><td>${n.stato}</td></tr>`).join('');
     const html = `<!DOCTYPE html><html><head><title>${t('noteCredito.title')}</title><style>body{font-family:Arial,sans-serif;font-size:12px;margin:20px}h1{font-size:16px;margin:0 0 12px}table{width:100%;border-collapse:collapse}th{background:#f8fafc;padding:8px;text-align:left;border-bottom:2px solid #ddd;font-size:11px}td{padding:6px 8px;border-bottom:1px solid #f0f0f0}.r{text-align:right;font-weight:600}</style></head><body><h1>${t('noteCredito.title')}</h1><table><thead><tr><th>${t('noteCredito.col.numero')}</th><th>${t('noteCredito.col.data')}</th><th>${t('noteCredito.col.cliente')}</th><th class="r">${t('noteCredito.col.importo')}</th><th>${t('noteCredito.col.stato')}</th></tr></thead><tbody>${body}</tbody></table></body></html>`;
     const w = window.open('','_blank'); if(w){w.document.write(html);w.document.close();w.print();}
@@ -1081,7 +1085,7 @@ export class NoteCreditoComponent implements OnInit, AfterViewInit {
             cliente: cliente?.ragioneSociale || n.clienteNome || '',
             numero: n.numero || '',
             data: n.dataEmissione || '',
-            totale: n.totale != null ? new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }).format(n.totale) : '',
+            totale: n.totale != null ? new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', useGrouping: true }).format(n.totale) : '',
             azienda: az?.ragioneSociale || '',
           },
         },
