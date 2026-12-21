@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { decodificaTesto, isFileTesto } from '../utils/testo-file';
 import * as XLSX from 'xlsx';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
@@ -71,7 +72,9 @@ export class ExcelService {
       reader.onload = (e) => {
         try {
           const data = new Uint8Array(e.target!.result as ArrayBuffer);
-          const wb = XLSX.read(data, { type: 'array' });
+          const wb = isFileTesto(file.name, file.type)
+            ? XLSX.read(decodificaTesto(data), { type: 'string' })
+            : XLSX.read(data, { type: 'array' });
           const ws = wb.Sheets[wb.SheetNames[0]];
           const rows = XLSX.utils.sheet_to_json<Record<string, string>>(ws, { defval: '' });
           resolve(rows);
