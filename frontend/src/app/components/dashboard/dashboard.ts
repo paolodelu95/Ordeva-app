@@ -14,7 +14,7 @@ import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { DragDropModule, CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import { FormsModule } from '@angular/forms';
-import { forkJoin, Observable, of } from 'rxjs';
+import { forkJoin, Observable, of, Subscription } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { Chart, registerables } from 'chart.js';
 import { DataService } from '../../services/data.service';
@@ -24,6 +24,7 @@ import { Prodotto, Ddt, Fattura, Acquisto, TipoPagamento, BackupConfig, BackupHe
          StatsVenditeMensili, StatsTopProdotto, StatsCashflow, StatsKpiAnno } from '../../models';
 import { getSdiSeenIds } from '../../utils/sdi-letture';
 import { I18nService } from '../../services/i18n.service';
+import { NotificationService } from '../../services/notifications.service';
 import { TPipe } from '../../pipes/t.pipe';
 import { TnPipe } from '../../pipes/tn.pipe';
 import { isoOggi, isoLocale } from '../../utils/data-locale';
@@ -94,6 +95,8 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   private cdr = inject(ChangeDetectorRef);
   private router = inject(Router);
   i18n = inject(I18nService);
+  private notifSvc = inject(NotificationService);
+  private badgeSub?: Subscription;
   @ViewChild('chartVendite') chartVenditeRef!: ElementRef<HTMLCanvasElement>;
   @ViewChild('chartTop')     chartTopRef!: ElementRef<HTMLCanvasElement>;
 
@@ -141,7 +144,9 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   nDaPagare = 0;        // acquisti da pagare
   nScadute = 0;         // fatture emesse scadute
   nDaInviareSdi = 0;    // fatture emesse non ancora inviate allo SDI
-  nSdiNonLette = 0;     // fatture passive ricevute non ancora viste
+  nSdiNonLette = 0;     // fatture passive ricevute non ancora viste (escluse le PEC)
+  nPecNuove = 0;        // arrivate dalla PEC e non ancora viste (dal server)
+  nPecErrori = 0;       // file PEC non importati
   backupHealth: BackupHealth | null = null;
   backupDaysSinceLast: number | null = null;
   cashflow306090: {
@@ -205,6 +210,12 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnInit() {
+    // Avvisi PEC dai badge (riletti ogni 30 s): la ricezione lavora in background.
+    this.badgeSub = this.notifSvc.badges.subscribe(b => {
+      this.nPecNuove = b.pecNuove || 0;
+      this.nPecErrori = b.pecErrori || 0;
+      this.cdr.markForCheck();
+    });
     // `safe` inghiottiva ogni errore senza lasciare traccia: con una lettura KO
     // la dashboard annunciava 0 € di fatturato e "Tutto sotto controllo", cioè
     // uno zero vero e un dato mancante erano indistinguibili. Ora le letture
@@ -262,7 +273,8 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
         this.nScadute = emesse.filter((f: Fattura) => this.isScaduta(f)).length;
         this.nDaInviareSdi = (r.fatture || []).filter((f: Fattura) => this.isDaInviareSdi(f)).length;
         const seen = getSdiSeenIds();
-        this.nSdiNonLette = (r.sdiRicevute || []).filter((x: { id?: number | string }) => !seen.has(Number(x.id))).length;
+        // Le PEC hanno il loro avviso (stato salvato sul server, vale su ogni PC).
+        this.nSdiNonLette = (r.sdiRicevute || []).filter((x: { id?: number | string; origine?: string }) => x.origine !== 'PEC' && !seen.has(Number(x.id))).length;
         this.backupHealth = r.backupCfg?.backupHealth ?? null;
         this.backupDaysSinceLast = r.backupCfg?.daysSinceLast ?? null;
         this.dataReady = true;
@@ -283,6 +295,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    this.badgeSub?.unsubscribe();
     this.chartVendite?.destroy();
     this.chartTop?.destroy();
     this.chartForecast?.destroy();

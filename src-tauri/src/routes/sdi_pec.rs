@@ -23,7 +23,9 @@ pub fn routes() -> Router<AppState> {
         .route("/controlla", post(controlla))
         .route("/ricezione", get(ricezione).put(imposta_ricezione))
         .route("/ricevuti", get(ricevuti))
+        .route("/ricevuti/visti", post(segna_visti))
         .route("/ricevuti/:id/riprova", post(riprova))
+        .route("/ricevuti/:id/ignora", post(ignora))
         .route("/ricevuti/:id/file", get(scarica_file))
 }
 
@@ -111,7 +113,7 @@ struct FiltroRicevuti {
 }
 
 async fn ricevuti(State(state): State<AppState>, Query(q): Query<FiltroRicevuti>) -> ApiResult<Json<Value>> {
-    const ESITI: [&str; 4] = ["DA_IMPORTARE", "IMPORTATA", "DOPPIONE", "ERRORE"];
+    const ESITI: [&str; 5] = ["DA_IMPORTARE", "IMPORTATA", "DOPPIONE", "ERRORE", "IGNORATO"];
     let esito = q.esito.filter(|e| !e.is_empty());
     if esito.as_deref().is_some_and(|e| !ESITI.contains(&e)) {
         return Err(ApiError::bad_request("Esito non valido"));
@@ -178,3 +180,26 @@ async fn scarica_file(State(state): State<AppState>, Path(id): Path<i64>) -> Api
     ))
 }
 
+/// Le fatture arrivate dalla PEC sono state viste (pagina Fatture ricevute
+/// aperta). `finoAId` è l'acquisto più recente mostrato in elenco.
+async fn segna_visti(State(state): State<AppState>, Json(b): Json<Value>) -> ApiResult<Json<Value>> {
+    let fino_a_id = b
+        .get("finoAId")
+        .and_then(Value::as_i64)
+        .filter(|n| *n >= 0)
+        .ok_or_else(|| ApiError::bad_request("Campo 'finoAId' mancante o non valido"))?;
+    let conn = tenant_conn(&state)?;
+    let conn = crate::db::lock_conn(&conn);
+    let n = crate::sdi_ricezione::segna_viste(&conn, fino_a_id)?;
+    Ok(Json(json!({ "ok": true, "viste": n })))
+}
+
+/// Mette da parte un file PEC che non si potrà importare.
+async fn ignora(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
+    let conn = tenant_conn(&state)?;
+    let conn = crate::db::lock_conn(&conn);
+    if crate::sdi_ricezione::ignora_file(&conn, id)? == 0 {
+        return Err(ApiError::not_found("File non trovato o non in errore"));
+    }
+    Ok(Json(json!({ "ok": true })))
+}

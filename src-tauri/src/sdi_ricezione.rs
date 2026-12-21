@@ -420,7 +420,7 @@ fn inserisci_body(
     // loro fattura "1" si scontrerebbero.
     let interno = crate::numerazione::get_next_numero(tx, "acquisti", "acquisti", 0)?;
     tx.execute(
-        "INSERT INTO acquisti (numero, numero_fornitore, data_emissione, fornitore_id, note, stato, sdi_identificativo, sdi_nome_file, origine, tipo_documento) VALUES (?,?,?,?,?,?,?,?,?,?)",
+        "INSERT INTO acquisti (numero, numero_fornitore, data_emissione, fornitore_id, note, stato, sdi_identificativo, sdi_nome_file, origine, tipo_documento, pec_vista) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
         params![
             interno,
             doc.numero,
@@ -431,7 +431,9 @@ fn inserisci_body(
             meta.map(|m| m.identificativo.as_str()).unwrap_or(""),
             meta.map(|m| m.nome_file.as_str()).unwrap_or(""),
             origine,
-            doc.tipo
+            doc.tipo,
+            // Solo quelle arrivate da sole dalla PEC sono "nuove" da segnalare.
+            i64::from(origine != ORIGINE_PEC)
         ],
     )?;
     let acquisto_id = tx.last_insert_rowid();
@@ -582,6 +584,34 @@ pub fn registra_ricevuti(conn: &mut Connection, files: &[FileRicevuto], metadati
     out
 }
 
+/// Avvisi per la dashboard e la barra: fatture arrivate dalla PEC non ancora
+/// viste e file PEC che non è stato possibile importare.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Avvisi {
+    pub nuove: i64,
+    pub errori: i64,
+}
+
+pub fn conta_avvisi(conn: &Connection) -> Avvisi {
+    let conta = |sql: &str| conn.query_row(sql, [], |r| r.get::<_, i64>(0)).unwrap_or(0);
+    Avvisi {
+        nuove: conta("SELECT COUNT(*) FROM acquisti WHERE pec_vista = 0"),
+        errori: conta("SELECT COUNT(*) FROM sdi_file_ricevuti WHERE esito = 'ERRORE'"),
+    }
+}
+
+/// L'utente ha aperto le fatture ricevute: diventano viste quelle fino
+/// all'ultima mostrata. Una arrivata nel frattempo (id più alto) resta nuova.
+pub fn segna_viste(conn: &Connection, fino_a_id: i64) -> rusqlite::Result<usize> {
+    conn.execute("UPDATE acquisti SET pec_vista = 1 WHERE pec_vista = 0 AND id <= ?1", [fino_a_id])
+}
+
+/// File che non si potrà importare (versione non gestita, firma rotta...):
+/// l'utente lo mette da parte e smette di essere segnalato.
+pub fn ignora_file(conn: &Connection, id: i64) -> rusqlite::Result<usize> {
+    conn.execute("UPDATE sdi_file_ricevuti SET esito = 'IGNORATO' WHERE id = ?1 AND esito = 'ERRORE'", [id])
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -614,6 +644,42 @@ mod tests {
             .unwrap();
         assert_eq!((ident.as_str(), origine.as_str(), data.as_str()), ("987654321", "PEC", "2026-11-10"));
         assert_eq!(conta(&c, "SELECT COUNT(*) FROM fornitori WHERE p_iva='09876543210'"), 1);
+    }
+
+    #[test]
+    fn avvisi_pec_contano_solo_le_nuove_arrivate_dalla_pec() {
+        let mut c = db();
+        assert_eq!(conta_avvisi(&c), Avvisi { nuove: 0, errori: 0 });
+        // Import manuale: l'utente l'ha appena caricata, non è una novità.
+        importa(&mut c, FIXTURE, None, ORIGINE_MANUALE).unwrap();
+        assert_eq!(conta_avvisi(&c).nuove, 0);
+        // Arrivata dalla PEC: nuova finché non si apre la pagina.
+        let altra = FIXTURE.replace("FB/118", "FB/200");
+        let meta = MetaSdi { identificativo: "555".into(), nome_file: "IT1_00001.xml".into() };
+        importa(&mut c, &altra, Some(&meta), ORIGINE_PEC).unwrap();
+        assert_eq!(conta_avvisi(&c).nuove, 1);
+        // File PEC rimasto in errore: avviso a parte.
+        c.execute(
+            "INSERT INTO sdi_file_ricevuti (nome_file, contenuto, esito, errore) VALUES ('IT1_00002.xml.p7m', X'00', 'ERRORE', 'illeggibile')",
+            [],
+        )
+        .unwrap();
+        assert_eq!(conta_avvisi(&c), Avvisi { nuove: 1, errori: 1 });
+        // Una seconda arriva mentre la pagina era già caricata (id più alto
+        // dell'ultima mostrata): non va segnata come vista.
+        let mostrata: i64 = c.query_row("SELECT MAX(id) FROM acquisti", [], |r| r.get(0)).unwrap();
+        let terza = FIXTURE.replace("FB/118", "FB/201");
+        let meta3 = MetaSdi { identificativo: "556".into(), nome_file: "IT1_00003.xml".into() };
+        importa(&mut c, &terza, Some(&meta3), ORIGINE_PEC).unwrap();
+        assert_eq!(conta_avvisi(&c).nuove, 2);
+        // Aperta la pagina: viste fino all'ultima mostrata, gli errori restano.
+        assert_eq!(segna_viste(&c, mostrata).unwrap(), 1);
+        assert_eq!(conta_avvisi(&c), Avvisi { nuove: 1, errori: 1 });
+        // File che non si importerà mai: ignorato, non è più segnalato.
+        let id_err: i64 = c.query_row("SELECT id FROM sdi_file_ricevuti WHERE esito='ERRORE'", [], |r| r.get(0)).unwrap();
+        assert_eq!(ignora_file(&c, id_err).unwrap(), 1);
+        assert_eq!(conta_avvisi(&c), Avvisi { nuove: 1, errori: 0 });
+        assert_eq!(ignora_file(&c, id_err).unwrap(), 0);
     }
 
     #[test]

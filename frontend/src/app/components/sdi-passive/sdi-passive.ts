@@ -18,6 +18,7 @@ import { DataService } from '../../services/data.service';
 import { ApiService } from '../../services/api.service';
 import { AcquistoRegistraDialogComponent } from '../acquisti/acquisto-registra-dialog';
 import { markSdiSeen } from '../../utils/sdi-letture';
+import { NotificationService } from '../../services/notifications.service';
 import { I18nService } from '../../services/i18n.service';
 import { TPipe } from '../../pipes/t.pipe';
 import { EmptyStateComponent } from '../shared/empty-state';
@@ -83,6 +84,8 @@ interface Ricevuta {
             <span class="pec-stato">{{ statoPec }}</span>
           </div>
           @if (pecControllo) { <mat-progress-bar mode="indeterminate"></mat-progress-bar> }
+        }
+        <!-- Visibili anche a ricezione spenta: l'avviso in dashboard porta qui. -->
           @if (fileErrore.length) {
             <div class="pec-errori">
               <div class="pec-errori-titolo"><mat-icon>error_outline</mat-icon> {{ i18n.t('sdiPassive.pec.erroriTitolo', { n: fileErrore.length }) }}</div>
@@ -94,11 +97,11 @@ interface Ricevuta {
                   </div>
                   <button mat-icon-button type="button" (click)="scaricaOriginale(f)" [matTooltip]="'sdiPassive.pec.scaricaOriginale' | t" [attr.aria-label]="'sdiPassive.pec.scaricaOriginale' | t"><mat-icon>download</mat-icon></button>
                   <button mat-stroked-button type="button" (click)="riprova(f)">{{ 'sdiPassive.pec.riprova' | t }}</button>
+                  <button mat-button type="button" (click)="ignora(f)" [matTooltip]="'sdiPassive.pec.ignoraTip' | t">{{ 'sdiPassive.pec.ignora' | t }}</button>
                 </div>
               }
             </div>
           }
-        }
         <p class="config-note">
           <mat-icon>info_outline</mat-icon>
           <span class="config-note__text">{{ 'sdiPassive.pec.comeArrivano' | t }}</span>
@@ -160,6 +163,7 @@ interface Ricevuta {
             [title]="'sdiPassive.nessunaFatturaPassiva' | t"
             [message]="'sdiPassive.empty.message' | t" />
         } @else {
+          <div class="tbl-scroll">
           <table>
             <thead>
               <tr>
@@ -201,6 +205,7 @@ interface Ricevuta {
               }
             </tbody>
           </table>
+          </div>
         }
       </div>
     </div>
@@ -238,7 +243,9 @@ interface Ricevuta {
     .conteggio { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
 
     /* Stessa tabella delle altre liste: righe da 34 px, numeri a destra. */
-    table { table-layout: fixed; }
+    .tbl-scroll { overflow-x: auto; }
+    /* Colonne fisse ~700px: senza minimo il fornitore restava largo 4px. */
+    table { table-layout: fixed; min-width: 860px; }
     th.c-num, td.c-num { width: 108px; }
     th.c-data, td.c-data { width: 96px; white-space: nowrap; font-variant-numeric: tabular-nums; }
     td.c-forn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -257,6 +264,7 @@ interface Ricevuta {
   `]
 })
 export class SdiPassiveComponent implements OnInit {
+  private notifSvc = inject(NotificationService);
   i18n = inject(I18nService);
   provider = 'aruba';
   dataDa = `${new Date().getFullYear()}-01-01`;
@@ -355,8 +363,21 @@ export class SdiPassiveComponent implements OnInit {
         this.snack.open(this.i18n.t('sdiPassive.pec.riprovaOk'), this.i18n.t('sdiPassive.msg.ok'), { duration: 3500, panelClass: 'snack-ok' });
         this.load();
         this.caricaPec();
+        this.notifSvc.refresh();
       },
       error: e => { this.errore(e, 'sdiPassive.msg.xmlNonValido'); this.caricaPec(); },
+    });
+  }
+
+  /** File che non si importerà mai: smette di essere segnalato in dashboard. */
+  ignora(f: FilePecRicevuto) {
+    this.ds.ignoraFilePec(f.id).subscribe({
+      next: () => {
+        this.snack.open(this.i18n.t('sdiPassive.pec.ignorato'), this.i18n.t('sdiPassive.msg.ok'), { duration: 3500, panelClass: 'snack-ok' });
+        this.caricaPec();
+        this.notifSvc.refresh();
+      },
+      error: e => { this.errore(e, 'sdiPassive.pec.ignoraErrore'); this.caricaPec(); },
     });
   }
 
@@ -383,6 +404,13 @@ export class SdiPassiveComponent implements OnInit {
         // Visitando questa pagina le fatture passive correnti diventano "lette":
         // azzera la pillola "non lette" in dashboard finché non ne arrivano di nuove.
         markSdiSeen(this.ricevute.map(x => x.id));
+        // Le fatture arrivate dalla PEC risultano viste: spegne avviso e pallino.
+        // Solo fino all'ultima in elenco: una arrivata intanto resta "nuova".
+        const finoAId = this.ricevute.reduce((m, x) => Math.max(m, Number(x.id) || 0), 0);
+        this.ds.segnaPecViste(finoAId).subscribe({
+          next: r => { if (r.viste > 0) this.notifSvc.refresh(); },
+          error: () => { /* resteranno segnalate: nessun danno */ },
+        });
       },
       error: () => { this.ricevute = []; this.loading = false; },
     });

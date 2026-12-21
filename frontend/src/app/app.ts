@@ -611,16 +611,22 @@ export class App implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
   /** True se una voce in overflow ha un badge: lo segnaliamo sul bottone "Altro". */
   get overflowHasBadge(): boolean {
     return this.overflowFlatNavItems.some(o =>
-      (o.route === '/pagamenti' && this.badges.scadenzeScadute > 0) ||
-      (o.route === '/prodotti' && this.badges.prodottiSottoSoglia > 0));
+      this.routeHasBadge(o.route));
   }
 
   /** True se un gruppo contiene voci con badge attivi (usato su dock e sidebar). */
   groupHasBadge(item: NavItem): boolean {
     const list = item.children ?? [item];
     return list.some(c =>
-      (c.route === '/pagamenti' && this.badges.scadenzeScadute > 0) ||
-      (c.route === '/prodotti' && this.badges.prodottiSottoSoglia > 0));
+      this.routeHasBadge(c.route));
+  }
+
+  /** Voce di menu con qualcosa da guardare (pallino su gruppo, dock e "Altro"). */
+  private routeHasBadge(route?: string): boolean {
+    const b = this.badges;
+    return (route === '/pagamenti' && b.scadenzeScadute > 0) ||
+      (route === '/prodotti' && b.prodottiSottoSoglia > 0) ||
+      (route === '/sdi-passive' && ((b.pecNuove || 0) + (b.pecErrori || 0)) > 0);
   }
 
   /** Solo i gruppi con sottomenu (usati nella sidebar collassata con menu flyout). */

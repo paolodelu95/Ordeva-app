@@ -113,7 +113,7 @@
 
           <!-- ── Widget: Alerts ─────────────────────────────────────────── -->
           @if (w.id === 'alerts') {
-            @if (nScadute > 0 || nDaIncassare > 0 || nDaPagare > 0 || nDaInviareSdi > 0 || nSdiNonLette > 0 || ddtDaFatturare.length > 0 || prodottiSottoSoglia.length > 0 || backupHealth === 'dir_missing' || backupHealth === 'unconfigured' || backupHealth === 'overdue') {
+            @if (nScadute > 0 || nDaIncassare > 0 || nDaPagare > 0 || nDaInviareSdi > 0 || nSdiNonLette > 0 || nPecNuove > 0 || nPecErrori > 0 || ddtDaFatturare.length > 0 || prodottiSottoSoglia.length > 0 || backupHealth === 'dir_missing' || backupHealth === 'unconfigured' || backupHealth === 'overdue') {
               <div class="alert-strip">
                 @if (backupHealth === 'dir_missing') {
                   <a class="alert-chip is-danger" [routerLink]="['/impostazioni']" [queryParams]="{ sezione: 'backup' }">
@@ -157,6 +157,18 @@
                   <a class="alert-chip is-info" [routerLink]="['/fatture']">
                     <mat-icon>unpublished</mat-icon>
                     {{ nDaInviareSdi | tn:'dashboard.alert.fatturaDaInviareSdi' }}
+                  </a>
+                }
+                @if (nPecErrori > 0) {
+                  <a class="alert-chip is-danger" [routerLink]="['/sdi-passive']">
+                    <mat-icon>error_outline</mat-icon>
+                    {{ nPecErrori | tn:'dashboard.alert.filePecErrore' }}
+                  </a>
+                }
+                @if (nPecNuove > 0) {
+                  <a class="alert-chip is-info" [routerLink]="['/sdi-passive']">
+                    <mat-icon>mark_email_unread</mat-icon>
+                    {{ nPecNuove | tn:'dashboard.alert.fatturaPec' }}
                   </a>
                 }
                 @if (nSdiNonLette > 0) {

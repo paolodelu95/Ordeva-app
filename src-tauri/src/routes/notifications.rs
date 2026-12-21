@@ -91,7 +91,11 @@ async fn badges(State(state): State<AppState>) -> ApiResult<Json<Value>> {
         )
         .unwrap_or(0);
 
+    let pec = crate::sdi_ricezione::conta_avvisi(&conn);
+
     Ok(Json(json!({
+        "pecNuove": pec.nuove,
+        "pecErrori": pec.errori,
         "scadenzeScadute": scadenze_scadute,
         "prodottiSottoSoglia": prodotti_sotto_soglia,
         "solleciti": scadenze_scadute,

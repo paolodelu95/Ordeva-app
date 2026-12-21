@@ -351,6 +351,8 @@ export class DataService {
 
   // SDI — fatture passive (ricezione dal Sistema di Interscambio)
   getSdiRicevute(): Observable<any[]> { return this.api.get('sdi-passive/ricevute'); }
+  segnaPecViste(finoAId: number): Observable<{ ok: boolean; viste: number }> { return this.api.post('sdi-pec/ricevuti/visti', { finoAId }); }
+  ignoraFilePec(id: number): Observable<{ ok: boolean }> { return this.api.post(`sdi-pec/ricevuti/${id}/ignora`, {}); }
   getSdiProviders(): Observable<any[]> { return this.api.get('sdi-passive/providers'); }
   sdiImportXml(xml: string, nome = ''): Observable<any> { return this.api.post('sdi-passive/import-xml', { xml, nome }); }
   getRicezionePec(): Observable<RicezionePec> { return this.api.get('sdi-pec/ricezione'); }

@@ -209,7 +209,7 @@ CREATE TABLE IF NOT EXISTS acquisti (
       fornitore_id INTEGER,
       tipo_pagamento_id INTEGER,
       note TEXT DEFAULT '',
-      stato TEXT DEFAULT 'RICEVUTA', conto_acquisto_id INTEGER REFERENCES conti_acquisto(id), commessa_id INTEGER, sdi_identificativo TEXT DEFAULT '', sdi_nome_file TEXT DEFAULT '', origine TEXT DEFAULT '', tipo_documento TEXT DEFAULT '', numero_fornitore TEXT DEFAULT '',
+      stato TEXT DEFAULT 'RICEVUTA', conto_acquisto_id INTEGER REFERENCES conti_acquisto(id), commessa_id INTEGER, sdi_identificativo TEXT DEFAULT '', sdi_nome_file TEXT DEFAULT '', origine TEXT DEFAULT '', tipo_documento TEXT DEFAULT '', numero_fornitore TEXT DEFAULT '', pec_vista INTEGER DEFAULT 1,
       FOREIGN KEY (fornitore_id) REFERENCES fornitori(id),
       FOREIGN KEY (tipo_pagamento_id) REFERENCES tipi_pagamento(id)
     );
@@ -903,7 +903,7 @@ CREATE TABLE IF NOT EXISTS sdi_file_ricevuti (
       metadati TEXT DEFAULT '',
       imap_uid INTEGER DEFAULT 0,
       ricevuto_il TEXT DEFAULT (datetime('now')),
-      esito TEXT DEFAULT 'DA_IMPORTARE' CHECK(esito IN ('DA_IMPORTARE','IMPORTATA','DOPPIONE','ERRORE')),
+      esito TEXT DEFAULT 'DA_IMPORTARE' CHECK(esito IN ('DA_IMPORTARE','IMPORTATA','DOPPIONE','ERRORE','IGNORATO')),
       errore TEXT DEFAULT '',
       acquisto_id INTEGER REFERENCES acquisti(id) ON DELETE SET NULL
     );
