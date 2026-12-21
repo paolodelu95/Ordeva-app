@@ -643,7 +643,7 @@ async fn scarica<S: ImapStream>(session: &mut async_imap::Session<S>, r: &Richie
             break;
         }
     }
-    dallo_sdi.retain(|&u| mancante.is_none_or(|m| u < m));
+    dallo_sdi.retain(|&u| mancante.map_or(true, |m| u < m));
     dallo_sdi.sort_unstable();
 
     // 2) messaggi dello SdI, interi.
@@ -666,7 +666,7 @@ async fn scarica<S: ImapStream>(session: &mut async_imap::Session<S>, r: &Richie
         }
     }
 
-    let buoni = uids.iter().filter(|&&u| mancante.is_none_or(|m| u < m)).count();
+    let buoni = uids.iter().filter(|&&u| mancante.map_or(true, |m| u < m)).count();
     if let Some(m) = mancante {
         tracing::warn!("[sdi-pec] messaggio {m} non ricevuto dal server: si riprende da lì al prossimo controllo");
         if buoni == 0 {
@@ -677,7 +677,7 @@ async fn scarica<S: ImapStream>(session: &mut async_imap::Session<S>, r: &Richie
     if let Some(&ultimo) = uids[..buoni].last() {
         out.max_uid = out.max_uid.max(ultimo as i64);
     }
-    for (uid, esito) in letti.into_iter().filter(|(u, _)| mancante.is_none_or(|m| *u < m)) {
+    for (uid, esito) in letti.into_iter().filter(|(u, _)| mancante.map_or(true, |m| *u < m)) {
         if out.indirizzo_sdi.is_none() {
             out.indirizzo_sdi = esito.indirizzo_sdi.clone();
         }
