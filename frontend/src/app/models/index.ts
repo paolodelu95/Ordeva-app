@@ -1404,10 +1404,18 @@ export interface PecAnno {
   inviata: number;
 }
 
-/** Esito di un blocco di archiviazione: si ripete finché `rimasti` è 0. */
+export interface PecAnni {
+  anni: PecAnno[];
+  /** Nome della cartella della posta inviata, se la casella ne ha una. */
+  cartellaInviata: string | null;
+  /** Anni in cui Ordeva non cerca fatture (ricezione spenta o che parte dopo). */
+  fuoriRicezione: number[];
+}
+
+/** Esito di un blocco di archiviazione: si ripete finché `finito`. */
 export interface PecBloccoArchivio {
   spostati: number;
-  rimasti: number;
+  finito: boolean;
   /** Lasciati in arrivo: Ordeva non li ha ancora controllati per le fatture. */
   nonLettiDaOrdeva: number;
   cartella: string;

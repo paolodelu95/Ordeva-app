@@ -7,7 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatRadioModule } from '@angular/material/radio';
 import { firstValueFrom } from 'rxjs';
-import { PecAnno } from '../../models';
+import { PecAnni, PecAnno } from '../../models';
 import { DataService } from '../../services/data.service';
 import { I18nService } from '../../services/i18n.service';
 import { TPipe } from '../../pipes/t.pipe';
@@ -48,9 +48,14 @@ type Fase = 'caricamento' | 'scelta' | 'lavoro' | 'finito';
                 </mat-radio-button>
               }
             </mat-radio-group>
-            <mat-checkbox [(ngModel)]="ancheInviata">{{ 'pec.archivio.ancheInviata' | t }}</mat-checkbox>
+            @if (cartellaInviata) {
+              <mat-checkbox [(ngModel)]="ancheInviata">{{ 'pec.archivio.ancheInviata' | t:{ cartella: cartellaInviata } }}</mat-checkbox>
+            }
+            @if (scelto && fuoriRicezione.includes(scelto.anno)) {
+              <p class="nota avviso">{{ 'pec.archivio.fuoriRicezione' | t:{ anno: scelto.anno } }}</p>
+            }
             <p class="nota">{{ 'pec.archivio.nota' | t }}</p>
-          } @else if (!errore) {
+          } @else if (!errore && !mosso) {
             <app-empty-state compact icon="inventory_2" [title]="'pec.archivio.nessuno' | t" [message]="'pec.archivio.nessunoMsg' | t" />
           }
         }
@@ -83,6 +88,7 @@ type Fase = 'caricamento' | 'scelta' | 'lavoro' | 'finito';
     .contenuto { width: min(480px, 88vw); }
     .anni { display: flex; flex-direction: column; margin-bottom: 8px; }
     .nota { margin: 8px 0 0; font-size: 13px; color: var(--text-secondary); }
+    .avviso { padding: 8px 12px; border-radius: var(--radius-sm); background: var(--warning-soft); color: var(--warning-on); }
     .errore { margin: 8px 0 0; font-size: 13px; color: var(--danger-on); overflow-wrap: anywhere; }
   `],
 })
@@ -95,6 +101,10 @@ export class PecArchivioDialogComponent implements OnInit {
   anni: PecAnno[] = [];
   scelto: PecAnno | null = null;
   ancheInviata = true;
+  cartellaInviata: string | null = null;
+  fuoriRicezione: number[] = [];
+  /** Lo spostamento è partito: anche dopo un errore l'elenco va riletto. */
+  mosso = false;
   spostati = 0;
   saltati = 0;
   cartella = '';
@@ -103,7 +113,7 @@ export class PecArchivioDialogComponent implements OnInit {
   ngOnInit() {
     this.ds.getAnniPec().subscribe({
       next: r => {
-        this.anni = r.anni ?? [];
+        this.riempi(r);
         this.scelto = this.anni[0] ?? null;
         this.fase = 'scelta';
       },
@@ -112,10 +122,16 @@ export class PecArchivioDialogComponent implements OnInit {
   }
 
   get daSpostare(): number {
-    return this.scelto ? this.scelto.arrivo + (this.ancheInviata ? this.scelto.inviata : 0) : 0;
+    return this.scelto ? this.scelto.arrivo + (this.ancheInviata && this.cartellaInviata ? this.scelto.inviata : 0) : 0;
   }
 
-  chiudi() { this.ref.close(this.spostati > 0); }
+  chiudi() { this.ref.close(this.mosso); }
+
+  private riempi(r: PecAnni) {
+    this.anni = r.anni ?? [];
+    this.cartellaInviata = r.cartellaInviata;
+    this.fuoriRicezione = r.fuoriRicezione ?? [];
+  }
 
   async archivia(a: PecAnno) {
     this.fase = 'lavoro';
@@ -123,12 +139,13 @@ export class PecArchivioDialogComponent implements OnInit {
     try {
       // Prima si leggono le fatture arrivate: il server non sposta quelle non ancora viste.
       await firstValueFrom(this.ds.controllaEsitiPec());
+      this.mosso = true;
       for (;;) {
         const b = await firstValueFrom(this.ds.archiviaPec(a.anno, this.ancheInviata));
         this.spostati += b.spostati;
         this.saltati = b.nonLettiDaOrdeva;
         this.cartella = b.cartella || this.cartella;
-        if (!b.rimasti || !b.spostati) break;
+        if (b.finito || !b.spostati) break;
       }
       this.fase = 'finito';
     } catch (e) {
@@ -140,8 +157,9 @@ export class PecArchivioDialogComponent implements OnInit {
   /** Dopo un'interruzione: quanti ne restano davvero (se la casella risponde). */
   private async aggiornaConteggi(anno: number) {
     try {
-      this.anni = (await firstValueFrom(this.ds.getAnniPec())).anni ?? [];
-      this.scelto = this.anni.find(x => x.anno === anno) ?? this.anni[0] ?? null;
+      this.riempi(await firstValueFrom(this.ds.getAnniPec()));
+      // Mai passare da soli a un altro anno: il pulsante sposterebbe quello.
+      this.scelto = this.anni.find(x => x.anno === anno) ?? null;
     } catch { /* restano i conteggi di prima: l'errore vero è già mostrato */ }
   }
 

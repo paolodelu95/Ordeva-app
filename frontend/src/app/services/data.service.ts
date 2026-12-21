@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { Observable, switchMap, shareReplay, map, of } from 'rxjs';
 import {
   ContattoRubrica, EsitoImportFattura, FatturaInsoluta, FilePecRicevuto, ModuloDto, NotificheConfig,
-  PecAnno, PecBloccoArchivio, PecCartelle, PecElenco, PecEsitoInvio, PecFiltro, PecInvio, PecMessaggio, PecRiferimento,
+  PecAnni, PecBloccoArchivio, PecCartelle, PecElenco, PecEsitoInvio, PecFiltro, PecInvio, PecMessaggio, PecRiferimento,
   RicezionePec, RigaSintesi, VoceContoVendita,
 } from '../models';
 import { ApiService } from './api.service';
@@ -383,7 +383,7 @@ export class DataService {
   segnaLettoPec(r: PecRiferimento, letto: boolean): Observable<{ success: boolean }> {
     return this.api.post('pec/letto', { cartella: r.cartella, uid: r.uid, letto });
   }
-  getAnniPec(): Observable<{ anni: PecAnno[] }> { return this.api.get('pec/archivio'); }
+  getAnniPec(): Observable<PecAnni> { return this.api.get('pec/archivio'); }
   archiviaPec(anno: number, ancheInviata: boolean): Observable<PecBloccoArchivio> { return this.api.post('pec/archivio', { anno, ancheInviata }); }
   inviaPec(corpo: PecInvio): Observable<PecEsitoInvio> { return this.api.post('pec/invia', corpo); }
   sdiPoll(provider: string, fromDate?: string, toDate?: string): Observable<any> {
