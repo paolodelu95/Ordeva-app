@@ -193,7 +193,7 @@ apri una [issue](https://github.com/paolodelu95/Ordeva/issues).
 - **eBay in produzione** — l'integrazione funziona in ambiente **Sandbox**. Serve il
   passaggio alle credenziali di Produzione (`EBAY_SANDBOX` a vuoto).
 - **Sito pubblico ordeva.it** — le pagine sono pronte in [`site/`](site); manca la
-  pubblicazione su Cloudflare Pages e il puntamento del dominio.
+  pubblicazione della versione aggiornata, con la prova online.
   Guida in [`docs/SITO-PUBBLICO.md`](docs/SITO-PUBBLICO.md).
 
 ### 📋 Prossimi passi
@@ -274,7 +274,8 @@ Smoke test su tutte le rotte: `node scripts/preview-smoke.mjs`.
 ### Sito pubblico
 
 Le pagine statiche di [ordeva.it](https://ordeva.it) stanno in [`site/`](site).
-Nessun build: si servono così come sono.
+La prova online (`/prova`) si compila dal frontend (configurazione `demo`, dati finti,
+nessun server). `./scripts/prepara-sito.sh` mette tutto insieme in `dist/sito/`.
 
 ---
 

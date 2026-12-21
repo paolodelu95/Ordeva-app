@@ -18,7 +18,16 @@
 export type PreviewState = 'empty' | 'full' | 'error' | 'error-load';
 
 /** Quante righe genera lo stato `full`: abbastanza da rendere evidenti i problemi di scroll. */
-const N = 200;
+let N = 200;
+
+/** Casi limite (nomi lunghissimi, importi fuori scala): servono alla galleria, non a chi prova l'app sul sito. */
+let casiLimite = true;
+
+/** Dati per la prova online (src/demo): meno righe e senza casi limite. Va chiamata prima di ogni `risolvi`. */
+export function preparaDatiProva(): void {
+  N = 80;
+  casiLimite = false;
+}
 
 // ── PRNG deterministico (mulberry32) ─────────────────────────────────────────
 function makeRng(seed: number): () => number {
@@ -31,6 +40,10 @@ function makeRng(seed: number): () => number {
   };
 }
 const pick = <T>(r: () => number, arr: T[]): T => arr[Math.floor(r() * arr.length)];
+/** Dominio inventato: `.example` è riservato, nessuna email finta può arrivare a qualcuno. */
+const dominio = (nome: string) => `${nome.toLowerCase().replace(/\s+/g, '')}.example`;
+/** Prefisso "000": non esiste, così un numero finto non è mai quello di qualcuno. */
+const telefonoFinto = (r: () => number) => `000 ${1000000 + Math.floor(r() * 8999999)}`;
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
 // ── Vocabolario realistico (italiano, settore edile/commerciale) ─────────────
@@ -80,7 +93,8 @@ const IMPORTO_ENORME = 1234567.89;
  * tutti gli altri dati dell'anteprima — resta identica.
  */
 function pivaValida(caso: number): string {
-  const base = String(Math.floor(caso * 1e10)).padStart(10, '0');
+  // Ufficio "000": non esiste, quindi il numero è valido ma non è di nessuno.
+  const base = String(Math.floor(caso * 1e7)).padStart(7, '0') + '000';
   let somma = 0;
   for (let i = 0; i < 10; i++) {
     let n = +base[i];
@@ -133,20 +147,20 @@ function genClienti(): any[] {
   const r = makeRng(101);
   return Array.from({ length: N }, (_, i) => {
     const [citta, prov, cap] = pick(r, CITTA);
-    const nome = i === 0
+    const nome = casiLimite && i === 0
       ? NOME_LUNGHISSIMO
       : `${pick(r, COGNOMI)} ${pick(r, SETTORI)} ${pick(r, FORME)}`.trim();
     return {
       id: i + 1,
       ragioneSociale: nome,
       // riga 2: anagrafica minima (solo i campi obbligatori) — verifica i fallback "—"
-      ...(i === 1 ? {} : {
-        email: `info@${pick(r, COGNOMI).toLowerCase()}.it`,
-        telefono: `0${2 + Math.floor(r() * 8)} ${1000000 + Math.floor(r() * 8999999)}`,
+      ...(casiLimite && i === 1 ? {} : {
+        email: `info@${dominio(pick(r, COGNOMI))}`,
+        telefono: telefonoFinto(r),
         via: `Via ${pick(r, COGNOMI)} ${1 + Math.floor(r() * 180)}`,
         cap, citta, provincia: prov,
         codiceFiscale: cfValido(`RSS${pick(r, COGNOMI).slice(0, 3).toUpperCase()}80A01F205`),
-        pec: `pec@${pick(r, COGNOMI).toLowerCase()}.legalmail.it`,
+        pec: `pec@${dominio(pick(r, COGNOMI))}`,
         sdi: r() > 0.4 ? 'M5UXCR1' : '0000000',
       }),
       pIva: pivaValida(r()),
@@ -155,7 +169,7 @@ function genClienti(): any[] {
       aliquotaIvaId: 1,
       listinoId: r() > 0.7 ? 1 : null,
       ultimoAcquisto: r() > 0.2 ? iso(Math.floor(r() * 400)) : null,
-      fatturatoAnno: i === 2 ? IMPORTO_ENORME : round2(r() * 90000),
+      fatturatoAnno: casiLimite && i === 2 ? IMPORTO_ENORME : round2(r() * 90000),
       fattureInsolute: r() > 0.75 ? 1 + Math.floor(r() * 4) : 0,
       ancheFornitore: r() > 0.9,
       agenteId: r() > 0.6 ? 1 : null,
@@ -172,9 +186,9 @@ function genFornitori(): any[] {
     const [citta, prov, cap] = pick(r, CITTA);
     return {
       id: i + 1,
-      ragioneSociale: i === 0 ? NOME_LUNGHISSIMO : `${pick(r, SETTORI)} ${pick(r, COGNOMI)} ${pick(r, FORME)}`.trim(),
-      email: `ordini@${pick(r, COGNOMI).toLowerCase()}.it`,
-      telefono: `0${2 + Math.floor(r() * 8)} ${1000000 + Math.floor(r() * 8999999)}`,
+      ragioneSociale: casiLimite && i === 0 ? NOME_LUNGHISSIMO : `${pick(r, SETTORI)} ${pick(r, COGNOMI)} ${pick(r, FORME)}`.trim(),
+      email: `ordini@${dominio(pick(r, COGNOMI))}`,
+      telefono: telefonoFinto(r),
       via: `Via ${pick(r, SETTORI)} ${1 + Math.floor(r() * 90)}`,
       cap, citta, provincia: prov,
       pIva: pivaValida(r()),
@@ -190,7 +204,7 @@ function genProdotti(): any[] {
   const r = makeRng(303);
   return Array.from({ length: N }, (_, i) => {
     const servizio = r() > 0.78;
-    const descrizione = i === 0
+    const descrizione = casiLimite && i === 0
       ? 'Pannello sandwich coibentato in lamiera preverniciata con anima in poliuretano espanso — spessore 100 mm, lunghezza su misura'
       : servizio ? pick(r, SERVIZI) : pick(r, MATERIALI);
     // Il prezzo fuori scala sta oltre la finestra da cui `righe()` pesca i prodotti:
@@ -270,8 +284,8 @@ function genDocumenti(seed: number, opts: {
       controparteNome: c.ragioneSociale,
       stato: pick(r, opts.stati),
       note: r() > 0.8 ? 'Merce resa franco cantiere. Garanzia 24 mesi.' : '',
-      imponibile: i === 1 ? IMPORTO_ENORME : t.imponibile,
-      totale: i === 1 ? round2(IMPORTO_ENORME * 1.22) : t.totale,
+      imponibile: casiLimite && i === 1 ? IMPORTO_ENORME : t.imponibile,
+      totale: casiLimite && i === 1 ? round2(IMPORTO_ENORME * 1.22) : t.totale,
       tipoPagamentoId: tp.id,
       // Il backend restituisce anche il nome del pagamento (join su tipi_pagamento):
       // senza, la colonna "Pagamento" di Fatture e Acquisti era tutta "—".
@@ -404,7 +418,7 @@ const COLLEZIONI: Record<string, () => any[]> = {
     const r = makeRng(414);
     return Array.from({ length: 8 }, (_, i) => ({
       id: i + 1, nome: `${pick(r, COGNOMI)} ${pick(r, ['Marco', 'Luca', 'Anna', 'Giulia', 'Paolo'])}`,
-      email: `agente${i + 1}@ordeva.it`, telefono: `33${i} 1234567`,
+      email: `agente${i + 1}@ordeva.example`, telefono: `000 123450${i}`,
       provvigioneDefault: 3 + Math.floor(r() * 8), attivo: r() > 0.15,
     }));
   }),
@@ -423,7 +437,7 @@ const COLLEZIONI: Record<string, () => any[]> = {
       return {
         id: i + 1,
         nome: `${pick(r, ['Marco', 'Anna', 'Luca', 'Giulia', 'Paolo', 'Sara', 'Davide', 'Chiara'])} ${pick(r, COGNOMI)}`,
-        telefono: `0${2 + (i % 8)} ${1000000 + Math.floor(r() * 8999999)}`,
+        telefono: telefonoFinto(r),
         tipo: pick(r, tipi),
         ruolo: pick(r, ruoli),
         email: i % 4 === 0 ? `contatto${i + 1}@example.it` : '',
@@ -660,11 +674,10 @@ const AGGREGATI: Record<string, () => any> = {
     const r = makeRng(504);
     let cumulativo = 0;
     const items = Array.from({ length: 60 }, (_, i) => {
-      const d = new Date(2026, 0, 1 + i);
       const inn = round2(r() < 0.35 ? 800 + r() * 4000 : 0);
       const out = round2(r() < 0.3 ? 400 + r() * 2500 : 0);
       cumulativo = round2(cumulativo + inn - out);
-      return { date: d.toISOString().slice(0, 10), in: inn, out, cumulativo };
+      return { date: iso(-i), in: inn, out, cumulativo };
     });
     const totEntrate = round2(items.reduce((s, i) => s + i.in, 0));
     const totUscite = round2(items.reduce((s, i) => s + i.out, 0));

@@ -118,6 +118,55 @@
                 }
               ]
             },
+            "demo": {
+              "outputPath": "dist/demo",
+              "browser": "src/main.demo.ts",
+              "index": {
+                "input": "src/index.demo.html",
+                "output": "index.html"
+              },
+              "baseHref": "/prova/",
+              "assets": [
+                {
+                  "glob": "{favicon.ico,icon.png,help-shots/**}",
+                  "input": "public"
+                },
+                {
+                  "glob": "pdf.worker.min.mjs",
+                  "input": "node_modules/pdfjs-dist/build",
+                  "output": "/assets/pdfjs"
+                },
+                {
+                  "glob": "**/*",
+                  "input": "node_modules/pdfjs-dist/standard_fonts",
+                  "output": "/assets/pdfjs/standard_fonts"
+                }
+              ],
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.offline.ts"
+                }
+              ],
+              "budgets": [
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "16kB",
+                  "maximumError": "40kB"
+                }
+              ],
+              "optimization": {
+                "scripts": true,
+                "styles": {
+                  "minify": true,
+                  "inlineCritical": false
+                },
+                "fonts": true
+              },
+              "outputHashing": "all",
+              "sourceMap": false,
+              "serviceWorker": false
+            },
             "offline": {
               "fileReplacements": [
                 {

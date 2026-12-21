@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8"/>
+    <title>Prova Ordeva</title>
+    <base href="/"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+    <meta name="robots" content="noindex"/>
+    <!-- connect-src 'self': la prova non parla con nessun altro sito. -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' blob: data:; img-src 'self' data: blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-src 'self' blob: data:; worker-src 'self' blob:; object-src 'self' blob:; form-action 'none'"/>
+    <link rel="icon" type="image/x-icon" href="favicon.ico"/>
+    <meta name="theme-color" content="#0e2a38">
+    <style>
+      body { display: flex; flex-direction: column; }
+      app-root { flex: 1 1 0; min-height: 0; }
+      .prova-barra { flex: none; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 16px; padding: 6px 16px; background: #0a5170; color: #fff; font: 500 13px/1.4 Inter, system-ui, sans-serif; }
+      .prova-barra button, .prova-barra a { min-height: 28px; padding: 0 12px; display: inline-flex; align-items: center; border: 1px solid rgba(255,255,255,.55); border-radius: 6px; background: transparent; color: #fff; font: inherit; text-decoration: none; cursor: pointer; }
+      .prova-barra a { background: #fff; color: #0a5170; border-color: #fff; }
+      .prova-barra :focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+      .prova-stretto { display: none; }
+      .prova-barra.prova-spenta { background: #fde68a; color: #422006; }
+      .prova-spenta .prova-testo { display: none; }
+      .prova-barra.prova-spenta button { color: #422006; border-color: #422006; }
+      @media (max-width: 700px) { .prova-largo { display: none; } .prova-barra:not(.prova-spenta) .prova-stretto { display: inline; } }
+    </style>
+</head>
+  <body>
+    <div class="prova-barra" role="note">
+      <span id="prova-avviso" role="status"></span>
+      <span class="prova-testo prova-largo">Stai provando Ordeva con dati inventati. Quello che inserisci resta in questa pagina e sparisce quando la ricarichi.</span>
+      <span class="prova-testo prova-stretto">Prova con dati inventati: si usa meglio da PC o tablet.</span>
+      <button type="button" id="prova-ricomincia">Ricomincia</button>
+      <a href="https://github.com/paolodelu95/Ordeva/releases/latest" target="_blank" rel="noopener">Scarica Ordeva</a>
+    </div>
+    <app-root></app-root>
+    <noscript>Per provare Ordeva serve JavaScript attivo.</noscript>
+</body>
+</html>

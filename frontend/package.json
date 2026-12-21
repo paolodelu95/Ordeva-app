@@ -14,7 +14,8 @@
     "dev": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "node --no-warnings=MODULE_TYPELESS_PACKAGE_JSON --test src/app/utils/*.spec.ts"
+    "test": "node --no-warnings=MODULE_TYPELESS_PACKAGE_JSON --test src/app/utils/*.spec.ts && npm run test:prova",
+    "test:prova": "esbuild src/demo/memoria.spec.ts --bundle --platform=node --format=esm --log-level=warning --outfile=dist/test/memoria.spec.mjs && node --test dist/test/memoria.spec.mjs"
   },
   "private": true,
   "packageManager": "npm@11.12.1",

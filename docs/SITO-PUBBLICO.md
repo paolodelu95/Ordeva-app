@@ -8,8 +8,10 @@ Sito statico minimo che serve a tre cose:
    dentro l'app desktop via deep link `ordevaauth://`.
 3. Una **landing** essenziale con link al download.
 
-Sorgente: cartella [`site/`](../site) del repo. Nessun build step: sono file HTML/CSS
-statici, si pubblicano così come sono.
+4. La **prova online** (`/prova`): l'app vera con dati finti, tutta nel browser.
+
+Sorgente: cartella [`site/`](../site) per le pagine (HTML/CSS statici) e configurazione
+`demo` del frontend per la prova (`frontend/src/main.demo.ts`, `frontend/src/demo/`).
 
 ---
 
@@ -38,7 +40,27 @@ grep -rn "DA COMPILARE" site/
 
 ---
 
-## 2. Pubblicare su Cloudflare Pages
+## 2. Pubblicare un aggiornamento
+
+> Il progetto Cloudflare è nato collegato al repo `Ordeva`, che oggi contiene solo le
+> release: i push qui **non** aggiornano il sito. Si carica a mano la cartella pronta.
+
+```bash
+./scripts/prepara-sito.sh                 # crea dist/sito (pagine + /prova)
+npx wrangler login                        # solo la prima volta: apre il browser
+npx wrangler pages project list           # nome del progetto e ramo di produzione
+npx wrangler pages deploy dist/sito --project-name <progetto> --branch <ramo di produzione>
+```
+
+Con un `--branch` diverso da quello di produzione esce un indirizzo di anteprima
+`*.pages.dev`: comodo per guardare il risultato prima di toccare ordeva.it.
+
+Nel pannello Cloudflare conviene sospendere le pubblicazioni automatiche del progetto:
+un push sul repo `Ordeva` potrebbe altrimenti sostituire il sito.
+
+---
+
+## 2-bis. Prima configurazione (storico)
 
 ### 2a. Account + progetto
 
