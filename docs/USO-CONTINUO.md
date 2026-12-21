@@ -15,7 +15,8 @@ DDT rimasti raggruppandoli per cliente, e il ritorno su documenti già fatti per
 I test mirati coprono quello a cui abbiamo pensato. Questo copre il resto.
 
 - Lo strumento: [`scripts/uso-continuo.mjs`](../scripts/uso-continuo.mjs)
-- In CI ogni notte: [`.github/workflows/uso-continuo.yml`](../.github/workflows/uso-continuo.yml)
+- Si lancia a mano, sul proprio computer. Il giro notturno su GitHub è stato tolto il
+  22/12/2026: consumava minuti di Actions senza trovare difetti
 
 ---
 
@@ -213,6 +214,6 @@ riempie di rumore e smette di essere creduto.
 - **Non copre i pezzi che parlano col mondo**: invio allo SdI vero, OCR, marketplace.
 - **In modalità diagnostica non girano scheduler e backup automatico**, quindi i difetti
   che vivono lì non li vede.
-- **Su macOS e in CI gira su Chromium**, non sulla WebView di sistema: i difetti
+- **Gira su Chromium**, non sulla WebView di sistema: i difetti
   specifici di WebKit restano appannaggio dell'autotest `ORDEVA_SELFTEST` e delle prove
   a mano (vedi le differenze tra WebView nelle note di progetto).
