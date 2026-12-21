@@ -1,6 +1,7 @@
 import { inject, Component, OnInit, Inject } from '@angular/core';
 import { ConfirmService } from '../shared/confirm-dialog';
 import { CommonModule, DatePipe } from '@angular/common';
+import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatButtonModule } from '@angular/material/button';
@@ -828,6 +829,7 @@ export class AgendaComponent implements OnInit {
   todoKo = false;
   i18n = inject(I18nService);
   private confirm = inject(ConfirmService);
+  private router = inject(Router);
   tabIndex = 0;
   giorniSettimana = ['agenda.giorni.lun', 'agenda.giorni.mar', 'agenda.giorni.mer', 'agenda.giorni.gio', 'agenda.giorni.ven', 'agenda.giorni.sab', 'agenda.giorni.dom'];
 
@@ -992,7 +994,7 @@ export class AgendaComponent implements OnInit {
       const app = this.appuntamenti.find(a => a.id === e.sourceId);
       if (app) this.modificaAppuntamento(app);
     } else if (e.route) {
-      window.location.href = e.route;
+      void this.router.navigateByUrl(e.route);
     }
   }
 
