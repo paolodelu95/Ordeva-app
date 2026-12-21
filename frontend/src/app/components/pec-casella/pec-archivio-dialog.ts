@@ -120,7 +120,6 @@ export class PecArchivioDialogComponent implements OnInit {
   async archivia(a: PecAnno) {
     this.fase = 'lavoro';
     this.errore = '';
-    this.spostati = 0;
     try {
       // Prima si leggono le fatture arrivate: il server non sposta quelle non ancora viste.
       await firstValueFrom(this.ds.controllaEsitiPec());
@@ -133,8 +132,17 @@ export class PecArchivioDialogComponent implements OnInit {
       }
       this.fase = 'finito';
     } catch (e) {
+      await this.aggiornaConteggi(a.anno);
       this.fallito(e);
     }
+  }
+
+  /** Dopo un'interruzione: quanti ne restano davvero (se la casella risponde). */
+  private async aggiornaConteggi(anno: number) {
+    try {
+      this.anni = (await firstValueFrom(this.ds.getAnniPec())).anni ?? [];
+      this.scelto = this.anni.find(x => x.anno === anno) ?? this.anni[0] ?? null;
+    } catch { /* restano i conteggi di prima: l'errore vero è già mostrato */ }
   }
 
   private fallito(e: any) {

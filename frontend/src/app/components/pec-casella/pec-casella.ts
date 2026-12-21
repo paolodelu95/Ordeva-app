@@ -12,7 +12,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Observable, Subject, catchError, debounceTime, distinctUntilChanged, map, of, switchMap } from 'rxjs';
-import { PecCartella, PecElenco, PecEsitoInvio, PecFiltro, PecIntestazione, PecMessaggio } from '../../models';
+import { PecAnno, PecCartella, PecElenco, PecEsitoInvio, PecFiltro, PecIntestazione, PecMessaggio } from '../../models';
 import { DataService } from '../../services/data.service';
 import { I18nService } from '../../services/i18n.service';
 import { TPipe } from '../../pipes/t.pipe';
@@ -29,6 +29,7 @@ type Pannello = 'cartelle' | 'lista' | 'lettore';
 type Esito<T> = { ok: T } | { errore: string };
 
 const PER_PAGINA = 50;
+const CHIAVE_PROPOSTA = 'ordeva.pec.archivio.nonOra';
 const ICONE_CARTELLA: Record<string, string> = {
   inbox: 'inbox', sent: 'send', drafts: 'drafts', trash: 'delete', junk: 'report', archive: 'archive',
 };
@@ -74,6 +75,14 @@ const FILTRI: PecFiltro[] = ['tutti', 'sdi', 'ricevute', 'nonLetti'];
           </div>
         }
         @default {
+          @if (daArchiviare; as a) {
+            <div class="proposta" role="status">
+              <mat-icon>archive</mat-icon>
+              <span>{{ 'pec.archivio.proposta' | t:{ n: a.arrivo + a.inviata, anno: a.anno } }}</span>
+              <button mat-button type="button" (click)="apriArchivio()">{{ 'pec.archivio.apri' | t }}</button>
+              <button mat-button type="button" (click)="nonOra(a.anno)">{{ 'pec.archivio.nonOra' | t }}</button>
+            </div>
+          }
           <div class="shell" [ngClass]="'p-' + pannello">
             <nav class="pane pane-cartelle" [attr.aria-label]="'pec.cartelle' | t">
               <div class="pane-titolo">{{ 'pec.cartelle' | t }}</div>
@@ -226,6 +235,13 @@ const FILTRI: PecFiltro[] = ['tutti', 'sdi', 'ricevute', 'nonLetti'];
     .pane-lettore { padding: 20px 24px; }
     .solo-stretto { display: none; }
 
+    .proposta {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 12px; padding: 6px 12px;
+      border-radius: var(--radius-md); background: var(--primary-soft); color: var(--text-primary); font-size: 13px;
+    }
+    .proposta mat-icon { color: var(--primary); }
+    .proposta span { flex: 1 1 260px; }
+
     /* Finestra stretta: un pannello alla volta, con "indietro". */
     @media (max-width: 1099px) {
       .shell { grid-template-columns: minmax(0, 1fr); }
@@ -265,6 +281,10 @@ export class PecCasellaComponent implements OnInit {
   messaggio: PecMessaggio | null = null;
   caricamentoMsg = false;
   erroreMsg = '';
+
+  /** L'anno appena concluso, se ha ancora posta fuori dall'archivio. */
+  daArchiviare: PecAnno | null = null;
+  private propostaCercata = false;
 
   private cerca$ = new Subject<string>();
   private lista$ = new Subject<void>();
@@ -337,7 +357,27 @@ export class PecCasellaComponent implements OnInit {
   /** Archivio per anno: se qualcosa è stato spostato, cartelle ed elenco si rileggono. */
   apriArchivio() {
     this.dialog.open<PecArchivioDialogComponent, void, boolean>(PecArchivioDialogComponent, { maxWidth: '96vw', disableClose: true })
-      .afterClosed().subscribe(spostati => { if (spostati) this.caricaCartelle(); });
+      .afterClosed().subscribe(spostati => {
+        if (!spostati) return;
+        this.daArchiviare = null;
+        this.caricaCartelle();
+      });
+  }
+
+  /** Al cambio d'anno propone l'archivio; "Non ora" vale fino all'anno dopo. */
+  private cercaProposta() {
+    const scorso = new Date().getFullYear() - 1;
+    if (this.propostaCercata || localStorage.getItem(CHIAVE_PROPOSTA) === String(scorso)) return;
+    this.propostaCercata = true;
+    this.ds.getAnniPec().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: r => { this.daArchiviare = r.anni?.find(a => a.anno === scorso) ?? null; },
+      error: () => { /* è solo un suggerimento: se la casella non risponde lo dice già l'elenco */ },
+    });
+  }
+
+  nonOra(anno: number) {
+    localStorage.setItem(CHIAVE_PROPOSTA, String(anno));
+    this.daArchiviare = null;
   }
 
   vaiImpostazioni() { this.router.navigate(['/impostazioni']); }
@@ -389,6 +429,7 @@ export class PecCasellaComponent implements OnInit {
       return;
     }
     this.elenco = r.ok;
+    this.cercaProposta();
     // Il messaggio aperto resta selezionato se è ancora in pagina (con il suo stato "letto").
     const ancora = this.selezionato && r.ok.messaggi.find(m => m.uid === this.selezionato?.uid);
     if (this.selezionato) this.selezionato = ancora || this.selezionato;

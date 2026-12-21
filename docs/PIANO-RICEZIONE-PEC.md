@@ -163,7 +163,7 @@ Outlook/Thunderbird.
   cancellazione se il server non ha `MOVE`).
 - Solo su conferma dell'utente (cambia la casella anche per gli altri
   programmi), con riepilogo di quanti messaggi verranno spostati.
-- Si può rifare a mano da Impostazioni → PEC per un anno a scelta.
+- Si può rifare a mano dalla pagina Casella PEC ("Archivia per anno").
 - Il cursore di ricezione si basa su UID della sola INBOX: dopo lo spostamento
   non si rileggono i messaggi già importati (anti-doppione comunque attivo).
 

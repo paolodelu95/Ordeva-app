@@ -3220,7 +3220,7 @@ html.density-compact {
   .mat-mdc-dialog-actions { padding: 8px 16px 14px !important; }
 
   // ── Hero dei dialog ──
-  .dialog-hero { padding: 1px 0 7px; }
+  .dialog-hero:not(.mat-mdc-dialog-title) { padding: 1px 0 7px; }
   .dialog-hero-icon { width: 28px; height: 28px;
     mat-icon { font-size: 16px; width: 16px; height: 16px; } }
 
