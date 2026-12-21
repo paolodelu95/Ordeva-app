@@ -92,7 +92,7 @@ import { pIvaValidator, codiceFiscaleValidator, ibanValidator } from '../../vali
           <mat-checkbox [(ngModel)]="tp.attivo">{{ 'impostazioni.dialog.tipoPagamento.attivo' | t }}</mat-checkbox>
         </div>
         @if (tp.immediato) {
-          <p style="color:#11769b;font-size:13px;margin:0">
+          <p style="color:var(--primary);font-size:13px;margin:0">
             {{ 'impostazioni.dialog.tipoPagamento.immediatoHint' | t }}
           </p>
         }
@@ -767,7 +767,8 @@ export class ImpostazioniComponent implements OnInit, OnDestroy {
     if (this.offline) this.loadBackupConfig();
     if (this.offline && this.isDesktop) this.loadSistemaPercorsi();
     this.loadNextNumeri();
-    this.ds.getAzienda().subscribe(a => {
+    this.ds.getAzienda().subscribe({ error: () => { this.aziendaKo = true; }, next: a => {
+      this.aziendaLetta = true;
       if (a) {
         this.form.patchValue(a);
         this.smtpPassDaReinserire = !!a.smtpPassDaReinserire;
@@ -795,7 +796,7 @@ export class ImpostazioniComponent implements OnInit, OnDestroy {
         this.notificheConfig = normalizzaNotifiche(a.notificheConfig);
         this.caricaClientiSenzaAvviso();
       }
-    });
+    } });
 
     this.comune = new CompilatoreComune(this.cityService,
       () => this.form.getRawValue(),
@@ -1045,8 +1046,22 @@ export class ImpostazioniComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** Dati aziendali letti: solo da qui in poi si possono salvare. */
+  private aziendaLetta = false;
+  aziendaKo = false;
+  /** Sezioni che mostrano e riscrivono i dati aziendali. */
+  get sezioneSenzaDati(): boolean {
+    return this.aziendaKo && (this.isFormSection || this.sezione === 'grafica' || this.sezione === 'avvisi');
+  }
+
   /** `dopo`/`annullato`: per chi deve proseguire solo a salvataggio avvenuto (es. prova PEC). */
   save(dopo?: () => void, annullato?: () => void) {
+    // Si riscrive tutta l'anagrafica: senza averla letta la si svuoterebbe.
+    if (!this.aziendaLetta) {
+      this.snack.open(this.i18n.t('comune.erroreCaricamento.titolo'), 'OK', { duration: 5000, panelClass: 'snack-error' });
+      annullato?.();
+      return;
+    }
     const v = this.form.value;
     const cambiati: PrefissoCambiato[] = this.PREFISSI_MAP
       .filter(({ field }) => (this.prefissiOriginali[field] ?? '') !== (v[field] || ''))
@@ -1519,13 +1534,11 @@ export class ImpostazioniComponent implements OnInit, OnDestroy {
 
   testSmtp() {
     this.emailTesting = true;
-    this.ds.saveAzienda({ ...this.form.value, logo: this.logoPreview } as Azienda).subscribe({
-      next: () => this.ds.testSmtp().subscribe({
-        next: () => { this.emailTesting = false; this.snack.open('Connessione SMTP riuscita!', '', { duration: 3000 }); },
-        error: e => { this.emailTesting = false; this.snack.open('Errore SMTP: ' + e.error?.error, '', { duration: 5000 }); }
-      }),
-      error: () => { this.emailTesting = false; }
-    });
+    // Dal salvataggio normale: uno suo, incompleto, azzerava prefissi e grafica.
+    this.save(() => this.ds.testSmtp().subscribe({
+      next: () => { this.emailTesting = false; this.snack.open('Connessione SMTP riuscita!', '', { duration: 3000 }); },
+      error: e => { this.emailTesting = false; this.snack.open('Errore SMTP: ' + e.error?.error, '', { duration: 5000 }); }
+    }), () => { this.emailTesting = false; });
   }
 
   // ── Tipi Pagamento ──────────────────────────────────────────────────────────

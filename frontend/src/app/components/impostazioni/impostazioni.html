@@ -19,6 +19,9 @@
     </nav>
 
     <div class="settings-content">
+      @if (sezioneSenzaDati) {
+        <div class="card"><app-empty-state [letturaKo]="true" /></div>
+      } @else {
       @switch (sezione) {
 
       <!-- ── Azienda ─────────────────────────────────────────────────────────── -->
@@ -29,12 +32,12 @@
             <h3 class="section-title">{{ 'impostazioni.azienda.logoTitle' | t }}</h3>
             <div style="display:flex;align-items:center;gap:16px;margin-bottom:16px">
               @if (logoPreview) {
-                <img [src]="logoPreview" [alt]="'impostazioni.azienda.logoTitle' | t" style="max-height:64px;max-width:200px;object-fit:contain;border:1px solid #e2e8f0;border-radius:6px;padding:4px;background:#fff">
+                <img [src]="logoPreview" [alt]="'impostazioni.azienda.logoTitle' | t" style="max-height:64px;max-width:200px;object-fit:contain;border:1px solid var(--border);border-radius:6px;padding:4px;background:var(--bg-surface)">
                 <button mat-stroked-button type="button" color="warn" (click)="removeLogo()">
                   <mat-icon>delete</mat-icon> {{ 'impostazioni.azienda.rimuovi' | t }}
                 </button>
               } @else {
-                <div style="width:200px;height:64px;border:2px dashed #e2e8f0;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:12px">
+                <div style="width:200px;height:64px;border:2px dashed var(--border);border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--text-tertiary);font-size:12px">
                   {{ 'impostazioni.azienda.nessunLogo' | t }}
                 </div>
               }
@@ -153,7 +156,7 @@
                     <mat-option [value]="c.name" (onSelectionChange)="$event.isUserInput && comune.scegli(c)"><app-opzione-comune [c]="c" /></mat-option>
                   }
                 </mat-autocomplete>
-                <button mat-icon-button matSuffix type="button" [matTooltip]="'shared.citySearch.tooltip' | t" (click)="cercaComune()">
+                <button mat-icon-button matSuffix type="button" [matTooltip]="'shared.citySearch.tooltip' | t" [attr.aria-label]="'shared.citySearch.tooltip' | t" (click)="cercaComune()">
                   <mat-icon>search</mat-icon>
                 </button>
               </mat-form-field>
@@ -352,7 +355,7 @@
       <div class="tab-content">
         <div class="card" style="max-width:760px">
           <h3 class="section-title">Moduli attivi</h3>
-          <p style="color:#64748b;font-size:13px;margin-bottom:16px">
+          <p style="color:var(--text-tertiary);font-size:13px;margin-bottom:16px">
             Attiva o disattiva i moduli per questo magazzino. I moduli disattivati spariscono
             dal menu e dalla Home App. I moduli <b>Core</b> sono sempre attivi e necessari al
             funzionamento del gestionale.
@@ -360,18 +363,18 @@
 
           @for (cat of categorieModuli(); track cat) {
             <div style="margin-bottom:24px">
-              <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:#94a3b8;margin-bottom:10px">{{ cat }}</div>
+              <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;color:var(--text-tertiary);margin-bottom:10px">{{ cat }}</div>
               @for (m of moduliPerCategoria(cat); track m.slug) {
-                <div style="display:flex;align-items:center;gap:14px;padding:10px 12px;border:1px solid #e2e8f0;border-radius:8px;margin-bottom:8px;background:#fff">
-                  <mat-icon style="color:#11769b;font-size:24px;width:24px;height:24px">{{ m.icona }}</mat-icon>
+                <div style="display:flex;align-items:center;gap:14px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;background:var(--bg-surface)">
+                  <mat-icon style="color:var(--primary);font-size:24px;width:24px;height:24px">{{ m.icona }}</mat-icon>
                   <div style="flex:1;min-width:0">
-                    <div style="font-weight:600;font-size:14px;color:#0f172a">
+                    <div style="font-weight:600;font-size:14px;color:var(--text-primary)">
                       {{ m.nome }}
                       @if (m.core) {
                         <span style="display:inline-block;font-size:10px;font-weight:700;padding:2px 6px;border-radius:10px;background:#cde3ec;color:#0b5066;margin-left:6px">CORE</span>
                       }
                     </div>
-                    <div style="font-size:12px;color:#64748b">{{ m.descrizione }}</div>
+                    <div style="font-size:12px;color:var(--text-tertiary)">{{ m.descrizione }}</div>
                   </div>
                   <mat-slide-toggle
                     [checked]="m.attivo"
@@ -392,7 +395,7 @@
 
         <div class="card" style="max-width:700px;margin-bottom:16px">
           <h3 class="section-title">Modalità di invio</h3>
-          <p style="color:#64748b;font-size:13px;margin-bottom:16px">
+          <p style="color:var(--text-tertiary);font-size:13px;margin-bottom:16px">
             {{ 'impostazioni.email.scegliMetodo' | t }}
           </p>
           <form [formGroup]="form">
@@ -400,25 +403,25 @@
               <mat-radio-button value="SMTP">
                 <div style="display:flex;flex-direction:column;line-height:1.3">
                   <span style="font-weight:600">Client integrato (SMTP)</span>
-                  <span style="font-size:12px;color:#64748b">L'invio avviene dal server con le credenziali SMTP configurate qui sotto. Supporta HTML e allegati.</span>
+                  <span style="font-size:12px;color:var(--text-tertiary)">L'invio avviene dal server con le credenziali SMTP configurate qui sotto. Supporta HTML e allegati.</span>
                 </div>
               </mat-radio-button>
               <mat-radio-button value="MAILTO">
                 <div style="display:flex;flex-direction:column;line-height:1.3">
                   <span style="font-weight:600">App mail del dispositivo</span>
-                  <span style="font-size:12px;color:#64748b">Apre il client mail predefinito (Mail.app / Outlook desktop / app mobile). Richiede che il sistema abbia un client mail vero come default — su molti Mac il default è un browser, in quel caso scegli una delle opzioni webmail qui sotto.</span>
+                  <span style="font-size:12px;color:var(--text-tertiary)">Apre il client mail predefinito (Mail.app / Outlook desktop / app mobile). Richiede che il sistema abbia un client mail vero come default — su molti Mac il default è un browser, in quel caso scegli una delle opzioni webmail qui sotto.</span>
                 </div>
               </mat-radio-button>
               <mat-radio-button value="WEBMAIL_GMAIL">
                 <div style="display:flex;flex-direction:column;line-height:1.3">
                   <span style="font-weight:600">Gmail (web)</span>
-                  <span style="font-size:12px;color:#64748b">Apre il composer di Gmail in una nuova scheda con destinatario, oggetto e testo precompilati. Funziona sempre se sei loggato a Gmail.</span>
+                  <span style="font-size:12px;color:var(--text-tertiary)">Apre il composer di Gmail in una nuova scheda con destinatario, oggetto e testo precompilati. Funziona sempre se sei loggato a Gmail.</span>
                 </div>
               </mat-radio-button>
               <mat-radio-button value="WEBMAIL_OUTLOOK">
                 <div style="display:flex;flex-direction:column;line-height:1.3">
                   <span style="font-weight:600">Outlook (web)</span>
-                  <span style="font-size:12px;color:#64748b">Apre il composer di Outlook web in una nuova scheda. Per chi usa Microsoft 365 / Outlook.com.</span>
+                  <span style="font-size:12px;color:var(--text-tertiary)">Apre il composer di Outlook web in una nuova scheda. Per chi usa Microsoft 365 / Outlook.com.</span>
                 </div>
               </mat-radio-button>
             </mat-radio-group>
@@ -430,7 +433,7 @@
 
         <div class="card" style="max-width:700px">
           <h3 class="section-title">Configurazione SMTP</h3>
-          <p style="color:#64748b;font-size:13px;margin-bottom:16px">
+          <p style="color:var(--text-tertiary);font-size:13px;margin-bottom:16px">
             Necessaria solo in modalità "Client integrato". Configura il server di posta per inviare fatture, acquisti e solleciti direttamente dal gestionale.
           </p>
           <form [formGroup]="form" class="dialog-form">
@@ -548,7 +551,7 @@
       <div class="tab-content">
         <div class="card" style="max-width:700px">
           <h3 class="section-title">{{ 'impostazioni.sdi.title' | t }}</h3>
-          <p style="color:#64748b;font-size:13px;margin-bottom:16px">
+          <p style="color:var(--text-tertiary);font-size:13px;margin-bottom:16px">
             {{ (canalePec ? 'impostazioni.sdi.introPec' : 'impostazioni.sdi.intro') | t }}
           </p>
           @if (!sdiConfigured && !canalePec) {
@@ -581,7 +584,7 @@
               </mat-select>
             </mat-form-field>
             @if (form.get('sdiProvider')?.value === 'FIC') {
-              <p style="color:#64748b;font-size:12px;margin:-4px 0 12px">
+              <p style="color:var(--text-tertiary);font-size:12px;margin:-4px 0 12px">
                 {{ 'impostazioni.sdi.ficNote' | t }}
               </p>
             }
@@ -688,7 +691,7 @@
       <div class="tab-content">
         <div class="card" style="max-width:760px">
           <h3 class="section-title">{{ 'impostazioni.backup.title' | t }}</h3>
-          <p style="color:#64748b;font-size:13px;margin-bottom:16px">
+          <p style="color:var(--text-tertiary);font-size:13px;margin-bottom:16px">
             {{ 'impostazioni.backup.intro' | t }}
           </p>
           <p class="backup-contenuto">
@@ -703,38 +706,38 @@
               </button>
             }
             @if (backupCfg.dir) {
-              <span style="font-size:13px;color:#0f172a;word-break:break-all">{{ backupCfg.dir }}</span>
+              <span style="font-size:13px;color:var(--text-primary);word-break:break-all">{{ backupCfg.dir }}</span>
               @if (isDesktop) {
                 <button mat-icon-button type="button" [title]="'impostazioni.backup.apriCartella' | t" (click)="openBackupFolder()"><mat-icon>open_in_new</mat-icon></button>
               }
             } @else {
-              <span style="font-size:13px;color:#94a3b8">{{ 'impostazioni.backup.nessunaCartella' | t }}</span>
+              <span style="font-size:13px;color:var(--text-tertiary)">{{ 'impostazioni.backup.nessunaCartella' | t }}</span>
             }
           </div>
 
-          <div style="padding:10px 0;border-top:1px solid #e2e8f0">
+          <div style="padding:10px 0;border-top:1px solid var(--border)">
             <mat-slide-toggle [checked]="backupCfg.enabled" (change)="setBackupEnabled($event.checked)" [disabled]="!backupCfg.dir">
               <span style="font-weight:600">{{ 'impostazioni.backup.attivo' | t }}</span>
             </mat-slide-toggle>
           </div>
 
-          <div style="padding:10px 0;border-top:1px solid #e2e8f0">
+          <div style="padding:10px 0;border-top:1px solid var(--border)">
             <mat-slide-toggle [checked]="backupCfg.encrypt" (change)="setBackupEncrypt($event.checked)" [disabled]="!backupCfg.passwordSet">
               <span style="font-weight:600">{{ 'impostazioni.backup.cifra' | t }}</span>
             </mat-slide-toggle>
             @if (!backupCfg.passwordSet) {
-              <p style="color:#94a3b8;font-size:12px;margin:6px 0 0 52px">{{ 'impostazioni.backup.richiedePw' | t }}</p>
+              <p style="color:var(--text-tertiary);font-size:12px;margin:6px 0 0 52px">{{ 'impostazioni.backup.richiedePw' | t }}</p>
             } @else if (backupCfg.encrypt && !backupCfg.keyReady) {
-              <p style="color:#b45309;font-size:12px;margin:6px 0 0 52px">{{ 'impostazioni.backup.sbloccaPerCifrare' | t }}</p>
+              <p style="color:var(--warning-on);font-size:12px;margin:6px 0 0 52px">{{ 'impostazioni.backup.sbloccaPerCifrare' | t }}</p>
             }
           </div>
 
-          <div style="padding:10px 0;border-top:1px solid #e2e8f0;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-            <span style="font-size:13px;color:#475569">{{ 'impostazioni.backup.avvisamiSeNonEseguo' | t }}</span>
+          <div style="padding:10px 0;border-top:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <span style="font-size:13px;color:var(--text-secondary)">{{ 'impostazioni.backup.avvisamiSeNonEseguo' | t }}</span>
             <mat-form-field appearance="outline" style="width:90px" subscriptSizing="dynamic">
               <input matInput type="number" min="1" max="60" [value]="backupCfg.alertDays" (change)="setBackupAlertDays(+$any($event.target).value)">
             </mat-form-field>
-            <span style="font-size:13px;color:#475569">{{ 'impostazioni.backup.giorni' | t }}</span>
+            <span style="font-size:13px;color:var(--text-secondary)">{{ 'impostazioni.backup.giorni' | t }}</span>
             @if (backupCfg.alertDisabled) {
               <button mat-stroked-button type="button" (click)="reenableBackupAlert()" style="margin-left:auto">
                 <mat-icon>notifications_active</mat-icon> {{ 'impostazioni.backup.riattivaAvvisi' | t }}
@@ -742,17 +745,17 @@
             }
           </div>
 
-          <div style="padding:10px 0;border-top:1px solid #e2e8f0;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-            <span style="font-size:13px;color:#475569">{{ 'impostazioni.backup.eliminaVecchiDi' | t }}</span>
+          <div style="padding:10px 0;border-top:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+            <span style="font-size:13px;color:var(--text-secondary)">{{ 'impostazioni.backup.eliminaVecchiDi' | t }}</span>
             <mat-form-field appearance="outline" style="width:90px" subscriptSizing="dynamic">
               <input matInput type="number" min="0" max="365" [value]="backupCfg.retentionDays" (change)="setBackupRetentionDays(+$any($event.target).value)">
             </mat-form-field>
-            <span style="font-size:13px;color:#475569">{{ 'impostazioni.backup.giorni' | t }}</span>
+            <span style="font-size:13px;color:var(--text-secondary)">{{ 'impostazioni.backup.giorni' | t }}</span>
             <button mat-stroked-button type="button" [disabled]="!backupCfg.dir || !backupCfg.retentionDays" (click)="pruneOldBackups()" style="margin-left:auto">
               <mat-icon>delete_sweep</mat-icon> {{ 'impostazioni.backup.eliminaOraVecchi' | t }}
             </button>
           </div>
-          <p style="font-size:12px;color:#94a3b8;margin:0 0 4px 0">
+          <p style="font-size:12px;color:var(--text-tertiary);margin:0 0 4px 0">
             @if (backupCfg.retentionDays) {
               {{ 'impostazioni.backup.retentionAttivo' | t:{ giorni: backupCfg.retentionDays } }}
             } @else {
@@ -760,14 +763,14 @@
             }
           </p>
 
-          <div style="display:flex;align-items:center;gap:12px;padding-top:14px;border-top:1px solid #e2e8f0;margin-top:6px">
+          <div style="display:flex;align-items:center;gap:12px;padding-top:14px;border-top:1px solid var(--border);margin-top:6px">
             <button mat-flat-button color="primary" type="button" [disabled]="!backupCfg.dir || backupBusy" (click)="runBackupNow()">
               <mat-icon>backup</mat-icon> {{ 'impostazioni.backup.eseguiOra' | t }}
             </button>
             <button mat-stroked-button type="button" [disabled]="!backupCfg.dir || verificaBusy" (click)="verificaBackup()">
               <mat-icon>fact_check</mat-icon> {{ 'impostazioni.backup.verifica' | t }}
             </button>
-            <span style="font-size:12px;color:#64748b">
+            <span style="font-size:12px;color:var(--text-tertiary)">
               @if (backupCfg.lastAt) { {{ 'impostazioni.backup.ultimoBackup' | t:{ data: (backupCfg.lastAt | date:'dd/MM/yyyy HH:mm') ?? '' } }} }
               @else { {{ 'impostazioni.backup.nessunBackupEseguito' | t }} }
             </span>
@@ -782,17 +785,17 @@
               <div style="font-size:13px">
                 @if (verificaEsito.ok) {
                   <b>{{ 'impostazioni.backup.verificaOk' | t }}</b>
-                  <div style="color:#475569">{{ 'impostazioni.backup.verificaDettaglio' | t:{ file: verificaEsito.file, tabelle: verificaEsito.tabelle } }}</div>
+                  <div style="color:var(--text-secondary)">{{ 'impostazioni.backup.verificaDettaglio' | t:{ file: verificaEsito.file, tabelle: verificaEsito.tabelle } }}</div>
                 } @else {
                   <b>{{ 'impostazioni.backup.verificaKo' | t }}</b>
-                  <div style="color:#475569">{{ verificaEsito.problema }}</div>
+                  <div style="color:var(--text-secondary)">{{ verificaEsito.problema }}</div>
                 }
               </div>
             </div>
           }
 
           <h3 class="section-title" style="margin-top:22px">{{ 'impostazioni.backup.ripristino' | t }}</h3>
-          <p style="color:#64748b;font-size:13px;margin-bottom:10px">
+          <p style="color:var(--text-tertiary);font-size:13px;margin-bottom:10px">
             {{ 'impostazioni.backup.ripristinoHint' | t }}
           </p>
           @if (isDesktop) {
@@ -828,12 +831,12 @@
 
         <div class="card" style="max-width:760px;margin-top:16px">
           <h3 class="section-title">{{ 'impostazioni.dati.doveTitle' | t }}</h3>
-          <p style="color:#64748b;font-size:13px;margin-bottom:16px">
+          <p style="color:var(--text-tertiary);font-size:13px;margin-bottom:16px">
             {{ 'impostazioni.dati.doveHint' | t }}
           </p>
 
           <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px">
-            <span style="font-size:13px;color:#0f172a;word-break:break-all"><b>{{ 'impostazioni.dati.cartella' | t }}</b> {{ dataDir || '—' }}</span>
+            <span style="font-size:13px;color:var(--text-primary);word-break:break-all"><b>{{ 'impostazioni.dati.cartella' | t }}</b> {{ dataDir || '—' }}</span>
             <button mat-icon-button type="button" [title]="'impostazioni.backup.apriCartella' | t" (click)="openDataFolder()"><mat-icon>open_in_new</mat-icon></button>
           </div>
 
@@ -852,21 +855,21 @@
             </table>
           }
 
-          <div style="display:flex;align-items:center;gap:12px;padding-top:14px;border-top:1px solid #e2e8f0;margin-top:6px">
+          <div style="display:flex;align-items:center;gap:12px;padding-top:14px;border-top:1px solid var(--border);margin-top:6px">
             <button mat-stroked-button type="button" [disabled]="dataBusy" (click)="changeDataFolder()">
               <mat-icon>drive_file_move</mat-icon> {{ 'impostazioni.dati.spostaCartella' | t }}
             </button>
           </div>
 
-          <div style="padding:12px 0 2px;border-top:1px solid #e2e8f0;margin-top:14px">
+          <div style="padding:12px 0 2px;border-top:1px solid var(--border);margin-top:14px">
             <mat-slide-toggle [checked]="autostart" (change)="setAutostart($event.checked)">
               <span style="font-weight:600">{{ 'impostazioni.dati.avviaAllAccensione' | t }}</span>
             </mat-slide-toggle>
-            <p style="color:#94a3b8;font-size:12px;margin:6px 0 0 52px">{{ 'impostazioni.dati.avviaAllAccensioneHint' | t }}</p>
+            <p style="color:var(--text-tertiary);font-size:12px;margin:6px 0 0 52px">{{ 'impostazioni.dati.avviaAllAccensioneHint' | t }}</p>
           </div>
 
           <h3 class="section-title" style="margin-top:22px">{{ 'impostazioni.dati.cronologiaTitle' | t }}</h3>
-          <p style="color:#64748b;font-size:13px;margin-bottom:12px">
+          <p style="color:var(--text-tertiary);font-size:13px;margin-bottom:12px">
             {{ 'impostazioni.dati.cronologiaHint' | t }}
           </p>
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
@@ -894,16 +897,16 @@
               <tr mat-row *matRowDef="let s; columns: ['data','dim','azioni'];"></tr>
             </table>
           } @else {
-            <p style="color:#94a3b8;font-size:13px">{{ 'impostazioni.dati.nessunoSnapshot' | t }}</p>
+            <p style="color:var(--text-tertiary);font-size:13px">{{ 'impostazioni.dati.nessunoSnapshot' | t }}</p>
           }
 
           <h3 class="section-title" style="margin-top:22px">{{ 'impostazioni.dati.cifraturaTitle' | t }}</h3>
-          <p style="color:#64748b;font-size:13px;margin-bottom:12px">
+          <p style="color:var(--text-tertiary);font-size:13px;margin-bottom:12px">
             {{ 'impostazioni.dati.cifraturaHint' | t }}
           </p>
 
           <h3 class="section-title" style="margin-top:22px">{{ 'impostazioni.dati.multiComputerTitle' | t }}</h3>
-          <p style="color:#64748b;font-size:13px;margin-bottom:12px">
+          <p style="color:var(--text-tertiary);font-size:13px;margin-bottom:12px">
             {{ 'impostazioni.dati.multiComputerHint' | t }}
           </p>
           <button mat-flat-button color="primary" type="button" [disabled]="dataBusy" (click)="chiudiSicuro()">
@@ -919,34 +922,34 @@
       <div class="tab-content">
         <div class="card" style="max-width:640px">
           <h3 class="section-title">Google</h3>
-          <p style="color:#64748b;font-size:13px;margin:0 0 14px">
+          <p style="color:var(--text-tertiary);font-size:13px;margin:0 0 14px">
             {{ 'impostazioni.google.intro' | t }}
           </p>
-          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid #e2e8f0">
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--border)">
             <mat-icon [style.color]="googleConfig?.connesso ? '#16a34a' : '#94a3b8'">{{ googleConfig?.connesso ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
-            <span style="flex:1;min-width:180px;font-size:14px;color:#0f172a">
+            <span style="flex:1;min-width:180px;font-size:14px;color:var(--text-primary)">
               {{ (googleConfig?.connesso ? 'impostazioni.google.connesso' : 'impostazioni.google.nonConnesso') | t }}
-              @if (googleConfig?.connesso && googleConfig?.accountLabel) { <span style="color:#64748b"> · {{ googleConfig?.accountLabel }}</span> }
+              @if (googleConfig?.connesso && googleConfig?.accountLabel) { <span style="color:var(--text-tertiary)"> · {{ googleConfig?.accountLabel }}</span> }
             </span>
           </div>
 
           @if (googleConfig?.connesso) {
-            <div style="padding:14px 0;border-bottom:1px solid #e2e8f0">
+            <div style="padding:14px 0;border-bottom:1px solid var(--border)">
               <mat-slide-toggle [checked]="!!googleConfig?.calendarAttivo" (change)="toggleGoogleCalendar()">
                 {{ 'impostazioni.google.sincronizzaCalendario' | t }}
               </mat-slide-toggle>
               @if (googleConfig?.calendarAttivo && googleConfig?.calendarUltimaSync) {
-                <p style="color:#94a3b8;font-size:12px;margin:6px 0 0 52px">
+                <p style="color:var(--text-tertiary);font-size:12px;margin:6px 0 0 52px">
                   {{ 'impostazioni.google.ultimaSync' | t:{ data: (googleConfig?.calendarUltimaSync | date:'dd/MM/yyyy HH:mm') ?? '' } }}
                 </p>
               }
             </div>
-            <div style="padding:14px 0;border-bottom:1px solid #e2e8f0">
+            <div style="padding:14px 0;border-bottom:1px solid var(--border)">
               <mat-slide-toggle [checked]="!!googleConfig?.tasksAttivo" (change)="toggleGoogleTasks()">
                 {{ 'impostazioni.google.sincronizzaTask' | t }}
               </mat-slide-toggle>
               @if (googleConfig?.tasksAttivo && googleConfig?.tasksUltimaSync) {
-                <p style="color:#94a3b8;font-size:12px;margin:6px 0 0 52px">
+                <p style="color:var(--text-tertiary);font-size:12px;margin:6px 0 0 52px">
                   {{ 'impostazioni.google.ultimaSync' | t:{ data: (googleConfig?.tasksUltimaSync | date:'dd/MM/yyyy HH:mm') ?? '' } }}
                 </p>
               }
@@ -970,7 +973,7 @@
             }
           </div>
           @if (googleConnettendoInCorso) {
-            <p style="color:#94a3b8;font-size:12px;margin:10px 0 0">
+            <p style="color:var(--text-tertiary);font-size:12px;margin:10px 0 0">
               {{ 'impostazioni.google.hintBrowser' | t }}
             </p>
           }
@@ -986,16 +989,16 @@
         <div class="card" style="max-width:640px">
           <h3 class="section-title">{{ 'impostazioni.aggiornamenti.versioneTitle' | t }}</h3>
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px">
-            <mat-icon style="color:#11769b">verified</mat-icon>
-            <span style="font-size:14px;color:#0f172a">{{ 'impostazioni.aggiornamenti.versioneInstallata' | t:{ v: (update.corrente() || '—') } }}</span>
+            <mat-icon style="color:var(--primary)">verified</mat-icon>
+            <span style="font-size:14px;color:var(--text-primary)">{{ 'impostazioni.aggiornamenti.versioneInstallata' | t:{ v: (update.corrente() || '—') } }}</span>
           </div>
 
           @if (update.disponibile(); as upd) {
             <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid #bfdbe7;background:#eef6f9;border-radius:10px;margin:6px 0 14px">
-              <mat-icon style="color:#0e6480">system_update</mat-icon>
-              <span style="flex:1;min-width:200px;font-size:14px;color:#0f172a">{{ 'impostazioni.aggiornamenti.disponibileVersione' | t:{ v: upd.version } }}</span>
+              <mat-icon style="color:var(--primary)">system_update</mat-icon>
+              <span style="flex:1;min-width:200px;font-size:14px;color:var(--text-primary)">{{ 'impostazioni.aggiornamenti.disponibileVersione' | t:{ v: upd.version } }}</span>
               @if (update.inCorso()) {
-                <span style="font-size:13px;color:#475569"><mat-spinner diameter="16" style="display:inline-block;vertical-align:middle;margin-right:6px"></mat-spinner> {{ 'impostazioni.aggiornamenti.scaricamento' | t }}</span>
+                <span style="font-size:13px;color:var(--text-secondary)"><mat-spinner diameter="16" style="display:inline-block;vertical-align:middle;margin-right:6px"></mat-spinner> {{ 'impostazioni.aggiornamenti.scaricamento' | t }}</span>
               } @else {
                 <button mat-flat-button color="primary" type="button" (click)="update.installaERiavvia()"><mat-icon>system_update</mat-icon> {{ 'impostazioni.aggiornamenti.aggiornaERiavvia' | t }}</button>
                 <a mat-stroked-button [href]="upd.url" target="_blank" rel="noopener"><mat-icon>open_in_new</mat-icon> {{ 'impostazioni.aggiornamenti.scaricaAMano' | t }}</a>
@@ -1008,11 +1011,11 @@
               @if (verificaInCorso) { <mat-spinner diameter="16" style="display:inline-block;margin-right:6px"></mat-spinner> }
               <mat-icon>refresh</mat-icon> {{ (verificaInCorso ? 'impostazioni.aggiornamenti.controllo' : 'impostazioni.aggiornamenti.verificaOra') | t }}
             </button>
-            <span style="font-size:12px;color:#94a3b8">{{ 'impostazioni.aggiornamenti.verificaHint' | t }}</span>
+            <span style="font-size:12px;color:var(--text-tertiary)">{{ 'impostazioni.aggiornamenti.verificaHint' | t }}</span>
           </div>
 
           <h3 class="section-title" style="margin-top:22px">{{ 'impostazioni.aggiornamenti.controlloAutomaticoTitle' | t }}</h3>
-          <p style="color:#64748b;font-size:13px;margin:0 0 14px">
+          <p style="color:var(--text-tertiary);font-size:13px;margin:0 0 14px">
             {{ 'impostazioni.aggiornamenti.controlloAutomaticoHint' | t }}
           </p>
           <mat-form-field appearance="outline" style="width:260px" subscriptSizing="dynamic">
@@ -1025,7 +1028,7 @@
             </mat-select>
           </mat-form-field>
 
-          <p style="color:#64748b;font-size:13px;margin:12px 0 0;padding-top:12px;border-top:1px solid #e2e8f0">
+          <p style="color:var(--text-tertiary);font-size:13px;margin:12px 0 0;padding-top:12px;border-top:1px solid var(--border)">
             {{ 'impostazioni.aggiornamenti.footerHint' | t }}
           </p>
         </div>
@@ -1038,20 +1041,20 @@
         <div class="card" style="max-width:600px">
           <h3 class="section-title">{{ 'impostazioni.avanzate.funzOpzionali' | t }}</h3>
           <form [formGroup]="form" class="dialog-form">
-            <div style="padding:12px 0;border-bottom:1px solid #e2e8f0">
+            <div style="padding:12px 0;border-bottom:1px solid var(--border)">
               <mat-slide-toggle formControlName="riordinoAutomatico">
                 <span style="font-weight:600">{{ 'impostazioni.avanzate.riordinoAuto' | t }}</span>
               </mat-slide-toggle>
-              <p style="color:#64748b;font-size:13px;margin:6px 0 0 52px">
+              <p style="color:var(--text-tertiary);font-size:13px;margin:6px 0 0 52px">
                 {{ 'impostazioni.avanzate.riordinoAutoHint' | t }}
               </p>
             </div>
             @if (!offline) {
-            <div style="padding:12px 0;border-bottom:1px solid #e2e8f0">
+            <div style="padding:12px 0;border-bottom:1px solid var(--border)">
               <mat-slide-toggle formControlName="multiUtenteAttivo">
                 <span style="font-weight:600">Multi-utente</span>
               </mat-slide-toggle>
-              <p style="color:#64748b;font-size:13px;margin:6px 0 0 52px">
+              <p style="color:var(--text-tertiary);font-size:13px;margin:6px 0 0 52px">
                 Abilita la gestione di più utenti con ruoli diversi (Admin, Commerciale, Magazziniere, Contabile, Operatore).
                 Gestisci gli utenti nel tab "Utenti".
               </p>
@@ -1066,23 +1069,23 @@
         <div class="card" style="max-width:600px;margin-top:16px">
           <h3 class="section-title">{{ 'impostazioni.avanzate.numerazioneTitle' | t }}</h3>
           <form [formGroup]="form" class="dialog-form">
-            <div style="padding:8px 0 16px;border-bottom:1px solid #e2e8f0">
+            <div style="padding:8px 0 16px;border-bottom:1px solid var(--border)">
               <mat-slide-toggle formControlName="numerazioneAnnuale">
                 <span style="font-weight:600">{{ 'impostazioni.avanzate.numerazioneAnnuale' | t }}</span>
               </mat-slide-toggle>
-              <p style="color:#64748b;font-size:13px;margin:6px 0 0 52px">
+              <p style="color:var(--text-tertiary);font-size:13px;margin:6px 0 0 52px">
                 {{ 'impostazioni.avanzate.numerazioneAnnualeHint' | t }}
               </p>
             </div>
-            <div style="padding:16px 0;border-bottom:1px solid #e2e8f0">
+            <div style="padding:16px 0;border-bottom:1px solid var(--border)">
               <mat-slide-toggle formControlName="lockDocumentiDefault">
                 <span style="font-weight:600">{{ 'impostazioni.avanzate.bloccaDocumenti' | t }}</span>
               </mat-slide-toggle>
-              <p style="color:#64748b;font-size:13px;margin:6px 0 0 52px">
+              <p style="color:var(--text-tertiary);font-size:13px;margin:6px 0 0 52px">
                 {{ 'impostazioni.avanzate.bloccaDocumentiHint' | t }}
               </p>
             </div>
-            <div style="padding:16px 0;border-bottom:1px solid #e2e8f0">
+            <div style="padding:16px 0;border-bottom:1px solid var(--border)">
               <mat-form-field appearance="outline" style="max-width:220px">
                 <mat-label>{{ 'impostazioni.avanzate.decimaliPrezzo' | t }}</mat-label>
                 <mat-select formControlName="decimaliPrezzo">
@@ -1090,11 +1093,11 @@
                   <mat-option [value]="3">{{ 'impostazioni.avanzate.decimaliPrezzo3' | t }}</mat-option>
                 </mat-select>
               </mat-form-field>
-              <p style="color:#64748b;font-size:13px;margin:6px 0 0">
+              <p style="color:var(--text-tertiary);font-size:13px;margin:6px 0 0">
                 {{ 'impostazioni.avanzate.decimaliPrezzoHint' | t }}
               </p>
             </div>
-            <p style="color:#64748b;font-size:13px;margin:12px 0 4px">
+            <p style="color:var(--text-tertiary);font-size:13px;margin:12px 0 4px">
               {{ 'impostazioni.avanzate.prefissiHint' | t }}
             </p>
             <div class="form-row" style="flex-wrap:wrap;gap:8px">
@@ -1119,19 +1122,19 @@
             </div>
           </form>
 
-          <div style="margin-top:8px;padding-top:14px;border-top:1px solid #e2e8f0">
-            <p style="font-size:12px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.04em;margin:0 0 10px">
+          <div style="margin-top:8px;padding-top:14px;border-top:1px solid var(--border)">
+            <p style="font-size:12px;font-weight:700;color:var(--text-tertiary);text-transform:uppercase;letter-spacing:.04em;margin:0 0 10px">
               {{ 'impostazioni.avanzate.anteprimaNumero' | t }}
             </p>
             <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px 16px">
               @for (t of numeriPreviewTipi; track t.tipo) {
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px">
-                  <span style="color:#64748b">{{ t.label }}</span>
-                  <b style="font-variant-numeric:tabular-nums;color:#0f172a">{{ nextNumeri[t.tipo] || '…' }}</b>
+                  <span style="color:var(--text-tertiary)">{{ t.label }}</span>
+                  <b style="font-variant-numeric:tabular-nums;color:var(--text-primary)">{{ nextNumeri[t.tipo] || '…' }}</b>
                 </div>
               }
             </div>
-            <p style="color:#94a3b8;font-size:12px;margin:10px 0 0">
+            <p style="color:var(--text-tertiary);font-size:12px;margin:10px 0 0">
               {{ 'impostazioni.avanzate.anteprimaHint' | t }}
             </p>
           </div>
@@ -1153,7 +1156,7 @@
               <mat-icon>person_add</mat-icon> Nuovo utente
             </button>
           </div>
-          <p style="color:#64748b;font-size:13px;margin-bottom:12px">
+          <p style="color:var(--text-tertiary);font-size:13px;margin-bottom:12px">
             Attiva la funzione "Multi-utente" nel tab Avanzate per utilizzare il login utente.
           </p>
           <table mat-table [dataSource]="utenti" class="mat-mdc-table">
@@ -1174,8 +1177,8 @@
             <ng-container matColumnDef="attivo">
               <th mat-header-cell *matHeaderCellDef>Attivo</th>
               <td mat-cell *matCellDef="let u">
-                @if (u.attivo) { <mat-icon style="color:#16a34a">check_circle</mat-icon> }
-                @else { <mat-icon style="color:#94a3b8">cancel</mat-icon> }
+                @if (u.attivo) { <mat-icon style="color:var(--success-on)">check_circle</mat-icon> }
+                @else { <mat-icon style="color:var(--text-tertiary)">cancel</mat-icon> }
               </td>
             </ng-container>
             <ng-container matColumnDef="azioni">
@@ -1184,7 +1187,7 @@
                 <button mat-icon-button type="button" [matMenuTriggerFor]="utMenu" [title]="'impostazioni.azioni' | t"><mat-icon>more_vert</mat-icon></button>
                 <mat-menu #utMenu="matMenu">
                   <button mat-menu-item type="button" (click)="openUtente(u)"><mat-icon>edit</mat-icon> {{ 'comune.modifica' | t }}</button>
-                  <button mat-menu-item type="button" (click)="deleteUtente(u)" style="color:#dc2626"><mat-icon style="color:#dc2626">delete</mat-icon> {{ 'comune.elimina' | t }}</button>
+                  <button mat-menu-item type="button" (click)="deleteUtente(u)" style="color:var(--danger-on)"><mat-icon style="color:var(--danger-on)">delete</mat-icon> {{ 'comune.elimina' | t }}</button>
                 </mat-menu>
               </td>
             </ng-container>
@@ -1214,7 +1217,7 @@
             <ng-container matColumnDef="conto">
               <th mat-header-cell *matHeaderCellDef>{{ 'impostazioni.pagamenti.colConto' | t }}</th>
               <td mat-cell *matCellDef="let t">
-                <mat-icon style="font-size:16px; vertical-align:middle; color:#64748b">
+                <mat-icon style="font-size:16px; vertical-align:middle; color:var(--text-tertiary)">
                   {{ t.conto === 'CASSA' ? 'account_balance_wallet' : 'account_balance' }}
                 </mat-icon>
                 {{ t.conto }}
@@ -1227,14 +1230,14 @@
             <ng-container matColumnDef="immediato">
               <th mat-header-cell *matHeaderCellDef>{{ 'impostazioni.pagamenti.colImmediato' | t }}</th>
               <td mat-cell *matCellDef="let t">
-                @if (t.immediato) { <mat-icon style="color:#16a34a">flash_on</mat-icon> }
+                @if (t.immediato) { <mat-icon style="color:var(--success-on)">flash_on</mat-icon> }
               </td>
             </ng-container>
             <ng-container matColumnDef="attivo">
               <th mat-header-cell *matHeaderCellDef>{{ 'impostazioni.pagamenti.colAttivo' | t }}</th>
               <td mat-cell *matCellDef="let t">
-                @if (t.attivo) { <mat-icon style="color:#16a34a">check_circle</mat-icon> }
-                @else { <mat-icon style="color:#94a3b8">cancel</mat-icon> }
+                @if (t.attivo) { <mat-icon style="color:var(--success-on)">check_circle</mat-icon> }
+                @else { <mat-icon style="color:var(--text-tertiary)">cancel</mat-icon> }
               </td>
             </ng-container>
             <ng-container matColumnDef="azioni">
@@ -1243,7 +1246,7 @@
                 <button mat-icon-button type="button" [matMenuTriggerFor]="tpMenu" [title]="'impostazioni.azioni' | t"><mat-icon>more_vert</mat-icon></button>
                 <mat-menu #tpMenu="matMenu">
                   <button mat-menu-item type="button" (click)="openTipoPagamento(t)"><mat-icon>edit</mat-icon> {{ 'impostazioni.modifica' | t }}</button>
-                  <button mat-menu-item type="button" (click)="deleteTipoPagamento(t)" style="color:#dc2626"><mat-icon style="color:#dc2626">delete</mat-icon> {{ 'impostazioni.elimina' | t }}</button>
+                  <button mat-menu-item type="button" (click)="deleteTipoPagamento(t)" style="color:var(--danger-on)"><mat-icon style="color:var(--danger-on)">delete</mat-icon> {{ 'impostazioni.elimina' | t }}</button>
                 </mat-menu>
               </td>
             </ng-container>
@@ -1276,7 +1279,7 @@
                 <button mat-icon-button type="button" [matMenuTriggerFor]="catMenu" [title]="'impostazioni.azioni' | t"><mat-icon>more_vert</mat-icon></button>
                 <mat-menu #catMenu="matMenu">
                   <button mat-menu-item type="button" (click)="openCategoria(c)"><mat-icon>edit</mat-icon> {{ 'impostazioni.modifica' | t }}</button>
-                  <button mat-menu-item type="button" (click)="deleteCategoria(c)" style="color:#dc2626"><mat-icon style="color:#dc2626">delete</mat-icon> {{ 'impostazioni.elimina' | t }}</button>
+                  <button mat-menu-item type="button" (click)="deleteCategoria(c)" style="color:var(--danger-on)"><mat-icon style="color:var(--danger-on)">delete</mat-icon> {{ 'impostazioni.elimina' | t }}</button>
                 </mat-menu>
               </td>
             </ng-container>
@@ -1306,7 +1309,7 @@
             <ng-container matColumnDef="simbolo">
               <th mat-header-cell *matHeaderCellDef>{{ 'impostazioni.unita.colSimbolo' | t }}</th>
               <td mat-cell *matCellDef="let u">
-                <code style="background:#f1f5f9;padding:2px 6px;border-radius:4px;font-size:13px">{{ u.simbolo }}</code>
+                <code style="background:var(--bg-subtle);padding:2px 6px;border-radius:4px;font-size:13px">{{ u.simbolo }}</code>
               </td>
             </ng-container>
             <ng-container matColumnDef="azioni">
@@ -1315,7 +1318,7 @@
                 <button mat-icon-button type="button" [matMenuTriggerFor]="umMenu" [title]="'impostazioni.azioni' | t"><mat-icon>more_vert</mat-icon></button>
                 <mat-menu #umMenu="matMenu">
                   <button mat-menu-item type="button" (click)="openUnitaMisura(u)"><mat-icon>edit</mat-icon> {{ 'impostazioni.modifica' | t }}</button>
-                  <button mat-menu-item type="button" (click)="deleteUnitaMisura(u)" style="color:#dc2626"><mat-icon style="color:#dc2626">delete</mat-icon> {{ 'impostazioni.elimina' | t }}</button>
+                  <button mat-menu-item type="button" (click)="deleteUnitaMisura(u)" style="color:var(--danger-on)"><mat-icon style="color:var(--danger-on)">delete</mat-icon> {{ 'impostazioni.elimina' | t }}</button>
                 </mat-menu>
               </td>
             </ng-container>
@@ -1349,8 +1352,8 @@
             <ng-container matColumnDef="attiva">
               <th mat-header-cell *matHeaderCellDef>{{ 'impostazioni.iva.colAttiva' | t }}</th>
               <td mat-cell *matCellDef="let a">
-                @if (a.attiva) { <mat-icon style="color:#16a34a">check_circle</mat-icon> }
-                @else { <mat-icon style="color:#94a3b8">cancel</mat-icon> }
+                @if (a.attiva) { <mat-icon style="color:var(--success-on)">check_circle</mat-icon> }
+                @else { <mat-icon style="color:var(--text-tertiary)">cancel</mat-icon> }
               </td>
             </ng-container>
             <ng-container matColumnDef="azioni">
@@ -1359,7 +1362,7 @@
                 <button mat-icon-button type="button" [matMenuTriggerFor]="ivaMenu" [title]="'impostazioni.azioni' | t"><mat-icon>more_vert</mat-icon></button>
                 <mat-menu #ivaMenu="matMenu">
                   <button mat-menu-item type="button" (click)="openAliquotaIva(a)"><mat-icon>edit</mat-icon> {{ 'impostazioni.modifica' | t }}</button>
-                  <button mat-menu-item type="button" (click)="deleteAliquotaIva(a)" style="color:#dc2626"><mat-icon style="color:#dc2626">delete</mat-icon> {{ 'impostazioni.elimina' | t }}</button>
+                  <button mat-menu-item type="button" (click)="deleteAliquotaIva(a)" style="color:var(--danger-on)"><mat-icon style="color:var(--danger-on)">delete</mat-icon> {{ 'impostazioni.elimina' | t }}</button>
                 </mat-menu>
               </td>
             </ng-container>
@@ -1381,7 +1384,7 @@
               <mat-icon>add</mat-icon> {{ 'impostazioni.note.nuova' | t }}
             </button>
           </div>
-          <p style="font-size:13px;color:#64748b;margin:0 0 12px">
+          <p style="font-size:13px;color:var(--text-tertiary);margin:0 0 12px">
             {{ 'impostazioni.note.intro' | t }}
           </p>
           <table mat-table [dataSource]="noteRapide" class="mat-mdc-table">
@@ -1399,7 +1402,7 @@
                 <button mat-icon-button type="button" [matMenuTriggerFor]="nrMenu" [title]="'impostazioni.azioni' | t"><mat-icon>more_vert</mat-icon></button>
                 <mat-menu #nrMenu="matMenu">
                   <button mat-menu-item type="button" (click)="openNotaRapida(n)"><mat-icon>edit</mat-icon> {{ 'impostazioni.modifica' | t }}</button>
-                  <button mat-menu-item type="button" (click)="deleteNotaRapida(n)" style="color:#dc2626"><mat-icon style="color:#dc2626">delete</mat-icon> {{ 'impostazioni.elimina' | t }}</button>
+                  <button mat-menu-item type="button" (click)="deleteNotaRapida(n)" style="color:var(--danger-on)"><mat-icon style="color:var(--danger-on)">delete</mat-icon> {{ 'impostazioni.elimina' | t }}</button>
                 </mat-menu>
               </td>
             </ng-container>
@@ -1421,7 +1424,7 @@
               <mat-icon>add</mat-icon> {{ 'impostazioni.causali.nuova' | t }}
             </button>
           </div>
-          <p style="font-size:13px;color:#64748b;margin:0 0 12px">
+          <p style="font-size:13px;color:var(--text-tertiary);margin:0 0 12px">
             {{ 'impostazioni.causali.intro' | t }}
           </p>
           <table mat-table [dataSource]="causali" class="mat-mdc-table">
@@ -1435,7 +1438,7 @@
                 <button mat-icon-button type="button" [matMenuTriggerFor]="cauMenu" [title]="'impostazioni.azioni' | t"><mat-icon>more_vert</mat-icon></button>
                 <mat-menu #cauMenu="matMenu">
                   <button mat-menu-item type="button" (click)="openCausale(c)"><mat-icon>edit</mat-icon> {{ 'impostazioni.modifica' | t }}</button>
-                  <button mat-menu-item type="button" (click)="deleteCausale(c)" style="color:#dc2626"><mat-icon style="color:#dc2626">delete</mat-icon> {{ 'impostazioni.elimina' | t }}</button>
+                  <button mat-menu-item type="button" (click)="deleteCausale(c)" style="color:var(--danger-on)"><mat-icon style="color:var(--danger-on)">delete</mat-icon> {{ 'impostazioni.elimina' | t }}</button>
                 </mat-menu>
               </td>
             </ng-container>
@@ -1472,7 +1475,7 @@
                   <div class="ctrl-row">
                     <input type="color" class="color-input" [value]="colorValue(cf.key)" (input)="onColorChange(cf.key, $event)">
                     <span class="ctrl-label">{{ cf.label }}</span>
-                    <button mat-icon-button type="button" [matTooltip]="'impostazioni.grafica.ripristina' | t" (click)="resetColor(cf.key)"><mat-icon>restart_alt</mat-icon></button>
+                    <button mat-icon-button type="button" [matTooltip]="'impostazioni.grafica.ripristina' | t" [attr.aria-label]="'impostazioni.grafica.ripristina' | t" (click)="resetColor(cf.key)"><mat-icon>restart_alt</mat-icon></button>
                   </div>
                 }
               </mat-expansion-panel>
@@ -1618,17 +1621,17 @@
       <div class="tab-content">
         <div class="card" style="max-width:600px">
           <h3 class="section-title">{{ 'impostazioni.avvisi.title' | t }}</h3>
-          <p style="color:#64748b;font-size:13px;margin-bottom:20px">
+          <p style="color:var(--text-tertiary);font-size:13px;margin-bottom:20px">
             {{ 'impostazioni.avvisi.intro' | t }}
           </p>
 
-          <div style="padding:14px 0;border-bottom:1px solid #e2e8f0">
+          <div style="padding:14px 0;border-bottom:1px solid var(--border)">
             <mat-slide-toggle
               [(ngModel)]="notificheConfig.avvisoInsolutiDdt"
               (change)="saveNotificheConfig()">
               <span style="font-weight:600">{{ 'impostazioni.avvisi.ddtTitle' | t }}</span>
             </mat-slide-toggle>
-            <p style="color:#64748b;font-size:13px;margin:6px 0 0 52px">
+            <p style="color:var(--text-tertiary);font-size:13px;margin:6px 0 0 52px">
               {{ 'impostazioni.avvisi.ddtHint' | t }}
             </p>
           </div>
@@ -1639,7 +1642,7 @@
               (change)="saveNotificheConfig()">
               <span style="font-weight:600">{{ 'impostazioni.avvisi.fatturaTitle' | t }}</span>
             </mat-slide-toggle>
-            <p style="color:#64748b;font-size:13px;margin:6px 0 0 52px">
+            <p style="color:var(--text-tertiary);font-size:13px;margin:6px 0 0 52px">
               {{ 'impostazioni.avvisi.fatturaHint' | t }}
             </p>
           </div>
@@ -1677,8 +1680,9 @@
       }
 
       }
+      }
 
-      @if (form.dirty && isFormSection) {
+      @if (form.dirty && isFormSection && !aziendaKo) {
         <div class="settings-sticky-save" role="status">
           <div class="sticky-save-info">
             <mat-icon>edit_note</mat-icon>

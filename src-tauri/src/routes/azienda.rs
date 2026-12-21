@@ -109,8 +109,9 @@ async fn put_azienda(
          smtp_host=?16, smtp_port=?17, smtp_user=?18, smtp_pass=?19, smtp_from=?20, smtp_secure=?21, \
          sdi_api_url=?22, sdi_api_key=?23, sdi_provider=?24, \
          riordino_automatico=?25, multi_utente_attivo=?26, \
-         numerazione_annuale=?27, numero_prefissi=?28, \
-         template_config=?29, notifiche_config=?30, email_corpo_documento=?31, email_mode=?32, \
+         numerazione_annuale=?27, numero_prefissi=CASE WHEN ?50 THEN ?28 ELSE numero_prefissi END, \
+         template_config=CASE WHEN ?51 THEN ?29 ELSE template_config END, \
+         notifiche_config=CASE WHEN ?52 THEN ?30 ELSE notifiche_config END, email_corpo_documento=?31, email_mode=?32, \
          lock_documenti_default=?33, \
          regime_fiscale=?34, ritenuta_aliquota_default=?35, ritenuta_causale_default=?36, ritenuta_tipo_default=?37, \
          cassa_tipo_default=?38, cassa_aliquota_default=?39, cassa_iva_default=?40, \
@@ -170,6 +171,10 @@ async fn put_azienda(
             str_or_empty(&a, "pecImapHost").trim().to_string(),
             int_or(&a, "pecImapPort", 993),
             str_or_empty(&a, "sdiPecDestinatario").trim().to_lowercase(),
+            // Assente = chi salva non lo conosce: resta com'era. Vuoto = svuota.
+            a.get("numeroPrefissi").is_some(),
+            a.get("templateConfig").is_some(),
+            a.get("notificheConfig").is_some(),
         ],
     )?;
     // Password di posta: cifrate per questo computer (segreti.rs).
@@ -476,6 +481,48 @@ mod tests {
         a["pecImapHost"] = json!("imap.nuovo-gestore.it");
         chiama(&state, "PUT", Some(a)).await;
         assert_eq!(chiama(&state, "GET", None).await["pecPass"], json!(MASK));
+
+        drop(state);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// "Test SMTP" salvava l'azienda senza prefissi, grafica e avvisi, e qui si
+    /// azzeravano: la numerazione ripartiva senza prefisso. Un campo ASSENTE resta
+    /// com'era; un campo presente e vuoto si può ancora svuotare.
+    #[tokio::test]
+    async fn salvare_senza_prefissi_grafica_e_avvisi_non_li_cancella() {
+        let dir = std::env::temp_dir().join(format!(
+            "ordeva-azienda-parziale-{}-{:?}",
+            std::process::id(),
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()
+        ));
+        let state = AppState::init(dir.clone(), dir.join("ordeva.json")).unwrap();
+
+        let mut a = chiama(&state, "GET", None).await;
+        a["numeroPrefissi"] = json!({ "fatture": "FT-" });
+        a["templateConfig"] = json!({ "stile": "moderno" });
+        a["notificheConfig"] = json!({ "avvisoInsolutiDdt": false });
+        chiama(&state, "PUT", Some(a.clone())).await;
+
+        let mut parziale = a.clone();
+        for campo in ["numeroPrefissi", "templateConfig", "notificheConfig"] {
+            parziale.as_object_mut().unwrap().remove(campo);
+        }
+        parziale["smtpHost"] = json!("smtp.esempio.it");
+        chiama(&state, "PUT", Some(parziale)).await;
+
+        let dopo = chiama(&state, "GET", None).await;
+        assert_eq!(dopo["smtpHost"], "smtp.esempio.it");
+        assert_eq!(dopo["numeroPrefissi"], a["numeroPrefissi"]);
+        assert_eq!(dopo["templateConfig"], a["templateConfig"]);
+        assert_eq!(dopo["notificheConfig"], a["notificheConfig"]);
+
+        let mut vuoto = dopo;
+        vuoto["numeroPrefissi"] = json!({});
+        vuoto["templateConfig"] = Value::Null;
+        chiama(&state, "PUT", Some(vuoto)).await;
+        let dopo = chiama(&state, "GET", None).await;
+        assert_eq!((dopo["numeroPrefissi"].clone(), dopo["templateConfig"].clone()), (json!({}), Value::Null));
 
         drop(state);
         let _ = std::fs::remove_dir_all(&dir);
