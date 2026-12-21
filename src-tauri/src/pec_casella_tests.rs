@@ -190,7 +190,7 @@ fn criterio_di_ricerca_imap() {
         criterio_ricerca(Filtro::Tutti, "a\"b\\c\r\nUID 1:*"),
         "OR OR FROM \"a\\\"b\\\\cUID 1:*\" SUBJECT \"a\\\"b\\\\cUID 1:*\" TO \"a\\\"b\\\\cUID 1:*\""
     );
-    assert!(criterio_ricerca(Filtro::Tutti, "però").starts_with("CHARSET UTF-8 OR OR FROM \"però\""));
+    assert_eq!(criterio_ricerca(Filtro::Tutti, "società"), "OR OR FROM \"societ\" SUBJECT \"societ\" TO \"societ\"");
     assert_eq!(Filtro::da_testo("x"), None);
 }
 
@@ -200,4 +200,22 @@ fn nomi_cartella_in_utf7() {
     assert_eq!(nome_cartella_leggibile("Posta &AOA- inviata"), "Posta à inviata");
     assert_eq!(nome_cartella_leggibile("A &- B"), "A & B");
     assert_eq!(nome_cartella_leggibile("rotto &AOA"), "rotto &AOA");
+}
+
+#[test]
+fn postacert_allegato_come_file_generico_si_apre_lo_stesso() {
+    let raw = String::from_utf8(busta_pec(&interno_html()))
+        .unwrap()
+        .replace("Content-Type: message/rfc822;", "Content-Type: application/octet-stream;");
+    let d = apri(raw.as_bytes()).unwrap();
+    assert_eq!((d.oggetto.as_str(), d.da.as_str()), ("Fattura 12/2026", "Fornitore Srl"));
+    assert_eq!(d.allegati.iter().map(|a| a.nome.as_str()).collect::<Vec<_>>(), vec!["IT01234567890_00001.xml"]);
+    assert_eq!(allegato(raw.as_bytes(), 0).unwrap().2, b"<FatturaElettronica/>");
+}
+
+#[test]
+fn immagine_non_incorporabile_resta_tra_gli_allegati() {
+    let raw = String::from_utf8(busta_pec(&interno_html())).unwrap().replace("Content-Type: image/png", "Content-Type: image/svg+xml");
+    let d = apri(raw.as_bytes()).unwrap();
+    assert_eq!(d.allegati.len(), 2, "{:?}", d.allegati);
 }

@@ -8,7 +8,7 @@
 //! l'altra: aprire un messaggio dopo l'elenco non rifà il login. Le richieste
 //! passano una alla volta (i gestori PEC limitano le connessioni).
 
-use std::time::{Duration, Instant};
+use std::time::{Duration, SystemTime};
 
 use futures_util::future::BoxFuture;
 use futures_util::StreamExt;
@@ -19,6 +19,10 @@ use crate::sdi_pec::{ImapSession, ImapStream, PecConfig, DIMENSIONE_MAX_MESSAGGI
 
 pub const PER_PAGINA_MAX: usize = 100;
 const INATTIVITA_MAX: Duration = Duration::from_secs(4 * 60);
+const ATTESA_NOOP: Duration = Duration::from_secs(5);
+const ATTESA_LOGIN: Duration = Duration::from_secs(40);
+/// Un messaggio da 40 MB su una linea lenta ci sta; una rete morta no.
+const ATTESA_OPERAZIONE: Duration = Duration::from_secs(120);
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -206,7 +210,14 @@ pub async fn salva_in_inviata<S: ImapStream>(s: &mut async_imap::Session<S>, gre
 struct Aperta {
     chiave: String,
     sessione: ImapSession,
-    usata: Instant,
+    /// Orologio di sistema e non `Instant`, che si ferma con il computer in stop.
+    usata: SystemTime,
+}
+
+impl Aperta {
+    fn recente(&self) -> bool {
+        self.usata.elapsed().is_ok_and(|d| d < INATTIVITA_MAX)
+    }
 }
 
 static CONNESSIONE: tokio::sync::Mutex<Option<Aperta>> = tokio::sync::Mutex::const_new(None);
@@ -219,40 +230,55 @@ fn chiave(cfg: &PecConfig) -> String {
     impronta.iter().map(|b| format!("{b:02x}")).collect()
 }
 
+/// Attende `f` al massimo `max`: con la rete caduta una lettura IMAP resta
+/// appesa per minuti, e la connessione è una sola per tutte le richieste.
+async fn entro<T>(max: Duration, f: impl std::future::Future<Output = Result<T, String>>) -> Result<T, String> {
+    tokio::time::timeout(max, f).await.unwrap_or_else(|_| Err("Il server PEC non risponde, riprova tra poco".into()))
+}
+
+/// Se un errore sulla connessione riusata si può ritentare con una nuova.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Ritenta {
+    Si,
+    /// Operazioni che ripetute lasciano un doppione (APPEND).
+    No,
+}
+
 /// Esegue `op` su una connessione alla casella: riusa quella aperta se è
-/// ancora buona, altrimenti fa login. Se la connessione riusata era caduta
-/// (errore di rete), riprova una volta con una nuova.
+/// ancora buona, altrimenti fa login.
 pub async fn con_sessione<T: Send>(
     cfg: &PecConfig,
+    ritenta: Ritenta,
     op: impl for<'a> Fn(&'a mut ImapSession) -> BoxFuture<'a, Result<T, String>>,
 ) -> Result<T, String> {
     let mut posto = CONNESSIONE.lock().await;
     let chiave = chiave(cfg);
-    let riusabile = posto.take().filter(|a| a.chiave == chiave && a.usata.elapsed() < INATTIVITA_MAX);
-    if let Some(mut a) = riusabile {
+    if let Some(mut a) = posto.take().filter(|a| a.chiave == chiave && a.recente()) {
         // NOOP: se il server ha chiuso la connessione lo si scopre qui, non a metà.
-        if a.sessione.noop().await.is_ok() {
-            match op(&mut a.sessione).await {
+        let viva = matches!(tokio::time::timeout(ATTESA_NOOP, a.sessione.noop()).await, Ok(Ok(_)));
+        if viva {
+            match entro(ATTESA_OPERAZIONE, op(&mut a.sessione)).await {
                 Ok(v) => {
-                    *posto = Some(Aperta { usata: Instant::now(), ..a });
+                    *posto = Some(Aperta { usata: SystemTime::now(), ..a });
                     return Ok(v);
                 }
                 // Messaggio sparito o troppo grande: riprovare non cambia nulla.
                 Err(e) if e == NON_TROVATO || e.starts_with("Messaggio troppo grande") => {
-                    *posto = Some(Aperta { usata: Instant::now(), ..a });
+                    *posto = Some(Aperta { usata: SystemTime::now(), ..a });
                     return Err(e);
                 }
+                Err(e) if ritenta == Ritenta::No => return Err(e),
                 // Altri errori possono voler dire connessione caduta a metà: si riprova da capo.
                 Err(e) => tracing::debug!("[pec-casella] connessione riusata, errore: {e}; nuovo login"),
             }
         }
     }
-    let mut sessione = crate::sdi_pec::imap_login(cfg).await?;
-    let esito = op(&mut sessione).await;
+    let mut sessione = entro(ATTESA_LOGIN, crate::sdi_pec::imap_login(cfg)).await?;
+    let esito = entro(ATTESA_OPERAZIONE, op(&mut sessione)).await;
     if esito.is_ok() {
-        *posto = Some(Aperta { chiave, sessione, usata: Instant::now() });
+        *posto = Some(Aperta { chiave, sessione, usata: SystemTime::now() });
     } else {
-        let _ = sessione.logout().await;
+        let _ = tokio::time::timeout(ATTESA_NOOP, sessione.logout()).await;
     }
     esito
 }

@@ -17,7 +17,7 @@ use serde_json::{json, Value};
 use crate::db::AppState;
 use crate::error::{ApiError, ApiResult};
 use crate::pec_casella::{self as casella, Filtro};
-use crate::pec_imap::{self as imap, NON_TROVATO};
+use crate::pec_imap::{self as imap, Ritenta, NON_TROVATO};
 use crate::sdi_pec::PecConfig;
 use crate::web::tenant_conn;
 
@@ -68,7 +68,7 @@ fn uid_valido(uid: u32) -> ApiResult<u32> {
 
 async fn cartelle(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let cfg = config(&state)?;
-    let elenco = imap::con_sessione(&cfg, |s| imap::cartelle(s).boxed()).await.map_err(errore_imap)?;
+    let elenco = imap::con_sessione(&cfg, Ritenta::Si, |s| imap::cartelle(s).boxed()).await.map_err(errore_imap)?;
     Ok(Json(json!({ "cartelle": elenco, "indirizzo": cfg.indirizzo })))
 }
 
@@ -94,7 +94,7 @@ async fn messaggi(State(state): State<AppState>, Query(q): Query<FiltroElenco>) 
     let criterio = casella::criterio_ricerca(filtro, &q.cerca);
     let per_pagina = q.per_pagina.unwrap_or(50);
     let cfg = config(&state)?;
-    let pagina = imap::con_sessione(&cfg, |s| {
+    let pagina = imap::con_sessione(&cfg, Ritenta::Si, |s| {
         let (c, k, pagina) = (cartella.clone(), criterio.clone(), q.pagina);
         async move { imap::elenco(s, &c, &k, pagina, per_pagina).await }.boxed()
     })
@@ -113,7 +113,7 @@ async fn scarica(state: &AppState, cartella: &str, uid: u32) -> ApiResult<Vec<u8
     let cartella = cartella_valida(cartella)?;
     let uid = uid_valido(uid)?;
     let cfg = config(state)?;
-    imap::con_sessione(&cfg, |s| {
+    imap::con_sessione(&cfg, Ritenta::Si, |s| {
         let c = cartella.clone();
         async move { imap::scarica(s, &c, uid).await }.boxed()
     }).await.map_err(errore_imap)
@@ -227,7 +227,7 @@ async fn segna_letto(State(state): State<AppState>, Json(b): Json<CorpoLetto>) -
     let cartella = cartella_valida(&b.cartella)?;
     let uid = uid_valido(b.uid)?;
     let cfg = config(&state)?;
-    imap::con_sessione(&cfg, |s| {
+    imap::con_sessione(&cfg, Ritenta::Si, |s| {
         let c = cartella.clone();
         async move { imap::segna_letto(s, &c, uid, b.letto).await }.boxed()
     }).await.map_err(errore_imap)?;
@@ -294,8 +294,10 @@ async fn invia(State(state): State<AppState>, Json(b): Json<CorpoInvio>) -> ApiR
     }
     let in_risposta_a = match &b.in_risposta_a {
         Some(q) => {
-            let raw = scarica(&state, &q.cartella, q.uid).await?;
-            casella::apri(&raw).map(|d| d.message_id).filter(|id| !id.is_empty())
+            // Serve solo a tenere insieme la conversazione: se l'originale nel
+            // frattempo è stato spostato o cancellato, la risposta parte lo stesso.
+            let raw = scarica(&state, &q.cartella, q.uid).await.ok();
+            raw.and_then(|r| casella::apri(&r)).map(|d| d.message_id)
         }
         None => None,
     };
@@ -310,7 +312,7 @@ async fn invia(State(state): State<AppState>, Json(b): Json<CorpoInvio>) -> ApiR
         .map_err(|e| ApiError::Status(StatusCode::BAD_GATEWAY, e))?;
 
     let grezzo = std::sync::Arc::new(grezzo);
-    let copia = imap::con_sessione(&cfg, |s| {
+    let copia = imap::con_sessione(&cfg, Ritenta::No, |s| {
         let g = grezzo.clone();
         async move { imap::salva_in_inviata(s, &g).await }.boxed()
     })

@@ -57,6 +57,12 @@ fn tipo_mime(nome: &str) -> ContentType {
     ContentType::parse(t).unwrap_or(ContentType::TEXT_PLAIN)
 }
 
+/// Il Message-ID lo ha scelto chi ha scritto l'originale: se è malformato si
+/// lascia fuori (la risposta parte senza riferimento) e non entra nelle intestazioni.
+fn riferimento_valido(id: &str) -> bool {
+    !id.is_empty() && id.len() <= 500 && id.chars().all(|c| c.is_ascii_graphic() && c != '<' && c != '>')
+}
+
 /// Costruisce il messaggio: (messaggio, byte RFC 822 per la copia in Inviata).
 /// Il mittente è sempre la casella PEC configurata, mai un valore dal client.
 pub fn costruisci(mittente: &str, b: &Bozza) -> Result<(lettre::Message, Vec<u8>), String> {
@@ -84,10 +90,7 @@ pub fn costruisci(mittente: &str, b: &Bozza) -> Result<(lettre::Message, Vec<u8>
     for c in &b.cc {
         m = m.cc(indirizzo_valido(c)?);
     }
-    if let Some(id) = b.in_risposta_a.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
-        if id.chars().any(|c| c.is_control() || c.is_whitespace() || c == '<' || c == '>') || id.len() > 500 {
-            return Err("Messaggio di riferimento non valido".into());
-        }
+    if let Some(id) = b.in_risposta_a.as_deref().map(str::trim).filter(|id| riferimento_valido(id)) {
         m = m.in_reply_to(format!("<{id}>")).references(format!("<{id}>"));
     }
     let corpo = SinglePart::plain(b.testo.replace("\r\n", "\n"));
@@ -156,11 +159,28 @@ mod tests {
         assert!(con(&|b| b.cc = vec!["senza-chiocciola".into()]).contains("non valido"));
         assert!(con(&|b| b.oggetto = "  ".into()).contains("oggetto"));
         assert!(con(&|b| b.oggetto = "ciao\r\nBcc: spia@x.it".into()).contains("Oggetto non valido"));
-        assert!(con(&|b| b.in_risposta_a = Some("x>\r\nBcc: y".into())).contains("riferimento"));
         assert!(con(&|b| b.a = (0..51).map(|i| format!("u{i}@pec.it")).collect()).contains("Troppi"));
         assert!(con(&|b| b.allegati = vec![("grande.bin".into(), vec![0u8; 23 * 1024 * 1024])]).contains("30 MB"));
         assert_eq!(con(&|_| {}), "", "la bozza di prova è valida");
         assert!(costruisci("non-un-indirizzo", &bozza()).is_err());
+    }
+
+    #[test]
+    fn un_riferimento_malformato_si_omette_senza_bloccare_la_risposta() {
+        for id in ["x>\r\nBcc: spia@x.it", "con spazio@pec.it", ""] {
+            let (_m, raw) = costruisci("azienda@pec.it", &Bozza { in_risposta_a: Some(id.into()), ..bozza() }).unwrap();
+            let testo = String::from_utf8_lossy(&raw).to_string();
+            assert!(!testo.contains("In-Reply-To") && !testo.contains("spia@x.it"), "{testo}");
+        }
+    }
+
+    #[test]
+    fn si_risponde_a_tutti_con_i_nomi_mostrati_dalla_casella() {
+        let raw = "From: \"Rossi, Mario\" <m@pec.it>\r\nTo: \"Societ\u{e0} S.r.l. (sede)\" <s@pec.it>, \"Rossi, Mario\" <m@pec.it>\r\nSubject: x\r\n\r\nciao\r\n";
+        let d = crate::pec_casella::apri(raw.as_bytes()).unwrap();
+        assert_eq!(d.a.len(), 2);
+        let (_m, raw) = costruisci("azienda@pec.it", &Bozza { a: d.a.clone(), ..bozza() }).unwrap();
+        assert_eq!(crate::pec_casella::apri(&raw).unwrap().a, d.a);
     }
 
     #[test]

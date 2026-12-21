@@ -330,6 +330,22 @@ export class PrintService {
     return new File([blob], `Fattura_${String(doc.numero ?? id).replace(/[\/\\:]/g, '-')}.pdf`, { type: 'application/pdf' });
   }
 
+  /** Il PDF del DDT come file (prezzi come in stampa): serve per allegarlo a una PEC. */
+  async fileDdt(id: number): Promise<File> {
+    const { doc, az } = await firstValueFrom(forkJoin({ doc: this.ds.getDdtPrint(id), az: this.ds.getAzienda() }));
+    const pdf = await this.buildDdt(doc, az, (doc as any).clienteDdtPrezzi ?? (az.templateConfig?.ddtPrezzi !== false));
+    const blob = pdf.output('blob') as Blob;
+    return new File([blob], `DDT_${String(doc.numero ?? id).replace(/[\/\\:]/g, '-')}.pdf`, { type: 'application/pdf' });
+  }
+
+  /** Il PDF del preventivo come file: serve per allegarlo a una PEC. */
+  async filePreventivo(id: number): Promise<File> {
+    const { doc, az } = await firstValueFrom(forkJoin({ doc: this.ds.getPreventivoePrint(id), az: this.ds.getAzienda() }));
+    const pdf = await this.buildPreventivo(doc, az);
+    const blob = pdf.output('blob') as Blob;
+    return new File([blob], `Preventivo_${String(doc.numero ?? id).replace(/[\/\\:]/g, '-')}.pdf`, { type: 'application/pdf' });
+  }
+
   printFattura(id: number) {
     forkJoin({ doc: this.ds.getFatturaPrint(id), az: this.ds.getAzienda() }).subscribe(async ({ doc, az }) => {
       const pdf = await this.buildFattura(doc, az);

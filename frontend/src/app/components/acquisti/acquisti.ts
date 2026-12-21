@@ -654,6 +654,9 @@ export class AcquistiComponent implements OnInit, AfterViewInit {
     }
   }
 
+  /** Id dell'acquisto da aprire appena arriva l'elenco (navigazione con state.openId). */
+  private pendingOpenId: number | null = null;
+
   ngOnInit() {
     // Ripristino filtri/ordinamento persistiti tra le sessioni (prima del prefill, che può sovrascrivere).
     const vs = this.viewState.read<any>('acquisti');
@@ -668,6 +671,8 @@ export class AcquistiComponent implements OnInit, AfterViewInit {
     if (ff) { this.filtroAnni = []; this.filtroMesi = []; this.filtroFornitori = [ff]; }
     this.load();
     this.ds.getFornitori().subscribe(f => this.fornitori = f);
+    // Apertura da un altro punto (es. "Apri" dopo l'import dalla casella PEC).
+    this.pendingOpenId = consumePrefill<number>('openId');
     const bozza = consumePrefill('nuovaBozza');
     if (bozza) setTimeout(() => this.open(bozza as Acquisto), 0);
   }
@@ -708,6 +713,9 @@ export class AcquistiComponent implements OnInit, AfterViewInit {
       this.allAcquisti = a;
       this.applyFilters();
       this.selection.clear();
+      const daAprire = this.pendingOpenId != null ? a.find(x => x.id === this.pendingOpenId) : undefined;
+      this.pendingOpenId = null;
+      if (daAprire) setTimeout(() => this.open(daAprire), 0);
     });
   }
 

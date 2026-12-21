@@ -127,7 +127,7 @@ Outlook/Thunderbird.
   l'elenco istantaneo; corpo e allegati scaricati quando si apre il messaggio.
 - Aggiornamento all'apertura della pagina e con il controllo periodico; IMAP
   `IDLE` solo se serve davvero (in una fase successiva).
-- Segnare come letto solo su azione esplicita: Ordeva oggi non tocca lo stato
+- Segnare come letto solo su azione esplicita (pulsante nel lettore): Ordeva oggi non tocca lo stato
   dei messaggi e conviene mantenerlo (l'utente usa anche altri client).
 
 ### 2.4 Sicurezza

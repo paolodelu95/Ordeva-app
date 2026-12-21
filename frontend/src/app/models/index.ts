@@ -136,6 +136,8 @@ export interface Azienda {
   smtpPort?: number;
   smtpUser?: string;
   smtpPass?: string;
+  /** Salvata su un altro computer: qui va reinserita (chiave locale). */
+  smtpPassDaReinserire?: boolean;
   smtpFrom?: string;
   smtpSecure?: boolean;
   emailCorpoDocumento?: string;
@@ -147,6 +149,7 @@ export interface Azienda {
   /** Casella PEC per il canale diretto verso lo SdI (il mittente è `pec`). */
   pecUser?: string;
   pecPass?: string;
+  pecPassDaReinserire?: boolean;
   pecSmtpHost?: string;
   pecSmtpPort?: number;
   pecImapHost?: string;
@@ -1380,4 +1383,119 @@ export interface FilePecRicevuto {
   acquistoId: number | null;
   numero: string | null;
   fornitore: string | null;
+}
+
+// ── Casella PEC integrata (/api/pec/*) ──────────────────────────────────────
+
+/** Ruolo di una cartella IMAP, dedotto dal server ('' = cartella qualsiasi). */
+export type PecCartellaSpeciale = 'inbox' | 'sent' | 'drafts' | 'trash' | 'junk' | 'archive' | '';
+
+/** Cartella della casella: `nome` è il nome IMAP grezzo da rimandare tale e quale. */
+export interface PecCartella {
+  nome: string;
+  etichetta: string;
+  speciale: PecCartellaSpeciale;
+}
+
+export interface PecCartelle {
+  cartelle: PecCartella[];
+  /** Indirizzo della casella configurata (il nostro). */
+  indirizzo: string;
+}
+
+/** Natura del messaggio: busta PEC, ricevuta di sistema o posta ordinaria. */
+export type PecTipo = 'messaggio' | 'accettazione' | 'consegna' | 'errore' | 'anomalia' | 'normale';
+
+export type PecFiltro = 'tutti' | 'sdi' | 'ricevute' | 'nonLetti';
+
+export interface PecIntestazione {
+  uid: number;
+  da: string;
+  daIndirizzo: string;
+  a: string[];
+  oggetto: string;
+  /** ISO 8601, o '' se il server non è riuscito a leggerla. */
+  data: string;
+  letto: boolean;
+  dimensione: number;
+  tipo: PecTipo;
+}
+
+export interface PecElenco {
+  totale: number;
+  pagina: number;
+  perPagina: number;
+  messaggi: PecIntestazione[];
+}
+
+export interface PecAllegato {
+  indice: number;
+  nome: string;
+  tipo: string;
+  dimensione: number;
+  /** Fattura elettronica (XML o .p7m) importabile come acquisto. */
+  fattura: boolean;
+}
+
+export interface PecContatto {
+  tipo: 'fornitore' | 'cliente';
+  id: number;
+  nome: string;
+}
+
+export interface PecMessaggio {
+  uid: number;
+  tipo: PecTipo;
+  mittenteCertificato: string | null;
+  da: string;
+  daIndirizzo: string;
+  a: string[];
+  cc: string[];
+  oggetto: string;
+  data: string;
+  messageId: string;
+  /** Corpo HTML NON fidato: va mostrato solo nell'iframe isolato. */
+  html: string | null;
+  testo: string | null;
+  immaginiEsterne: boolean;
+  allegati: PecAllegato[];
+  contatto: PecContatto | null;
+}
+
+/** Riferimento a un messaggio della casella. */
+export interface PecRiferimento {
+  cartella: string;
+  uid: number;
+}
+
+export interface PecAllegatoInvio {
+  nome: string;
+  /** Contenuto in base64, senza il prefisso `data:`. */
+  base64: string;
+}
+
+export interface PecInvio {
+  a: string[];
+  cc: string[];
+  oggetto: string;
+  testo: string;
+  inRispostaA?: PecRiferimento;
+  allegati: PecAllegatoInvio[];
+  allegatiDa?: PecRiferimento & { indici: number[] };
+}
+
+export interface PecEsitoInvio {
+  ok: boolean;
+  cartellaInviata: string | null;
+  /** Il messaggio è partito ma c'è qualcosa da sapere (es. copia in Inviata mancata). */
+  avviso: string | null;
+}
+
+/** Esito di un import XML come acquisto (stesso formato di /sdi-passive/import-xml). */
+export interface EsitoImportFattura {
+  id: number;
+  numero: string;
+  fornitoreId: number | null;
+  ragSoc: string;
+  righe: number;
 }

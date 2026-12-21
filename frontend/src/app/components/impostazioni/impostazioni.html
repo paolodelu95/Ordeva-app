@@ -452,6 +452,9 @@
               <mat-form-field>
                 <mat-label>Password SMTP</mat-label>
                 <input matInput type="password" formControlName="smtpPass" autocomplete="new-password">
+                @if (smtpPassDaReinserire) {
+                  <mat-hint class="hint-attenzione">{{ 'impostazioni.passDaReinserire' | t }}</mat-hint>
+                }
               </mat-form-field>
             </div>
             <div class="form-row">
@@ -629,6 +632,9 @@
                 <mat-form-field>
                   <mat-label>{{ 'impostazioni.sdi.pecPass' | t }}</mat-label>
                   <input matInput type="password" formControlName="pecPass" autocomplete="new-password">
+                  @if (pecPassDaReinserire) {
+                    <mat-hint class="hint-attenzione">{{ 'impostazioni.passDaReinserire' | t }}</mat-hint>
+                  }
                 </mat-form-field>
               </div>
               <mat-form-field style="width:100%">

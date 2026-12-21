@@ -636,6 +636,9 @@ export class ImpostazioniComponent implements OnInit, OnDestroy {
   /** CAP e provincia della sede compilati dalla città (e viceversa). */
   comune!: CompilatoreComune;
   logoPreview: string = '';
+  /** Password salvate su un altro PC che apre lo stesso archivio: vanno reinserite qui. */
+  smtpPassDaReinserire = false;
+  pecPassDaReinserire = false;
   private prefissiOriginali: Record<string, string> = {};
 
   private readonly PREFISSI_MAP = [
@@ -767,6 +770,8 @@ export class ImpostazioniComponent implements OnInit, OnDestroy {
     this.ds.getAzienda().subscribe(a => {
       if (a) {
         this.form.patchValue(a);
+        this.smtpPassDaReinserire = !!a.smtpPassDaReinserire;
+        this.pecPassDaReinserire = !!a.pecPassDaReinserire;
         this.logoPreview = a.logo || '';
         const p = a.numeroPrefissi || {};
         const prefissiCaricati = {

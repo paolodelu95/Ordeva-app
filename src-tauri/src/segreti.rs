@@ -144,21 +144,21 @@ fn decifra(ch: &ChiaveLocale, legame: &str, dati: &[u8]) -> Option<String> {
     (v.get("l")?.as_str()? == legame).then(|| v.get("v")?.as_str().map(str::to_string))?
 }
 
+/// Copia cifrata di questo computer: `None` se non c'è, `Some(None)` se c'è ma
+/// non si apre (chiave persa o server cambiato).
+fn copia_locale(conn: &Connection, ch: &ChiaveLocale, nome: &str) -> Option<Option<String>> {
+    conn.query_row("SELECT cifrato FROM segreti_locali WHERE nome=?1 AND macchina=?2", params![nome, ch.id], |r| {
+        r.get::<_, Vec<u8>>(0)
+    })
+    .optional()
+    .unwrap_or(None)
+    .map(|dati| decifra(ch, &legame(conn, nome), &dati))
+}
+
 pub fn leggi(conn: &Connection, ch: Option<&ChiaveLocale>, nome: &str) -> Letto {
     let Some(col) = colonna(nome) else { return Letto::default() };
-    if let Some(ch) = ch {
-        let mia: Option<Vec<u8>> = conn
-            .query_row("SELECT cifrato FROM segreti_locali WHERE nome=?1 AND macchina=?2", params![nome, ch.id], |r| r.get(0))
-            .optional()
-            .unwrap_or(None);
-        if let Some(dati) = mia {
-            return match decifra(ch, &legame(conn, nome), &dati) {
-                Some(valore) => Letto { valore, da_reinserire: false },
-                None => Letto { valore: String::new(), da_reinserire: true },
-            };
-        }
-    }
-    // Non ancora spostata (chiave non disponibile) o archivio di una versione vecchia.
+    // La colonna in chiaro, se c'è, è la più recente: l'ha scritta un archivio non
+    // ancora migrato o un altro PC con una versione vecchia di Ordeva.
     let in_chiaro: String = conn
         .query_row(&format!("SELECT COALESCE({col},'') FROM azienda WHERE id=1"), [], |r| r.get(0))
         .optional()
@@ -166,6 +166,9 @@ pub fn leggi(conn: &Connection, ch: Option<&ChiaveLocale>, nome: &str) -> Letto 
         .unwrap_or_default();
     if !in_chiaro.is_empty() {
         return Letto { valore: in_chiaro, da_reinserire: false };
+    }
+    if let Some(mia) = ch.and_then(|ch| copia_locale(conn, ch, nome)) {
+        return Letto { da_reinserire: mia.is_none(), valore: mia.unwrap_or_default() };
     }
     let altrove: i64 = conn
         .query_row("SELECT COUNT(*) FROM segreti_locali WHERE nome=?1", [nome], |r| r.get(0))
@@ -185,8 +188,7 @@ pub fn salva(conn: &Connection, ch: Option<&ChiaveLocale>, nome: &str, valore: &
         conn.execute("DELETE FROM segreti_locali WHERE nome=?1", [nome])?;
     } else {
         let ch = ch.ok_or_else(|| anyhow::anyhow!("chiave locale non disponibile su questo computer"))?;
-        let prima = leggi(conn, Some(ch), nome);
-        if !prima.valore.is_empty() && prima.valore != valore {
+        if copia_locale(conn, ch, nome).flatten().is_some_and(|prima| prima != valore) {
             conn.execute("DELETE FROM segreti_locali WHERE nome=?1 AND macchina<>?2", params![nome, ch.id])?;
         }
         conn.execute(
@@ -306,6 +308,18 @@ mod tests {
         let nuova = carica_o_crea(&d).unwrap();
         assert_ne!(nuova.id, a.id);
         assert!(d.join(format!("{FILE_CHIAVE}.rovinato")).exists());
+    }
+
+    #[test]
+    fn la_password_scritta_da_una_versione_vecchia_vince_sulla_copia() {
+        let c = db();
+        let pc = carica_o_crea(&cartella().join("v")).unwrap();
+        salva(&c, Some(&pc), "smtp_pass", "vecchia").unwrap();
+        c.execute("UPDATE azienda SET smtp_pass='nuova' WHERE id=1", []).unwrap();
+        assert_eq!(leggi(&c, Some(&pc), "smtp_pass").valore, "nuova");
+        migra(&c, Some(&pc));
+        assert_eq!(colonna_db(&c, "smtp_pass"), "");
+        assert_eq!(leggi(&c, Some(&pc), "smtp_pass").valore, "nuova");
     }
 
     #[test]

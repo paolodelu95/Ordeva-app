@@ -1,6 +1,10 @@
 import { Injectable } from '@angular/core';
 import { Observable, switchMap, shareReplay, map, of } from 'rxjs';
-import { ContattoRubrica, FatturaInsoluta, FilePecRicevuto, ModuloDto, NotificheConfig, RicezionePec, RigaSintesi, VoceContoVendita } from '../models';
+import {
+  ContattoRubrica, EsitoImportFattura, FatturaInsoluta, FilePecRicevuto, ModuloDto, NotificheConfig,
+  PecCartelle, PecElenco, PecEsitoInvio, PecFiltro, PecInvio, PecMessaggio, PecRiferimento,
+  RicezionePec, RigaSintesi, VoceContoVendita,
+} from '../models';
 import { ApiService } from './api.service';
 import { environment } from '../../environments/environment';
 import type { RispostaRipristino } from './preferenze-sync.service';
@@ -360,6 +364,26 @@ export class DataService {
   getFilePecRicevuti(esito = ''): Observable<FilePecRicevuto[]> { return this.api.get(`sdi-pec/ricevuti${esito ? '?esito=' + encodeURIComponent(esito) : ''}`); }
   scaricaFilePec(id: number): Observable<Blob> { return this.api.getBlob(`sdi-pec/ricevuti/${id}/file`); }
   riprovaFilePec(id: number): Observable<{ importate: any[]; doppioni: number }> { return this.api.post(`sdi-pec/ricevuti/${id}/riprova`, {}); }
+
+  // Casella PEC integrata: `cartella` è il nome IMAP grezzo, sempre codificato.
+  getPecCartelle(): Observable<PecCartelle> { return this.api.get('pec/cartelle'); }
+  getPecMessaggi(q: { cartella: string; pagina: number; perPagina: number; cerca: string; filtro: PecFiltro }): Observable<PecElenco> {
+    const qs = `cartella=${encodeURIComponent(q.cartella)}&pagina=${q.pagina}&perPagina=${q.perPagina}&cerca=${encodeURIComponent(q.cerca)}&filtro=${q.filtro}`;
+    return this.api.get(`pec/messaggi?${qs}`);
+  }
+  getPecMessaggio(r: PecRiferimento): Observable<PecMessaggio> {
+    return this.api.get(`pec/messaggio?cartella=${encodeURIComponent(r.cartella)}&uid=${r.uid}`);
+  }
+  scaricaAllegatoPec(r: PecRiferimento, indice: number): Observable<Blob> {
+    return this.api.getBlob(`pec/allegato?cartella=${encodeURIComponent(r.cartella)}&uid=${r.uid}&indice=${indice}`);
+  }
+  importaAllegatoPec(r: PecRiferimento, indice: number): Observable<EsitoImportFattura> {
+    return this.api.post('pec/allegato/importa', { cartella: r.cartella, uid: r.uid, indice });
+  }
+  segnaLettoPec(r: PecRiferimento, letto: boolean): Observable<{ success: boolean }> {
+    return this.api.post('pec/letto', { cartella: r.cartella, uid: r.uid, letto });
+  }
+  inviaPec(corpo: PecInvio): Observable<PecEsitoInvio> { return this.api.post('pec/invia', corpo); }
   sdiPoll(provider: string, fromDate?: string, toDate?: string): Observable<any> {
     return this.api.post(`sdi-passive/poll/${provider}`, { fromDate, toDate });
   }

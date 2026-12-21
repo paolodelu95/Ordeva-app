@@ -68,13 +68,23 @@ fn indirizzo(a: Option<&mail_parser::Address>) -> (String, String) {
     (if nome.is_empty() { addr.clone() } else { nome }, addr)
 }
 
+/// Nome tra virgolette se contiene segni come la virgola: queste stringhe
+/// tornano indietro come destinatari di "Rispondi a tutti".
+fn nome_quotato(n: &str) -> String {
+    if n.chars().all(|c| c.is_alphanumeric() || c == ' ') {
+        n.to_string()
+    } else {
+        format!("\"{}\"", n.replace('\\', "\\\\").replace('"', "\\\""))
+    }
+}
+
 fn elenco(a: Option<&mail_parser::Address>) -> Vec<String> {
     a.map(|a| {
         a.iter()
             .filter_map(|p| {
                 let addr = p.address()?.trim();
                 Some(match p.name().map(str::trim).filter(|n| !n.is_empty() && *n != addr) {
-                    Some(n) => format!("{n} <{addr}>"),
+                    Some(n) => format!("{} <{addr}>", nome_quotato(n)),
                     None => addr.to_string(),
                 })
             })
@@ -185,6 +195,13 @@ fn quotata(s: &str) -> String {
     format!("\"{}\"", pulita.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
+/// Testo da cercare senza lettere accentate: IMAP le vuole in un literal, che
+/// molti server gestiscono male. Si usa il pezzo più lungo senza accenti
+/// ("società" → "societ"): trova tutto quello che serve, al più qualcosa in più.
+fn senza_accenti(cerca: &str) -> &str {
+    cerca.split(|c: char| !c.is_ascii()).map(str::trim).max_by_key(|p| p.len()).unwrap_or_default()
+}
+
 /// Criterio per `UID SEARCH`: la ricerca la fa il server.
 pub fn criterio_ricerca(filtro: Filtro, cerca: &str) -> String {
     let mut parti: Vec<String> = Vec::new();
@@ -194,17 +211,12 @@ pub fn criterio_ricerca(filtro: Filtro, cerca: &str) -> String {
         Filtro::Ricevute => parti.push("HEADER X-Ricevuta \"\"".into()),
         Filtro::NonLetti => parti.push("UNSEEN".into()),
     }
-    let cerca = cerca.trim();
+    let cerca = senza_accenti(cerca);
     if !cerca.is_empty() {
         let q = quotata(cerca);
         parti.push(format!("OR OR FROM {q} SUBJECT {q} TO {q}"));
     }
-    let criterio = if parti.is_empty() { "ALL".to_string() } else { parti.join(" ") };
-    if cerca.is_ascii() {
-        criterio
-    } else {
-        format!("CHARSET UTF-8 {criterio}")
-    }
+    if parti.is_empty() { "ALL".to_string() } else { parti.join(" ") }
 }
 
 // ── nomi delle cartelle ──────────────────────────────────────────────────────
@@ -272,24 +284,27 @@ pub struct Dettaglio {
     pub allegati: Vec<Allegato>,
 }
 
-/// Il messaggio "vero": per una busta PEC è `postacert.eml`, altrimenti sé stesso.
-fn messaggio_interno<'a>(msg: &'a Message<'a>, tipo: TipoPec) -> Option<&'a Message<'a>> {
+/// Il messaggio "vero": per una busta PEC è `postacert.eml`. Alcuni gestori lo
+/// allegano come application/octet-stream: allora lo si interpreta qui.
+fn messaggio_interno<'a>(msg: &'a Message<'a>, tipo: TipoPec) -> Option<Message<'a>> {
     if tipo != TipoPec::Messaggio && tipo != TipoPec::Anomalia {
         return None;
     }
     msg.attachments().find_map(|p| {
         let nome = p.attachment_name().unwrap_or_default().trim().to_ascii_lowercase();
-        if nome == "postacert.eml" || (nome.is_empty() && p.message().is_some()) {
-            p.message()
-        } else {
-            None
+        match p.message() {
+            Some(m) if nome.is_empty() || nome == "postacert.eml" => Some(m.clone()),
+            None if nome == "postacert.eml" => MessageParser::default().parse(p.contents()),
+            _ => None,
         }
     })
 }
 
 /// Allegati tecnici della busta, che non interessano a chi legge.
+/// `postacert.eml` no: se si vede è perché non si è riusciti ad aprirlo, o
+/// perché è l'originale allegato a una ricevuta di consegna.
 fn tecnico(nome: &str) -> bool {
-    matches!(nome.trim().to_ascii_lowercase().as_str(), "daticert.xml" | "smime.p7s" | "postacert.eml")
+    matches!(nome.trim().to_ascii_lowercase().as_str(), "daticert.xml" | "smime.p7s")
 }
 
 fn nome_allegato(p: &MessagePart, n: usize) -> String {
@@ -323,7 +338,7 @@ fn allegati_visibili<'a>(msg: &'a Message<'a>, busta: bool) -> Vec<&'a MessagePa
     msg.attachments()
         .filter(|p| !(busta && p.attachment_name().is_some_and(tecnico)))
         // Le immagini inline citate dall'HTML (cid:) non sono allegati per chi legge.
-        .filter(|p| !(p.content_id().is_some() && p.attachment_name().is_none() && mime(p).starts_with("image/")))
+        .filter(|p| !(p.attachment_name().is_none() && incorporabile(p)))
         .collect()
 }
 
@@ -336,6 +351,13 @@ fn sembra_fattura(nome: &str) -> bool {
 }
 
 const MAX_IMMAGINE_INLINE: usize = 2 * 1024 * 1024;
+
+/// Immagine che finisce dentro l'HTML; le altre (SVG, troppo grandi) restano
+/// tra gli allegati, altrimenti sparirebbero del tutto.
+fn incorporabile(p: &MessagePart) -> bool {
+    let tipo = mime(p);
+    p.content_id().is_some() && tipo.starts_with("image/") && !tipo.contains("svg") && p.contents().len() <= MAX_IMMAGINE_INLINE
+}
 
 /// Ripulisce l'HTML della mail. Si tengono stili e tabelle (le mail ne vivono),
 /// si tolgono script, eventi, form, iframe, object. Le immagini `cid:` diventano
@@ -368,8 +390,7 @@ fn immagini_inline(msg: &Message) -> HashMap<String, String> {
             let cid = p.content_id()?.trim().trim_start_matches('<').trim_end_matches('>').to_string();
             let tipo = mime(p);
             let dati = p.contents();
-            (tipo.starts_with("image/") && !tipo.contains("svg") && dati.len() <= MAX_IMMAGINE_INLINE && !cid.is_empty())
-                .then(|| (cid, format!("data:{tipo};base64,{}", b64.encode(dati))))
+            (incorporabile(p) && !cid.is_empty()).then(|| (cid, format!("data:{tipo};base64,{}", b64.encode(dati))))
         })
         .collect()
 }
@@ -397,15 +418,15 @@ pub fn apri(raw: &[u8]) -> Option<Dettaglio> {
     let tipo = tipo_da_intestazioni(busta.header_raw("X-Trasporto"), busta.header_raw("X-Ricevuta"));
     let certificato = crate::sdi_pec::mittente_certificato(&busta);
     let interno = messaggio_interno(&busta, tipo);
-    let (mostrato, e_busta) = match interno {
+    let (mostrato, e_busta) = match &interno {
         Some(m) => (m, false),
         None => (&busta, tipo != TipoPec::Normale),
     };
-    let (da, da_indirizzo) = match interno {
+    let (da, da_indirizzo) = match &interno {
         Some(m) => indirizzo(m.from()),
         None => mittente_mostrato(&busta, tipo),
     };
-    let oggetto = match interno {
+    let oggetto = match &interno {
         Some(m) => m.subject().unwrap_or_default().trim().to_string(),
         None => oggetto_senza_prefisso(busta.subject().unwrap_or_default(), tipo),
     };
@@ -440,7 +461,7 @@ pub fn allegato(raw: &[u8], indice: usize) -> Option<(String, String, Vec<u8>)> 
     let busta = MessageParser::default().parse(raw)?;
     let tipo = tipo_da_intestazioni(busta.header_raw("X-Trasporto"), busta.header_raw("X-Ricevuta"));
     let interno = messaggio_interno(&busta, tipo);
-    let (mostrato, e_busta) = match interno {
+    let (mostrato, e_busta) = match &interno {
         Some(m) => (m, false),
         None => (&busta, tipo != TipoPec::Normale),
     };

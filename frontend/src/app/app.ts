@@ -1118,6 +1118,7 @@ export class App implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
       children: [
         { label: 'nav.emesseSdi',   icon: 'fact_check',      route: '/fatture-elettroniche' },
         { label: 'nav.ricevuteSdi', icon: 'cloud_download',  route: '/sdi-passive' },
+        { label: 'nav.casellaPec',  icon: 'mail',            route: '/pec' },
       ]
     },
     {
