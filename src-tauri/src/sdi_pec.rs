@@ -806,6 +806,15 @@ fn prepara_richiesta(cursori: &Cursori, attesa: Vec<String>) -> Richiesta {
     }
 }
 
+/// Fin dove la posta in arrivo di `anno` si può spostare in archivio senza
+/// sottrarre messaggi alla lettura automatica: (ultimo UID letto, UIDVALIDITY).
+/// `None` = la lettura parte da dopo quell'anno, non c'è nulla da proteggere.
+pub fn limite_archivio(conn: &Connection, anno: i32) -> Result<Option<(i64, i64)>, String> {
+    let r = prepara_richiesta(&leggi_cursori(conn)?, in_attesa(conn));
+    let fine_anno = format!("{}-01-01", anno + 1);
+    Ok((r.da_data < fine_anno).then_some((r.dopo_uid, r.uid_validity)))
+}
+
 /// Esito di un giro salvato nell'archivio.
 #[derive(Debug, Default)]
 struct Salvato {
@@ -1559,5 +1568,23 @@ Content-Disposition: attachment; filename=\"IT09876543210_00042_MT_001.xml\"\r\n
         assert_eq!(s.importate.len(), 1);
         let uid: i64 = conn.query_row("SELECT pec_ric_last_uid FROM azienda WHERE id=1", [], |r| r.get(0)).unwrap();
         assert_eq!(uid, 4000);
+    }
+
+    #[test]
+    fn archivio_protegge_solo_la_posta_ancora_da_leggere() {
+        let p = prepara();
+        let conn = tenant_conn(&p.state).unwrap();
+        let conn = conn.lock().unwrap();
+        for t in TABELLE {
+            conn.execute(&format!("UPDATE {t} SET stato_sdi='CONSEGNATA' WHERE stato_sdi='INVIATA'"), []).unwrap();
+        }
+        assert_eq!(limite_archivio(&conn, 2024).unwrap(), None, "ricezione spenta: nulla da proteggere");
+        conn.execute(
+            "UPDATE azienda SET pec_ricezione_attiva=1, pec_ric_da_data='2025-01-01', pec_ric_last_uid=70, pec_imap_last_uid=90, pec_imap_uidvalidity=42 WHERE id=1",
+            [],
+        )
+        .unwrap();
+        assert_eq!(limite_archivio(&conn, 2024).unwrap(), None, "prima della data di partenza");
+        assert_eq!(limite_archivio(&conn, 2025).unwrap(), Some((70, 42)), "vale il cursore più indietro");
     }
 }

@@ -21,6 +21,7 @@ import { LoadingSkeletonComponent } from '../shared/loading-skeleton';
 import { localeForLang } from '../../utils/format';
 import { Mailto } from '../../utils/pec-posta';
 import { PecLettoreComponent, testoDaHtml } from './pec-lettore';
+import { PecArchivioDialogComponent } from './pec-archivio-dialog';
 import { PecModoScrittura, PecScriviDati, PecScriviDialogComponent } from './pec-scrivi-dialog';
 
 type StatoCasella = 'caricamento' | 'nonConfigurata' | 'errore' | 'pronta';
@@ -51,6 +52,7 @@ const FILTRI: PecFiltro[] = ['tutti', 'sdi', 'ricevute', 'nonLetti'];
           <div class="header-actions">
             <button mat-flat-button color="primary" type="button" (click)="scrivi('nuovo')"><mat-icon>edit</mat-icon> {{ 'pec.azione.scrivi' | t }}</button>
             <button mat-stroked-button type="button" (click)="aggiorna()" [disabled]="caricamentoLista"><mat-icon>refresh</mat-icon> {{ 'pec.azione.aggiorna' | t }}</button>
+            <button mat-stroked-button type="button" (click)="apriArchivio()"><mat-icon>archive</mat-icon> {{ 'pec.archivio.apri' | t }}</button>
           </div>
         }
       </div>
@@ -330,6 +332,12 @@ export class PecCasellaComponent implements OnInit {
     this.chiudiMessaggio();
     this.pannello = 'lista';
     this.caricaLista();
+  }
+
+  /** Archivio per anno: se qualcosa è stato spostato, cartelle ed elenco si rileggono. */
+  apriArchivio() {
+    this.dialog.open<PecArchivioDialogComponent, void, boolean>(PecArchivioDialogComponent, { maxWidth: '96vw', disableClose: true })
+      .afterClosed().subscribe(spostati => { if (spostati) this.caricaCartelle(); });
   }
 
   vaiImpostazioni() { this.router.navigate(['/impostazioni']); }

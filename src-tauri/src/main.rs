@@ -27,6 +27,7 @@ mod routes;
 mod sdi_pec;
 mod sdi_ricezione;
 mod segreti;
+mod pec_archivio;
 mod pec_casella;
 mod pec_imap;
 mod pec_invio;

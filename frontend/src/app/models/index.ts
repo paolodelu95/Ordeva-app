@@ -1397,6 +1397,22 @@ export interface PecCartella {
   speciale: PecCartellaSpeciale;
 }
 
+/** Messaggi di un anno concluso ancora in Posta in arrivo e Inviata. */
+export interface PecAnno {
+  anno: number;
+  arrivo: number;
+  inviata: number;
+}
+
+/** Esito di un blocco di archiviazione: si ripete finché `rimasti` è 0. */
+export interface PecBloccoArchivio {
+  spostati: number;
+  rimasti: number;
+  /** Lasciati in arrivo: Ordeva non li ha ancora controllati per le fatture. */
+  nonLettiDaOrdeva: number;
+  cartella: string;
+}
+
 export interface PecCartelle {
   cartelle: PecCartella[];
   /** Indirizzo della casella configurata (il nostro). */
