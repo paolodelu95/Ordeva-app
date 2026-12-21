@@ -21,6 +21,7 @@ scripts/audit-output/
 backend/public/
 electron/dist/
 dist/
+.wrangler/
 __pycache__/
 # Audit di coerenza: si rigenerano con scripts/coerenza-audit.mjs (resta versionato solo report.md)
 docs/audit/coerenza/screenshot/

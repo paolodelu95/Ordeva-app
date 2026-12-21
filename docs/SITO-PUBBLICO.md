@@ -42,21 +42,23 @@ grep -rn "DA COMPILARE" site/
 
 ## 2. Pubblicare un aggiornamento
 
-> Il progetto Cloudflare è nato collegato al repo `Ordeva`, che oggi contiene solo le
-> release: i push qui **non** aggiornano il sito. Si carica a mano la cartella pronta.
+> Il progetto Cloudflare si chiama `ordeva` ed è collegato a **questo** repository: a ogni
+> push su `offline-electron` prova a pubblicare la cartella `site/`, **senza** `/prova`.
+> Fino al 22 dicembre 2026 quei tentativi risultano falliti (il motivo è nel registro del
+> pannello Cloudflare). Si carica quindi a mano la cartella pronta.
 
 ```bash
 ./scripts/prepara-sito.sh                 # crea dist/sito (pagine + /prova)
 npx wrangler login                        # solo la prima volta: apre il browser
-npx wrangler pages project list           # nome del progetto e ramo di produzione
-npx wrangler pages deploy dist/sito --project-name <progetto> --branch <ramo di produzione>
+npx wrangler pages deploy dist/sito --project-name ordeva --branch offline-electron
 ```
 
 Con un `--branch` diverso da quello di produzione esce un indirizzo di anteprima
 `*.pages.dev`: comodo per guardare il risultato prima di toccare ordeva.it.
 
-Nel pannello Cloudflare conviene sospendere le pubblicazioni automatiche del progetto:
-un push sul repo `Ordeva` potrebbe altrimenti sostituire il sito.
+Nel pannello Cloudflare conviene sospendere le pubblicazioni automatiche (progetto
+`ordeva` → Settings → Builds → Branch control): se ripartissero, un push rimetterebbe il
+sito senza la prova online. Finché sono attive, `[skip ci]` nel messaggio di commit le salta.
 
 ---
 
