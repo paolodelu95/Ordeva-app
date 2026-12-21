@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Observable, switchMap, shareReplay, map, of } from 'rxjs';
-import { ContattoRubrica, FatturaInsoluta, ModuloDto, NotificheConfig, RigaSintesi, VoceContoVendita } from '../models';
+import { ContattoRubrica, FatturaInsoluta, FilePecRicevuto, ModuloDto, NotificheConfig, RicezionePec, RigaSintesi, VoceContoVendita } from '../models';
 import { ApiService } from './api.service';
 import { environment } from '../../environments/environment';
 import type { RispostaRipristino } from './preferenze-sync.service';
@@ -31,7 +31,7 @@ export class DataService {
   saveAzienda(a: Azienda): Observable<any> { return this.api.put('azienda', a); }
   // Canale PEC verso lo SdI: prova della casella (non spedisce nulla) e lettura esiti.
   testPecSdi(): Observable<{ ok: boolean; smtp: string; imap: string; destinatario: string }> { return this.api.post('sdi-pec/test', {}); }
-  controllaEsitiPec(): Observable<{ ok: boolean; aggiornati: any[]; inAttesa?: number; inCorso?: boolean }> { return this.api.post('sdi-pec/controlla', {}); }
+  controllaEsitiPec(): Observable<{ ok: boolean; aggiornati: any[]; inAttesa?: number; inCorso?: boolean; ricevute?: { importate: any[]; doppioni: number; errori: any[] } | null; altriDaLeggere?: boolean }> { return this.api.post('sdi-pec/controlla', {}); }
 
   // Setup primo avvio (solo edizione offline desktop)
   getSetupStatus(): Observable<{ aziendaConfigurata: boolean; hasDati: boolean }> { return this.api.get('setup/status'); }
@@ -352,7 +352,12 @@ export class DataService {
   // SDI — fatture passive (ricezione dal Sistema di Interscambio)
   getSdiRicevute(): Observable<any[]> { return this.api.get('sdi-passive/ricevute'); }
   getSdiProviders(): Observable<any[]> { return this.api.get('sdi-passive/providers'); }
-  sdiImportXml(xml: string): Observable<any> { return this.api.post('sdi-passive/import-xml', { xml }); }
+  sdiImportXml(xml: string, nome = ''): Observable<any> { return this.api.post('sdi-passive/import-xml', { xml, nome }); }
+  getRicezionePec(): Observable<RicezionePec> { return this.api.get('sdi-pec/ricezione'); }
+  setRicezionePec(attiva: boolean, daData: string): Observable<RicezionePec> { return this.api.put('sdi-pec/ricezione', { attiva, daData }); }
+  getFilePecRicevuti(esito = ''): Observable<FilePecRicevuto[]> { return this.api.get(`sdi-pec/ricevuti${esito ? '?esito=' + encodeURIComponent(esito) : ''}`); }
+  scaricaFilePec(id: number): Observable<Blob> { return this.api.getBlob(`sdi-pec/ricevuti/${id}/file`); }
+  riprovaFilePec(id: number): Observable<{ importate: any[]; doppioni: number }> { return this.api.post(`sdi-pec/ricevuti/${id}/riprova`, {}); }
   sdiPoll(provider: string, fromDate?: string, toDate?: string): Observable<any> {
     return this.api.post(`sdi-passive/poll/${provider}`, { fromDate, toDate });
   }

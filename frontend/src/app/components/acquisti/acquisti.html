@@ -70,7 +70,7 @@
 
       <ng-container matColumnDef="numero">
         <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'acquisti.col.numero' | t }}</th>
-        <td mat-cell *matCellDef="let a"><b>{{ a.numero }}</b></td>
+        <td mat-cell *matCellDef="let a"><b>{{ a.numero }}</b>@if (a.numeroFornitore) { <div class="num-fornitore">{{ 'acquisti.numFornitore' | t }} {{ a.numeroFornitore }}</div> }</td>
       </ng-container>
 
       <ng-container matColumnDef="dataEmissione">

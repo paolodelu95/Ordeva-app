@@ -465,6 +465,7 @@ fn to_dto(conn: &Connection, r: &Row) -> rusqlite::Result<Value> {
     Ok(json!({
         "id": id,
         "numero": r.get::<_, Option<String>>("numero")?,
+        "numeroFornitore": r.get::<_, Option<String>>("numero_fornitore").ok().flatten().unwrap_or_default(),
         "dataEmissione": r.get::<_, Option<String>>("data_emissione")?,
         "fornitoreId": r.get::<_, Option<i64>>("fornitore_id")?,
         "fornitoreNome": r.get::<_, Option<String>>("fornitore_nome").ok().flatten(),

@@ -881,6 +881,8 @@ export interface TipoPagamento {
 export interface Acquisto {
   id?: number;
   numero: string;
+  /** Numero della fattura del fornitore (acquisti importati da FatturaPA). */
+  numeroFornitore?: string;
   dataEmissione: string;
   fornitoreId?: number | null;
   fornitoreNome?: string;
@@ -1355,4 +1357,27 @@ export interface InventarioEsito {
   invariati: number;
   deltaPezzi: number;
   deltaValore: number;
+}
+
+/** Stato della ricezione fatture dalla casella PEC (/api/sdi-pec/ricezione). */
+export interface RicezionePec {
+  attiva: boolean;
+  daData: string;
+  ultimoControllo: string;
+  importate: number;
+  doppioni: number;
+  errori: number;
+}
+
+/** File recapitato dallo SdI via PEC e archiviato. */
+export interface FilePecRicevuto {
+  id: number;
+  nomeFile: string;
+  identificativoSdi: string;
+  ricevutoIl: string;
+  esito: 'DA_IMPORTARE' | 'IMPORTATA' | 'DOPPIONE' | 'ERRORE';
+  errore: string;
+  acquistoId: number | null;
+  numero: string | null;
+  fornitore: string | null;
 }

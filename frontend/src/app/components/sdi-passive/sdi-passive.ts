@@ -12,6 +12,8 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatSlideToggle, MatSlideToggleModule } from '@angular/material/slide-toggle';
+import { FilePecRicevuto, RicezionePec } from '../../models';
 import { DataService } from '../../services/data.service';
 import { ApiService } from '../../services/api.service';
 import { AcquistoRegistraDialogComponent } from '../acquisti/acquisto-registra-dialog';
@@ -34,6 +36,7 @@ interface Ricevuta {
   importoPagato: number;
   pagato: boolean;
   caricatoMagazzino: boolean;
+  origine?: string;
 }
 
 @Component({
@@ -42,7 +45,7 @@ interface Ricevuta {
   imports: [
     CommonModule, FormsModule, MatButtonModule, MatIconModule, MatFormFieldModule,
     MatInputModule, MatSelectModule, MatMenuModule, MatTooltipModule, MatProgressBarModule,
-    MatSnackBarModule, MatDialogModule, TPipe, EmptyStateComponent, LoadingSkeletonComponent,
+    MatSnackBarModule, MatDialogModule, MatSlideToggleModule, TPipe, EmptyStateComponent, LoadingSkeletonComponent,
   ],
   template: `
     <div class="page">
@@ -55,8 +58,51 @@ interface Ricevuta {
           <button mat-stroked-button type="button" (click)="xmlInput.click()">
             <mat-icon>upload_file</mat-icon> {{ 'sdiPassive.importaXml' | t }}
           </button>
-          <input #xmlInput type="file" accept=".xml,text/xml,application/xml" hidden (change)="importaXml($event)">
+          <input #xmlInput type="file" accept=".xml,.p7m,text/xml,application/xml,application/pkcs7-mime" hidden (change)="importaXml($event)">
         </div>
+      </div>
+
+      <!-- ── Ricezione dalla PEC (senza intermediario) ───────────────────── -->
+      <div class="card pec-card">
+        <div class="pec-head">
+          <div class="pec-titolo"><mat-icon>mark_email_read</mat-icon> <b>{{ 'sdiPassive.pec.titolo' | t }}</b></div>
+          <mat-slide-toggle [checked]="!!pec?.attiva" [disabled]="pecSalvataggio || !pec" (change)="cambiaRicezione($event.checked, $event.source)">
+            {{ 'sdiPassive.pec.attiva' | t }}
+          </mat-slide-toggle>
+        </div>
+        <p class="pec-descr">{{ 'sdiPassive.pec.descr' | t }}</p>
+        @if (pec?.attiva) {
+          <div class="filter-bar">
+            <mat-form-field appearance="outline">
+              <mat-label>{{ 'sdiPassive.pec.daData' | t }}</mat-label>
+              <input matInput type="date" [(ngModel)]="pecDaData" (change)="cambiaRicezione(true)">
+            </mat-form-field>
+            <button mat-stroked-button type="button" (click)="controllaPec()" [disabled]="pecControllo">
+              <mat-icon>sync</mat-icon> {{ 'sdiPassive.pec.controllaOra' | t }}
+            </button>
+            <span class="pec-stato">{{ statoPec }}</span>
+          </div>
+          @if (pecControllo) { <mat-progress-bar mode="indeterminate"></mat-progress-bar> }
+          @if (fileErrore.length) {
+            <div class="pec-errori">
+              <div class="pec-errori-titolo"><mat-icon>error_outline</mat-icon> {{ i18n.t('sdiPassive.pec.erroriTitolo', { n: fileErrore.length }) }}</div>
+              @for (f of fileErrore; track f.id) {
+                <div class="pec-errore">
+                  <div class="testo">
+                    <span class="nome">{{ f.nomeFile }}</span>
+                    <span class="motivo">{{ f.errore }}</span>
+                  </div>
+                  <button mat-icon-button type="button" (click)="scaricaOriginale(f)" [matTooltip]="'sdiPassive.pec.scaricaOriginale' | t" [attr.aria-label]="'sdiPassive.pec.scaricaOriginale' | t"><mat-icon>download</mat-icon></button>
+                  <button mat-stroked-button type="button" (click)="riprova(f)">{{ 'sdiPassive.pec.riprova' | t }}</button>
+                </div>
+              }
+            </div>
+          }
+        }
+        <p class="config-note">
+          <mat-icon>info_outline</mat-icon>
+          <span class="config-note__text">{{ 'sdiPassive.pec.comeArrivano' | t }}</span>
+        </p>
       </div>
 
       <!-- ── Scarica dallo SDI ────────────────────────────────────────────── -->
@@ -129,7 +175,7 @@ interface Ricevuta {
             <tbody>
               @for (r of ricevute; track r.id) {
                 <tr>
-                  <td class="c-num"><b>{{ r.numero }}</b></td>
+                  <td class="c-num"><b>{{ r.numero }}</b>@if (r.origine === 'PEC') { <span class="origine" [matTooltip]="'sdiPassive.pec.titolo' | t">PEC</span> }</td>
                   <td class="c-data">{{ r.dataEmissione | date:'dd/MM/yyyy' }}</td>
                   <td class="c-forn">{{ r.fornitoreNome }}</td>
                   <td class="c-righe">{{ r.numRighe || '—' }}</td>
@@ -161,7 +207,19 @@ interface Ricevuta {
   `,
   styles: [`
     .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    .scarica-card { margin-bottom: 12px; }
+    .scarica-card, .pec-card { margin-bottom: 12px; }
+    .pec-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .pec-titolo { display: flex; align-items: center; gap: 8px; }
+    .pec-descr { font-size: 13px; color: var(--text-secondary); margin: 6px 0 10px; line-height: 1.5; }
+    .pec-stato { font-size: 12px; color: var(--text-tertiary); }
+    .pec-errori { margin-top: 8px; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--danger-soft); color: var(--danger-on); }
+    .pec-errori-titolo { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .pec-errore { display: flex; align-items: center; gap: 8px; font-size: 12px; min-width: 0; }
+    .pec-errore .testo { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; column-gap: 8px; }
+    .pec-errore .nome { font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+    .pec-errore .motivo { min-width: 0; overflow-wrap: anywhere; }
+    .pec-errore button { flex: 0 0 auto; }
+    .origine { margin-left: 6px; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; background: var(--bg-subtle); color: var(--text-secondary); vertical-align: middle; }
     .filter-bar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
     /* Larghezze fisse: i campi si allargavano per tutta la card, e una data
        lunga 700 px non serve a nessuno. */
@@ -209,6 +267,12 @@ export class SdiPassiveComponent implements OnInit {
   loading = true;
   ricevute: Ricevuta[] = [];
 
+  pec: RicezionePec | null = null;
+  pecDaData = `${new Date().getFullYear()}-01-01`;
+  pecSalvataggio = false;
+  pecControllo = false;
+  fileErrore: FilePecRicevuto[] = [];
+
   constructor(
     private ds: DataService,
     private api: ApiService,
@@ -217,7 +281,98 @@ export class SdiPassiveComponent implements OnInit {
     private router: Router,
   ) {}
 
-  ngOnInit() { this.load(); }
+  ngOnInit() { this.load(); this.caricaPec(); }
+
+  private applicaPec(r: RicezionePec) {
+    this.pec = r;
+    if (r.daData) this.pecDaData = r.daData;
+    if (r.errori > 0) {
+      this.ds.getFilePecRicevuti('ERRORE').subscribe({ next: f => this.fileErrore = f || [], error: () => this.fileErrore = [] });
+    } else {
+      this.fileErrore = [];
+    }
+  }
+
+  /** "Ultimo controllo: … · Importate N · già presenti M" (data salvata in UTC). */
+  get statoPec(): string {
+    if (!this.pec) return '';
+    const u = this.pec.ultimoControllo;
+    const d = u ? new Date(u.replace(' ', 'T') + 'Z') : null;
+    const quando = d && !isNaN(d.getTime())
+      ? d.toLocaleString(undefined, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+      : this.i18n.t('sdiPassive.pec.mai');
+    return `${this.i18n.t('sdiPassive.pec.ultimoControllo', { quando })} · ${this.i18n.t('sdiPassive.pec.riepilogo', { importate: this.pec.importate, doppioni: this.pec.doppioni })}`;
+  }
+
+  caricaPec() {
+    this.ds.getRicezionePec().subscribe({ next: r => this.applicaPec(r), error: () => this.pec = null });
+  }
+
+  private errore(e: any, chiave: string) {
+    this.snack.open(e?.error?.error || this.i18n.t(chiave), this.i18n.t('sdiPassive.msg.ok'), { duration: 5000, panelClass: 'snack-error' });
+  }
+
+  cambiaRicezione(attiva: boolean, toggle?: MatSlideToggle) {
+    this.pecSalvataggio = true;
+    this.ds.setRicezionePec(attiva, this.pecDaData).subscribe({
+      next: r => {
+        this.pecSalvataggio = false;
+        this.applicaPec(r);
+        this.snack.open(this.i18n.t(attiva ? 'sdiPassive.pec.attivata' : 'sdiPassive.pec.disattivata'), this.i18n.t('sdiPassive.msg.ok'), { duration: 3500, panelClass: 'snack-ok' });
+        if (attiva) this.controllaPec();
+      },
+      error: e => {
+        this.pecSalvataggio = false;
+        // Il toggle si è già spostato da solo al clic: torna allo stato del server.
+        if (toggle) toggle.checked = !!this.pec?.attiva;
+        this.errore(e, 'sdiPassive.pec.erroreControllo');
+      },
+    });
+  }
+
+  controllaPec() {
+    this.pecControllo = true;
+    this.ds.controllaEsitiPec().subscribe({
+      next: r => {
+        this.pecControllo = false;
+        if (r.inCorso) {
+          this.snack.open(this.i18n.t('sdiPassive.pec.inCorso'), this.i18n.t('sdiPassive.msg.ok'), { duration: 4500 });
+          return;
+        }
+        const n = r.ricevute?.importate?.length ?? 0;
+        const msg = n > 0 ? this.i18n.t('sdiPassive.pec.esitoControllo', { n }) : this.i18n.t('sdiPassive.pec.nessunaNuova');
+        this.snack.open(r.altriDaLeggere ? `${msg}. ${this.i18n.t('sdiPassive.pec.altri')}` : msg, this.i18n.t('sdiPassive.msg.ok'), { duration: 4500, panelClass: 'snack-ok' });
+        if (n > 0) this.load();
+        this.caricaPec();
+      },
+      error: e => { this.pecControllo = false; this.errore(e, 'sdiPassive.pec.erroreControllo'); },
+    });
+  }
+
+  riprova(f: FilePecRicevuto) {
+    this.ds.riprovaFilePec(f.id).subscribe({
+      next: () => {
+        this.snack.open(this.i18n.t('sdiPassive.pec.riprovaOk'), this.i18n.t('sdiPassive.msg.ok'), { duration: 3500, panelClass: 'snack-ok' });
+        this.load();
+        this.caricaPec();
+      },
+      error: e => { this.errore(e, 'sdiPassive.msg.xmlNonValido'); this.caricaPec(); },
+    });
+  }
+
+  scaricaOriginale(f: FilePecRicevuto) {
+    this.ds.scaricaFilePec(f.id).subscribe({
+      next: blob => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = f.nomeFile;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      },
+      error: e => this.errore(e, 'sdiPassive.pec.erroreControllo'),
+    });
+  }
 
   load() {
     this.loading = true;
@@ -253,9 +408,12 @@ export class SdiPassiveComponent implements OnInit {
     const file = (event.target as HTMLInputElement).files?.[0];
     if (!file) return;
     (event.target as HTMLInputElement).value = '';
+    const firmato = file.name.toLowerCase().endsWith('.p7m');
     const reader = new FileReader();
     reader.onload = () => {
-      this.ds.sdiImportXml(reader.result as string).subscribe({
+      // Un .p7m è binario: si manda in base64 (data URL senza intestazione).
+      const contenuto = firmato ? String(reader.result).replace(/^data:[^,]*,/, '') : reader.result as string;
+      this.ds.sdiImportXml(contenuto, file.name).subscribe({
         next: (r: any) => {
           this.snack.open(this.i18n.t('sdiPassive.msg.importataFattura', { numero: r.numero, righe: r.righe, ragSoc: r.ragSoc }), this.i18n.t('sdiPassive.msg.ok'), { duration: 4500, panelClass: 'snack-ok' });
           this.load();
@@ -263,7 +421,7 @@ export class SdiPassiveComponent implements OnInit {
         error: e => this.snack.open(e.error?.error || this.i18n.t('sdiPassive.msg.xmlNonValido'), this.i18n.t('sdiPassive.msg.ok'), { duration: 4000, panelClass: 'snack-error' }),
       });
     };
-    reader.readAsText(file, 'UTF-8');
+    if (firmato) reader.readAsDataURL(file); else reader.readAsText(file, 'UTF-8');
   }
 
   registra(r: Ricevuta) {

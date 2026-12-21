@@ -117,6 +117,40 @@ pub fn e_nome_notifica(nome: &str) -> bool {
     !prog.is_empty() && matches!(tipo, "RC" | "NS" | "MC" | "NE" | "DT" | "AT" | "EC" | "SE")
 }
 
+/// File metadati che lo SdI allega a ogni fattura recapitata: `<file>_MT_<nnn>.xml`.
+pub fn e_nome_metadati(nome: &str) -> bool {
+    let base = nome.trim();
+    let Some(base) = base.strip_suffix(".xml").or_else(|| base.strip_suffix(".XML")) else {
+        return false;
+    };
+    let mut parti = base.rsplitn(3, '_');
+    matches!((parti.next(), parti.next(), parti.next()), (Some(p), Some("MT"), Some(_)) if !p.is_empty())
+}
+
+/// Fattura recapitata dallo SdI: `<PaeseCodice>_<progressivo>.xml` o `.xml.p7m`
+/// (allegato A, §1.2.2). Notifiche e metadati hanno nomi diversi.
+pub fn e_nome_fattura(nome: &str) -> bool {
+    let n = nome.trim();
+    if e_nome_notifica(n) || e_nome_metadati(n) {
+        return false;
+    }
+    let minuscolo = n.to_lowercase();
+    let senza = minuscolo.strip_suffix(".p7m").unwrap_or(&minuscolo);
+    let Some(base) = senza.strip_suffix(".xml") else {
+        return false;
+    };
+    let Some((file, prog)) = base.rsplit_once('_') else {
+        return false;
+    };
+    let alnum = |t: &str| t.chars().all(|c| c.is_ascii_alphanumeric());
+    file.len() >= 4
+        && file.len() <= 30
+        && file.chars().take(2).all(|c| c.is_ascii_alphabetic())
+        && alnum(file)
+        && (1..=5).contains(&prog.len())
+        && alnum(prog)
+}
+
 /// Stati in cui il documento è già emesso ai fini fiscali: reinviarlo creerebbe un
 /// duplicato (lo SdI lo scarterebbe con 00404) o, peggio, due fatture uguali.
 pub fn gia_emessa(stato_sdi: &str) -> bool {
@@ -135,41 +169,73 @@ pub struct EsitoMessaggio {
     /// Indirizzo `sdiNN@pec.fatturapa.it` da cui scrive lo SdI: va usato per
     /// gli invii successivi al primo (§1.2.3, canale PEC).
     pub indirizzo_sdi: Option<String>,
+    /// Fatture ricevute: (nome file, contenuto XML o `.p7m`). Solo da messaggi
+    /// dello SdI: una "fattura" spedita da altri non è fiscalmente ricevuta.
+    pub fatture: Vec<(String, Vec<u8>)>,
+    /// Metadati SdI delle fatture: (nome file MT, XML).
+    pub metadati: Vec<(String, String)>,
 }
 
-fn indirizzo_sdi_in(testo: &str) -> Option<String> {
-    let re = regex::Regex::new(r"(?i)\bsdi\d{1,3}@pec\.fatturapa\.it\b").ok()?;
-    re.find(testo).map(|m| m.as_str().to_lowercase())
+/// Indirizzo esatto da cui scrive lo SdI sul canale PEC (`sdiNN@pec.fatturapa.it`).
+pub fn e_indirizzo_sdi(addr: &str) -> bool {
+    let a = addr.trim().to_ascii_lowercase();
+    let Some(locale) = a.strip_suffix("@pec.fatturapa.it") else {
+        return false;
+    };
+    let Some(n) = locale.strip_prefix("sdi") else {
+        return false;
+    };
+    (1..=3).contains(&n.len()) && n.chars().all(|c| c.is_ascii_digit())
 }
 
-/// Estrae le notifiche SdI da un messaggio grezzo (RFC 822). Una PEC arriva come
-/// "busta di trasporto" con il messaggio originale in `postacert.eml`: si scende
-/// nei messaggi annidati fino a 3 livelli.
+/// Mittente certificato di una PEC: lo scrive il gestore nella busta di
+/// trasporto (header `X-Trasporto: posta-certificata` e `daticert.xml` del
+/// primo livello, regole tecniche DPR 68/2005). Le intestazioni From/Reply-To
+/// e tutto ciò che sta in `postacert.eml` li sceglie chi scrive: non valgono.
+/// Una mail normale arrivata nella casella PEC ha `X-Trasporto: errore`.
+fn mittente_certificato(msg: &mail_parser::Message) -> Option<String> {
+    let trasporto = msg.header_raw("X-Trasporto")?;
+    if !trasporto.trim().eq_ignore_ascii_case("posta-certificata") {
+        return None;
+    }
+    let daticert = msg
+        .attachments()
+        .find(|p| p.attachment_name().is_some_and(|n| n.trim().eq_ignore_ascii_case("daticert.xml")))?;
+    let testo = String::from_utf8_lossy(daticert.contents());
+    let doc = crate::sdi_ricezione::xml_sicuro(testo.trim_start_matches('\u{feff}')).ok()?;
+    let radice = doc.root_element();
+    if radice.tag_name().name() != "postacert" || radice.attribute("tipo") != Some("posta-certificata") {
+        return None;
+    }
+    let mittente = radice
+        .children()
+        .find(|n| n.has_tag_name("intestazione"))?
+        .children()
+        .find(|n| n.has_tag_name("mittente"))?
+        .text()?
+        .trim()
+        .to_ascii_lowercase();
+    Some(mittente)
+}
+
+/// Estrae notifiche, fatture e metadati SdI da un messaggio grezzo (RFC 822).
+/// Si considera solo una PEC vera il cui mittente certificato è lo SdI: ogni
+/// altro messaggio (anche con intestazioni che "sembrano" dello SdI) non
+/// produce nulla. Il contenuto sta in `postacert.eml`: si scende nei messaggi
+/// annidati fino a 3 livelli.
 pub fn analizza_messaggio(raw: &[u8]) -> EsitoMessaggio {
     let mut esito = EsitoMessaggio::default();
-    if let Some(msg) = mail_parser::MessageParser::default().parse(raw) {
+    let Some(msg) = mail_parser::MessageParser::default().parse(raw) else {
+        return esito;
+    };
+    esito.indirizzo_sdi = mittente_certificato(&msg).filter(|m| e_indirizzo_sdi(m));
+    if esito.indirizzo_sdi.is_some() {
         visita(&msg, &mut esito, 0);
     }
     esito
 }
 
 fn visita(msg: &mail_parser::Message, esito: &mut EsitoMessaggio, profondita: u8) {
-    if esito.indirizzo_sdi.is_none() {
-        let mut intestazioni = String::new();
-        for addr in [msg.from(), msg.reply_to(), msg.sender()].into_iter().flatten() {
-            for a in addr.iter() {
-                if let Some(n) = a.name() {
-                    intestazioni.push_str(n);
-                    intestazioni.push(' ');
-                }
-                if let Some(e) = a.address() {
-                    intestazioni.push_str(e);
-                    intestazioni.push(' ');
-                }
-            }
-        }
-        esito.indirizzo_sdi = indirizzo_sdi_in(&intestazioni);
-    }
     for part in msg.attachments() {
         if let Some(interno) = part.message() {
             if profondita < 3 {
@@ -190,11 +256,21 @@ fn visita(msg: &mail_parser::Message, esito: &mut EsitoMessaggio, profondita: u8
             }
             continue;
         }
-        if !e_nome_notifica(&nome) || esito.notifiche.iter().any(|(n, _)| n == &nome) {
-            continue;
+        let testo = || String::from_utf8_lossy(part.contents()).trim_start_matches('\u{feff}').to_string();
+        if e_nome_notifica(&nome) {
+            if !esito.notifiche.iter().any(|(n, _)| n == &nome) {
+                esito.notifiche.push((nome, testo()));
+            }
+        } else if e_nome_metadati(&nome) {
+            if !esito.metadati.iter().any(|(n, _)| n == &nome) {
+                esito.metadati.push((nome, testo()));
+            }
+        } else if e_nome_fattura(&nome)
+            && part.contents().len() <= crate::sdi_ricezione::LIMITE_FILE * 2
+            && !esito.fatture.iter().any(|(n, _)| n == &nome)
+        {
+            esito.fatture.push((nome, part.contents().to_vec()));
         }
-        let xml = String::from_utf8_lossy(part.contents()).trim_start_matches('\u{feff}').to_string();
-        esito.notifiche.push((nome, xml));
     }
 }
 
@@ -441,7 +517,7 @@ pub async fn prova_imap(cfg: &PecConfig) -> Result<(), String> {
     Ok(())
 }
 
-/// Risultato della lettura della casella.
+/// Risultato di un giro di lettura della casella.
 #[derive(Debug, Default)]
 struct Scarico {
     messaggi: usize,
@@ -450,24 +526,72 @@ struct Scarico {
     /// (nome allegato, XML)
     notifiche: Vec<(String, String)>,
     indirizzo_sdi: Option<String>,
+    fatture: Vec<crate::sdi_ricezione::FileRicevuto>,
+    metadati: Vec<(String, String)>,
 }
+
+/// Cosa leggere dalla casella in un giro.
+#[derive(Debug, Clone)]
+struct Richiesta {
+    /// Si leggono i messaggi con UID maggiore di questo.
+    dopo_uid: i64,
+    uid_validity: i64,
+    da_data: String,
+    /// Notifiche già registrate fino a questo UID (giri precedenti).
+    notifiche_dopo_uid: i64,
+    /// Fatture già lette fino a questo UID; `None` = ricezione spenta.
+    fatture_dopo_uid: Option<i64>,
+}
+
+const MESSAGGI_PER_GIRO: usize = 300;
+/// Un messaggio PEC non supera 30 MB (+ busta): oltre non si scarica.
+const DIMENSIONE_MAX_MESSAGGIO: u32 = 40 * 1024 * 1024;
+/// Tempo massimo per un giro (ricerca + intestazioni + messaggi dello SdI).
+const TIMEOUT_GIRO: Duration = Duration::from_secs(180);
 
 /// Legge i messaggi arrivati dopo `ultimo_uid` (e non prima di `da_data`) ed
 /// estrae le notifiche SdI. Non segna nulla come letto (BODY.PEEK).
+#[cfg(test)]
 async fn scarica_notifiche<S: ImapStream>(
     session: &mut async_imap::Session<S>,
     ultimo_uid: i64,
     uid_validity: i64,
     da_data: &str,
 ) -> Result<Scarico, String> {
+    let r = Richiesta {
+        dopo_uid: ultimo_uid,
+        uid_validity,
+        da_data: da_data.to_string(),
+        notifiche_dopo_uid: ultimo_uid,
+        fatture_dopo_uid: None,
+    };
+    scarica(session, &r).await
+}
+
+/// Le intestazioni fanno pensare a un messaggio dello SdI: solo questi si
+/// scaricano interi. La verifica vera (mittente certificato) la fa
+/// `analizza_messaggio`; qui conta solo non perdere nulla.
+fn intestazioni_dallo_sdi(header: &[u8]) -> bool {
+    String::from_utf8_lossy(header).to_ascii_lowercase().contains("@pec.fatturapa.it")
+}
+
+/// Un giro di lettura: al massimo `MESSAGGI_PER_GIRO` messaggi dopo
+/// `dopo_uid`, non prima di `da_data`. Prima le intestazioni di tutti, poi il
+/// messaggio intero solo per quelli dello SdI. Estrae notifiche e, se la
+/// ricezione è attiva, fatture e metadati. Non segna nulla come letto (PEEK).
+async fn scarica<S: ImapStream>(session: &mut async_imap::Session<S>, r: &Richiesta) -> Result<Scarico, String> {
     use futures_util::StreamExt;
 
     let mailbox = session.select("INBOX").await.map_err(|e| format!("Apertura INBOX non riuscita: {e}"))?;
     let validity_server = mailbox.uid_validity.unwrap_or(0) as i64;
     // UIDVALIDITY cambiata = gli UID non sono più confrontabili: si riparte.
-    let ultimo_uid = if uid_validity != 0 && validity_server != uid_validity { 0 } else { ultimo_uid };
+    let cambiata = r.uid_validity != 0 && validity_server != r.uid_validity;
+    let azzera = |u: i64| if cambiata { 0 } else { u };
+    let ultimo_uid = azzera(r.dopo_uid);
+    let soglia_notifiche = azzera(r.notifiche_dopo_uid);
+    let soglia_fatture = r.fatture_dopo_uid.map(azzera);
 
-    let criterio = match data_imap(da_data) {
+    let criterio = match data_imap(&r.da_data) {
         Some(d) => format!("UID {}:* SINCE {d}", ultimo_uid + 1),
         None => format!("UID {}:*", ultimo_uid + 1),
     };
@@ -480,10 +604,37 @@ async fn scarica_notifiche<S: ImapStream>(
         .filter(|&u| (u as i64) > ultimo_uid)
         .collect();
     uids.sort_unstable();
-    uids.truncate(300);
+    uids.truncate(MESSAGGI_PER_GIRO);
 
     let mut out = Scarico { messaggi: uids.len(), max_uid: ultimo_uid, uid_validity: validity_server, ..Default::default() };
-    for blocco in uids.chunks(25) {
+    if let Some(&ultimo) = uids.last() {
+        out.max_uid = out.max_uid.max(ultimo as i64);
+    }
+
+    // 1) intestazioni: poche centinaia di byte a messaggio.
+    let mut dallo_sdi: Vec<u32> = Vec::new();
+    for blocco in uids.chunks(100) {
+        let set = blocco.iter().map(|u| u.to_string()).collect::<Vec<_>>().join(",");
+        let stream = session
+            .uid_fetch(&set, "(RFC822.SIZE BODY.PEEK[HEADER])")
+            .await
+            .map_err(|e| format!("Lettura messaggi non riuscita: {e}"))?;
+        futures_util::pin_mut!(stream);
+        while let Some(item) = stream.next().await {
+            let fetch = item.map_err(|e| format!("Lettura messaggi non riuscita: {e}"))?;
+            if let (Some(uid), Some(h)) = (fetch.uid, fetch.header()) {
+                let troppo_grande = fetch.size.is_some_and(|d| d > DIMENSIONE_MAX_MESSAGGIO);
+                if troppo_grande {
+                    tracing::warn!("[sdi-pec] messaggio {uid} oltre {DIMENSIONE_MAX_MESSAGGIO} byte: non scaricato");
+                } else if intestazioni_dallo_sdi(h) {
+                    dallo_sdi.push(uid);
+                }
+            }
+        }
+    }
+
+    // 2) messaggi dello SdI, interi.
+    for blocco in dallo_sdi.chunks(25) {
         let set = blocco.iter().map(|u| u.to_string()).collect::<Vec<_>>().join(",");
         let stream = session
             .uid_fetch(&set, "BODY.PEEK[]")
@@ -492,19 +643,23 @@ async fn scarica_notifiche<S: ImapStream>(
         futures_util::pin_mut!(stream);
         while let Some(item) = stream.next().await {
             let fetch = item.map_err(|e| format!("Lettura messaggi non riuscita: {e}"))?;
-            if let Some(uid) = fetch.uid {
-                out.max_uid = out.max_uid.max(uid as i64);
+            let (Some(uid), Some(body)) = (fetch.uid, fetch.body()) else { continue };
+            let esito = analizza_messaggio(body);
+            if out.indirizzo_sdi.is_none() {
+                out.indirizzo_sdi = esito.indirizzo_sdi.clone();
             }
-            if let Some(body) = fetch.body() {
-                let esito = analizza_messaggio(body);
-                if out.indirizzo_sdi.is_none() && !esito.notifiche.is_empty() {
-                    out.indirizzo_sdi = esito.indirizzo_sdi;
-                }
+            if uid as i64 > soglia_notifiche {
                 for (nome, xml) in esito.notifiche {
                     if !out.notifiche.iter().any(|(x, _)| x == &nome) {
                         out.notifiche.push((nome, xml));
                     }
                 }
+            }
+            if soglia_fatture.is_some_and(|s| uid as i64 > s) {
+                for (nome, dati) in esito.fatture {
+                    out.fatture.push(crate::sdi_ricezione::FileRicevuto { uid, nome, dati });
+                }
+                out.metadati.extend(esito.metadati);
             }
         }
     }
@@ -512,6 +667,15 @@ async fn scarica_notifiche<S: ImapStream>(
 }
 
 static CONTROLLO_IN_CORSO: AtomicBool = AtomicBool::new(false);
+
+/// Libera il "controllo in corso" anche se il controllo finisce con un errore
+/// o un panic: altrimenti ogni controllo successivo risponderebbe "in corso".
+struct GuardiaControllo;
+impl Drop for GuardiaControllo {
+    fn drop(&mut self) {
+        CONTROLLO_IN_CORSO.store(false, Ordering::SeqCst);
+    }
+}
 
 /// Date di invio dei documenti trasmessi via PEC ancora senza esito.
 fn in_attesa(conn: &Connection) -> Vec<String> {
@@ -538,6 +702,9 @@ pub fn ha_invii_in_attesa(state: &AppState) -> bool {
 
 /// Data IMAP (RFC 3501 "date"): 14-Oct-2026.
 fn data_imap(iso: &str) -> Option<String> {
+    if !crate::sdi_ricezione::data_valida(iso) {
+        return None;
+    }
     let (y, m, d) = crate::web::parse_ymd(iso)?;
     const MESI: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     Some(format!("{}-{}-{}", d, MESI.get((m - 1) as usize)?, y))
@@ -557,72 +724,230 @@ fn registra(conn: &Connection, notifiche: &[(String, String)]) -> Vec<Value> {
     aggiornati
 }
 
-/// Legge dalla casella PEC le notifiche SdI arrivate dopo l'ultimo controllo e
-/// aggiorna lo stato dei documenti. Non segna i messaggi come letti (BODY.PEEK).
+/// Legge dalla casella PEC le notifiche SdI (e, se attiva, le fatture
+/// ricevute) arrivate dopo l'ultimo controllo. Non segna i messaggi come letti.
 pub async fn controlla_notifiche(state: &AppState) -> Result<Value, String> {
     if CONTROLLO_IN_CORSO.swap(true, Ordering::SeqCst) {
         return Ok(json!({ "ok": true, "inCorso": true, "aggiornati": [] }));
     }
-    let res = controlla_notifiche_inner(state).await;
-    CONTROLLO_IN_CORSO.store(false, Ordering::SeqCst);
-    res
+    let _guardia = GuardiaControllo;
+    controlla_notifiche_inner(state).await
 }
 
-async fn controlla_notifiche_inner(state: &AppState) -> Result<Value, String> {
-    let db_ko = |_| "Database non disponibile".to_string();
-    let (cfg, ultimo_uid, uid_validity, da_data) = {
-        let conn = tenant_conn(state).map_err(db_ko)?;
-        let conn = crate::db::lock_conn(&conn);
-        let cfg = leggi_config(&conn)?;
-        let attesa = in_attesa(&conn);
-        if attesa.is_empty() {
-            return Ok(json!({ "ok": true, "messaggiLetti": 0, "aggiornati": [], "inAttesa": 0 }));
-        }
-        let (ultimo, validity): (i64, i64) = conn
-            .query_row("SELECT COALESCE(pec_imap_last_uid,0), COALESCE(pec_imap_uidvalidity,0) FROM azienda WHERE id=1", [], |r| Ok((r.get(0)?, r.get(1)?)))
-            .map_err(|e| e.to_string())?;
-        // Si cerca solo dal giorno prima dell'invio più vecchio in attesa, per
-        // non scaricare anni di posta al primo giro.
-        let piu_vecchio = attesa.into_iter().filter(|d| !d.is_empty()).min().unwrap_or_else(oggi);
-        let giorno_prima = crate::web::days_of(&piu_vecchio).map(|g| crate::web::iso_of_days(g - 1)).unwrap_or(piu_vecchio);
-        (cfg, ultimo, validity, giorno_prima)
-    };
+/// Stato salvato della lettura casella.
+#[derive(Debug, Clone, PartialEq)]
+struct Cursori {
+    notifiche_uid: i64,
+    uid_validity: i64,
+    /// (ultimo UID letto per le fatture, data di partenza) se la ricezione è attiva.
+    ricezione: Option<(i64, String)>,
+}
 
-    let mut session = imap_login(&cfg).await?;
-    let scarico = scarica_notifiche(&mut session, ultimo_uid, uid_validity, &da_data).await;
-    let _ = session.logout().await;
-    let scarico = scarico?;
+fn leggi_cursori(conn: &Connection) -> Result<Cursori, String> {
+    conn.query_row(
+        "SELECT COALESCE(pec_imap_last_uid,0), COALESCE(pec_imap_uidvalidity,0), COALESCE(pec_ricezione_attiva,0), \
+                COALESCE(pec_ric_last_uid,0), COALESCE(pec_ric_da_data,'') FROM azienda WHERE id=1",
+        [],
+        |r| {
+            let attiva = r.get::<_, i64>(2)? != 0;
+            Ok(Cursori {
+                notifiche_uid: r.get(0)?,
+                uid_validity: r.get(1)?,
+                ricezione: if attiva { Some((r.get(3)?, r.get(4)?)) } else { None },
+            })
+        },
+    )
+    .map_err(|e| e.to_string())
+}
 
-    let conn = tenant_conn(state).map_err(db_ko)?;
-    let conn = crate::db::lock_conn(&conn);
-    let aggiornati = registra(&conn, &scarico.notifiche);
-    if let Some(addr) = &scarico.indirizzo_sdi {
+/// Data di partenza della ricezione: quella salvata o, se manca, il 1° gennaio.
+fn inizio_ricezione(salvata: &str) -> String {
+    if crate::sdi_ricezione::data_valida(salvata) {
+        salvata.to_string()
+    } else {
+        format!("{}-01-01", &oggi()[..4])
+    }
+}
+
+pub fn ricezione_attiva(state: &AppState) -> bool {
+    tenant_conn(state)
+        .ok()
+        .and_then(|c| leggi_cursori(&crate::db::lock_conn(&c)).ok())
+        .is_some_and(|c| c.ricezione.is_some())
+}
+
+/// Giri massimi per controllo (300 messaggi l'uno): oltre si continua al
+/// controllo successivo, il cursore è già avanzato.
+const GIRI_MAX: usize = 10;
+
+/// Cosa leggere, dai cursori salvati e dai documenti in attesa di esito.
+fn prepara_richiesta(cursori: &Cursori, attesa: Vec<String>) -> Richiesta {
+    // Si cerca solo dal giorno prima dell'invio più vecchio in attesa (o
+    // dall'inizio della ricezione), per non scaricare anni di posta.
+    let mut date: Vec<String> = Vec::new();
+    if let Some(piu_vecchio) = attesa.into_iter().filter(|d| !d.is_empty()).min() {
+        date.push(crate::web::days_of(&piu_vecchio).map(|g| crate::web::iso_of_days(g - 1)).unwrap_or(piu_vecchio));
+    }
+    let mut dopo_uid = cursori.notifiche_uid;
+    if let Some((ric_uid, da)) = &cursori.ricezione {
+        date.push(inizio_ricezione(da));
+        dopo_uid = dopo_uid.min(*ric_uid);
+    }
+    Richiesta {
+        dopo_uid,
+        uid_validity: cursori.uid_validity,
+        da_data: date.into_iter().min().unwrap_or_else(oggi),
+        notifiche_dopo_uid: cursori.notifiche_uid,
+        fatture_dopo_uid: cursori.ricezione.as_ref().map(|(u, _)| *u),
+    }
+}
+
+/// Esito di un giro salvato nell'archivio.
+#[derive(Debug, Default)]
+struct Salvato {
+    aggiornati: Vec<Value>,
+    importate: Vec<Value>,
+    doppioni: usize,
+    errori: Vec<Value>,
+    /// Le impostazioni della ricezione sono cambiate durante la lettura: il
+    /// giro non vale per le fatture (lo rifarà il controllo successivo).
+    superato: bool,
+}
+
+/// Salva un giro: notifiche, fatture, cursori. I cursori si rileggono qui,
+/// sotto il lucchetto del database: se nel frattempo l'utente ha cambiato la
+/// ricezione (spenta, nuova data), il giro non tocca fatture né cursore fatture.
+fn salva_giro(conn: &mut Connection, letti: &Cursori, giro: &Scarico) -> Result<Salvato, String> {
+    let ora = leggi_cursori(conn)?;
+    let mut out = Salvato { aggiornati: registra(conn, &giro.notifiche), ..Default::default() };
+    if let Some(addr) = &giro.indirizzo_sdi {
         let _ = conn.execute(
             "UPDATE azienda SET sdi_pec_destinatario=?1 WHERE id=1 AND COALESCE(sdi_pec_destinatario,'')=''",
             [addr],
         );
     }
-    let _ = conn.execute(
-        "UPDATE azienda SET pec_imap_last_uid=?1, pec_imap_uidvalidity=?2, pec_ultimo_controllo=datetime('now') WHERE id=1",
-        params![scarico.max_uid, scarico.uid_validity],
-    );
+    // Cursore notifiche: mai indietro nella stessa UIDVALIDITY.
+    conn.execute(
+        "UPDATE azienda SET pec_imap_last_uid = CASE WHEN COALESCE(pec_imap_uidvalidity,0)=?2 \
+                THEN MAX(COALESCE(pec_imap_last_uid,0), ?1) ELSE ?1 END, \
+                pec_imap_uidvalidity=?2, pec_ultimo_controllo=datetime('now') WHERE id=1",
+        params![giro.max_uid, giro.uid_validity],
+    )
+    .map_err(|e| e.to_string())?;
+
+    let ricezione_invariata = ora.ricezione.is_some() && ora.ricezione == letti.ricezione;
+    if !ricezione_invariata {
+        out.superato = letti.ricezione.is_some() || ora.ricezione.is_some();
+        return Ok(out);
+    }
+    let r = crate::sdi_ricezione::registra_ricevuti(conn, &giro.fatture, &giro.metadati);
+    out.importate = r.importate;
+    out.doppioni = r.doppioni;
+    out.errori = r.errori;
+    // Un file non archiviato (database occupato, disco pieno) va riletto: il
+    // cursore si ferma prima del suo messaggio.
+    let fine = match r.primo_uid_non_archiviato {
+        Some(u) => (u as i64 - 1).min(giro.max_uid),
+        None => giro.max_uid,
+    };
+    conn.execute(
+        "UPDATE azienda SET pec_ric_last_uid=?1, pec_ric_da_data=?2 WHERE id=1",
+        params![fine, inizio_ricezione(&letti.ricezione.as_ref().map(|(_, d)| d.clone()).unwrap_or_default())],
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(out)
+}
+
+async fn controlla_notifiche_inner(state: &AppState) -> Result<Value, String> {
+    let db_ko = |_| "Database non disponibile".to_string();
+    let (cfg, mut cursori) = {
+        let conn = tenant_conn(state).map_err(db_ko)?;
+        let conn = crate::db::lock_conn(&conn);
+        let cfg = leggi_config(&conn)?;
+        let cursori = leggi_cursori(&conn)?;
+        if in_attesa(&conn).is_empty() && cursori.ricezione.is_none() {
+            return Ok(json!({ "ok": true, "messaggiLetti": 0, "aggiornati": [], "inAttesa": 0 }));
+        }
+        (cfg, cursori)
+    };
+
+    let mut session = imap_login(&cfg).await?;
+    let mut tot = Salvato::default();
+    let mut messaggi = 0usize;
+    let mut indirizzo_sdi = None;
+    let mut altri = false;
+    let mut errore: Option<String> = None;
+    for giro in 0..GIRI_MAX {
+        let richiesta = {
+            let conn = tenant_conn(state).map_err(db_ko)?;
+            let conn = crate::db::lock_conn(&conn);
+            prepara_richiesta(&cursori, in_attesa(&conn))
+        };
+        let letto = match tokio::time::timeout(TIMEOUT_GIRO, scarica(&mut session, &richiesta)).await {
+            Ok(Ok(s)) => s,
+            Ok(Err(e)) => {
+                errore = Some(e);
+                break;
+            }
+            Err(_) => {
+                errore = Some("La casella PEC non risponde (tempo scaduto)".into());
+                break;
+            }
+        };
+        let pieno = letto.messaggi >= MESSAGGI_PER_GIRO;
+        messaggi += letto.messaggi;
+        indirizzo_sdi = indirizzo_sdi.or(letto.indirizzo_sdi.clone());
+        let salvato = {
+            let conn = tenant_conn(state).map_err(db_ko)?;
+            let mut conn = crate::db::lock_conn(&conn);
+            let s = salva_giro(&mut conn, &cursori, &letto)?;
+            cursori = leggi_cursori(&conn)?;
+            s
+        };
+        tot.aggiornati.extend(salvato.aggiornati);
+        tot.importate.extend(salvato.importate);
+        tot.doppioni += salvato.doppioni;
+        tot.errori.extend(salvato.errori);
+        tot.superato |= salvato.superato;
+        if !pieno || salvato.superato {
+            break;
+        }
+        altri = giro + 1 == GIRI_MAX;
+    }
+    let _ = session.logout().await;
+    // Un errore dopo giri riusciti non butta via il lavoro fatto (già salvato).
+    if let Some(e) = errore {
+        if messaggi == 0 {
+            return Err(e);
+        }
+        tracing::warn!("[sdi-pec] lettura interrotta dopo {messaggi} messaggi: {e}");
+        altri = true;
+    }
+
+    let conn = tenant_conn(state).map_err(db_ko)?;
+    let conn = crate::db::lock_conn(&conn);
+    let ricevute = cursori.ricezione.is_some().then(|| {
+        json!({ "importate": tot.importate, "doppioni": tot.doppioni, "errori": tot.errori })
+    });
     Ok(json!({
         "ok": true,
-        "messaggiLetti": scarico.messaggi,
-        "notifiche": scarico.notifiche.len(),
-        "aggiornati": aggiornati,
+        "messaggiLetti": messaggi,
+        "aggiornati": tot.aggiornati,
         "inAttesa": in_attesa(&conn).len(),
-        "indirizzoSdi": scarico.indirizzo_sdi,
+        "indirizzoSdi": indirizzo_sdi,
+        "ricevute": ricevute,
+        "altriDaLeggere": altri || tot.superato,
     }))
 }
 
 /// Controllo periodico in background: ogni 30 minuti, solo se c'è qualcosa in
-/// attesa di esito (altrimenti nessun accesso alla casella).
+/// attesa di esito o se la ricezione fatture è attiva (altrimenti nessun
+/// accesso alla casella).
 pub fn spawn_watcher(state: AppState) {
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(Duration::from_secs(60)).await;
         loop {
-            if ha_invii_in_attesa(&state) {
+            if ha_invii_in_attesa(&state) || ricezione_attiva(&state) {
                 match controlla_notifiche(&state).await {
                     Ok(v) => {
                         let n = v.get("aggiornati").and_then(Value::as_array).map(Vec::len).unwrap_or(0);
@@ -708,12 +1033,22 @@ Content-Type: multipart/mixed; boundary=\"INT\"\r\n\r\n\
 --INT\r\nContent-Type: text/xml; name=\"{nome_allegato}\"\r\nContent-Transfer-Encoding: 7bit\r\n\
 Content-Disposition: attachment; filename=\"{nome_allegato}\"\r\n\r\n{xml}\r\n--INT--\r\n"
         );
+        busta_trasporto("sdi23@pec.fatturapa.it", "sdi23@pec.fatturapa.it", &interno)
+    }
+
+    /// Busta di trasporto del gestore PEC (DPR 68/2005): `X-Trasporto`,
+    /// `daticert.xml` col mittente certificato e il messaggio in postacert.eml.
+    /// `intestazione` è ciò che compare in From/Reply-To (lo sceglie chi scrive).
+    fn busta_trasporto(certificato: &str, intestazione: &str, interno: &str) -> Vec<u8> {
         format!(
-            "From: \"Per conto di: sdi23@pec.fatturapa.it\" <posta-certificata@pec.gestore.it>\r\n\
-Reply-To: sdi23@pec.fatturapa.it\r\nTo: azienda@pec.it\r\nSubject: POSTA CERTIFICATA: Notifica\r\nMIME-Version: 1.0\r\n\
+            "From: \"Per conto di: {intestazione}\" <posta-certificata@pec.gestore.it>\r\n\
+Reply-To: {intestazione}\r\nTo: azienda@pec.it\r\nSubject: POSTA CERTIFICATA: Notifica\r\nX-Trasporto: posta-certificata\r\nMIME-Version: 1.0\r\n\
 Content-Type: multipart/mixed; boundary=\"EXT\"\r\n\r\n\
 --EXT\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nMessaggio di posta certificata\r\n\
---EXT\r\nContent-Type: application/xml; name=\"daticert.xml\"\r\nContent-Disposition: attachment; filename=\"daticert.xml\"\r\n\r\n<postacert/>\r\n\
+--EXT\r\nContent-Type: application/xml; name=\"daticert.xml\"\r\nContent-Disposition: attachment; filename=\"daticert.xml\"\r\n\r\n\
+<?xml version=\"1.0\" encoding=\"UTF-8\"?><postacert tipo=\"posta-certificata\" errore=\"nessuno\"><intestazione>\
+<mittente>{certificato}</mittente><destinatari tipo=\"certificato\">azienda@pec.it</destinatari><oggetto>Notifica</oggetto>\
+</intestazione><dati><gestore-emittente>Gestore</gestore-emittente></dati></postacert>\r\n\
 --EXT\r\nContent-Type: message/rfc822; name=\"postacert.eml\"\r\nContent-Disposition: attachment; filename=\"postacert.eml\"\r\n\r\n{interno}\r\n--EXT--\r\n"
         )
         .into_bytes()
@@ -968,10 +1303,18 @@ Content-Type: multipart/mixed; boundary=\"EXT\"\r\n\r\n\
                 "UID" if resto.to_uppercase().starts_with("FETCH") => {
                     let set = resto.split(' ').nth(1).unwrap_or("");
                     let richiesti: Vec<u32> = set.split(',').filter_map(|s| s.parse().ok()).collect();
+                    let solo_intestazioni = resto.to_uppercase().contains("[HEADER]");
                     for (seq, (uid, raw)) in messaggi.iter().enumerate() {
                         if richiesti.contains(uid) {
-                            w.write_all(format!("* {} FETCH (UID {uid} BODY[] {{{}}}\r\n", seq + 1, raw.len()).as_bytes()).await.unwrap();
-                            w.write_all(raw).await.unwrap();
+                            let (sezione, dati): (&str, &[u8]) = if solo_intestazioni {
+                                let fine = raw.windows(4).position(|w| w == b"\r\n\r\n").map(|p| p + 4).unwrap_or(raw.len());
+                                ("BODY[HEADER]", &raw[..fine])
+                            } else {
+                                ("BODY[]", raw)
+                            };
+                            let dimensione = if solo_intestazioni { format!("RFC822.SIZE {} ", raw.len()) } else { String::new() };
+                            w.write_all(format!("* {} FETCH (UID {uid} {dimensione}{sezione} {{{}}}\r\n", seq + 1, dati.len()).as_bytes()).await.unwrap();
+                            w.write_all(dati).await.unwrap();
                             w.write_all(b")\r\n").await.unwrap();
                         }
                     }
@@ -1017,7 +1360,9 @@ Content-Type: multipart/mixed; boundary=\"EXT\"\r\n\r\n\
 
         // Il client legge solo gli UID dopo l'ultimo controllo (7, 9, 11) e non il 3.
         assert!(comandi.contains("UID SEARCH UID 6:* SINCE 13-Oct-2026"), "comandi:\n{comandi}");
-        assert!(comandi.contains("UID FETCH 7,9,11 BODY.PEEK[]"), "comandi:\n{comandi}");
+        assert!(comandi.contains("UID FETCH 7,9,11 (RFC822.SIZE BODY.PEEK[HEADER])"), "comandi:\n{comandi}");
+        // Il messaggio 11 (non dello SdI) non si scarica intero.
+        assert!(comandi.contains("UID FETCH 7,9 BODY.PEEK[]"), "comandi:\n{comandi}");
         assert_eq!(s.messaggi, 3);
         assert_eq!(s.max_uid, 11);
         assert_eq!(s.uid_validity, 42);
@@ -1041,5 +1386,174 @@ Content-Type: multipart/mixed; boundary=\"EXT\"\r\n\r\n\
         assert!(comandi.contains("UID SEARCH UID 1:* SINCE 13-Oct-2026"), "comandi:\n{comandi}");
         assert_eq!(s.messaggi, 4);
         assert_eq!(s.uid_validity, 42);
+    }
+
+    // ── ricezione fatture passive ─────────────────────────────────────────────
+
+    #[test]
+    fn riconosce_fatture_e_metadati_dal_nome() {
+        assert!(e_nome_fattura("IT09876543210_00042.xml"));
+        assert!(e_nome_fattura("IT09876543210_00042.xml.p7m"));
+        assert!(e_nome_fattura("ITRSSMRA80A01H501U_a1B2c.XML.P7M"));
+        assert!(!e_nome_fattura("IT09876543210_00042_MT_001.xml"));
+        assert!(!e_nome_fattura("IT09876543210_00042_NS_001.xml"));
+        assert!(!e_nome_fattura("daticert.xml"));
+        assert!(!e_nome_fattura("fattura.pdf"));
+        assert!(e_nome_metadati("IT09876543210_00042_MT_001.xml"));
+        assert!(!e_nome_metadati("IT09876543210_00042.xml"));
+    }
+
+    const MT: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
+<ns3:FileMetadati xmlns:ns3="http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fattura/messaggi/v1.0" versione="1.0">
+<IdentificativoSdI>4455667788</IdentificativoSdI><NomeFile>IT09876543210_00042.xml.p7m</NomeFile>
+<CodiceDestinatario>0000000</CodiceDestinatario><Formato>FPR12</Formato><TentativiInvio>1</TentativiInvio><MessageId>1</MessageId>
+</ns3:FileMetadati>"#;
+
+    /// PEC dello SdI con fattura firmata (base64) + metadati, nella busta del gestore.
+    fn busta_fattura(mittente: &str) -> Vec<u8> {
+        busta_fattura_da(mittente, mittente)
+    }
+
+    fn busta_fattura_da(certificato: &str, mittente: &str) -> Vec<u8> {
+        use base64::Engine;
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/p7m");
+        let p7m = std::fs::read(dir.join("fattura_ber.xml.p7m")).unwrap();
+        let b64 = base64::engine::general_purpose::STANDARD.encode(p7m);
+        let b64: String = b64.as_bytes().chunks(76).map(|c| format!("{}\r\n", String::from_utf8_lossy(c))).collect();
+        let mt = MT.replace('\n', "\r\n");
+        let interno = format!(
+            "From: {mittente}\r\nTo: azienda@pec.it\r\nSubject: Invio File 4455667788\r\nMIME-Version: 1.0\r\n\
+Content-Type: multipart/mixed; boundary=\"INT\"\r\n\r\n\
+--INT\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nFattura dal SdI\r\n\
+--INT\r\nContent-Type: application/octet-stream; name=\"IT09876543210_00042.xml.p7m\"\r\nContent-Transfer-Encoding: base64\r\n\
+Content-Disposition: attachment; filename=\"IT09876543210_00042.xml.p7m\"\r\n\r\n{b64}\
+--INT\r\nContent-Type: text/xml; name=\"IT09876543210_00042_MT_001.xml\"\r\n\
+Content-Disposition: attachment; filename=\"IT09876543210_00042_MT_001.xml\"\r\n\r\n{mt}\r\n--INT--\r\n"
+        );
+        busta_trasporto(certificato, mittente, &interno)
+    }
+
+    #[test]
+    fn estrae_fattura_e_metadati_solo_se_li_manda_lo_sdi() {
+        let esito = analizza_messaggio(&busta_fattura("sdi07@pec.fatturapa.it"));
+        assert_eq!(esito.fatture.len(), 1, "{:?}", esito.fatture.iter().map(|f| &f.0).collect::<Vec<_>>());
+        assert_eq!(esito.fatture[0].0, "IT09876543210_00042.xml.p7m");
+        assert_eq!(esito.metadati.len(), 1);
+        assert!(esito.notifiche.is_empty(), "i metadati non sono notifiche");
+        // Stessi allegati da un indirizzo qualunque: non è una fattura ricevuta dallo SdI.
+        let esito = analizza_messaggio(&busta_fattura("truffa@pec.esempio.it"));
+        assert!(esito.fatture.is_empty() && esito.metadati.is_empty());
+        // PEC vera di un altro, che nelle intestazioni finge di essere lo SdI.
+        let esito = analizza_messaggio(&busta_fattura_da("truffa@pec.esempio.it", "sdi07@pec.fatturapa.it"));
+        assert!(esito.fatture.is_empty() && esito.indirizzo_sdi.is_none());
+        // Mail normale (niente busta di trasporto) con Reply-To dello SdI.
+        let finta = String::from_utf8(busta_fattura("sdi07@pec.fatturapa.it")).unwrap().replace("X-Trasporto: posta-certificata", "X-Trasporto: errore");
+        assert!(analizza_messaggio(finta.as_bytes()).fatture.is_empty());
+    }
+
+    #[test]
+    fn indirizzo_sdi_esatto() {
+        assert!(e_indirizzo_sdi("sdi07@pec.fatturapa.it"));
+        assert!(e_indirizzo_sdi("SDI123@PEC.FATTURAPA.IT"));
+        assert!(!e_indirizzo_sdi("x.sdi01@pec.fatturapa.it"));
+        assert!(!e_indirizzo_sdi("sdi01@pec.fatturapa.it.evil.com"));
+        assert!(!e_indirizzo_sdi("sdi@pec.fatturapa.it"));
+        assert!(!e_indirizzo_sdi("sdi1234@pec.fatturapa.it"));
+    }
+
+    /// Dalla casella all'acquisto: server IMAP finto, archivio vero.
+    #[tokio::test]
+    async fn la_fattura_ricevuta_via_pec_diventa_un_acquisto_una_volta_sola() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let messaggi = vec![
+            (4, busta_fattura("sdi07@pec.fatturapa.it")),
+            (5, busta_pec("IT01234567890_0000A_NS_001.xml", NS)),
+            (6, busta_fattura("truffa@pec.esempio.it")),
+        ];
+        let srv = tokio::spawn(server_imap_finto(listener, messaggi, 42, Default::default()));
+        let tcp = tokio::net::TcpStream::connect(addr).await.unwrap();
+        let mut session = login_su(tcp, "azienda@pec.it", "segreta").await.unwrap();
+        // Notifiche già lette fino al 5, fatture mai lette: la NS non si riregistra.
+        let r = Richiesta { dopo_uid: 0, uid_validity: 42, da_data: "2026-01-01".into(), notifiche_dopo_uid: 5, fatture_dopo_uid: Some(0) };
+        let s = scarica(&mut session, &r).await.unwrap();
+        session.logout().await.unwrap();
+        srv.await.unwrap();
+        assert!(s.notifiche.is_empty(), "{:?}", s.notifiche);
+        assert_eq!(s.fatture.len(), 1);
+        assert_eq!(s.max_uid, 6);
+
+        let p = prepara();
+        let conn = tenant_conn(&p.state).unwrap();
+        let mut conn = conn.lock().unwrap();
+        let v = crate::sdi_ricezione::registra_ricevuti(&mut conn, &s.fatture, &s.metadati);
+        assert_eq!(v.importate.len(), 1, "{v:?}");
+        assert_eq!(v.importate[0]["numero"], "FB/118");
+        let (ident, origine): (String, String) = conn
+            .query_row("SELECT sdi_identificativo, origine FROM acquisti WHERE numero_fornitore='FB/118'", [], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap();
+        assert_eq!((ident.as_str(), origine.as_str()), ("4455667788", "PEC"));
+
+        // Stesso messaggio riletto (cursore perso, UIDVALIDITY cambiata...): nessun doppione.
+        let v = crate::sdi_ricezione::registra_ricevuti(&mut conn, &s.fatture, &s.metadati);
+        assert!(v.importate.is_empty(), "{v:?}");
+        let n: i64 = conn.query_row("SELECT COUNT(*) FROM acquisti WHERE numero_fornitore='FB/118'", [], |r| r.get(0)).unwrap();
+        assert_eq!(n, 1);
+        let esito: String = conn.query_row("SELECT esito FROM sdi_file_ricevuti", [], |r| r.get(0)).unwrap();
+        assert_eq!(esito, "IMPORTATA");
+    }
+
+    #[test]
+    fn un_file_rotto_resta_in_archivio_con_l_errore_e_non_blocca_gli_altri() {
+        let p = prepara();
+        let conn = tenant_conn(&p.state).unwrap();
+        let mut conn = conn.lock().unwrap();
+        let fixture = std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/p7m/fattura.xml")).unwrap();
+        let files = vec![
+            crate::sdi_ricezione::FileRicevuto { uid: 1, nome: "IT11111111111_00001.xml.p7m".into(), dati: b"rotto".to_vec() },
+            crate::sdi_ricezione::FileRicevuto { uid: 2, nome: "IT09876543210_00042.xml".into(), dati: fixture },
+        ];
+        let v = crate::sdi_ricezione::registra_ricevuti(&mut conn, &files, &[]);
+        assert_eq!(v.importate.len(), 1, "{v:?}");
+        assert_eq!(v.errori.len(), 1, "{v:?}");
+        let (esito, errore): (String, String) = conn
+            .query_row("SELECT esito, errore FROM sdi_file_ricevuti WHERE nome_file LIKE 'IT111%'", [], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap();
+        assert_eq!(esito, "ERRORE");
+        assert!(!errore.is_empty());
+    }
+
+    /// L'utente cambia la ricezione mentre un controllo legge la casella: il
+    /// giro vecchio non deve né importare né spostare il cursore delle fatture.
+    #[test]
+    fn un_giro_superato_dalle_impostazioni_non_tocca_le_fatture() {
+        let p = prepara();
+        let conn = tenant_conn(&p.state).unwrap();
+        let mut conn = conn.lock().unwrap();
+        conn.execute("UPDATE azienda SET pec_ricezione_attiva=1, pec_ric_last_uid=0, pec_ric_da_data='2026-01-01' WHERE id=1", []).unwrap();
+        let letti = leggi_cursori(&conn).unwrap();
+        // Nel frattempo: nuova data di partenza (PUT /ricezione).
+        conn.execute("UPDATE azienda SET pec_ric_last_uid=0, pec_ric_da_data='2025-01-01' WHERE id=1", []).unwrap();
+        let fixture = std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/p7m/fattura.xml")).unwrap();
+        let giro = Scarico {
+            messaggi: 1,
+            max_uid: 4000,
+            uid_validity: 42,
+            fatture: vec![crate::sdi_ricezione::FileRicevuto { uid: 4000, nome: "IT09876543210_00042.xml".into(), dati: fixture }],
+            ..Default::default()
+        };
+        let s = salva_giro(&mut conn, &letti, &giro).unwrap();
+        assert!(s.superato && s.importate.is_empty());
+        let (uid, data): (i64, String) = conn
+            .query_row("SELECT pec_ric_last_uid, pec_ric_da_data FROM azienda WHERE id=1", [], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap();
+        assert_eq!((uid, data.as_str()), (0, "2025-01-01"), "la nuova data resta e il cursore riparte da capo");
+
+        // Giro valido: importa e avanza.
+        let letti = leggi_cursori(&conn).unwrap();
+        let s = salva_giro(&mut conn, &letti, &giro).unwrap();
+        assert_eq!(s.importate.len(), 1);
+        let uid: i64 = conn.query_row("SELECT pec_ric_last_uid FROM azienda WHERE id=1", [], |r| r.get(0)).unwrap();
+        assert_eq!(uid, 4000);
     }
 }

@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS azienda (
       telefono TEXT DEFAULT '',
       banca TEXT DEFAULT '',
       iban TEXT DEFAULT ''
-    , cap TEXT DEFAULT "", citta TEXT DEFAULT "", provincia TEXT DEFAULT "", stato TEXT DEFAULT "", pec TEXT DEFAULT "", sdi TEXT DEFAULT "", regime_fiscale TEXT DEFAULT "RF01", ritenuta_aliquota_default REAL DEFAULT 0, ritenuta_causale_default TEXT DEFAULT "", ritenuta_tipo_default TEXT DEFAULT "RT02", cassa_tipo_default TEXT DEFAULT "", cassa_aliquota_default REAL DEFAULT 0, cassa_iva_default REAL DEFAULT 0, logo TEXT DEFAULT "", smtp_host TEXT DEFAULT "", smtp_port INTEGER DEFAULT 587, smtp_user TEXT DEFAULT "", smtp_pass TEXT DEFAULT "", smtp_from TEXT DEFAULT "", smtp_secure INTEGER DEFAULT 0, sdi_api_url TEXT DEFAULT "", sdi_api_key TEXT DEFAULT "", riordino_automatico INTEGER DEFAULT 0, multi_utente_attivo INTEGER DEFAULT 0, numerazione_annuale INTEGER DEFAULT 1, numero_prefissi TEXT DEFAULT "{}", template_config TEXT DEFAULT NULL, email_mode TEXT DEFAULT 'SMTP', notifiche_config TEXT DEFAULT NULL, email_corpo_documento TEXT DEFAULT NULL, lock_documenti_default INTEGER NOT NULL DEFAULT 1, sdi_provider TEXT DEFAULT 'GENERICO', app_password_hash TEXT DEFAULT '', backup_config TEXT DEFAULT NULL, iva_periodicita TEXT DEFAULT 'trimestrale', sostituto_imposta INTEGER DEFAULT 0, decimali_prezzo INTEGER DEFAULT 2, allega_pdf_sdi INTEGER DEFAULT 1, pec_user TEXT DEFAULT "", pec_pass TEXT DEFAULT "", pec_smtp_host TEXT DEFAULT "", pec_smtp_port INTEGER DEFAULT 465, pec_imap_host TEXT DEFAULT "", pec_imap_port INTEGER DEFAULT 993, sdi_pec_destinatario TEXT DEFAULT "", sdi_progressivo_file INTEGER DEFAULT 0, pec_imap_last_uid INTEGER DEFAULT 0, pec_imap_uidvalidity INTEGER DEFAULT 0, pec_ultimo_controllo TEXT DEFAULT "");
+    , cap TEXT DEFAULT "", citta TEXT DEFAULT "", provincia TEXT DEFAULT "", stato TEXT DEFAULT "", pec TEXT DEFAULT "", sdi TEXT DEFAULT "", regime_fiscale TEXT DEFAULT "RF01", ritenuta_aliquota_default REAL DEFAULT 0, ritenuta_causale_default TEXT DEFAULT "", ritenuta_tipo_default TEXT DEFAULT "RT02", cassa_tipo_default TEXT DEFAULT "", cassa_aliquota_default REAL DEFAULT 0, cassa_iva_default REAL DEFAULT 0, logo TEXT DEFAULT "", smtp_host TEXT DEFAULT "", smtp_port INTEGER DEFAULT 587, smtp_user TEXT DEFAULT "", smtp_pass TEXT DEFAULT "", smtp_from TEXT DEFAULT "", smtp_secure INTEGER DEFAULT 0, sdi_api_url TEXT DEFAULT "", sdi_api_key TEXT DEFAULT "", riordino_automatico INTEGER DEFAULT 0, multi_utente_attivo INTEGER DEFAULT 0, numerazione_annuale INTEGER DEFAULT 1, numero_prefissi TEXT DEFAULT "{}", template_config TEXT DEFAULT NULL, email_mode TEXT DEFAULT 'SMTP', notifiche_config TEXT DEFAULT NULL, email_corpo_documento TEXT DEFAULT NULL, lock_documenti_default INTEGER NOT NULL DEFAULT 1, sdi_provider TEXT DEFAULT 'GENERICO', app_password_hash TEXT DEFAULT '', backup_config TEXT DEFAULT NULL, iva_periodicita TEXT DEFAULT 'trimestrale', sostituto_imposta INTEGER DEFAULT 0, decimali_prezzo INTEGER DEFAULT 2, allega_pdf_sdi INTEGER DEFAULT 1, pec_user TEXT DEFAULT "", pec_pass TEXT DEFAULT "", pec_smtp_host TEXT DEFAULT "", pec_smtp_port INTEGER DEFAULT 465, pec_imap_host TEXT DEFAULT "", pec_imap_port INTEGER DEFAULT 993, sdi_pec_destinatario TEXT DEFAULT "", sdi_progressivo_file INTEGER DEFAULT 0, pec_imap_last_uid INTEGER DEFAULT 0, pec_imap_uidvalidity INTEGER DEFAULT 0, pec_ultimo_controllo TEXT DEFAULT "", pec_ricezione_attiva INTEGER DEFAULT 0, pec_ric_last_uid INTEGER DEFAULT 0, pec_ric_da_data TEXT DEFAULT "");
 CREATE TABLE IF NOT EXISTS scadenze_fiscali (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       chiave TEXT UNIQUE,             -- chiave naturale per le scadenze generate (NULL = manuale)
@@ -209,7 +209,7 @@ CREATE TABLE IF NOT EXISTS acquisti (
       fornitore_id INTEGER,
       tipo_pagamento_id INTEGER,
       note TEXT DEFAULT '',
-      stato TEXT DEFAULT 'RICEVUTA', conto_acquisto_id INTEGER REFERENCES conti_acquisto(id), commessa_id INTEGER,
+      stato TEXT DEFAULT 'RICEVUTA', conto_acquisto_id INTEGER REFERENCES conti_acquisto(id), commessa_id INTEGER, sdi_identificativo TEXT DEFAULT '', sdi_nome_file TEXT DEFAULT '', origine TEXT DEFAULT '', tipo_documento TEXT DEFAULT '', numero_fornitore TEXT DEFAULT '',
       FOREIGN KEY (fornitore_id) REFERENCES fornitori(id),
       FOREIGN KEY (tipo_pagamento_id) REFERENCES tipi_pagamento(id)
     );
@@ -892,3 +892,19 @@ CREATE TABLE IF NOT EXISTS commesse_costi (
         created_at TEXT DEFAULT (datetime('now'))
       );
 CREATE INDEX IF NOT EXISTS idx_commesse_costi_commessa ON commesse_costi(commessa_id);
+
+-- File ricevuti dallo SdI via PEC (fattura + metadati): archivio di comodo per
+-- riaprire l'originale e rifare l'import. Non è la conservazione a norma.
+CREATE TABLE IF NOT EXISTS sdi_file_ricevuti (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      nome_file TEXT NOT NULL,
+      sdi_identificativo TEXT DEFAULT '',
+      contenuto BLOB NOT NULL,
+      metadati TEXT DEFAULT '',
+      imap_uid INTEGER DEFAULT 0,
+      ricevuto_il TEXT DEFAULT (datetime('now')),
+      esito TEXT DEFAULT 'DA_IMPORTARE' CHECK(esito IN ('DA_IMPORTARE','IMPORTATA','DOPPIONE','ERRORE')),
+      errore TEXT DEFAULT '',
+      acquisto_id INTEGER REFERENCES acquisti(id) ON DELETE SET NULL
+    );
+CREATE UNIQUE INDEX IF NOT EXISTS idx_sdi_file_ricevuti_nome ON sdi_file_ricevuti(nome_file);

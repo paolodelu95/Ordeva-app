@@ -1,1 +1,4 @@
 .hidden-input { display: none; }
+
+/* Numero della fattura del fornitore sotto il numero interno (acquisti importati). */
+.num-fornitore { font-size: 11px; color: var(--text-tertiary); font-weight: 400; white-space: nowrap; }

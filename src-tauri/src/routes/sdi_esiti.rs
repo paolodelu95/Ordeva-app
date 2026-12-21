@@ -127,8 +127,7 @@ async fn importa(State(state): State<AppState>, body: Bytes) -> ApiResult<Json<V
 /// automatica della casella PEC (`crate::sdi_pec`).
 pub(crate) fn registra_notifica(conn: &Connection, xml: &str, nome_caricato: &str) -> ApiResult<Value> {
     let nome_caricato = nome_caricato.to_string();
-    let doc = roxmltree::Document::parse(xml)
-        .map_err(|e| ApiError::bad_request(format!("XML non leggibile: {e}")))?;
+    let doc = crate::sdi_ricezione::xml_sicuro(xml).map_err(|e| ApiError::bad_request(format!("XML non leggibile: {e}")))?;
     let radice = doc.root_element().tag_name().name().to_string();
     let Some(tipo) = tipo_da_radice(&radice) else {
         return Err(ApiError::bad_request(format!(
