@@ -40,7 +40,7 @@ tower-http = { version = "0.6", features = ["fs", "cors", "trace", "set-header"]
 tokio = { version = "1", features = ["full"] }
 
 # Database (sostituisce better-sqlite3) — bundled = compila SQLite, nessuna dipendenza di sistema
-rusqlite = { version = "0.32", features = ["bundled"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
 
 # Serializzazione JSON (DTO camelCase ↔ DB snake_case)
 serde = { version = "1", features = ["derive"] }

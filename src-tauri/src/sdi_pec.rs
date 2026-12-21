@@ -411,7 +411,11 @@ async fn imap_login(cfg: &PecConfig) -> Result<ImapSession, String> {
     use std::sync::Arc;
     let mut roots = rustls::RootCertStore::empty();
     roots.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
-    let config = rustls::ClientConfig::builder_with_provider(Arc::new(rustls::crypto::ring::default_provider()))
+    // `ring` resta il provider: aws-lc-rs richiederebbe cmake/NASM su tutte le piattaforme di build.
+    // La deprecazione riguarda solo l'assenza dello scambio chiavi post-quantum.
+    #[allow(deprecated)]
+    let provider = rustls::crypto::ring::default_provider();
+    let config = rustls::ClientConfig::builder_with_provider(Arc::new(provider))
         .with_safe_default_protocol_versions()
         .map_err(|e| e.to_string())?
         .with_root_certificates(roots)

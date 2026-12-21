@@ -102,7 +102,7 @@ fn row_to_json(row: &Row, cols: &[String]) -> rusqlite::Result<Value> {
 
 fn query(conn: &Connection, sql: &str, p: impl rusqlite::Params) -> rusqlite::Result<Vec<Value>> {
     let mut stmt = conn.prepare(sql)?;
-    let cols: Vec<String> = stmt.column_names().iter().map(|s| s.to_string()).collect();
+    let cols: Vec<String> = stmt.column_names().map(|s| s.to_string()).collect();
     let rows = stmt.query_map(p, |r| row_to_json(r, &cols))?.collect::<Result<Vec<_>, _>>()?;
     Ok(rows)
 }
