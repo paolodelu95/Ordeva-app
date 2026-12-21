@@ -778,7 +778,7 @@ async function main() {
   console.log(`uso continuo — seme ${SEME}, dati in ${cartella}`);
   const { proc, log } = await avviaBackend(cartella, porta);
 
-  const browser = await chromium.launch({ headless: !VISIBILE });
+  const browser = await chromium.launch({ headless: !VISIBILE, executablePath: process.env.CHROMIUM || undefined });
   const pagina = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 
   await preparaAzienda();

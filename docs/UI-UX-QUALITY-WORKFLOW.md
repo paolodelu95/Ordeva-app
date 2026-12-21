@@ -5,8 +5,9 @@
 > guardato con gli occhi, valutato con una griglia fissa e sistemato con modifiche piccole
 > e verificabili.
 
-> **Perimetro: solo desktop** (dal 18/09/2026). Ordeva gira su PC: si verifica a 1280, 1440
-> e 1920 px. Le misure e le correzioni a 375/768 px citate più sotto sono storia: non si
+> **Perimetro: PC e tablet** (dal 21/12/2026). Si verifica a 1280, 1440 e 1920 px, e a 820 px
+> per il tablet in verticale, con lo strumento descritto in
+> [`UI-REVISIONE-PC-TABLET.md`](UI-REVISIONE-PC-TABLET.md). Le misure e le correzioni a 375/768 px citate più sotto sono storia: non si
 > rifanno e non si verificano più. La **coerenza tra schermate** ha un workflow suo,
 > per pattern invece che per schermata: [`UI-COERENZA-WORKFLOW.md`](UI-COERENZA-WORKFLOW.md).
 

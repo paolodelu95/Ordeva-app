@@ -4,8 +4,9 @@
 > scheletro, stessi elementi negli stessi posti, stessi colori con lo stesso significato,
 > in chiaro e in scuro. Poi che siano belle da guardare e comode da usare.
 >
-> **Perimetro:** solo desktop. Ordeva gira su PC: finestra minima **1280 px**, riferimento
-> **1440 px**, verifica anche a **1920 px**. Mobile e tablet sono fuori perimetro.
+> **Perimetro** (dal 21/12/2026): PC e tablet. Finestra PC minima **1280 px**, riferimento
+> **1440 px**, verifica anche a **1920 px**; tablet a **820 px** in verticale. Il telefono è
+> escluso. Controlli automatici e metodo: [`UI-REVISIONE-PC-TABLET.md`](UI-REVISIONE-PC-TABLET.md).
 
 Complementare a [`UI-UX-QUALITY-WORKFLOW.md`](UI-UX-QUALITY-WORKFLOW.md), che lavora **per
 schermata** (bug, stati, usabilità). Questo documento lavora **per pattern**: un elemento
