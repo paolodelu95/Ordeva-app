@@ -299,13 +299,11 @@ Richiede *Settings → Actions → General → Workflow permissions* = **Read an
 
 ### Dove escono le release
 
-Questo repository è **privato**, l'aggiornamento automatico no: l'app installata
-chiede `latest.json` senza credenziali e su un repository privato GitHub risponde
-404, che l'updater riporta come *"could not fetch valid json"*. Le release vengono
-quindi pubblicate in un **repository pubblico che contiene solo quelle**
-(`paolodelu95/Ordeva`, impostato in `REPO_RELEASE` dentro il workflow): stesso
-indirizzo di sempre, quindi anche le versioni già installate continuano ad
-aggiornarsi da sole.
+Il codice sorgente è pubblico qui (`paolodelu95/Ordeva-app`), mentre le release e i
+file dell'auto-updater (`latest.json`) continuano a essere pubblicati sul repository
+dedicato **`paolodelu95/Ordeva`** (impostato in `REPO_RELEASE` dentro il workflow):
+stesso indirizzo di sempre, così tutte le versioni già installate continuano ad
+aggiornarsi da sole senza interruzioni.
 
 Serve un secret `RELEASES_TOKEN`: un token con permesso di **scrittura sui
 contenuti del solo repository pubblico**. Il `GITHUB_TOKEN` automatico non basta,

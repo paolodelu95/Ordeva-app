@@ -112,7 +112,7 @@ export class LicenzeComponent {
   private snack = inject(MatSnackBar);
 
   /** Dove si trova il codice: l'AGPL chiede di dirlo a chi riceve il programma. */
-  readonly codice = 'https://github.com/paolodelu95/Ordeva';
+  readonly codice = 'https://github.com/paolodelu95/Ordeva-app';
 
   dati = signal<Licenze | null>(null);
   errore = signal(false);

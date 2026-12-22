@@ -13,11 +13,10 @@ on:
 permissions:
   contents: write
 
-# Il codice sta in un repository PRIVATO, gli aggiornamenti automatici no: l'app
-# installata chiede latest.json senza credenziali, e su un repo privato GitHub
-# risponde 404 ("could not fetch valid json"). Le release vengono quindi
-# pubblicate in un repository pubblico che contiene solo quelle — stesso indirizzo
-# di sempre, così le versioni già installate continuano ad aggiornarsi da sole.
+# Il codice sorgente sta qui (`paolodelu95/Ordeva-app`), mentre le release e
+# latest.json vengono pubblicate sul repository dedicato `paolodelu95/Ordeva`:
+# stesso indirizzo storico, così tutte le versioni già installate continuano ad
+# aggiornarsi da sole senza cambiare endpoint.
 # Serve il secret RELEASES_TOKEN: un token con permesso di scrittura sui contenuti
 # del SOLO repository qui sotto.
 env:

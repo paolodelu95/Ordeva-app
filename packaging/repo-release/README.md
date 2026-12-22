@@ -7,7 +7,7 @@
 **Gestionale ERP desktop, 100% locale e senza abbonamenti.**  
 Anagrafiche, magazzino, ciclo attivo e passivo, fatturazione elettronica (anche via PEC diretta allo SdI), contabilità e agenda — tutto sul tuo computer.
 
-[**ordeva.it**](https://ordeva.it) · [**Scarica l'ultima versione**](https://github.com/paolodelu95/Ordeva/releases/latest) · [Segnala un problema](https://github.com/paolodelu95/Ordeva/issues)
+[**ordeva.it**](https://ordeva.it) · [**Scarica l'ultima versione**](https://github.com/paolodelu95/Ordeva/releases/latest) · [Codice sorgente](https://github.com/paolodelu95/Ordeva-app) · [Segnala un problema](https://github.com/paolodelu95/Ordeva/issues)
 
 [![Versione](https://img.shields.io/github/v/release/paolodelu95/Ordeva?label=versione&color=11769b)](https://github.com/paolodelu95/Ordeva/releases/latest)
 [![Download](https://img.shields.io/github/downloads/paolodelu95/Ordeva/total?label=download&color=15a4a2)](https://github.com/paolodelu95/Ordeva/releases)
@@ -22,7 +22,7 @@ Anagrafiche, magazzino, ciclo attivo e passivo, fatturazione elettronica (anche 
 
 ---
 
-> Questo repository ospita gli **installer ufficiali**, gli **aggiornamenti automatici firmati** (`latest.json`) e il **tracciamento segnalazioni** di Ordeva.
+> Questo repository ospita gli **installer ufficiali**, gli **aggiornamenti automatici firmati** (`latest.json`) e il **tracciamento segnalazioni** di Ordeva. Il codice sorgente completo (AGPL-3.0) è su [**paolodelu95/Ordeva-app**](https://github.com/paolodelu95/Ordeva-app).
 
 ## Scarica Ordeva
 

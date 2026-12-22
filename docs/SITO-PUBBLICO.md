@@ -53,8 +53,8 @@ npx wrangler login                        # solo la prima volta: apre il browser
 npx wrangler pages deploy dist/sito --project-name ordeva --branch offline-electron
 ```
 
-> Il sito dice che il codice è pubblico su `paolodelu95/Ordeva`: va pubblicato solo dopo
-> che il codice è davvero lì.
+> Il sito rimanda al codice sorgente pubblico su `paolodelu95/Ordeva-app` e alle
+> release su `paolodelu95/Ordeva`.
 
 Con un `--branch` diverso da quello di produzione esce un indirizzo di anteprima
 `*.pages.dev`: comodo per guardare il risultato prima di toccare ordeva.it.
@@ -71,7 +71,7 @@ sito senza la prova online. Finché sono attive, `[skip ci]` nel messaggio di co
 
 1. Crea un account su <https://dash.cloudflare.com> (gratis).
 2. **Workers & Pages → Create → Pages → Connect to Git.**
-3. Autorizza GitHub e scegli il repo `paolodelu95/Ordeva`.
+3. Autorizza GitHub e scegli il repo `paolodelu95/Ordeva-app`.
 4. Configurazione build:
    - **Production branch:** `offline-electron` (o il branch che usi per le release)
    - **Framework preset:** `None`
