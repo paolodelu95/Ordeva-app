@@ -220,7 +220,8 @@ export class DocumentTextService {
    *
    * I font "standard" (Helvetica, Times…) spesso non sono incorporati nel PDF:
    * senza la loro copia locale pdf.js li cercherebbe su una CDN, e in offline la
-   * pagina verrebbe letta o disegnata male.
+   * pagina verrebbe letta o disegnata male. Per Helvetica pdf.js usa i caratteri di
+   * sistema: i Liberation (GPL) che porta con sé sono esclusi in angular.json.
    */
   private opzioniDocumento(dati: ArrayBuffer) {
     return { data: new Uint8Array(dati.slice(0)), standardFontDataUrl: 'assets/pdfjs/standard_fonts/' };

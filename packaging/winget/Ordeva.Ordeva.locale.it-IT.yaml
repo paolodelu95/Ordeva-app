@@ -8,7 +8,7 @@ PublisherSupportUrl: https://github.com/paolodelu95/Ordeva/issues
 PackageName: Ordeva
 PackageUrl: https://ordeva.it
 License: AGPL-3.0-or-later
-LicenseUrl: https://github.com/paolodelu95/Ordeva/blob/offline-electron/LICENSE
+LicenseUrl: https://ordeva.it/licenza.txt
 ShortDescription: Gestionale ERP desktop, offline e open source, con fattura elettronica.
 Description: |-
   Ordeva è un gestionale ERP che gira tutto sul tuo computer: nessun account,

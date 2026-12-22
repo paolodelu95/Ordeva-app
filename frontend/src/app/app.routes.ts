@@ -43,6 +43,7 @@ export const routes: Routes = [
   { path: 'portachiavi', loadComponent: () => import('./components/portachiavi/portachiavi').then(m => m.PortachiaviComponent) },
   { path: 'rubrica', loadComponent: () => import('./components/rubrica/rubrica').then(m => m.RubricaComponent) },
   { path: 'lavagna', loadComponent: () => import('./components/lavagna/lavagna').then(m => m.LavagnaComponent) },
+  { path: 'licenze', loadComponent: () => import('./components/licenze/licenze').then(m => m.LicenzeComponent) },
   { path: 'aiuto',  loadComponent: () => import('./components/aiuto/aiuto').then(m => m.AiutoComponent) },
   // Rotta sconosciuta → Dashboard. Senza questa, un indirizzo non valido lasciava
   // il guscio dell'app con l'area contenuti vuota: nessuna spiegazione, nessuna

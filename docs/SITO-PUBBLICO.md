@@ -53,6 +53,9 @@ npx wrangler login                        # solo la prima volta: apre il browser
 npx wrangler pages deploy dist/sito --project-name ordeva --branch offline-electron
 ```
 
+> Il sito dice che il codice è pubblico su `paolodelu95/Ordeva`: va pubblicato solo dopo
+> che il codice è davvero lì.
+
 Con un `--branch` diverso da quello di produzione esce un indirizzo di anteprima
 `*.pages.dev`: comodo per guardare il risultato prima di toccare ordeva.it.
 

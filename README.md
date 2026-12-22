@@ -355,6 +355,20 @@ Il packaging Electron è stato rimosso; i sorgenti restano nella storia git
 
 **AGPL-3.0-or-later** © Paolo De Luca. Vedi [`LICENSE`](LICENSE).
 
+### Licenze di terze parti
+
+La pagina **Licenze** dell'app (Aiuto → in fondo, o Impostazioni → Aggiornamenti) riporta
+le licenze di tutte le librerie incluse negli installer. Dopo aver cambiato una dipendenza
+o `LICENSE`, rigenerala (`npm test` fallisce se è rimasta indietro):
+
+```bash
+node scripts/genera-licenze.mjs
+```
+
+Prima di aggiungere una libreria controlla che la licenza sia compatibile con la AGPL-3.0:
+MIT, BSD, Apache-2.0, MPL-2.0, LGPL e GPL-3.0 lo sono; **GPL-2.0 "only" e licenze
+proprietarie no**.
+
 Chi distribuisce il software o lo offre come servizio in rete deve rendere disponibile
 il codice sorgente, modifiche incluse. Per usi commerciali senza gli obblighi della
 AGPL è disponibile una **licenza commerciale separata** (dual licensing):

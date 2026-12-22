@@ -20,6 +20,7 @@ grep -q '<base href="/prova/"' "$prova/index.html" || { echo "Errore: base href 
 rm -rf "$uscita"
 mkdir -p "$uscita/prova"
 cp -R site/. "$uscita/"
+cp LICENSE "$uscita/licenza.txt"   # il testo completo, collegato da /termini
 cp -R "$prova/." "$uscita/prova/"
 find "$uscita" -name .DS_Store -delete
 

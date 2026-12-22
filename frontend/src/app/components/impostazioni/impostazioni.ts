@@ -1,5 +1,5 @@
 import { inject, Component, OnInit, OnDestroy, Inject, DestroyRef } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { environment } from '../../../environments/environment';
 import { EmptyStateComponent } from '../shared/empty-state';
@@ -475,7 +475,7 @@ export class PrefissoConfermaDialogComponent {
 @Component({
   selector: 'app-impostazioni',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule,
+  imports: [RouterLink, CommonModule, FormsModule, ReactiveFormsModule,
             MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule,
             MatTableModule, MatTabsModule, MatDialogModule, MatSnackBarModule,
             MatAutocompleteModule, MatSelectModule, MatCheckboxModule,

@@ -188,6 +188,7 @@ interface Screenshot { file: string; titolo: string; descrizione: string; }
               } @else {
                 <p>Scrivi a <a href="mailto:contatti@ordeva.it">contatti&#64;ordeva.it</a> e ti rispondiamo entro 24h lavorative. Sul piano Pro la risposta è garantita entro 4h.</p>
               }
+              <p><a routerLink="/licenze">{{ 'licenze.link' | t }}</a></p>
             </div>
           </div>
         </section>
@@ -403,6 +404,7 @@ interface Screenshot { file: string; titolo: string; descrizione: string; }
       font-size: 16px; font-weight: 700;
       color: var(--text-primary);
     }
+    .support-card p + p { margin-top: 6px; }
     .support-card p {
       margin: 0; font-size: 14px;
       color: var(--text-secondary);
