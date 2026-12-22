@@ -111,7 +111,9 @@ async fn healthz() -> Json<Value> {
 /// Content Security Policy della SPA desktop (allineata a `tauri.conf.json`):
 /// nessuno script o risorsa da origini esterne; consente `'wasm-unsafe-eval'` e `blob:`
 /// per Tesseract WASM, pdf.js worker e anteprima PDF inline, più gli endpoint IPC di Tauri.
-const SPA_CSP: &str = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: ipc: http://ipc.localhost https://ipc.localhost ordeva://localhost http://ordeva.localhost; worker-src 'self' blob:; frame-src 'self' blob: data:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'";
+/// `frame-ancestors` nomina anche `ordeva:`: per WebKit 'self' non copre lo schema dell'app
+/// e l'iframe dell'anteprima, che eredita queste regole, resterebbe bianco.
+const SPA_CSP: &str = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' blob: data: ipc: http://ipc.localhost https://ipc.localhost ordeva://localhost http://ordeva.localhost; worker-src 'self' blob:; frame-src 'self' blob: data:; media-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self' ordeva:";
 
 /// Servizio che serve la SPA da `dir`, con fallback su index.html.
 /// Estratto da build_router perché il MIME e gli header di sicurezza sono testabili
@@ -228,6 +230,14 @@ mod tests {
         assert!(csp.contains("default-src 'self'"), "CSP assente o permissiva: {csp}");
         assert!(csp.contains("object-src 'none'"), "CSP deve bloccare object-src: {csp}");
         assert!(!csp.contains("script-src 'self' 'unsafe-inline'"), "script-src non deve consentire unsafe-inline: {csp}");
+        // Il PDF dell'anteprima è un blob: in un iframe ed eredita queste regole. In WebKit
+        // (macOS, Linux) 'self' non riconosce lo schema `ordeva://`: senza lo schema
+        // esplicito il riquadro resta bianco, com'è successo dalla 1.3.41 alla 1.3.50.
+        let antenati = csp.split(';').map(str::trim).find(|d| d.starts_with("frame-ancestors")).unwrap_or("");
+        assert!(
+            antenati.split_whitespace().any(|v| v == format!("{SCHEME}:")),
+            "l'anteprima dei documenti resterebbe bianca: {csp}"
+        );
         assert_eq!(nosniff, "nosniff");
     }
 }
