@@ -697,7 +697,7 @@ async function verificaPrezziIvati(pagina) {
       await pagina.waitForTimeout(400);
       const testo = await pagina.evaluate(() =>
         document.querySelector('.doc-totals-strip, .righe-totali')?.innerText?.replace(/\s+/g, ' ') ?? '');
-      const trovato = testo.match(/TOTALE\s+([\d.]+,\d{2})/)?.[1];
+      const trovato = testo.match(/\btotale\s+([\d.]+,\d{2})/i)?.[1];
       const numero = trovato ? Number(trovato.replace(/\./g, '').replace(',', '.')) : NaN;
       if (!Number.isFinite(numero)) {
         segnala('I11', `/${rotta}: totale non leggibile dopo aver scritto i prezzi ivati`, { testo: testo.slice(0, 120) });
