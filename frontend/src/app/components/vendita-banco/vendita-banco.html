@@ -1,506 +1,79 @@
 <div class="page">
   <div class="page-header">
     <h1 class="page-title">{{ 'venditaBanco.title' | t }}</h1>
+    <mat-button-toggle-group [value]="vista()" (change)="vista.set($event.value)" hideSingleSelectionIndicator [attr.aria-label]="'venditaBanco.title' | t">
+      <mat-button-toggle value="vendita">{{ 'venditaBanco.tab.nuovaVendita' | t }}</mat-button-toggle>
+      <mat-button-toggle value="storico">{{ 'venditaBanco.tab.storico' | t }}</mat-button-toggle>
+    </mat-button-toggle-group>
   </div>
 
-  <mat-tab-group animationDuration="0">
+  @if (vista() === 'storico') {
+    <div class="card"><app-storico-vendite /></div>
+  }
 
-    <!-- ── Tab Nuova vendita ─────────────────────────────────────────────── -->
-    <mat-tab [label]="'venditaBanco.tab.nuovaVendita' | t">
-      <div class="card" style="margin-top:16px">
-        <div class="doc-form">
+  <!-- Nascosta, non tolta: guardando lo storico la vendita iniziata resta lì. -->
+  <div class="banco" [hidden]="vista() !== 'vendita'">
+    <section class="merce" [attr.aria-label]="'venditaBanco.prodotti' | t">
+      <app-cerca-prodotto [prodotti]="prodotti()" (scelto)="aggiungi($event)" (libera)="aggiungiLibera($event)" />
+      <app-righe-vendita [righe]="righe()" [aliquote]="aliquote()" [unita]="unita()" (righeCambiate)="righe.set($event)" />
+    </section>
 
-          <!-- Intestazione: data + numero -->
-          <div class="form-section is-primary">
-            <div class="form-section-header"><mat-icon>point_of_sale</mat-icon><span>{{ 'venditaBanco.intestazione' | t }}</span></div>
-            <div class="cliente-grid">
-              <div class="opt-field">
-                <label>{{ 'venditaBanco.data' | t }}</label>
-                <input type="date" [(ngModel)]="vendita.data">
-              </div>
-              <div class="opt-field">
-                <label>{{ 'venditaBanco.numeroDocumento' | t }}</label>
-                <input type="text" [(ngModel)]="vendita.numero" readonly>
-              </div>
-            </div>
-          </div>
+    <aside class="cassa" [attr.aria-label]="'venditaBanco.cassa' | t">
+      <header>
+        <div class="testa">
+          <span>{{ i18n.t('venditaBanco.numero', { numero: numero() }) }}</span>
+          <input type="date" [value]="data()" (change)="data.set($any($event.target).value)" [attr.aria-label]="'venditaBanco.data' | t">
+        </div>
+        <div class="totale" aria-live="polite">
+          <span>{{ (coperto() > 0 ? 'venditaBanco.daPagare' : 'venditaBanco.totale') | t }}</span>
+          <strong>{{ euro(dovuto()) }}</strong>
+        </div>
+        @if (coperto() > 0) {
+          <p class="conto">{{ i18n.t('venditaBanco.totaleMenoBuono', { totale: euro(totale()), buono: euro(coperto()) }) }}</p>
+        }
+        @if (iva().length) {
+          <p class="conto">{{ rigaIva() }}</p>
+        }
+      </header>
 
-          <!-- Buono acquisto -->
-          <div class="form-section">
-            <div class="form-section-header"><mat-icon>card_giftcard</mat-icon><span>{{ 'venditaBanco.buono.titolo' | t }}</span></div>
-            @if (!buonoApplicato) {
-              <div class="pm-row">
-                <input type="text" class="pm-select" style="flex:1" [(ngModel)]="buonoCodiceInput"
-                       [placeholder]="'venditaBanco.buono.placeholder' | t"
-                       (keydown)="onBuonoKeydown($event)">
-                <button mat-stroked-button type="button" (click)="scannerBuono()" [title]="'venditaBanco.scansionaTooltip' | t">
-                  <mat-icon>qr_code_scanner</mat-icon>
-                </button>
-                <button mat-stroked-button type="button" (click)="applicaBuonoManuale()" [disabled]="!buonoCodiceInput.trim()">
-                  {{ 'venditaBanco.buono.verifica' | t }}
-                </button>
-              </div>
-            } @else {
-              <div class="pm-summary pm-ok">
-                <mat-icon>check_circle</mat-icon>
-                {{ i18n.t('venditaBanco.buono.applicato', { codice: buonoApplicato.codice ?? '', importo: (buonoCoperto | currency:'EUR':'symbol':'1.2-2':'it') ?? '' }) }}
-                <button mat-icon-button type="button" (click)="rimuoviBuono()" [title]="'venditaBanco.buono.rimuovi' | t">
-                  <mat-icon>close</mat-icon>
-                </button>
-              </div>
-            }
-          </div>
+      <div class="corpo">
+        @if (buono() && dovuto() <= 0.01 && righe().length) {
+          <p class="avviso">{{ 'venditaBanco.buono.copreTutto' | t }}</p>
+        } @else {
+          <app-pagamento-vendita [dovuto]="dovuto()" [(metodo)]="metodo" [(divisi)]="divisi" />
+        }
 
-          <!-- Metodi di pagamento -->
-          <div class="form-section">
-            <div class="form-section-header"><mat-icon>payment</mat-icon><span>{{ 'venditaBanco.metodoPagamento' | t }}</span></div>
-
-            @if (buonoApplicato && buonoCoperto >= totale - 0.01) {
-              <p style="margin:0;padding:8px 0;color:var(--text-tertiary);font-size:13px">{{ 'venditaBanco.buono.copreTutto' | t }}</p>
-            } @else if (!pagamentoMisto) {
-              <!-- Singolo metodo -->
-              <div class="metodi-grid">
-                @for (m of metodiPagamento; track m.valore) {
-                  <button type="button" class="metodo-btn"
-                          [class.selected]="vendita.metodoPagamento === m.valore"
-                          (click)="setMetodo(m.valore)">
-                    <mat-icon>{{ m.icon }}</mat-icon>
-                    {{ m.label | t }}
-                  </button>
-                }
-              </div>
-              <div class="metodi-foot">
-                <button mat-button type="button" (click)="enablePagamentoMisto()">
-                  <mat-icon>call_split</mat-icon>
-                  {{ 'venditaBanco.pagamentoMisto' | t }}
-                </button>
-              </div>
-            } @else {
-              <!-- Pagamento misto -->
-              <div>
-                @for (p of pagamentiMisti; track $index; let i = $index) {
-                  <div class="pm-row">
-                    <select class="pm-select" [(ngModel)]="p.metodo">
-                      @for (m of metodiPagamento; track m.valore) {
-                        <option [value]="m.valore">{{ m.label | t }}</option>
-                      }
-                    </select>
-                    <span class="pm-currency">€</span>
-                    <input type="number" class="pm-input" min="0" step="0.01"
-                           [(ngModel)]="p.importo" placeholder="0,00">
-                    @if (pagamentiMisti.length > 1) {
-                      <button mat-icon-button type="button" color="warn" (click)="removePagamentoMisto(i)" [attr.aria-label]="'comune.elimina' | t">
-                        <mat-icon>delete</mat-icon>
-                      </button>
-                    }
-                  </div>
-                }
-              </div>
-
-              <div class="pm-foot">
-                <button mat-stroked-button type="button" (click)="addPagamentoMisto()"
-                        [disabled]="pagamentiMisti.length >= metodiPagamento.length">
-                  <mat-icon>add</mat-icon> {{ 'venditaBanco.aggiungiMetodo' | t }}
-                </button>
-                @if (rimanenteAllocare > 0.01) {
-                  <div class="pm-summary pm-warn">
-                    <mat-icon>info</mat-icon>
-                    {{ i18n.t('venditaBanco.rimanente', { importo: (rimanenteAllocare | currency:'EUR':'symbol':'1.2-2':'it') ?? '' }) }}
-                  </div>
-                } @else if (rimanenteAllocare < -0.01) {
-                  <div class="pm-summary pm-err">
-                    <mat-icon>error</mat-icon>
-                    {{ i18n.t('venditaBanco.eccesso', { importo: (-rimanenteAllocare | currency:'EUR':'symbol':'1.2-2':'it') ?? '' }) }}
-                  </div>
-                } @else if (totalePagamentiMisti > 0) {
-                  <div class="pm-summary pm-ok">
-                    <mat-icon>check_circle</mat-icon>
-                    {{ 'venditaBanco.pagamentiCompleti' | t }}
-                  </div>
-                }
-              </div>
-
-              <div class="pm-back">
-                <button mat-button type="button" (click)="disablePagamentoMisto()">
-                  <mat-icon>arrow_back</mat-icon>
-                  {{ 'venditaBanco.tornaSingolo' | t }}
-                </button>
+        <div class="extra">
+          @if (buono(); as b) {
+            <div class="applicato"><span>{{ i18n.t('venditaBanco.buono.conValore', { codice: b.codice ?? '', importo: euro(b.importo) }) }}</span>
+              <button mat-button type="button" (click)="buono.set(null)">{{ 'venditaBanco.buono.rimuovi' | t }}</button></div>
+          } @else {
+            <label class="spunta"><input type="checkbox" [checked]="mostraBuono()" (change)="mostraBuono.set(!mostraBuono())"> {{ 'venditaBanco.buono.usa' | t }}</label>
+            @if (mostraBuono()) {
+              <div class="codice">
+                <input #codice type="text" [placeholder]="'venditaBanco.buono.placeholder' | t" [attr.aria-label]="'venditaBanco.buono.placeholder' | t" (keydown.enter)="usaBuono(codice.value)">
+                <button mat-icon-button type="button" (click)="scannerBuono()" [title]="'venditaBanco.scansionaTooltip' | t" [attr.aria-label]="'venditaBanco.scansionaTooltip' | t"><mat-icon>qr_code_scanner</mat-icon></button>
+                <button mat-stroked-button type="button" (click)="usaBuono(codice.value)">{{ 'venditaBanco.buono.verifica' | t }}</button>
               </div>
             }
-          </div>
-
-          <!-- Righe prodotto -->
-          <div class="form-section">
-            <div class="righe-header">
-              <div class="righe-header-title">
-                <span>{{ 'venditaBanco.prodotti' | t }}</span>
-              </div>
-              <div class="righe-actions">
-                <button mat-stroked-button type="button" (click)="scannerBarcode()" [title]="'venditaBanco.scansionaTooltip' | t">
-                  <mat-icon>qr_code_scanner</mat-icon> {{ 'venditaBanco.scansiona' | t }}
-                </button>
-                <button mat-stroked-button color="primary" class="add-riga-btn" type="button" (click)="addRiga()">
-                  <mat-icon>add</mat-icon> {{ 'venditaBanco.aggiungiRiga' | t }}
-                </button>
-              </div>
-            </div>
-
-            <div class="righe-scroll">
-            <table class="righe-table">
-              <thead>
-                <tr>
-                  <th class="td-desc">{{ 'venditaBanco.col.descrizione' | t }}</th>
-                  <th class="td-variante">{{ 'venditaBanco.col.variante' | t }}</th>
-                  <th class="td-qta">{{ 'venditaBanco.col.qta' | t }}</th>
-                  <th class="td-um">{{ 'venditaBanco.col.um' | t }}</th>
-                  <th class="td-prezzo">{{ 'venditaBanco.col.prezzo' | t }}</th>
-                  <th class="td-sconto">{{ 'venditaBanco.col.sconto' | t }}</th>
-                  <th class="td-iva">{{ 'venditaBanco.col.iva' | t }}</th>
-                  <th class="td-totale">{{ 'venditaBanco.col.importo' | t }}</th>
-                  <th class="td-actions"></th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (r of righe; track $index; let i = $index) {
-                  <tr>
-                    <td class="td-desc">
-                      <mat-autocomplete #auto="matAutocomplete" (optionSelected)="selectProdotto(i, $event.option.value)">
-                        @for (p of (filteredProdotti[i] ?? prodottiList); track p.id) {
-                          <mat-option [value]="p">
-                            {{ p.codice }}
-                            @if (p.descrizione) { <span class="opt-meta"> · {{ p.descrizione }}</span> }
-                            @if (p.barcode) { <span class="opt-meta"> · {{ p.barcode }}</span> }
-                            @if (p.haVarianti) { <span class="opt-variant">{{ 'venditaBanco.varianti' | t }}</span> }
-                          </mat-option>
-                        }
-                      </mat-autocomplete>
-                      <input class="riga-input" [(ngModel)]="r.descrizione" [matAutocomplete]="auto"
-                             (input)="onProdottoInput(i, $any($event.target).value)"
-                             (keydown)="onBarcodeKeydown(i, $event)"
-                             [placeholder]="'venditaBanco.cercaPlaceholder' | t">
-                    </td>
-                    <td class="td-variante" [attr.data-label]="'venditaBanco.col.variante' | t">
-                      @if (variantiPerRiga[i]?.length) {
-                        <select class="riga-input" [(ngModel)]="r.varianteId"
-                                (change)="onVarianteChange(i)">
-                          <option [ngValue]="null">{{ 'venditaBanco.scegli' | t }}</option>
-                          @for (v of variantiPerRiga[i]; track v.id) {
-                            <option [ngValue]="v.id">{{ varianteLabel(v) }}</option>
-                          }
-                        </select>
-                      } @else {
-                        @if (r.varianteTaglia || r.varianteColore) {
-                          <span class="variante-label">{{ r.varianteTaglia }} {{ r.varianteColore }}</span>
-                        } @else {
-                          <span class="variante-empty">—</span>
-                        }
-                      }
-                    </td>
-                    <td class="td-qta" [attr.data-label]="'venditaBanco.dataLabel.qta' | t"><input class="riga-input" type="number" min="0"
-                      [step]="r.unitaMisura === 'pz' ? 1 : 0.01"
-                      [(ngModel)]="r.quantita" (change)="roundIfPz(r)"></td>
-                    <td class="td-um" [attr.data-label]="'venditaBanco.col.um' | t">
-                      <select class="riga-input" [(ngModel)]="r.unitaMisura">
-                        <option value="">—</option>
-                        @for (u of unitaMisura; track u.id) { <option [value]="u.simbolo">{{ u.simbolo }}</option> }
-                      </select>
-                    </td>
-                    <td class="td-prezzo" [attr.data-label]="'venditaBanco.col.prezzo' | t"><input class="riga-input" type="number" min="0" step="0.01"
-                      [value]="prezzoIvato(r)"
-                      (change)="setPrezzoFromGross(r, $event)">
-                      @if (sottocosto(r)) {
-                        <div class="sottocosto" [matTooltip]="tooltipSottocosto(r)">
-                          <mat-icon>warning</mat-icon> {{ 'comune.sottocosto' | t }}
-                        </div>
-                      }</td>
-                    <td class="td-sconto" [attr.data-label]="'venditaBanco.dataLabel.sconto' | t"><input class="riga-input" type="number" min="0" max="100" step="1" [(ngModel)]="r.sconto" (change)="clampSconto(r)"></td>
-                    <td class="td-iva" [attr.data-label]="'venditaBanco.col.iva' | t">
-                      <select class="riga-input" [(ngModel)]="r.iva">
-                        @for (a of aliquoteIva; track a.id) { <option [value]="a.valore">{{ a.valore }}%</option> }
-                      </select>
-                    </td>
-                    <td class="td-totale" [attr.data-label]="'venditaBanco.dataLabel.totale' | t">
-                      {{ rigaImporto(r) | currency:'EUR':'symbol':'1.2-2':'it' }}
-                    </td>
-                    <td class="td-actions">
-                      <button mat-icon-button type="button" color="warn" (click)="removeRiga(i)" [attr.aria-label]="'comune.elimina' | t">
-                        <mat-icon>delete</mat-icon>
-                      </button>
-                    </td>
-                  </tr>
-                }
-                @if (!righe.length) {
-                  <tr><td colspan="9" class="righe-empty">
-                    {{ 'venditaBanco.righeEmpty' | t }}
-                  </td></tr>
-                }
-              </tbody>
-            </table>
-            </div>
-          </div>
-
-          <!-- Totali -->
-          @if (righe.length) {
-            <div class="doc-totals-strip">
-              @for (iva of ivaBreakdown(); track iva.aliquota) {
-                <div class="totals-item"><span class="totals-label">{{ i18n.t('venditaBanco.imponibileAliquota', { aliquota: iva.aliquota }) }}</span><span class="totals-value">{{ iva.imp | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
-                <div class="totals-item"><span class="totals-label">{{ i18n.t('venditaBanco.ivaAliquota', { aliquota: iva.aliquota }) }}</span><span class="totals-value">{{ iva.iva | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
-              }
-              <span class="totals-spacer"></span>
-              <div class="totals-grand"><span class="totals-label">{{ 'venditaBanco.totale' | t }}</span><span class="totals-value">{{ totale | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
-            </div>
           }
 
-          <!-- Calcolatrice resto (solo contanti singolo) -->
-          @if (righe.length && vendita.metodoPagamento === 'CONTANTI' && !pagamentoMisto && !(buonoApplicato && buonoCoperto >= totale - 0.01)) {
-            <div class="form-section">
-              <div class="form-section-header"><mat-icon>payments</mat-icon><span>{{ 'venditaBanco.calcolatriceResto' | t }}</span></div>
-              <div class="resto-grid">
-                <div class="resto-banconote">
-                  @for (b of banconote; track b) {
-                    <button type="button" class="banconota-btn"
-                            [class.banconota-selected]="countBanconota(b) > 0"
-                            (click)="addBanconota(b)">
-                      {{ b | currency:'EUR':'symbol':'1.0-0':'it' }}
-                      @if (countBanconota(b) > 0) {
-                        <span class="banconota-count">×{{ countBanconota(b) }}</span>
-                      }
-                    </button>
-                  }
-                </div>
-                <div class="resto-input-row">
-                  <label class="resto-label">{{ 'venditaBanco.importoRicevuto' | t }}</label>
-                  <div class="resto-input-wrap">
-                    <span class="resto-currency">€</span>
-                    <input type="number" class="resto-input" min="0" step="0.01"
-                           [(ngModel)]="importoPagato"
-                           (ngModelChange)="selectedBanconote = []"
-                           placeholder="0,00">
-                    @if (importoPagato !== null) {
-                      <button type="button" class="resto-clear-btn" (click)="clearImporto()" [title]="'venditaBanco.azzeraTooltip' | t">
-                        <mat-icon>close</mat-icon>
-                      </button>
-                    }
-                  </div>
-                  @if (resto !== null) {
-                    <div class="resto-risultato" [class.resto-ok]="resto >= 0" [class.resto-err]="resto < 0">
-                      @if (resto >= 0) {
-                        <mat-icon>check_circle</mat-icon>
-                        {{ 'venditaBanco.restoLabel' | t }} <b>{{ resto | currency:'EUR':'symbol':'1.2-2':'it' }}</b>
-                      } @else {
-                        <mat-icon>error</mat-icon>
-                        {{ 'venditaBanco.mancanoLabel' | t }} <b>{{ (-resto) | currency:'EUR':'symbol':'1.2-2':'it' }}</b>
-                      }
-                    </div>
-                  }
-                </div>
-              </div>
-            </div>
+          <label class="spunta"><input type="checkbox" [checked]="fattura()" (change)="fattura.set(!fattura())"> {{ 'venditaBanco.conFattura' | t }}</label>
+          @if (fattura()) { <app-cliente-fattura [clienti]="clienti()" /> }
+
+          <label class="spunta"><input type="checkbox" [checked]="mostraNota()" (change)="mostraNota.set(!mostraNota())"> {{ 'venditaBanco.conNota' | t }}</label>
+          @if (mostraNota()) {
+            <textarea rows="2" [value]="nota()" (input)="nota.set($any($event.target).value)" [placeholder]="'venditaBanco.notePlaceholder' | t" [attr.aria-label]="'venditaBanco.noteInterne' | t"></textarea>
           }
-
-          <!-- Toggle fattura -->
-          <div class="form-section is-flat">
-            <div class="fattura-toggle-row" (click)="toggleFattura()">
-              <mat-icon>{{ vuoleFattura ? 'receipt_long' : 'receipt' }}</mat-icon>
-              <div class="fattura-toggle-text">
-                <div class="fattura-toggle-label">{{ 'venditaBanco.vuoiFattura' | t }}</div>
-                <div class="fattura-toggle-sub">
-                  {{ (vuoleFattura ? 'venditaBanco.fatturaSi' : 'venditaBanco.fatturaNo') | t }}
-                </div>
-              </div>
-              <mat-icon class="toggle-chevron">{{ vuoleFattura ? 'expand_less' : 'expand_more' }}</mat-icon>
-            </div>
-          </div>
-
-          @if (vuoleFattura) {
-            <div class="form-section">
-              <div class="form-section-header"><mat-icon>person</mat-icon><span>{{ 'venditaBanco.datiClienteFattura' | t }}</span></div>
-              @if (!clienteSelezionato) {
-                <!-- Ricerca unificata: per nome o P.IVA -->
-                <div class="piva-row">
-                  <mat-autocomplete #autoCliente="matAutocomplete"
-                                    [displayWith]="displayNone"
-                                    (optionSelected)="selectClienteDaLista($event.option.value)">
-                    @for (c of filteredClienti; track c.id) {
-                      <mat-option [value]="c">
-                        <span class="opt-name">{{ c.ragioneSociale }}</span>
-                        @if (c.pIva) { <span class="opt-meta"> · {{ c.pIva }}</span> }
-                        @if (c.citta) { <span class="opt-meta"> · {{ c.citta }}</span> }
-                      </mat-option>
-                    }
-                  </mat-autocomplete>
-                  <input class="piva-input" type="text"
-                         [placeholder]="'venditaBanco.cercaClientePlaceholder' | t"
-                         [(ngModel)]="cercaStr"
-                         [matAutocomplete]="autoCliente"
-                         (keydown.enter)="isPivaInput && cercaPerPiva()">
-                  @if (isPivaInput) {
-                    <button mat-flat-button type="button" (click)="cercaPerPiva()" [disabled]="cercandoPiva">
-                      @if (cercandoPiva) {
-                        <mat-spinner diameter="18" style="display:inline-block;vertical-align:middle;margin-right:6px"></mat-spinner>
-                      } @else {
-                        <mat-icon>travel_explore</mat-icon>
-                      }
-                      {{ 'venditaBanco.registroImprese' | t }}
-                    </button>
-                  }
-                </div>
-
-                @if (!mostraFormManuale && cercaStr.trim().length >= 2 && filteredClienti.length === 0) {
-                  <div class="cliente-hint">
-                    {{ 'venditaBanco.nessunClienteTrovato' | t }}
-                    <button mat-button type="button" (click)="inserisciManualmente()">
-                      {{ 'venditaBanco.inserisciManualmente' | t }}
-                    </button>
-                  </div>
-                }
-
-                @if (mostraFormManuale) {
-                  <div class="cliente-hint">
-                    @if (nuovoCliente.ragioneSociale) {
-                      {{ 'venditaBanco.datiPrecompilati' | t }}
-                    } @else {
-                      {{ 'venditaBanco.inserisciDatiCliente' | t }}
-                    }
-                  </div>
-                  <div class="cliente-grid">
-                    <div class="opt-field">
-                      <label>{{ 'venditaBanco.ragioneSociale' | t }}</label>
-                      <input type="text" [(ngModel)]="nuovoCliente.ragioneSociale" [placeholder]="'venditaBanco.ragioneSocialePlaceholder' | t">
-                    </div>
-                    <div class="opt-field">
-                      <label>{{ 'venditaBanco.piva' | t }}</label>
-                      <input type="text" [(ngModel)]="nuovoCliente.pIva" readonly>
-                    </div>
-                  </div>
-                  <div class="cliente-grid-addr">
-                    <div class="opt-field">
-                      <label>{{ 'venditaBanco.via' | t }}</label>
-                      <input type="text" [(ngModel)]="nuovoCliente.via">
-                    </div>
-                    <div class="opt-field">
-                      <label>{{ 'venditaBanco.cap' | t }}</label>
-                      <input type="text" maxlength="5" inputmode="numeric" [(ngModel)]="nuovoCliente.cap" (ngModelChange)="comune.capCambiato($event)"
-                             [matAutocomplete]="autoCap" [matAutocompleteDisabled]="!comune.capSuggeriti.length"
-                             [placeholder]="comune.capSuggeriti.length ? ('shared.comune.scegliCap' | t) : ''">
-                      <mat-autocomplete #autoCap="matAutocomplete">
-                        @for (c of comune.capFiltrati(nuovoCliente.cap); track c) { <mat-option [value]="c">{{ c }}</mat-option> }
-                      </mat-autocomplete>
-                    </div>
-                    <div class="opt-field">
-                      <label>{{ 'venditaBanco.citta' | t }}</label>
-                      <div style="display:flex;align-items:center;gap:4px">
-                        <input type="text" style="flex:1;min-width:0" [(ngModel)]="nuovoCliente.citta"
-                               (ngModelChange)="comune.cittaCambiata($event)" (blur)="comune.completa()" [matAutocomplete]="autoCitta">
-                        <mat-autocomplete #autoCitta="matAutocomplete" class="ac-comuni">
-                          @for (c of comune.suggerimenti; track c.name + c.provincia) {
-                            <mat-option [value]="c.name" (onSelectionChange)="$event.isUserInput && comune.scegli(c)"><app-opzione-comune [c]="c" /></mat-option>
-                          }
-                        </mat-autocomplete>
-                        <button mat-icon-button type="button" [matTooltip]="'shared.citySearch.tooltip' | t" [attr.aria-label]="'shared.citySearch.tooltip' | t" (click)="cercaComune()">
-                          <mat-icon>search</mat-icon>
-                        </button>
-                      </div>
-                    </div>
-                    <div class="opt-field">
-                      <label>{{ 'venditaBanco.prov' | t }}</label>
-                      <input class="upper" type="text" [(ngModel)]="nuovoCliente.provincia" maxlength="2">
-                    </div>
-                  </div>
-                }
-              } @else {
-                <!-- Cliente trovato -->
-                <div class="cliente-trovato">
-                  <mat-icon>check_circle</mat-icon>
-                  <div class="cliente-trovato-body">
-                    <div class="cliente-trovato-nome">{{ clienteSelezionato.ragioneSociale }}</div>
-                    @if (clienteSelezionato.pIva) {
-                      <div class="cliente-trovato-piva">{{ i18n.t('venditaBanco.clienteTrovatoPiva', { piva: clienteSelezionato.pIva }) }}</div>
-                    }
-                  </div>
-                  <button mat-stroked-button type="button" (click)="resetClienteFattura()">
-                    <mat-icon>edit</mat-icon> {{ 'venditaBanco.cambia' | t }}
-                  </button>
-                </div>
-              }
-            </div>
-          }
-
-          <!-- Note interne -->
-          <div class="form-section is-flat">
-            <div class="form-section-header"><mat-icon>notes</mat-icon><span>{{ 'venditaBanco.noteInterne' | t }}</span></div>
-            <div class="opt-field">
-              <textarea class="riga-input" [(ngModel)]="vendita.note" [placeholder]="'venditaBanco.notePlaceholder' | t" rows="2"></textarea>
-            </div>
-          </div>
-
-          <div class="actions-bar">
-            <button mat-flat-button type="button" [disabled]="!righe.length" (click)="salvaEStampa()">
-              <mat-icon>receipt_long</mat-icon>
-              {{ (vuoleFattura ? 'venditaBanco.salvaStampaFattura' : 'venditaBanco.salvaStampa') | t }}
-            </button>
-          </div>
         </div>
       </div>
-    </mat-tab>
 
-    <!-- ── Tab Storico ───────────────────────────────────────────────────── -->
-    <mat-tab [label]="'venditaBanco.tab.storico' | t">
-      <div class="card" style="margin-top:16px">
-        <table mat-table [dataSource]="dsStorico" matSort matSortActive="data" matSortDirection="desc"
-               matSortDisableClear class="mat-mdc-table">
-
-          <ng-container matColumnDef="data">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'venditaBanco.data' | t }}</th>
-            <td mat-cell *matCellDef="let v">{{ fd(v.data) }}</td>
-          </ng-container>
-
-          <ng-container matColumnDef="numero">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'venditaBanco.col.numero' | t }}</th>
-            <td mat-cell *matCellDef="let v"><b>{{ v.numero }}</b></td>
-          </ng-container>
-
-          <ng-container matColumnDef="cliente">
-            <th mat-header-cell *matHeaderCellDef>{{ 'venditaBanco.col.cliente' | t }}</th>
-            <td mat-cell *matCellDef="let v" class="cella-lunga" [title]="v.clienteNome || ''">{{ v.clienteNome || ('venditaBanco.alBanco' | t) }}</td>
-          </ng-container>
-
-          <ng-container matColumnDef="metodo">
-            <th mat-header-cell *matHeaderCellDef>{{ 'venditaBanco.col.pagamento' | t }}</th>
-            <td mat-cell *matCellDef="let v">{{ v.metodoPagamento }}</td>
-          </ng-container>
-
-          <ng-container matColumnDef="totale">
-            <th mat-header-cell *matHeaderCellDef mat-sort-header style="text-align:right">{{ 'venditaBanco.totale' | t }}</th>
-            <td mat-cell *matCellDef="let v" style="text-align:right">
-              <b>{{ (v.totale ?? 0) | currency:'EUR':'symbol':'1.2-2':'it' }}</b>
-            </td>
-          </ng-container>
-
-          <ng-container matColumnDef="azioni">
-            <th mat-header-cell *matHeaderCellDef></th>
-            <td mat-cell *matCellDef="let v" class="table-actions">
-              <button mat-icon-button type="button" [title]="'venditaBanco.azioni' | t" [matMenuTriggerFor]="menuVbAz"><mat-icon>more_vert</mat-icon></button>
-              <mat-menu #menuVbAz="matMenu">
-                <button mat-menu-item type="button" (click)="info(v)"><mat-icon class="icon-info">info_outline</mat-icon> {{ 'venditaBanco.scheda' | t }}</button>
-                <button mat-menu-item type="button" (click)="stampa(v)"><mat-icon class="icon-muted">print</mat-icon> {{ 'venditaBanco.stampa' | t }}</button>
-                <button mat-menu-item type="button" (click)="elimina(v)">
-                  <mat-icon class="icon-danger">delete</mat-icon> {{ 'venditaBanco.elimina' | t }}
-                </button>
-              </mat-menu>
-            </td>
-          </ng-container>
-
-          <tr mat-header-row *matHeaderRowDef="colStorico"></tr>
-          <tr mat-row *matRowDef="let row; columns: colStorico;"></tr>
-          <tr class="mat-row" *matNoDataRow>
-            <td class="mat-cell" [colSpan]="colStorico.length" style="padding:32px;color:var(--text-muted);text-align:center">
-              {{ 'venditaBanco.nessunaVendita' | t }}
-            </td>
-          </tr>
-        </table>
-      </div>
-    </mat-tab>
-
-  </mat-tab-group>
+      <footer>
+        <span class="totale-piede">{{ euro(dovuto()) }}</span>
+        <button mat-flat-button type="button" [disabled]="!righe().length || salvando()" (click)="salva()">
+          {{ (fattura() ? 'venditaBanco.salvaStampaFattura' : 'venditaBanco.salvaStampa') | t }}
+        </button>
+      </footer>
+    </aside>
+  </div>
 </div>
