@@ -56,9 +56,11 @@ async fn create(State(state): State<AppState>, Json(v): Json<Value>) -> ApiResul
     // metodo_pagamento da salvare: misti → metodi unici join '+', altrimenti singolo.
     let pagamenti_misti = v.get("pagamenti").and_then(Value::as_array).filter(|a| !a.is_empty()).cloned();
     let metodo_singolo = v.get("metodoPagamento").and_then(Value::as_str).unwrap_or("CONTANTI").to_string();
+    // Con un buono compare anche "BUONO": senza altri metodi ha pagato tutto lui.
+    let con_buono = v.get("buono").and_then(|b| b.get("codice")).and_then(Value::as_str).is_some();
     let metodo_store = match &pagamenti_misti {
         Some(ps) => {
-            let mut seen = Vec::new();
+            let mut seen = if con_buono { vec!["BUONO".to_string()] } else { Vec::new() };
             for p in ps {
                 if let Some(m) = p.get("metodo").and_then(Value::as_str) {
                     if !seen.iter().any(|x| x == m) {
@@ -68,6 +70,7 @@ async fn create(State(state): State<AppState>, Json(v): Json<Value>) -> ApiResul
             }
             seen.join("+")
         }
+        None if con_buono => "BUONO".to_string(),
         None => metodo_singolo.clone(),
     };
     let cliente_nome = v.get("clienteNome").and_then(Value::as_str).unwrap_or("").to_string();
@@ -410,7 +413,7 @@ fn sql_400(e: rusqlite::Error) -> ApiError {
 /// di salvarle — serve per validare un buono usato da solo PRIMA di scaricare
 /// lo stock (vedi `create()`).
 fn calcola_totale_da_righe(righe: &[Value]) -> f64 {
-    righe
+    let somma: f64 = righe
         .iter()
         .map(|r| {
             let q = r.get("quantita").and_then(Value::as_f64).unwrap_or(0.0);
@@ -419,7 +422,8 @@ fn calcola_totale_da_righe(righe: &[Value]) -> f64 {
             let iva = r.get("iva").and_then(Value::as_f64).unwrap_or(0.0);
             q * p * (1.0 - sc / 100.0) * (1.0 + iva / 100.0)
         })
-        .sum()
+        .sum();
+    crate::fiscale::round2(somma)
 }
 
 fn calcola_totale(conn: &Connection, vendita_id: i64) -> rusqlite::Result<f64> {
@@ -428,6 +432,7 @@ fn calcola_totale(conn: &Connection, vendita_id: i64) -> rusqlite::Result<f64> {
         [vendita_id],
         |r| r.get(0),
     )
+    .map(crate::fiscale::round2)
 }
 
 fn to_dto(conn: &Connection, r: &Row) -> rusqlite::Result<Value> {

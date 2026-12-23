@@ -728,6 +728,8 @@ import { ChiusuraProtettaService } from '../../services/chiusura-protetta.servic
     .acconto-importo { font-weight:600; white-space:nowrap; }
     .acconto-summary { display:flex; gap:var(--sp-4); flex-wrap:wrap; padding:var(--sp-2) 0; font-size:13px; color:var(--text-secondary); margin-bottom:var(--sp-3); }
     .acconto-form { display:flex; gap:var(--sp-2); align-items:center; flex-wrap:wrap; margin-top:var(--sp-1); }
+    .acconto-form > .riga-input { width:auto; }
+    .acconto-form > .num { width:110px; }
     .tipo-badge { font-size:11px; padding:2px 6px; border-radius:var(--radius-xs); font-weight:600; background:var(--bg-subtle); color:var(--text-secondary); }
     .tipo-automatico { background:var(--info-soft); color:var(--info-on); }
     .tipo-acconto { background:var(--success-soft); color:var(--success-on); }
