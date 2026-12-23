@@ -260,6 +260,7 @@ export class App implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
   ngOnInit() {
     this.chiusuraProtetta.avvia();   // Esc / clic fuori: conferma se si è scritto qualcosa
     this.nativeMenu.start();   // ponte menu nativo → azioni SPA (no-op su web)
+    this.proteggiDaFileLasciati();
     this.setupNativeFeel();    // comportamenti "da app" (solo desktop offline)
     // Tema chiaro/scuro: applicato dal costruttore di LayoutService (stesso
     // meccanismo di navLayout/density, spostato in Impostazioni → Aspetto).
@@ -746,6 +747,13 @@ export class App implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
    *  tasto destro del browser, zoom Ctrl+/-, ricarica F5/Ctrl+R, selezione del
    *  testo a casaccio) così l'app si comporta come un programma nativo. Sul web
    *  non si attiva: lì deve restare un sito a tutti gli effetti. */
+  /** Un file lasciato fuori da un riquadro che lo aspetta verrebbe aperto al posto dell'app. */
+  private proteggiDaFileLasciati() {
+    const ferma = (e: DragEvent) => { if (e.dataTransfer?.types.includes('Files')) e.preventDefault(); };
+    window.addEventListener('dragover', ferma);
+    window.addEventListener('drop', ferma);
+  }
+
   private setupNativeFeel() {
     if (!this.offline) return;
     document.body.classList.add('desktop-app');

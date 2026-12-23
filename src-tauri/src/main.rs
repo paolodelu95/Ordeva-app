@@ -39,6 +39,8 @@ mod xml;
 mod ciclo_attivo_tests;
 #[cfg(test)]
 mod scadenze_tests;
+#[cfg(test)]
+mod riconciliazione_tests;
 
 // Menu nativo solo su macOS (barra globale in cima allo schermo): su Windows e
 // Linux non lo creiamo, quindi questi import servono solo lì.
@@ -176,6 +178,9 @@ fn main() {
             // "lampo" bianco del WebView prima che la SPA dipinga, così l'avvio
             // sembra quello di un programma nativo e non di una pagina che carica.
             .background_color(tauri::window::Color(0xf8, 0xfa, 0xfc, 0xff))
+            // Senza questo il guscio si tiene i file trascinati e la pagina non li
+            // riceve mai (estratto conto, PDF da leggere, foto dei prodotti).
+            .disable_drag_drop_handler()
             .build()?;
 
             // Eventi finestra:

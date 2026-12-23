@@ -52,6 +52,7 @@ import { PreferenzeSyncService, RispostaRipristino } from '../../services/prefer
 import { CompilatoreComune } from '../../services/compilatore-comune';
 import { OpzioneComuneComponent } from '../shared/opzione-comune';
 import { pIvaValidator, codiceFiscaleValidator, ibanValidator } from '../../validators/italian-validators';
+import { RicezionePecComponent } from './ricezione-pec';
 
 // ── Tipo Pagamento Dialog ────────────────────────────────────────────────────
 @Component({
@@ -475,7 +476,7 @@ export class PrefissoConfermaDialogComponent {
 @Component({
   selector: 'app-impostazioni',
   standalone: true,
-  imports: [RouterLink, CommonModule, FormsModule, ReactiveFormsModule,
+  imports: [RicezionePecComponent, RouterLink, CommonModule, FormsModule, ReactiveFormsModule,
             MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule,
             MatTableModule, MatTabsModule, MatDialogModule, MatSnackBarModule,
             MatAutocompleteModule, MatSelectModule, MatCheckboxModule,

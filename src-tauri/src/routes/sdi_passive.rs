@@ -5,7 +5,7 @@
 
 use axum::{
     body::Bytes,
-    extract::{Path, State},
+    extract::State,
     http::StatusCode,
     routing::{get, post},
     Json, Router,
@@ -22,9 +22,6 @@ pub fn routes() -> Router<AppState> {
         // XML fino a 5 MB, o .p7m in base64 dentro JSON (~+35%).
         .route("/import-xml", post(import_xml).layer(axum::extract::DefaultBodyLimit::max(ricez::LIMITE_FILE * 2)))
         .route("/ricevute", get(ricevute))
-        .route("/providers", get(providers))
-        .route("/poll/aruba", post(poll_aruba))
-        .route("/poll/:provider", post(poll_provider))
 }
 
 /// Import manuale: body = XML grezzo, file `.p7m` (binario o base64) oppure
@@ -109,36 +106,3 @@ async fn ricevute(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     Ok(Json(Value::Array(rows)))
 }
 
-async fn providers() -> Json<Value> {
-    Json(json!([
-        { "id": "aruba", "name": "Aruba Fatturazione Elettronica", "status": "TODO", "docs": "https://fatturazioneelettronica.aruba.it/apidoc/v2/docs.html" },
-        { "id": "fic", "name": "Fatture in Cloud", "status": "TODO", "docs": "https://developers.fattureincloud.it/" },
-        { "id": "acube", "name": "Acubeapi", "status": "TODO", "docs": "https://docs.invoicing.acubeapi.com/" },
-    ]))
-}
-
-async fn poll_aruba() -> ApiResult<Json<Value>> {
-    // Polling network: in offline le credenziali non sono configurate → stesso
-    // errore di Node (pollAruba lancia subito).
-    let user = std::env::var("ARUBA_USER").unwrap_or_default();
-    let pass = std::env::var("ARUBA_PASS").unwrap_or_default();
-    if user.is_empty() || pass.is_empty() {
-        return Err(ApiError::Status(StatusCode::INTERNAL_SERVER_ERROR, "ARUBA_USER e ARUBA_PASS non configurati".into()));
-    }
-    // Con credenziali presenti servirebbe l'integrazione HTTP completa (fuori scope offline).
-    Err(ApiError::Status(StatusCode::NOT_IMPLEMENTED, "Polling Aruba non disponibile in edizione offline".into()))
-}
-
-async fn poll_provider(Path(provider): Path<String>) -> ApiResult<Json<Value>> {
-    if provider == "aruba" {
-        // gestito da /poll/aruba; qui non dovrebbe arrivare.
-        return Ok(Json(json!({})));
-    }
-    Err(ApiError::Body(
-        StatusCode::NOT_IMPLEMENTED,
-        json!({
-            "error": format!("Provider \"{provider}\" non ancora implementato"),
-            "hint": "Provider supportati attualmente: aruba. Configurare ARUBA_USER e ARUBA_PASS nell'ambiente.",
-        }),
-    ))
-}

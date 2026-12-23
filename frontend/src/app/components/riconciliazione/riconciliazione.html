@@ -1,0 +1,74 @@
+<div class="page">
+  <div class="page-header">
+    <h1 class="page-title">{{ 'riconciliazione.title' | t }}</h1>
+    @if (movimenti().length) {
+      <button mat-stroked-button type="button" (click)="ricomincia()">{{ 'riconciliazione.altroFile' | t }}</button>
+    }
+  </div>
+
+  @if (!movimenti().length) {
+    <div class="card arrivo" [class.sopra]="sopra()" (dragover)="trascina($event, true)" (dragleave)="trascina($event, false)" (drop)="lascia($event)">
+      <mat-icon aria-hidden="true">upload_file</mat-icon>
+      <h2>{{ 'riconciliazione.trascina' | t }}</h2>
+      <p>{{ 'riconciliazione.spiegazione' | t }}</p>
+      <input #campo type="file" hidden accept=".ofx,.qfx,.csv,.txt,.tsv,.xls,.xlsx" (change)="sceltoFile($event)">
+      <button mat-flat-button type="button" [disabled]="occupata()" (click)="campo.click()">{{ 'riconciliazione.scegliFile' | t }}</button>
+      <button mat-button type="button" (click)="incolla.set(!incolla())" [attr.aria-expanded]="incolla()">{{ 'riconciliazione.incolla' | t }}</button>
+      @if (incolla()) {
+        <div class="incolla">
+          <mat-form-field>
+            <mat-label>{{ 'riconciliazione.contenutoFile' | t }}</mat-label>
+            <textarea matInput rows="6" [(ngModel)]="testo"></textarea>
+          </mat-form-field>
+          <button mat-stroked-button type="button" [disabled]="occupata()" (click)="leggiIncollato()">{{ 'riconciliazione.leggi' | t }}</button>
+        </div>
+      }
+      @if (occupata()) { <mat-progress-bar mode="indeterminate"></mat-progress-bar> }
+      @if (errore()) { <p class="errore" role="alert">{{ errore() }}</p> }
+    </div>
+  } @else {
+    <p class="riepilogo">
+      {{ movimenti().length | tn:'riconciliazione.movimenti' }}@if (nomeFile()) { <span class="file">{{ nomeFile() }}</span> }
+    </p>
+    @for (g of gruppi(); track g.id) {
+      <section class="card">
+        <h2>{{ 'riconciliazione.gruppo.' + g.id | t }} <span>{{ g.righe.length }}</span></h2>
+        <ul>
+          @for (m of g.righe; track m.id) {
+            <li [class.senza]="!m.candidati.length">
+              <span class="data">{{ m.data | date:'dd/MM/yyyy' }}</span>
+              <span class="testo" [title]="m.descrizione">{{ m.descrizione || '—' }}</span>
+              <b [class.entrata]="m.importo > 0">{{ m.importo > 0 ? '+' : '' }}{{ m.importo | currency:'EUR':'symbol':'1.2-2':'it' }}</b>
+              @if (m.candidati.length) {
+                <div class="scelta">
+                  <mat-form-field subscriptSizing="dynamic">
+                    <mat-select [value]="m.scelto ? chiave(m.scelto) : null" (valueChange)="scegli(m, $event)" [placeholder]="'riconciliazione.scegliScadenza' | t" [attr.aria-label]="'riconciliazione.scegliScadenza' | t">
+                      <mat-option [value]="null">{{ 'riconciliazione.ignora' | t }}</mat-option>
+                      @for (c of m.candidati; track chiave(c)) {
+                        <mat-option [value]="chiave(c)" [disabled]="preso(c, m)">{{ c.numero }}, {{ c.controparte }}, {{ c.residuo | currency:'EUR':'symbol':'1.2-2':'it' }}</mat-option>
+                      }
+                    </mat-select>
+                  </mat-form-field>
+                  @if (scarto(m); as d) {
+                    <span class="nota">{{ (d > 0 ? 'riconciliazione.resta' : 'riconciliazione.avanza') | t:{ importo: (abs(d) | currency:'EUR':'symbol':'1.2-2':'it') ?? '' } }}</span>
+                  }
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+    @if (scelti().length) {
+      <div class="barra">
+        <div class="conti">
+          <span>{{ 'riconciliazione.incassi' | t }} <b>{{ incassi() | currency:'EUR':'symbol':'1.2-2':'it' }}</b></span>
+          <span>{{ 'riconciliazione.pagamenti' | t }} <b>{{ pagamenti() | currency:'EUR':'symbol':'1.2-2':'it' }}</b></span>
+        </div>
+        <button mat-flat-button type="button" [disabled]="occupata()" (click)="registra()">
+          {{ scelti().length | tn:'riconciliazione.registra' }}
+        </button>
+      </div>
+    }
+  }
+</div>

@@ -28,7 +28,9 @@ export interface ScadenzarioItem extends Scadenza {
   standalone: true,
   imports: [CommonModule, FormsModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, TPipe],
   template: `
-    <h2 mat-dialog-title>{{ titolo | t }}</h2>
+    <div mat-dialog-title class="dialog-hero">
+      <div class="dialog-hero-text"><span class="dialog-hero-title">{{ titolo | t }}</span></div>
+    </div>
     <mat-dialog-content>
       <ul class="voci">
         @for (i of data.items; track i.tipo + i.id) {

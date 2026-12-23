@@ -1,11 +1,9 @@
 //! /api/riconciliazione — import estratto conto (OFX/CSV) + match/conferma pagamenti.
-//! Parità con routes/riconciliazione.js.
 
-use std::collections::HashMap;
 use std::sync::OnceLock;
 
 use axum::{
-    extract::{Query, State},
+    extract::State,
     routing::post,
     Json, Router,
 };
@@ -15,12 +13,12 @@ use serde_json::{json, Value};
 
 use crate::db::AppState;
 use crate::error::ApiResult;
+use crate::routes::fatture::SQL_STORNATO;
 use crate::web::{days_of, num, tenant_conn};
 
 pub fn routes() -> Router<AppState> {
     Router::new()
-        .route("/parse-ofx", post(parse_ofx_h))
-        .route("/parse-csv", post(parse_csv_h))
+        .route("/leggi", post(leggi_h))
         .route("/match", post(match_h))
         .route("/conferma", post(conferma_h))
 }
@@ -86,80 +84,104 @@ fn split_line(line: &str, sep: char) -> Vec<String> {
     out
 }
 
-fn parse_csv(text: &str, sep: char) -> Vec<Value> {
-    let lines: Vec<&str> = text.split('\n').map(|l| l.trim_end_matches('\r')).filter(|l| !l.trim().is_empty()).collect();
-    if lines.len() < 2 {
-        return Vec::new();
-    }
-    let headers: Vec<String> = split_line(lines[0], sep).iter().map(|h| h.to_lowercase().trim().to_string()).collect();
-    let find = |pred: &dyn Fn(&str) -> bool| headers.iter().position(|h| pred(h)).map(|i| i as i64).unwrap_or(-1);
-    let idx_data = find(&|h| {
-        h.starts_with("data") && {
-            let rest = &h[4..];
-            rest.is_empty() || rest.starts_with(" op") || rest.starts_with(" val") || rest.starts_with("cont")
-        }
-    });
-    let idx_importo = find(&|h| h == "importo" || h == "amount");
-    let idx_dare = find(&|h| h.contains("addebito") || h.contains("dare") || h.contains("uscita") || h.contains("debit"));
-    let idx_avere = find(&|h| h.contains("accredito") || h.contains("avere") || h.contains("entrata") || h.contains("credit"));
-    let idx_descr = find(&|h| h.contains("descriz") || h.contains("causale") || h.contains("operazi") || h.contains("memo"));
-    let idx_rif = find(&|h| h.contains("riferi") || h.contains("crid") || h.contains("cro") || h.contains("trn"));
-
-    let parse_date = |s: &str| -> String {
-        let s = s.trim();
-        static RE1: OnceLock<Regex> = OnceLock::new();
-        static RE2: OnceLock<Regex> = OnceLock::new();
-        let re1 = RE1.get_or_init(|| Regex::new(r"^(\d{2})[/\-.](\d{2})[/\-.](\d{4})").unwrap());
-        let re2 = RE2.get_or_init(|| Regex::new(r"^(\d{4})[/\-.](\d{2})[/\-.](\d{2})").unwrap());
-        if let Some(c) = re1.captures(s) {
-            return format!("{}-{}-{}", &c[3], &c[2], &c[1]);
-        }
-        if let Some(c) = re2.captures(s) {
-            return format!("{}-{}-{}", &c[1], &c[2], &c[3]);
-        }
-        String::new()
+/// "1.234,56", "1,234.56", "1234.56", "-12,5", "50,00-": l'ultimo separatore è
+/// quello dei decimali, tranne un punto solo seguito da tre cifre ("1.234").
+fn parse_num(s: &str) -> f64 {
+    let negativo = s.contains('-') || s.contains('\u{2212}');
+    let cifre: String = s.chars().filter(|c| c.is_ascii_digit() || *c == '.' || *c == ',').collect();
+    let decimale = match (cifre.rfind('.'), cifre.rfind(',')) {
+        (Some(p), Some(v)) => Some(p.max(v)),
+        (None, Some(v)) if cifre.matches(',').count() == 1 => Some(v),
+        (Some(p), None) if cifre.matches('.').count() == 1 && cifre.len() - p - 1 != 3 => Some(p),
+        _ => None,
     };
-    let parse_num = |s: &str| -> f64 {
-        if s.is_empty() {
-            return 0.0;
-        }
-        let cleaned: String = s.replace('.', "").replace(',', ".").chars().filter(|c| c.is_ascii_digit() || *c == '.' || *c == '-').collect();
-        parse_float(&cleaned)
+    let solo_cifre = |t: &str| t.chars().filter(char::is_ascii_digit).collect::<String>();
+    let testo = match decimale {
+        Some(i) => format!("{}.{}", solo_cifre(&cifre[..i]), solo_cifre(&cifre[i + 1..])),
+        None => solo_cifre(&cifre),
     };
-    let col = |cols: &[String], i: i64| -> String { if i >= 0 { cols.get(i as usize).cloned().unwrap_or_default() } else { String::new() } };
+    let valore = parse_float(&testo);
+    if negativo { -valore } else { valore }
+}
 
-    let mut txs = Vec::new();
-    for line in &lines[1..] {
-        let cols = split_line(line, sep);
-        let data = if idx_data >= 0 { parse_date(&col(&cols, idx_data)) } else { String::new() };
-        let importo = if idx_importo >= 0 {
-            parse_num(&col(&cols, idx_importo))
-        } else {
-            let dare = if idx_dare >= 0 { parse_num(&col(&cols, idx_dare)) } else { 0.0 };
-            let avere = if idx_avere >= 0 { parse_num(&col(&cols, idx_avere)) } else { 0.0 };
-            avere - dare
+fn parse_date(s: &str) -> String {
+    static RE1: OnceLock<Regex> = OnceLock::new();
+    static RE2: OnceLock<Regex> = OnceLock::new();
+    let re1 = RE1.get_or_init(|| Regex::new(r"^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4}|\d{2})\b").unwrap());
+    let re2 = RE2.get_or_init(|| Regex::new(r"^(\d{4})[/\-.](\d{2})[/\-.](\d{2})").unwrap());
+    let s = s.trim();
+    let iso = if let Some(c) = re2.captures(s) {
+        format!("{}-{}-{}", &c[1], &c[2], &c[3])
+    } else if let Some(c) = re1.captures(s) {
+        let anno = if c[3].len() == 2 { format!("20{}", &c[3]) } else { c[3].to_string() };
+        format!("{anno}-{:0>2}-{:0>2}", &c[2], &c[1])
+    } else {
+        return String::new();
+    };
+    // Una data impossibile (mese 13) non deve finire nei pagamenti.
+    days_of(&iso).filter(|g| iso_from_days(*g) == iso).map(|_| iso).unwrap_or_default()
+}
+
+/// Posizione delle colonne che servono, riconosciute dai titoli.
+struct Colonne {
+    data: usize,
+    importo: Option<usize>,
+    dare: Option<usize>,
+    avere: Option<usize>,
+    descrizione: Option<usize>,
+    riferimento: Option<usize>,
+}
+
+impl Colonne {
+    fn da_titoli(riga: &str, sep: char) -> Option<Self> {
+        let titoli: Vec<String> = split_line(riga, sep).iter().map(|h| h.to_lowercase().trim().trim_start_matches('\u{feff}').to_string()).collect();
+        let trova = |pred: &dyn Fn(&str) -> bool| titoli.iter().position(|h| pred(h));
+        let e_data = |h: &str| h.starts_with("data") || h == "date" || h.ends_with(" date");
+        let contiene = |parole: &'static [&'static str]| trova(&move |h: &str| !e_data(h) && parole.iter().any(|p| h.contains(p)));
+        let c = Colonne {
+            data: trova(&|h| {
+                h.strip_prefix("data").is_some_and(|r| r.is_empty() || r.starts_with(" op") || r.starts_with(" val") || r.starts_with(" reg") || r.trim_start().starts_with("cont"))
+                    || h == "date"
+                    || h.ends_with(" date")
+            })?,
+            importo: trova(&|h| h.starts_with("importo") || h.starts_with("amount")),
+            dare: contiene(&["addebit", "dare", "uscit", "debit"]),
+            avere: contiene(&["accredit", "avere", "entrat", "credit"]),
+            descrizione: contiene(&["descri"]).or_else(|| contiene(&["causale", "operazi", "memo", "dettagli"])),
+            riferimento: contiene(&["riferi", "crid", "cro", "trn"]),
         };
-        let descrizione = if idx_descr >= 0 { col(&cols, idx_descr).trim().to_string() } else { String::new() };
-        let riferimento = if idx_rif >= 0 { col(&cols, idx_rif).trim().to_string() } else { String::new() };
-        if !data.is_empty() && importo != 0.0 {
-            txs.push(json!({ "data": data, "importo": num(round2(importo)), "descrizione": descrizione, "riferimento": riferimento }));
-        }
+        (c.importo.is_some() || c.dare.is_some() || c.avere.is_some()).then_some(c)
     }
-    txs
 }
 
-async fn parse_ofx_h(State(_s): State<AppState>, body: String) -> ApiResult<Json<Value>> {
-    let txs = parse_ofx(&body);
-    Ok(Json(json!({ "count": txs.len(), "transazioni": txs })))
+/// Le banche mettono spesso intestatario e saldo prima dei titoli, e ognuna usa il
+/// separatore che vuole: si cerca la prima riga che ha una data e un importo.
+fn parse_csv(text: &str) -> Vec<Value> {
+    let lines: Vec<&str> = text.split('\n').map(|l| l.trim_end_matches('\r')).filter(|l| !l.trim().is_empty()).collect();
+    let Some((inizio, sep, colonne)) = lines.iter().take(40).enumerate().find_map(|(i, l)| {
+        [';', '\t', ',', '|'].into_iter().find_map(|sep| Colonne::da_titoli(l, sep).map(|c| (i, sep, c)))
+    }) else {
+        return Vec::new();
+    };
+    lines[inizio + 1..].iter().filter_map(|l| movimento_csv(&split_line(l, sep), &colonne)).collect()
 }
 
-async fn parse_csv_h(
-    State(_s): State<AppState>,
-    Query(q): Query<HashMap<String, String>>,
-    body: String,
-) -> ApiResult<Json<Value>> {
-    let sep = q.get("sep").and_then(|s| s.chars().next()).unwrap_or(';');
-    let txs = parse_csv(&body, sep);
+fn movimento_csv(cols: &[String], c: &Colonne) -> Option<Value> {
+    let campo = |i: Option<usize>| i.and_then(|i| cols.get(i)).map(|s| s.trim()).unwrap_or("");
+    let data = parse_date(campo(Some(c.data)));
+    // Con due colonne il segno lo dà la colonna: c'è chi scrive gli addebiti già col meno.
+    let importo = match c.importo {
+        Some(_) => parse_num(campo(c.importo)),
+        None => parse_num(campo(c.avere)).abs() - parse_num(campo(c.dare)).abs(),
+    };
+    (!data.is_empty() && importo != 0.0).then(|| {
+        json!({ "data": data, "importo": num(round2(importo)), "descrizione": campo(c.descrizione), "riferimento": campo(c.riferimento) })
+    })
+}
+
+/// Riceve il testo del file e capisce da sé se è OFX o una tabella.
+async fn leggi_h(State(_s): State<AppState>, body: String) -> ApiResult<Json<Value>> {
+    let txs = if body.to_ascii_uppercase().contains("<STMTTRN>") { parse_ofx(&body) } else { parse_csv(&body) };
     Ok(Json(json!({ "count": txs.len(), "transazioni": txs })))
 }
 
@@ -176,27 +198,29 @@ async fn match_h(State(state): State<AppState>, Json(b): Json<Value>) -> ApiResu
     let abs = importo.abs();
     let desc = b.get("descrizione").and_then(Value::as_str).unwrap_or("").to_lowercase();
     let tx_days = days_of(&data).unwrap_or(0);
-    let da_iso = iso_from_days(tx_days - 60);
+    // Chi paga in ritardo paga fatture vecchie: un anno indietro. La distanza
+    // pesa già sul punteggio, quindi le vecchie si propongono ma non si scelgono da sole.
+    let da_iso = iso_from_days(tx_days - 365);
     let a_iso = iso_from_days(tx_days + 60);
 
     let conn = tenant_conn(&state)?;
     let conn = crate::db::lock_conn(&conn);
     // Cand: (tipoEntry, id, numero, data, controparte, residuo)
     let cand: Vec<(String, i64, String, String, String, f64)> = if is_entrata {
-        let mut stmt = conn.prepare(
+        let mut stmt = conn.prepare(&format!(
             "SELECT f.id, f.numero, f.data_emissione, c.ragione_sociale as controparte, \
                     COALESCE(SUM(fr.quantita*fr.prezzo*(1-COALESCE(fr.sconto,0)/100)*(1+fr.iva/100)),0) AS totale, \
-                    COALESCE((SELECT SUM(importo) FROM pagamenti p WHERE p.fattura_id=f.id),0) AS pagato \
+                    COALESCE((SELECT SUM(importo) FROM pagamenti p WHERE p.fattura_id=f.id AND p.saldato=1),0) + {SQL_STORNATO} AS pagato \
              FROM fatture f JOIN fatture_righe fr ON fr.fattura_id=f.id LEFT JOIN clienti c ON c.id=f.cliente_id \
-             WHERE f.stato NOT IN ('PAGATA','ANNULLATA') AND f.data_emissione BETWEEN ?1 AND ?2 GROUP BY f.id",
-        )?;
+             WHERE f.stato NOT IN ('PAGATA','ANNULLATA','STORNATA') AND f.data_emissione BETWEEN ?1 AND ?2 GROUP BY f.id"
+        ))?;
         let v: Vec<_> = stmt.query_map(params![da_iso, a_iso], cand_row("FATTURA"))?.collect::<Result<_, _>>()?;
         v
     } else {
         let mut stmt = conn.prepare(
             "SELECT a.id, a.numero, a.data_emissione, f.ragione_sociale as controparte, \
                     COALESCE(SUM(ar.quantita*ar.prezzo*(1-COALESCE(ar.sconto,0)/100)*(1+ar.iva/100)),0) AS totale, \
-                    COALESCE((SELECT SUM(importo) FROM pagamenti p WHERE p.acquisto_id=a.id),0) AS pagato \
+                    COALESCE((SELECT SUM(importo) FROM pagamenti p WHERE p.acquisto_id=a.id AND p.saldato=1),0) AS pagato \
              FROM acquisti a JOIN acquisti_righe ar ON ar.acquisto_id=a.id LEFT JOIN fornitori f ON f.id=a.fornitore_id \
              WHERE a.stato NOT IN ('PAGATA','PAGATO','ANNULLATA','ANNULLATO') AND a.data_emissione BETWEEN ?1 AND ?2 GROUP BY a.id",
         )?;
@@ -206,6 +230,9 @@ async fn match_h(State(state): State<AppState>, Json(b): Json<Value>) -> ApiResu
 
     let mut scored: Vec<(f64, Value)> = Vec::new();
     for (tipo_entry, id, numero, c_data, controparte, residuo) in &cand {
+        if *residuo < 0.01 {
+            continue;
+        }
         let mut score = 0.0;
         let diff = (residuo - abs).abs();
         if diff < 0.01 {

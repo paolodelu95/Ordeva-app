@@ -1,18 +1,14 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatInputModule } from '@angular/material/input';
-import { MatSelectModule } from '@angular/material/select';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
-import { MatSlideToggle, MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { FilePecRicevuto, RicezionePec } from '../../models';
 import { DataService } from '../../services/data.service';
 import { ApiService } from '../../services/api.service';
@@ -23,7 +19,6 @@ import { I18nService } from '../../services/i18n.service';
 import { TPipe } from '../../pipes/t.pipe';
 import { EmptyStateComponent } from '../shared/empty-state';
 import { LoadingSkeletonComponent } from '../shared/loading-skeleton';
-import { isoOggi } from '../../utils/data-locale';
 import { fmtImporto } from '../../utils/format';
 
 interface Ricevuta {
@@ -44,110 +39,51 @@ interface Ricevuta {
   selector: 'app-sdi-passive',
   standalone: true,
   imports: [
-    CommonModule, FormsModule, MatButtonModule, MatIconModule, MatFormFieldModule,
-    MatInputModule, MatSelectModule, MatMenuModule, MatTooltipModule, MatProgressBarModule,
-    MatSnackBarModule, MatDialogModule, MatSlideToggleModule, TPipe, EmptyStateComponent, LoadingSkeletonComponent,
+    CommonModule, RouterLink, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule, MatProgressBarModule,
+    MatSnackBarModule, MatDialogModule, TPipe, EmptyStateComponent, LoadingSkeletonComponent,
   ],
   template: `
     <div class="page">
       <div class="page-header">
         <h1 class="page-title">{{ 'sdiPassive.title' | t }}</h1>
         <div class="header-actions">
-          <button mat-flat-button type="button" (click)="scarica()" [disabled]="polling">
-            <mat-icon>cloud_download</mat-icon> {{ 'sdiPassive.scaricaSdi' | t }}
-          </button>
-          <button mat-stroked-button type="button" (click)="xmlInput.click()">
+          <button mat-stroked-button type="button" [disabled]="importazione" (click)="xmlInput.click()">
             <mat-icon>upload_file</mat-icon> {{ 'sdiPassive.importaXml' | t }}
           </button>
-          <input #xmlInput type="file" accept=".xml,.p7m,text/xml,application/xml,application/pkcs7-mime" hidden (change)="importaXml($event)">
-        </div>
-      </div>
-
-      <!-- ── Ricezione dalla PEC (senza intermediario) ───────────────────── -->
-      <div class="card pec-card">
-        <div class="pec-head">
-          <div class="pec-titolo"><mat-icon>mark_email_read</mat-icon> <b>{{ 'sdiPassive.pec.titolo' | t }}</b></div>
-          <mat-slide-toggle [checked]="!!pec?.attiva" [disabled]="pecSalvataggio || !pec" (change)="cambiaRicezione($event.checked, $event.source)">
-            {{ 'sdiPassive.pec.attiva' | t }}
-          </mat-slide-toggle>
-        </div>
-        <p class="pec-descr">{{ 'sdiPassive.pec.descr' | t }}</p>
-        @if (pec?.attiva) {
-          <div class="filter-bar">
-            <mat-form-field appearance="outline">
-              <mat-label>{{ 'sdiPassive.pec.daData' | t }}</mat-label>
-              <input matInput type="date" [(ngModel)]="pecDaData" (change)="cambiaRicezione(true)">
-            </mat-form-field>
-            <button mat-stroked-button type="button" (click)="controllaPec()" [disabled]="pecControllo">
+          @if (pec?.attiva) {
+            <button mat-flat-button type="button" (click)="controllaPec()" [disabled]="pecControllo">
               <mat-icon>sync</mat-icon> {{ 'sdiPassive.pec.controllaOra' | t }}
             </button>
-            <span class="pec-stato">{{ statoPec }}</span>
-          </div>
-          @if (pecControllo) { <mat-progress-bar mode="indeterminate"></mat-progress-bar> }
-        }
-        <!-- Visibili anche a ricezione spenta: l'avviso in dashboard porta qui. -->
-          @if (fileErrore.length) {
-            <div class="pec-errori">
-              <div class="pec-errori-titolo"><mat-icon>error_outline</mat-icon> {{ i18n.t('sdiPassive.pec.erroriTitolo', { n: fileErrore.length }) }}</div>
-              @for (f of fileErrore; track f.id) {
-                <div class="pec-errore">
-                  <div class="testo">
-                    <span class="nome">{{ f.nomeFile }}</span>
-                    <span class="motivo">{{ f.errore }}</span>
-                  </div>
-                  <button mat-icon-button type="button" (click)="scaricaOriginale(f)" [matTooltip]="'sdiPassive.pec.scaricaOriginale' | t" [attr.aria-label]="'sdiPassive.pec.scaricaOriginale' | t"><mat-icon>download</mat-icon></button>
-                  <button mat-stroked-button type="button" (click)="riprova(f)">{{ 'sdiPassive.pec.riprova' | t }}</button>
-                  <button mat-button type="button" (click)="ignora(f)" [matTooltip]="'sdiPassive.pec.ignoraTip' | t">{{ 'sdiPassive.pec.ignora' | t }}</button>
-                </div>
-              }
-            </div>
           }
-        <p class="config-note">
-          <mat-icon>info_outline</mat-icon>
-          <span class="config-note__text">{{ 'sdiPassive.pec.comeArrivano' | t }}</span>
-        </p>
+          <input #xmlInput type="file" multiple accept=".xml,.p7m,text/xml,application/xml,application/pkcs7-mime" hidden (change)="importaXml($event)">
+        </div>
       </div>
 
-      <!-- ── Scarica dallo SDI ────────────────────────────────────────────── -->
-      <div class="card scarica-card">
-        <div class="filter-bar">
-          <mat-form-field appearance="outline" style="max-width:160px">
-            <mat-label>{{ 'sdiPassive.provider' | t }}</mat-label>
-            <mat-select [(ngModel)]="provider">
-              <mat-option value="aruba">Aruba</mat-option>
-              <mat-option value="fic">Fatture in Cloud</mat-option>
-              <mat-option value="acube">Acubeapi</mat-option>
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label>{{ 'sdiPassive.dal' | t }}</mat-label>
-            <input matInput type="date" [(ngModel)]="dataDa">
-          </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label>{{ 'sdiPassive.al' | t }}</mat-label>
-            <input matInput type="date" [(ngModel)]="dataA">
-          </mat-form-field>
-        </div>
-        @if (polling) { <mat-progress-bar mode="indeterminate"></mat-progress-bar> }
-        @if (pollResult) {
-          <div class="poll-result" [class.poll-error]="pollResult.error">
-            @if (pollResult.error) {
-              <mat-icon>error_outline</mat-icon>
-              <div>
-                <b>{{ pollResult.error }}</b>
-                @if (pollResult.hint) { <div class="hint">{{ pollResult.hint }}</div> }
-              </div>
-            } @else {
-              <mat-icon>check_circle</mat-icon>
-              <span>{{ i18n.t('sdiPassive.trovateImportateSaltate', { trovate: pollResult.trovate, importate: pollResult.importate, saltate: pollResult.saltate }) }}@if (pollResult.errori?.length) { {{ i18n.t('sdiPassive.errori', { n: pollResult.errori.length }) }} }</span>
-            }
-          </div>
-        }
-        <p class="config-note">
-          <mat-icon>info_outline</mat-icon>
-          <span class="config-note__text">{{ 'sdiPassive.configNote.part1' | t }} <code>ARUBA_USER</code> / <code>ARUBA_PASS</code>{{ 'sdiPassive.configNote.part3' | t }} <b>{{ 'sdiPassive.configNote.boldPart' | t }}</b> {{ 'sdiPassive.configNote.part4' | t }}</span>
+      @if (pec) {
+        <p class="arrivo">
+          {{ pec.attiva ? statoPec : ('sdiPassive.pec.spenta' | t) }}
+          <a routerLink="/impostazioni" [queryParams]="{ sezione: 'sdi' }">{{ (pec.attiva ? 'sdiPassive.pec.impostazioni' : 'sdiPassive.pec.attivala') | t }}</a>
         </p>
-      </div>
+      }
+      @if (pecControllo || importazione) { <mat-progress-bar mode="indeterminate"></mat-progress-bar> }
+
+      <!-- Visibili anche a ricezione spenta: l'avviso in dashboard porta qui. -->
+      @if (fileErrore.length) {
+        <div class="pec-errori">
+          <div class="pec-errori-titolo"><mat-icon>error_outline</mat-icon> {{ i18n.t('sdiPassive.pec.erroriTitolo', { n: fileErrore.length }) }}</div>
+          @for (f of fileErrore; track f.id) {
+            <div class="pec-errore">
+              <div class="testo">
+                <span class="nome">{{ f.nomeFile }}</span>
+                <span class="motivo">{{ f.errore }}</span>
+              </div>
+              <button mat-icon-button type="button" (click)="scaricaOriginale(f)" [matTooltip]="'sdiPassive.pec.scaricaOriginale' | t" [attr.aria-label]="'sdiPassive.pec.scaricaOriginale' | t"><mat-icon>download</mat-icon></button>
+              <button mat-stroked-button type="button" (click)="riprova(f)">{{ 'sdiPassive.pec.riprova' | t }}</button>
+              <button mat-button type="button" (click)="ignora(f)" [matTooltip]="'sdiPassive.pec.ignoraTip' | t">{{ 'sdiPassive.pec.ignora' | t }}</button>
+            </div>
+          }
+        </div>
+      }
 
       <!-- ── Fatture passive ricevute ─────────────────────────────────────── -->
       <div class="card">
@@ -191,13 +127,12 @@ interface Ricevuta {
                     <span class="mini" [class.on]="r.pagato" [class.attesa]="!r.pagato">{{ (r.pagato ? 'sdiPassive.pagata' : 'sdiPassive.daPagare') | t }}</span>
                   </td>
                   <td class="c-az">
-                    <button mat-icon-button type="button" (click)="registra(r)"
-                            [disabled]="r.pagato && r.caricatoMagazzino"
-                            [matTooltip]="'sdiPassive.registraTooltip' | t" [attr.aria-label]="'sdiPassive.registraTooltip' | t"><mat-icon>task_alt</mat-icon></button>
+                    @if (!(r.pagato && r.caricatoMagazzino)) {
+                      <button mat-button type="button" class="registra" (click)="registra(r)" [matTooltip]="'sdiPassive.registraTooltip' | t">{{ 'sdiPassive.registra' | t }}</button>
+                    }
                     <button mat-icon-button type="button" [matMenuTriggerFor]="m"
                             [attr.aria-label]="i18n.t('sdiPassive.azioniPerFattura', { numero: r.numero || r.id })" [title]="'sdiPassive.azioni' | t"><mat-icon>more_vert</mat-icon></button>
                     <mat-menu #m="matMenu">
-                      <button mat-menu-item type="button" (click)="registra(r)" [disabled]="r.pagato && r.caricatoMagazzino"><mat-icon>task_alt</mat-icon> {{ 'sdiPassive.registra' | t }}</button>
                       <button mat-menu-item type="button" (click)="vaiAcquisto()"><mat-icon>open_in_new</mat-icon> {{ 'sdiPassive.apriInAcquisti' | t }}</button>
                     </mat-menu>
                   </td>
@@ -212,12 +147,10 @@ interface Ricevuta {
   `,
   styles: [`
     .header-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-    .scarica-card, .pec-card { margin-bottom: 12px; }
-    .pec-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-    .pec-titolo { display: flex; align-items: center; gap: 8px; }
-    .pec-descr { font-size: 13px; color: var(--text-secondary); margin: 6px 0 10px; line-height: 1.5; }
-    .pec-stato { font-size: 12px; color: var(--text-tertiary); }
-    .pec-errori { margin-top: 8px; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--danger-soft); color: var(--danger-on); }
+    .arrivo { margin: 0 0 14px; font-size: 14px; color: var(--text-secondary); }
+    .arrivo a { margin-left: 6px; font-weight: 600; color: var(--primary); }
+    mat-progress-bar { margin-bottom: 12px; }
+    .pec-errori { margin-bottom: 14px; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--danger-soft); color: var(--danger-on); }
     .pec-errori-titolo { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
     .pec-errore { display: flex; align-items: center; gap: 8px; font-size: 12px; min-width: 0; }
     .pec-errore .testo { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; column-gap: 8px; }
@@ -225,19 +158,6 @@ interface Ricevuta {
     .pec-errore .motivo { min-width: 0; overflow-wrap: anywhere; }
     .pec-errore button { flex: 0 0 auto; }
     .origine { margin-left: 6px; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; background: var(--bg-subtle); color: var(--text-secondary); vertical-align: middle; }
-    .filter-bar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
-    /* Larghezze fisse: i campi si allargavano per tutta la card, e una data
-       lunga 700 px non serve a nessuno. */
-    .filter-bar mat-form-field { flex: 0 0 auto; width: 160px; }
-    .poll-result { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--success-soft); color: var(--success-on); font-size: 13px; margin-top: 4px; }
-    .poll-result mat-icon { flex-shrink: 0; }
-    .poll-result.poll-error { background: var(--danger-soft); color: var(--danger-on); align-items: flex-start; }
-    .poll-result .hint { font-size: 12px; font-weight: 400; margin-top: 2px; opacity: 0.9; }
-    .config-note { display: flex; align-items: flex-start; gap: 8px; font-size: 12px; color: var(--text-tertiary); margin: 10px 0 0; line-height: 1.5; }
-    .config-note mat-icon { font-size: 16px; width: 16px; height: 16px; flex-shrink: 0; }
-    .config-note__text { min-width: 0; flex: 1 1 auto; }
-    .config-note code { background: var(--bg-subtle); padding: 1px 5px; border-radius: 4px; font-size: 11px; overflow-wrap: anywhere; word-break: break-word; }
-
     /* Intestazione dell'elenco: conteggio e aggiorna, alta quanto una barra filtri. */
     .lista-toolbar { display: flex; align-items: center; justify-content: space-between; height: 32px; margin-bottom: 4px; }
     .conteggio { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
@@ -252,16 +172,18 @@ interface Ricevuta {
     th.c-righe, td.c-righe { width: 62px; text-align: right; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
     th.c-imp, td.c-imp { width: 132px; text-align: right; white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; }
     th.c-stato, td.c-stato { width: 220px; white-space: nowrap; }
+    .mini + .mini { margin-left: 12px; }
     @media (max-width: 1023.98px) {
-      table { min-width: 0; }
+      table { min-width: 680px; }
       th.c-stato, td.c-stato { width: 118px; white-space: normal; }
+      .mini + .mini { margin-left: 0; }
     }
-    th.c-az, td.c-az { width: 88px; text-align: right; white-space: nowrap; padding-right: 2px; }
+    th.c-az, td.c-az { width: 132px; text-align: right; white-space: nowrap; padding-right: 2px; }
     td.c-az button { vertical-align: middle; }
+    .registra { height: 30px !important; min-width: 0 !important; padding: 0 10px !important; font-size: 13px !important; }
 
     /* Punto + testo: verde quando la cosa è fatta, ambra quando resta da fare. */
     .mini { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--text-tertiary); }
-    .mini + .mini { margin-left: 12px; }
     .mini::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
     .mini.on { color: var(--success-on); }
     .mini.attesa { color: var(--warning-on); }
@@ -272,19 +194,12 @@ export class SdiPassiveComponent implements OnInit {
   caricamentoKo = false;
   private notifSvc = inject(NotificationService);
   i18n = inject(I18nService);
-  provider = 'aruba';
-  dataDa = `${new Date().getFullYear()}-01-01`;
-  dataA = isoOggi();
-  polling = false;
-  pollResult: any = null;
-
   loading = true;
   ricevute: Ricevuta[] = [];
 
   pec: RicezionePec | null = null;
-  pecDaData = `${new Date().getFullYear()}-01-01`;
-  pecSalvataggio = false;
   pecControllo = false;
+  importazione = false;
   fileErrore: FilePecRicevuto[] = [];
 
   constructor(
@@ -299,7 +214,6 @@ export class SdiPassiveComponent implements OnInit {
 
   private applicaPec(r: RicezionePec) {
     this.pec = r;
-    if (r.daData) this.pecDaData = r.daData;
     if (r.errori > 0) {
       this.ds.getFilePecRicevuti('ERRORE').subscribe({ next: f => this.fileErrore = f || [], error: () => this.fileErrore = [] });
     } else {
@@ -315,7 +229,7 @@ export class SdiPassiveComponent implements OnInit {
     const quando = d && !isNaN(d.getTime())
       ? d.toLocaleString(undefined, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
       : this.i18n.t('sdiPassive.pec.mai');
-    return `${this.i18n.t('sdiPassive.pec.ultimoControllo', { quando })} · ${this.i18n.t('sdiPassive.pec.riepilogo', { importate: this.pec.importate, doppioni: this.pec.doppioni })}`;
+    return `${this.i18n.t('sdiPassive.pec.ultimoControllo', { quando })}. ${this.i18n.t('sdiPassive.pec.riepilogo', { importate: this.pec.importate, doppioni: this.pec.doppioni })}.`;
   }
 
   caricaPec() {
@@ -324,24 +238,6 @@ export class SdiPassiveComponent implements OnInit {
 
   private errore(e: any, chiave: string) {
     this.snack.open(e?.error?.error || this.i18n.t(chiave), this.i18n.t('sdiPassive.msg.ok'), { duration: 5000, panelClass: 'snack-error' });
-  }
-
-  cambiaRicezione(attiva: boolean, toggle?: MatSlideToggle) {
-    this.pecSalvataggio = true;
-    this.ds.setRicezionePec(attiva, this.pecDaData).subscribe({
-      next: r => {
-        this.pecSalvataggio = false;
-        this.applicaPec(r);
-        this.snack.open(this.i18n.t(attiva ? 'sdiPassive.pec.attivata' : 'sdiPassive.pec.disattivata'), this.i18n.t('sdiPassive.msg.ok'), { duration: 3500, panelClass: 'snack-ok' });
-        if (attiva) this.controllaPec();
-      },
-      error: e => {
-        this.pecSalvataggio = false;
-        // Il toggle si è già spostato da solo al clic: torna allo stato del server.
-        if (toggle) toggle.checked = !!this.pec?.attiva;
-        this.errore(e, 'sdiPassive.pec.erroreControllo');
-      },
-    });
   }
 
   controllaPec() {
@@ -423,40 +319,43 @@ export class SdiPassiveComponent implements OnInit {
     });
   }
 
-  scarica() {
-    this.polling = true;
-    this.pollResult = null;
-    this.ds.sdiPoll(this.provider, this.dataDa, this.dataA).subscribe({
-      next: r => {
-        this.polling = false;
-        this.pollResult = r;
-        if (r?.importate > 0) this.load();
-      },
-      error: e => {
-        this.polling = false;
-        this.pollResult = { error: e.error?.error || this.i18n.t('sdiPassive.msg.erroreScarico'), hint: e.error?.hint };
-      },
-    });
+  /** Uno o più XML scelti a mano, in fila: un errore non ferma gli altri. */
+  async importaXml(event: Event) {
+    const campo = event.target as HTMLInputElement;
+    const file = Array.from(campo.files ?? []);
+    campo.value = '';
+    if (!file.length) return;
+    this.importazione = true;
+    const fatte: { numero: string; righe: number; ragSoc: string }[] = [];
+    const falliti: string[] = [];
+    for (const f of file) {
+      try { fatte.push(await this.importaUno(f)); }
+      catch (e: any) { falliti.push(`${f.name}: ${e?.error?.error || this.i18n.t('sdiPassive.msg.xmlNonValido')}`); }
+    }
+    this.importazione = false;
+    if (fatte.length) this.load();
+    const testo = [
+      fatte.length === 1 ? this.i18n.t('sdiPassive.msg.importataFattura', fatte[0]) : fatte.length ? this.i18n.t('sdiPassive.msg.importateFatture', { n: fatte.length }) : '',
+      ...falliti,
+    ].filter(Boolean).join('. ');
+    this.snack.open(testo, this.i18n.t('sdiPassive.msg.ok'), { duration: falliti.length ? 9000 : 4500, panelClass: falliti.length ? 'snack-error' : 'snack-ok' });
   }
 
-  importaXml(event: Event) {
-    const file = (event.target as HTMLInputElement).files?.[0];
-    if (!file) return;
-    (event.target as HTMLInputElement).value = '';
-    const firmato = file.name.toLowerCase().endsWith('.p7m');
-    const reader = new FileReader();
-    reader.onload = () => {
-      // Un .p7m è binario: si manda in base64 (data URL senza intestazione).
-      const contenuto = firmato ? String(reader.result).replace(/^data:[^,]*,/, '') : reader.result as string;
-      this.ds.sdiImportXml(contenuto, file.name).subscribe({
-        next: (r: any) => {
-          this.snack.open(this.i18n.t('sdiPassive.msg.importataFattura', { numero: r.numero, righe: r.righe, ragSoc: r.ragSoc }), this.i18n.t('sdiPassive.msg.ok'), { duration: 4500, panelClass: 'snack-ok' });
-          this.load();
-        },
-        error: e => this.snack.open(e.error?.error || this.i18n.t('sdiPassive.msg.xmlNonValido'), this.i18n.t('sdiPassive.msg.ok'), { duration: 4000, panelClass: 'snack-error' }),
-      });
-    };
-    if (firmato) reader.readAsDataURL(file); else reader.readAsText(file, 'UTF-8');
+  private async importaUno(f: File): Promise<{ numero: string; righe: number; ragSoc: string }> {
+    // Un .p7m è binario: si manda in base64 (data URL senza intestazione).
+    const firmato = f.name.toLowerCase().endsWith('.p7m');
+    const contenuto = firmato ? (await this.comeDataUrl(f)).replace(/^data:[^,]*,/, '') : await f.text();
+    if (!firmato && !contenuto.trimStart().startsWith('<')) throw new Error('non è un XML');
+    return firstValueFrom(this.ds.sdiImportXml(contenuto, f.name));
+  }
+
+  private comeDataUrl(f: File): Promise<string> {
+    return new Promise((risolvi, rifiuta) => {
+      const r = new FileReader();
+      r.onload = () => risolvi(String(r.result));
+      r.onerror = () => rifiuta(r.error);
+      r.readAsDataURL(f);
+    });
   }
 
   registra(r: Ricevuta) {

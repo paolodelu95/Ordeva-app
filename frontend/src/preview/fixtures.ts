@@ -857,7 +857,6 @@ const AGGREGATI: Record<string, () => any> = {
   'backup/list': () => ({ files: Array.from({ length: 7 }, (_, i) => ({ name: `ordeva-2026-09-0${i + 1}.db.enc`, encrypted: true, size: 8400000 + i * 1000, mtime: iso(i) })) }),
   archivi: () => ({ archivi: [{ slug: 'principale', nome: 'Archivio principale', cifrato: false }, { slug: 'prova', nome: 'Prova 2025', cifrato: true }], corrente: 'principale' }),
   moduli: () => [],
-  'sdi-passive/providers': () => ([{ id: 'FIC', nome: 'Fatture in Cloud' }, { id: 'ARUBA', nome: 'Aruba' }]),
   // La vista SdI passive legge numRighe e i due flag di lavorazione: senza,
   // l'anteprima mostrava "—" righe e tutte le fatture nello stesso stato.
   'sdi-passive/ricevute': () => COLLEZIONI['acquisti']().slice(0, 30).map((d: any, i: number) => ({

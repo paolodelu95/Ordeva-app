@@ -357,7 +357,6 @@ export class DataService {
   getSdiRicevute(): Observable<any[]> { return this.api.get('sdi-passive/ricevute'); }
   segnaPecViste(finoAId: number): Observable<{ ok: boolean; viste: number }> { return this.api.post('sdi-pec/ricevuti/visti', { finoAId }); }
   ignoraFilePec(id: number): Observable<{ ok: boolean }> { return this.api.post(`sdi-pec/ricevuti/${id}/ignora`, {}); }
-  getSdiProviders(): Observable<any[]> { return this.api.get('sdi-passive/providers'); }
   sdiImportXml(xml: string, nome = ''): Observable<any> { return this.api.post('sdi-passive/import-xml', { xml, nome }); }
   getRicezionePec(): Observable<RicezionePec> { return this.api.get('sdi-pec/ricezione'); }
   setRicezionePec(attiva: boolean, daData: string): Observable<RicezionePec> { return this.api.put('sdi-pec/ricezione', { attiva, daData }); }
@@ -386,9 +385,6 @@ export class DataService {
   getAnniPec(): Observable<PecAnni> { return this.api.get('pec/archivio'); }
   archiviaPec(anno: number, ancheInviata: boolean): Observable<PecBloccoArchivio> { return this.api.post('pec/archivio', { anno, ancheInviata }); }
   inviaPec(corpo: PecInvio): Observable<PecEsitoInvio> { return this.api.post('pec/invia', corpo); }
-  sdiPoll(provider: string, fromDate?: string, toDate?: string): Observable<any> {
-    return this.api.post(`sdi-passive/poll/${provider}`, { fromDate, toDate });
-  }
 
   // SDI — stato fatture attive inviate
   updateStatoSdi(id: number, body: { statoSdi: string; dataInvioSdi?: string; idTrasmissioneSdi?: string }): Observable<any> {
