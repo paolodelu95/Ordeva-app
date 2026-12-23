@@ -7,6 +7,7 @@ use fancy_regex::Regex;
 use rusqlite::{params, Connection};
 use serde_json::{json, Value};
 
+use crate::web::SQL_SCADENZA_FATTURA;
 use crate::db::AppState;
 use crate::routes::fatture::SQL_STORNATO;
 use crate::error::ApiResult;
@@ -271,7 +272,7 @@ fn scaduti(c: &Connection) -> Value {
     let (n, tot): (i64, f64) = c
         .query_row(
             &format!("SELECT COUNT(*), COALESCE(SUM(t.totale),0) FROM (
-               SELECT date(f.data_emissione,'+'||COALESCE(tp.giorni_scadenza,30)||' days') AS ds,
+               SELECT {SQL_SCADENZA_FATTURA} AS ds,
                       COALESCE((SELECT SUM(fr.quantita*fr.prezzo*(1-COALESCE(fr.sconto,0)/100)*(1+fr.iva/100)) FROM fatture_righe fr WHERE fr.fattura_id=f.id),0) - {SQL_STORNATO} AS totale
                FROM fatture f LEFT JOIN tipi_pagamento tp ON f.tipo_pagamento_id=tp.id
                WHERE f.stato NOT IN ('PAGATA','ANNULLATA','STORNATA')

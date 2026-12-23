@@ -7,7 +7,7 @@ use serde_json::{json, Map, Value};
 use crate::db::AppState;
 use crate::error::{ApiError, ApiResult};
 use crate::routes::fatture::SQL_STORNATO;
-use crate::web::{anno, num, oggi, tenant_conn};
+use crate::web::{SQL_SCADENZA_FATTURA, SQL_SCADENZA_ACQUISTO, anno, num, oggi, tenant_conn};
 
 pub fn routes() -> Router<AppState> {
     Router::new().route("/", get(list)).route("/run", post(run))
@@ -206,7 +206,7 @@ fn exec(conn: &Connection, key: &str, da: &str, a: &str) -> ApiResult<(Vec<Value
         "scadute" => {
             let colonne = vec![col("tipo","Tipo","text"),col("numero","Numero","text"),col("controparte","Controparte","text"),col("data_emissione","Data emissione","date"),col("scadenza","Scadenza","date"),col("residuo","Residuo","eur")];
             let oggi_iso = oggi();
-            let mut rows = query(conn, &format!("SELECT 'FATTURA' AS tipo, f.numero, c.ragione_sociale AS controparte, f.data_emissione, date(f.data_emissione, '+' || COALESCE(tp.giorni_scadenza, 30) || ' days') AS scadenza, (SELECT COALESCE(SUM(quantita*prezzo*(1-COALESCE(sconto,0)/100)*(1+iva/100)),0) FROM fatture_righe WHERE fattura_id=f.id) - COALESCE((SELECT SUM(importo) FROM pagamenti WHERE fattura_id=f.id), 0) - {SQL_STORNATO} AS residuo FROM fatture f LEFT JOIN clienti c ON c.id=f.cliente_id LEFT JOIN tipi_pagamento tp ON tp.id=f.tipo_pagamento_id WHERE f.stato='EMESSA' UNION ALL SELECT 'ACQUISTO' AS tipo, a.numero, fo.ragione_sociale AS controparte, a.data_emissione, date(a.data_emissione, '+' || COALESCE(tp.giorni_scadenza, 30) || ' days') AS scadenza, (SELECT COALESCE(SUM(quantita*prezzo*(1-COALESCE(sconto,0)/100)*(1+iva/100)),0) FROM acquisti_righe WHERE acquisto_id=a.id) - COALESCE((SELECT SUM(importo) FROM pagamenti WHERE acquisto_id=a.id), 0) AS residuo FROM acquisti a LEFT JOIN fornitori fo ON fo.id=a.fornitore_id LEFT JOIN tipi_pagamento tp ON tp.id=a.tipo_pagamento_id WHERE a.stato NOT IN ('PAGATA','ANNULLATA')"), [])?;
+            let mut rows = query(conn, &format!("SELECT 'FATTURA' AS tipo, f.numero, c.ragione_sociale AS controparte, f.data_emissione, {SQL_SCADENZA_FATTURA} AS scadenza, (SELECT COALESCE(SUM(quantita*prezzo*(1-COALESCE(sconto,0)/100)*(1+iva/100)),0) FROM fatture_righe WHERE fattura_id=f.id) - COALESCE((SELECT SUM(importo) FROM pagamenti WHERE fattura_id=f.id), 0) - {SQL_STORNATO} AS residuo FROM fatture f LEFT JOIN clienti c ON c.id=f.cliente_id LEFT JOIN tipi_pagamento tp ON tp.id=f.tipo_pagamento_id WHERE f.stato='EMESSA' UNION ALL SELECT 'ACQUISTO' AS tipo, a.numero, fo.ragione_sociale AS controparte, a.data_emissione, {SQL_SCADENZA_ACQUISTO} AS scadenza, (SELECT COALESCE(SUM(quantita*prezzo*(1-COALESCE(sconto,0)/100)*(1+iva/100)),0) FROM acquisti_righe WHERE acquisto_id=a.id) - COALESCE((SELECT SUM(importo) FROM pagamenti WHERE acquisto_id=a.id), 0) AS residuo FROM acquisti a LEFT JOIN fornitori fo ON fo.id=a.fornitore_id LEFT JOIN tipi_pagamento tp ON tp.id=a.tipo_pagamento_id WHERE a.stato NOT IN ('PAGATA','ANNULLATA')"), [])?;
             rows.retain(|r| {
                 let scad = r["scadenza"].as_str().unwrap_or("");
                 let res = r["residuo"].as_f64().unwrap_or(0.0);

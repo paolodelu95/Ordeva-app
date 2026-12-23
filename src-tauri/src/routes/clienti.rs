@@ -15,7 +15,7 @@ use crate::error::{ApiError, ApiResult};
 use crate::gemello::{applica_da_cliente, normalize_piva, scollega_cliente};
 use crate::routes::fatture::SQL_STORNATO;
 use crate::routes::fornitori::{import_stato, norm_piva, patch_existing};
-use crate::web::{flag_opt, num, raw_opt, str_def, tenant_conn};
+use crate::web::{SQL_SCADENZA_FATTURA, flag_opt, num, raw_opt, str_def, tenant_conn};
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -79,7 +79,7 @@ async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
     let conn = crate::db::lock_conn(&conn);
     let mut stmt = conn.prepare(
-        "SELECT c.*,
+        &format!("SELECT c.*,
           (SELECT MAX(f.data_emissione) FROM fatture f WHERE f.cliente_id = c.id) AS ultimo_acquisto,
           -- Al netto delle note di credito: una fattura stornata resta in tabella
           -- (passa solo a STORNATA) e altrimenti gonfierebbe il fatturato del cliente.
@@ -99,9 +99,9 @@ async fn list(State(state): State<AppState>) -> ApiResult<Json<Value>> {
              LEFT JOIN tipi_pagamento tp ON tp.id = f.tipo_pagamento_id
              WHERE f.cliente_id = c.id
                AND f.stato NOT IN ('PAGATA','ANNULLATA','STORNATA')
-               AND date(f.data_emissione, '+' || COALESCE(tp.giorni_scadenza,30) || ' days') < date('now')) AS fatture_insolute
+               AND {SQL_SCADENZA_FATTURA} < date('now')) AS fatture_insolute
         FROM clienti c
-        ORDER BY c.ragione_sociale",
+        ORDER BY c.ragione_sociale"),
     )?;
     let rows = stmt
         .query_map([], |r| {
@@ -500,7 +500,7 @@ async fn fatture_insolute(
             FROM fatture_righe fr WHERE fr.fattura_id = f.id), 0)
           - COALESCE((SELECT SUM(pg.importo) FROM pagamenti pg WHERE pg.fattura_id = f.id AND pg.saldato = 1), 0)
           - {SQL_STORNATO} AS residuo,
-          date(f.data_emissione, '+' || COALESCE(tp.giorni_scadenza, 30) || ' days') AS data_scadenza
+          {SQL_SCADENZA_FATTURA} AS data_scadenza
         FROM fatture f
         LEFT JOIN tipi_pagamento tp ON tp.id = f.tipo_pagamento_id
         WHERE f.cliente_id = ?1 AND f.stato NOT IN ('PAGATA','ANNULLATA','STORNATA','BOZZA')

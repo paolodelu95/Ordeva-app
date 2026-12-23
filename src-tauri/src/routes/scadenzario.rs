@@ -12,7 +12,7 @@ use serde_json::{json, Value};
 use crate::db::AppState;
 use crate::error::ApiResult;
 use crate::routes::fatture::SQL_STORNATO;
-use crate::web::{days_of, num, tenant_conn, today_days};
+use crate::web::{SQL_SCADENZA_FATTURA, SQL_SCADENZA_ACQUISTO, days_of, num, tenant_conn, today_days};
 
 pub fn routes() -> Router<AppState> {
     Router::new().route("/", get(list))
@@ -34,7 +34,7 @@ async fn list(
     let mut q1 = conn.prepare(&format!(
         "SELECT f.id, f.numero, f.data_emissione, f.stato, c.ragione_sociale as cliente_nome, \
                 c.email as email, c.telefono as telefono, \
-                date(f.data_emissione, '+' || COALESCE(tp.giorni_scadenza, 30) || ' days') as data_scadenza, \
+                {SQL_SCADENZA_FATTURA} as data_scadenza, \
                 COALESCE((SELECT SUM(fr.quantita * fr.prezzo * (1 - COALESCE(fr.sconto,0)/100) * (1 + fr.iva/100)) FROM fatture_righe fr WHERE fr.fattura_id = f.id), 0) \
                 - COALESCE((SELECT SUM(pg.importo) FROM pagamenti pg WHERE pg.fattura_id = f.id AND pg.saldato = 1), 0) \
                 - {SQL_STORNATO} as totale \
@@ -46,13 +46,13 @@ async fn list(
     drop(q1);
 
     let mut q2 = conn.prepare(
-        "SELECT a.id, a.numero, a.data_emissione, a.stato, forn.ragione_sociale as fornitore_nome, \
+        &format!("SELECT a.id, a.numero, a.data_emissione, a.stato, forn.ragione_sociale as fornitore_nome, \
                 forn.email as email, forn.telefono as telefono, \
-                date(a.data_emissione, '+' || COALESCE(tp.giorni_scadenza, 30) || ' days') as data_scadenza, \
+                {SQL_SCADENZA_ACQUISTO} as data_scadenza, \
                 COALESCE((SELECT SUM(ar.quantita * ar.prezzo * (1 - COALESCE(ar.sconto,0)/100) * (1 + ar.iva/100)) FROM acquisti_righe ar WHERE ar.acquisto_id = a.id), 0) \
                 - COALESCE((SELECT SUM(pg.importo) FROM pagamenti pg WHERE pg.acquisto_id = a.id AND pg.saldato = 1), 0) as totale \
          FROM acquisti a LEFT JOIN fornitori forn ON a.fornitore_id = forn.id LEFT JOIN tipi_pagamento tp ON a.tipo_pagamento_id = tp.id \
-         WHERE a.stato NOT IN ('PAGATO','ANNULLATO','PAGATA')",
+         WHERE a.stato NOT IN ('PAGATO','ANNULLATO','PAGATA')"),
     )?;
     let rows2 = q2.query_map([], |r| Ok(to_item(r, "acquisto", "USCITA", "fornitore_nome", oggi)))?.collect::<Result<Vec<_>, _>>()?;
     items.extend(rows2);

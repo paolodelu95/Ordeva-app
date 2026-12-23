@@ -220,6 +220,22 @@ pub fn data_scadenza(data: &str, giorni: i64, fine_mese: bool) -> Option<String>
     Some(format!("{y3:04}-{m3:02}-{d3:02}"))
 }
 
+/// La stessa regola di `data_scadenza` scritta in SQL, per le query che filtrano
+/// o ordinano per scadenza. Vuole `tp` = tipi_pagamento e il documento come `f`
+/// (fattura) o `a` (acquisto). Senza tipo di pagamento valgono 30 giorni.
+macro_rules! sql_scadenza {
+    ($doc:literal) => {
+        concat!(
+            "date(", $doc, ".data_emissione, '+' || COALESCE(tp.giorni_scadenza, 30) || ' days', ",
+            "CASE WHEN tp.fine_mese = 1 THEN 'start of month' ELSE '+0 days' END, ",
+            "CASE WHEN tp.fine_mese = 1 THEN '+1 month' ELSE '+0 days' END, ",
+            "CASE WHEN tp.fine_mese = 1 THEN '-1 day' ELSE '+0 days' END)"
+        )
+    };
+}
+pub const SQL_SCADENZA_FATTURA: &str = sql_scadenza!("f");
+pub const SQL_SCADENZA_ACQUISTO: &str = sql_scadenza!("a");
+
 /// Conversione giorni-epoch → data civile (algoritmo di Howard Hinnant).
 fn civil_from_days(z: i64) -> (i64, i64, i64) {
     let z = z + 719468;
@@ -328,5 +344,31 @@ mod test_scadenza {
             assert_eq!(crate::xml::calc_scadenza(data, giorni, fine_mese), attesa, "{data} +{giorni}");
         }
         assert_eq!(data_scadenza("", 30, true), None);
+    }
+
+    #[test]
+    fn la_regola_in_sql_coincide_con_quella_in_rust() {
+        let c = rusqlite::Connection::open_in_memory().unwrap();
+        c.execute_batch("CREATE TABLE f (data_emissione TEXT); CREATE TABLE tp (giorni_scadenza INT, fine_mese INT);").unwrap();
+        for data in ["2026-12-23", "2027-01-29", "2027-01-31", "2028-01-30", "2026-12-01"] {
+            for giorni in [0, 30, 60, 90] {
+                for fine_mese in [false, true] {
+                    c.execute_batch("DELETE FROM f; DELETE FROM tp;").unwrap();
+                    c.execute("INSERT INTO f VALUES (?1)", [data]).unwrap();
+                    c.execute("INSERT INTO tp VALUES (?1, ?2)", (giorni, fine_mese)).unwrap();
+                    let sql: String = c
+                        .query_row(&format!("SELECT {} FROM f, tp", super::SQL_SCADENZA_FATTURA), [], |r| r.get(0))
+                        .unwrap();
+                    assert_eq!(Some(sql), data_scadenza(data, giorni, fine_mese), "{data} +{giorni} fm={fine_mese}");
+                }
+            }
+        }
+        // Senza tipo di pagamento (LEFT JOIN vuoto) restano 30 giorni secchi.
+        c.execute_batch("DELETE FROM tp;").unwrap();
+        c.execute("UPDATE f SET data_emissione='2026-12-23'", []).unwrap();
+        let sql: String = c
+            .query_row(&format!("SELECT {} FROM f LEFT JOIN tp ON 1", super::SQL_SCADENZA_FATTURA), [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(sql, "2027-01-22");
     }
 }

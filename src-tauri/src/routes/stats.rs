@@ -16,7 +16,7 @@ use serde_json::{json, Value};
 use crate::db::AppState;
 use crate::error::ApiResult;
 use crate::routes::fatture::SQL_STORNATO;
-use crate::web::{anno, days_in_month, iso_of_days, num, tenant_conn};
+use crate::web::{SQL_SCADENZA_FATTURA, SQL_SCADENZA_ACQUISTO, anno, days_in_month, iso_of_days, num, tenant_conn};
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -281,11 +281,11 @@ async fn cashflow(State(s): State<AppState>) -> ApiResult<Json<Value>> {
 
 // righe (scadenza, rimanente) per i forecast
 fn forecast_rows(conn: &Connection, entrata: bool) -> rusqlite::Result<Vec<(String, f64)>> {
-    let entrate = format!("SELECT date(f.data_emissione, '+' || COALESCE(tp.giorni_scadenza, 30) || ' days') AS scadenza, COALESCE(SUM(fr.quantita*fr.prezzo*(1-COALESCE(fr.sconto,0)/100)*(1+fr.iva/100)),0) - COALESCE((SELECT SUM(importo) FROM pagamenti p WHERE p.fattura_id=f.id),0) - {SQL_STORNATO} AS rim FROM fatture f JOIN fatture_righe fr ON fr.fattura_id=f.id LEFT JOIN tipi_pagamento tp ON tp.id=f.tipo_pagamento_id WHERE f.stato NOT IN ('PAGATA','ANNULLATA','STORNATA') GROUP BY f.id HAVING rim > 0");
+    let entrate = format!("SELECT {SQL_SCADENZA_FATTURA} AS scadenza, COALESCE(SUM(fr.quantita*fr.prezzo*(1-COALESCE(fr.sconto,0)/100)*(1+fr.iva/100)),0) - COALESCE((SELECT SUM(importo) FROM pagamenti p WHERE p.fattura_id=f.id),0) - {SQL_STORNATO} AS rim FROM fatture f JOIN fatture_righe fr ON fr.fattura_id=f.id LEFT JOIN tipi_pagamento tp ON tp.id=f.tipo_pagamento_id WHERE f.stato NOT IN ('PAGATA','ANNULLATA','STORNATA') GROUP BY f.id HAVING rim > 0");
     let sql = if entrata {
         entrate.as_str()
     } else {
-        "SELECT date(a.data_emissione, '+' || COALESCE(tp.giorni_scadenza, 30) || ' days') AS scadenza, COALESCE(SUM(ar.quantita*ar.prezzo*(1-COALESCE(ar.sconto,0)/100)*(1+ar.iva/100)),0) - COALESCE((SELECT SUM(importo) FROM pagamenti p WHERE p.acquisto_id=a.id),0) AS rim FROM acquisti a JOIN acquisti_righe ar ON ar.acquisto_id=a.id LEFT JOIN tipi_pagamento tp ON tp.id=a.tipo_pagamento_id WHERE a.stato NOT IN ('PAGATA','PAGATO','ANNULLATA','ANNULLATO') GROUP BY a.id HAVING rim > 0"
+        &format!("SELECT {SQL_SCADENZA_ACQUISTO} AS scadenza, COALESCE(SUM(ar.quantita*ar.prezzo*(1-COALESCE(ar.sconto,0)/100)*(1+ar.iva/100)),0) - COALESCE((SELECT SUM(importo) FROM pagamenti p WHERE p.acquisto_id=a.id),0) AS rim FROM acquisti a JOIN acquisti_righe ar ON ar.acquisto_id=a.id LEFT JOIN tipi_pagamento tp ON tp.id=a.tipo_pagamento_id WHERE a.stato NOT IN ('PAGATA','PAGATO','ANNULLATA','ANNULLATO') GROUP BY a.id HAVING rim > 0")
     };
     let mut stmt = conn.prepare(sql)?;
     let v = stmt.query_map([], |r| Ok((r.get::<_, Option<String>>(0)?.unwrap_or_default(), r.get::<_, Option<f64>>(1)?.unwrap_or(0.0))))?.collect::<Result<Vec<_>, _>>()?;

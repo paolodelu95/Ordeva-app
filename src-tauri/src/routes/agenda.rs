@@ -21,7 +21,7 @@ use std::collections::HashMap;
 use crate::auth::CurrentUser;
 use crate::db::AppState;
 use crate::error::{ApiError, ApiResult};
-use crate::web::{self, tenant_conn};
+use crate::web::{SQL_SCADENZA_FATTURA, SQL_SCADENZA_ACQUISTO, self, tenant_conn};
 
 pub fn routes() -> Router<AppState> {
     Router::new()
@@ -521,26 +521,26 @@ fn calendario(
 
     // 2) Scadenze fatture
     {
-        let sql = "SELECT f.id, f.numero, c.ragione_sociale c_nome,
-               date(f.data_emissione, '+' || COALESCE(tp.giorni_scadenza, 30) || ' days') AS scadenza,
+        let sql = &format!("SELECT f.id, f.numero, c.ragione_sociale c_nome,
+               {SQL_SCADENZA_FATTURA} AS scadenza,
                (SELECT COALESCE(SUM(quantita*prezzo*(1-COALESCE(sconto,0)/100)*(1+iva/100)),0) FROM fatture_righe WHERE fattura_id=f.id)
                  - COALESCE((SELECT SUM(importo) FROM pagamenti WHERE fattura_id=f.id),0) AS residuo
              FROM fatture f
              LEFT JOIN clienti c ON c.id=f.cliente_id
              LEFT JOIN tipi_pagamento tp ON tp.id=f.tipo_pagamento_id
-             WHERE f.stato='EMESSA'";
+             WHERE f.stato='EMESSA'");
         push_scadenze(conn, sql, data_da, data_a, "fat", "SCADENZA_FATTURA", "Incasso fattura", "#16a34a", &mut out);
     }
     // 3) Scadenze acquisti
     {
-        let sql = "SELECT a.id, a.numero, fo.ragione_sociale c_nome,
-               date(a.data_emissione, '+' || COALESCE(tp.giorni_scadenza, 30) || ' days') AS scadenza,
+        let sql = &format!("SELECT a.id, a.numero, fo.ragione_sociale c_nome,
+               {SQL_SCADENZA_ACQUISTO} AS scadenza,
                (SELECT COALESCE(SUM(quantita*prezzo*(1-COALESCE(sconto,0)/100)*(1+iva/100)),0) FROM acquisti_righe WHERE acquisto_id=a.id)
                  - COALESCE((SELECT SUM(importo) FROM pagamenti WHERE acquisto_id=a.id),0) AS residuo
              FROM acquisti a
              LEFT JOIN fornitori fo ON fo.id=a.fornitore_id
              LEFT JOIN tipi_pagamento tp ON tp.id=a.tipo_pagamento_id
-             WHERE a.stato NOT IN ('PAGATA','ANNULLATA','PAGATO','ANNULLATO')";
+             WHERE a.stato NOT IN ('PAGATA','ANNULLATA','PAGATO','ANNULLATO')");
         push_scadenze(conn, sql, data_da, data_a, "acq", "SCADENZA_ACQUISTO", "Pagamento acquisto", "#dc2626", &mut out);
     }
 

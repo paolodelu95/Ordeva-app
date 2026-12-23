@@ -91,10 +91,10 @@ pub fn invia_solleciti_automatici(state: &AppState) {
     let oggi = web::oggi();
 
     // Fatture EMESSE con email cliente.
-    let fatture: Vec<(i64, String, String, String, String, i64, f64)> = {
+    let fatture: Vec<(i64, String, String, String, String, i64, bool, f64)> = {
         let mut stmt = match conn.prepare(
             "SELECT f.id, f.numero, f.data_emissione, c.ragione_sociale, c.email,
-                    COALESCE(tp.giorni_scadenza, 30) AS giorni,
+                    COALESCE(tp.giorni_scadenza, 30) AS giorni, COALESCE(tp.fine_mese, 0) AS fine_mese,
                     COALESCE((SELECT SUM(quantita*prezzo*(1-COALESCE(sconto,0)/100.0)*(1+COALESCE(iva,0)/100.0)) FROM fatture_righe WHERE fattura_id=f.id),0) AS totale
              FROM fatture f JOIN clienti c ON f.cliente_id=c.id
              LEFT JOIN tipi_pagamento tp ON f.tipo_pagamento_id=tp.id
@@ -112,7 +112,8 @@ pub fn invia_solleciti_automatici(state: &AppState) {
                     r.get::<_, Option<String>>(3)?.unwrap_or_default(),
                     r.get::<_, Option<String>>(4)?.unwrap_or_default(),
                     r.get::<_, i64>(5)?,
-                    r.get::<_, f64>(6)?,
+                    r.get::<_, i64>(6)? == 1,
+                    r.get::<_, f64>(7)?,
                 ))
             })
             .and_then(|m| m.collect::<Result<Vec<_>, _>>())
@@ -123,9 +124,9 @@ pub fn invia_solleciti_automatici(state: &AppState) {
     };
 
     let mut inviati = 0;
-    for (id, numero, data_em, cliente_nome, cliente_email, giorni, totale) in fatture {
-        let scad_days = match web::days_of(&data_em) {
-            Some(d) => d + giorni,
+    for (id, numero, data_em, cliente_nome, cliente_email, giorni, fine_mese, totale) in fatture {
+        let scad_days = match web::data_scadenza(&data_em, giorni, fine_mese).as_deref().and_then(web::days_of) {
+            Some(d) => d,
             None => continue,
         };
         if scad_days >= today {

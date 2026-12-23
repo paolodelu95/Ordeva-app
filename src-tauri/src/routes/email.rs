@@ -11,6 +11,7 @@ use axum::{
 use rusqlite::{params, Connection};
 use serde_json::{json, Value};
 
+use crate::web::{SQL_SCADENZA_FATTURA, SQL_SCADENZA_ACQUISTO};
 use crate::db::AppState;
 use crate::error::{ApiError, ApiResult};
 use crate::web::tenant_conn;
@@ -545,9 +546,9 @@ async fn send_sollecito(
     let is_fat = tipo == "fattura";
     let row = if is_fat {
         conn.query_row(
-            "SELECT f.numero, f.data_emissione, c.ragione_sociale AS nome, c.email, \
-                    date(f.data_emissione, '+' || COALESCE(tp.giorni_scadenza, 30) || ' days') AS scadenza \
-             FROM fatture f LEFT JOIN clienti c ON f.cliente_id=c.id LEFT JOIN tipi_pagamento tp ON f.tipo_pagamento_id=tp.id WHERE f.id=?",
+            &format!("SELECT f.numero, f.data_emissione, c.ragione_sociale AS nome, c.email, \
+                    {SQL_SCADENZA_FATTURA} AS scadenza \
+             FROM fatture f LEFT JOIN clienti c ON f.cliente_id=c.id LEFT JOIN tipi_pagamento tp ON f.tipo_pagamento_id=tp.id WHERE f.id=?"),
             params![id],
             |r| Ok((
                 r.get::<_, Option<String>>(0)?.unwrap_or_default(),
@@ -559,9 +560,9 @@ async fn send_sollecito(
         )
     } else {
         conn.query_row(
-            "SELECT a.numero, a.data_emissione, f.ragione_sociale AS nome, f.email, \
-                    date(a.data_emissione, '+' || COALESCE(tp.giorni_scadenza, 30) || ' days') AS scadenza \
-             FROM acquisti a LEFT JOIN fornitori f ON a.fornitore_id=f.id LEFT JOIN tipi_pagamento tp ON a.tipo_pagamento_id=tp.id WHERE a.id=?",
+            &format!("SELECT a.numero, a.data_emissione, f.ragione_sociale AS nome, f.email, \
+                    {SQL_SCADENZA_ACQUISTO} AS scadenza \
+             FROM acquisti a LEFT JOIN fornitori f ON a.fornitore_id=f.id LEFT JOIN tipi_pagamento tp ON a.tipo_pagamento_id=tp.id WHERE a.id=?"),
             params![id],
             |r| Ok((
                 r.get::<_, Option<String>>(0)?.unwrap_or_default(),
