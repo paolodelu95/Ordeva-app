@@ -1,0 +1,105 @@
+// Documenti a pagina intera (vedi shared/dialog-documento.ts).
+//
+// La classe è ripetuta tre volte apposta: le regole generali dei dialog, comprese quelle
+// di densità e tema scuro, vengono dopo in styles.scss e altrimenti vincerebbero.
+html .pagina-documento.pagina-documento.pagina-documento {
+  width: 100vw !important; max-width: 100vw !important; height: 100dvh !important; max-height: 100dvh !important; margin: 0 !important;
+  // Il foglio non si allarga oltre: su uno schermo grande cliente e totale
+  // finirebbero ai due capi della scrivania.
+  --foglio: 1360px;
+  --margine: max(28px, calc((100vw - var(--foglio)) / 2));
+
+  .mat-mdc-dialog-surface { padding: 0 !important; max-width: none !important; border-radius: 0 !important; box-shadow: none !important; overflow: hidden; }
+  .mat-mdc-dialog-component-host { display: flex; flex-direction: column; height: 100%; }
+  .mat-mdc-dialog-content { flex: 1; min-height: 0; max-height: none !important; padding: 0 var(--margine) 32px !important; }
+  .mat-mdc-dialog-actions {
+    flex: none; min-height: 72px; padding: 12px var(--margine) !important; gap: 8px;
+    border-top: 1px solid var(--border); background: var(--bg-surface);
+  }
+
+  .dialog-hero {
+    gap: 12px; padding: 18px 0 10px; margin: 0; border: 0;
+    .dialog-hero-icon { display: none; }
+    .dialog-hero-title { font-size: 22px; font-weight: 700; letter-spacing: -0.015em; }
+    .dialog-hero-sub { font-size: 13px; font-weight: 400; margin-top: 3px; color: var(--text-secondary); }
+  }
+
+  .dialog-lock-chip { text-transform: none; letter-spacing: 0; }
+
+  // Schede a sinistra, larghe quanto il nome.
+  .mat-mdc-tab-header { border-bottom: 1px solid var(--border); }
+  .mat-mdc-tab-labels { gap: 24px; }
+  .mat-mdc-tab-labels .mdc-tab { flex: none !important; min-width: 0 !important; padding: 0 2px !important; }
+  .tab-lead-icon { display: none; }
+
+  // Una sola superficie: le parti si distinguono per titolo e spazio, non per cornici.
+  .doc-form { gap: 28px; padding-top: 20px; }
+  .form-section, .form-section.is-primary { background: none; border: 0; border-radius: 0; padding: 0; margin-bottom: 0; }
+  .form-section-header, .form-section.is-primary .form-section-header, .righe-header-title {
+    font-size: 15px; font-weight: 600; letter-spacing: -0.005em; text-transform: none; color: var(--text-primary);
+  }
+  .form-section-header > mat-icon:first-child { display: none; }
+  // La prima sezione dice già tutto con i suoi campi.
+  .doc-form > .form-section.is-primary:first-child > .form-section-header:first-child { display: none; }
+
+  .righe-header { margin-bottom: 8px; }
+  .righe-table th { text-transform: none; letter-spacing: 0; font-size: 12.5px; color: var(--text-secondary); background: none; padding-left: var(--sp-1); }
+  .righe-table td.td-totale { font-weight: 600; font-size: 14px; }
+
+  // Il riepilogo sta nella barra in basso, l'unico posto dove compare.
+  .mat-mdc-dialog-actions .doc-totals-strip {
+    flex: 1 1 auto; flex-wrap: nowrap; justify-content: flex-start; gap: 20px; margin: 0; padding: 0; background: none; border: 0; white-space: nowrap;
+    .totals-spacer { display: none; }
+    .totals-item { flex-direction: column; align-items: flex-start; gap: 1px; }
+    .totals-label { font-size: 12.5px; font-weight: 400; color: var(--text-secondary); text-transform: none; letter-spacing: 0; }
+    .totals-value { font-size: 14px; }
+    .totals-grand { flex-direction: column; align-items: flex-start; gap: 0; padding: 0 0 0 20px; }
+    .totals-grand .totals-value { font-size: 24px; line-height: 1.15; letter-spacing: -0.015em; color: var(--text-primary); }
+  }
+}
+
+// Le righe non hanno più uno scorrimento loro: scorre il foglio.
+@media (min-width: 768px) {
+  html .pagina-documento.pagina-documento.pagina-documento .righe-scroll { max-height: none; }
+}
+
+@media (max-width: 1100px) {
+  html .pagina-documento.pagina-documento.pagina-documento {
+    .mat-mdc-dialog-actions { flex-wrap: wrap; justify-content: flex-end; }
+    .mat-mdc-dialog-actions .doc-totals-strip { flex: 1 0 100%; .totals-spacer { display: block; } .totals-grand { align-items: flex-end; } }
+  }
+}
+// Tablet: undici colonne in 760 px lasciavano alla descrizione poco più di 100 px.
+// Codice e descrizione prendono la loro linea, i numeri stanno sotto.
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  html .pagina-documento.pagina-documento.pagina-documento .righe-table {
+    &, tbody { display: block; min-width: 0; }
+    thead { display: none; }
+    tr { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 10px; padding: 12px 0 14px 32px; position: relative; border-bottom: 1px solid var(--border); }
+    tbody tr:hover td { background: none; }
+    td { display: block; width: auto; padding: 0 !important; border: 0; }
+    td.td-drag { position: absolute; left: 0; top: 26px; }
+    td.td-desc { order: 1; flex: 1 1 calc(100% - 140px); min-width: 0; }
+    td.td-search { order: 2; }
+    td.td-actions { order: 3; }
+    td.td-qta { order: 4; flex: 1 1 70px; }
+    td.td-um { order: 5; flex: 1 1 80px; }
+    td.td-prezzo { order: 6; flex: 1.4 1 100px; }
+    td.td-history { order: 7; &:empty { display: none; } }
+    td.td-sconto { order: 8; flex: 1 1 64px; }
+    td.td-iva { order: 9; flex: 1 1 84px; }
+    td.td-totale { order: 10; flex: 1.2 1 100px; padding-bottom: 6px !important; }
+    td.td-scarico { order: 11; padding-bottom: 4px !important; }
+    td.td-codfornitore { order: 3; flex: 1 1 130px; }
+    td.td-nota { flex: 1; }
+    td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 4px; font-size: 12px; font-weight: 400; color: var(--text-secondary); white-space: nowrap; }
+  }
+}
+@media (max-width: 767.98px) {
+  html .pagina-documento.pagina-documento.pagina-documento {
+    --margine: 14px;
+    .dialog-hero { padding-top: 14px; .dialog-hero-title { font-size: 19px; } }
+    .mat-mdc-tab-labels { gap: 16px !important; }
+    .mat-mdc-dialog-actions .doc-totals-strip { gap: 12px; .totals-grand { padding-left: 0; border: 0; } }
+  }
+}

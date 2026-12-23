@@ -459,9 +459,9 @@ const COLLEZIONI: Record<string, () => any[]> = {
   'categorie-prodotto': () => CATEGORIE.map((c, i) => ({ id: i + 1, nome: c })),
   'unita-misura': () => UM.map((u, i) => ({ id: i + 1, simbolo: u, descrizione: u })),
   'aliquote-iva': () => ([
-    { id: 1, valore: 22, codice: '', descrizione: 'Aliquota ordinaria', attiva: true },
-    { id: 2, valore: 10, codice: '', descrizione: 'Aliquota ridotta', attiva: true },
-    { id: 3, valore: 4, codice: '', descrizione: 'Aliquota minima', attiva: true },
+    { id: 1, valore: 22, codice: '22', categoria: 'Imponibile', descrizione: 'Aliquota ordinaria', attiva: true },
+    { id: 2, valore: 10, codice: '10', categoria: 'Imponibile', descrizione: 'Aliquota ridotta', attiva: true },
+    { id: 3, valore: 4, codice: '4', categoria: 'Imponibile', descrizione: 'Aliquota minima', attiva: true },
     { id: 4, valore: 0, codice: 'N4', descrizione: 'Esente art. 10', attiva: true },
   ]),
   'tipi-pagamento': () => TIPI_PAGAMENTO,

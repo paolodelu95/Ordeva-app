@@ -54,6 +54,7 @@ import { selezionabili } from '../../utils/anagrafiche';
 import { righeDaSalvare } from '../../utils/righe-documento';
 import { isoOggi } from '../../utils/data-locale';
 import { fmtImporto } from '../../utils/format';
+import { PAGINA_DOCUMENTO } from '../shared/dialog-documento';
 
 @Component({
   selector: 'app-acquisto-dialog',
@@ -264,13 +265,6 @@ import { fmtImporto } from '../../utils/format';
           </div>
         </div>
 
-        <div class="doc-totals-strip">
-          <div class="totals-item"><span class="totals-label">{{ 'fatture.dialog.imponibile' | t }}</span><span class="totals-value">{{ imponibile | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
-          <div class="totals-item"><span class="totals-label">{{ 'fatture.dialog.iva' | t }}</span><span class="totals-value">{{ ivaTotal | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
-          <span class="totals-spacer"></span>
-          <div class="totals-grand"><span class="totals-label">{{ 'fatture.dialog.totale' | t }}</span><span class="totals-value">{{ totale | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
-        </div>
-
         <div class="form-section is-flat" [formGroup]="form">
           <div class="form-section-header"><mat-icon>notes</mat-icon><span>{{ 'acquisti.dialog.noteInterne' | t }}</span></div>
           <mat-form-field>
@@ -282,6 +276,12 @@ import { fmtImporto } from '../../utils/format';
       </div>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
+      <div class="doc-totals-strip">
+        <div class="totals-item"><span class="totals-label">{{ 'fatture.dialog.imponibile' | t }}</span><span class="totals-value">{{ imponibile | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
+        <div class="totals-item"><span class="totals-label">{{ 'fatture.dialog.iva' | t }}</span><span class="totals-value">{{ ivaTotal | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
+        <span class="totals-spacer"></span>
+        <div class="totals-grand"><span class="totals-label">{{ 'fatture.dialog.totale' | t }}</span><span class="totals-value">{{ totale | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
+      </div>
       <button mat-button mat-dialog-close>{{ 'acquisti.dialog.annulla' | t }}</button>
       @if (data?.id) {
         <button mat-stroked-button type="button" (click)="printFromDialog()">
@@ -819,7 +819,7 @@ export class AcquistiComponent implements OnInit, AfterViewInit {
       .filter(x => x.id !== a?.id)
       .map(x => ({ fornitoreId: x.fornitoreId ?? null, numero: x.numero }));
     const ref = this.dialog.open(AcquistoDialogComponent, {
-      data: { ...(a ?? {}), numeriEsistenti }, width: '90vw', maxWidth: '1200px', maxHeight: '95vh'
+      data: { ...(a ?? {}), numeriEsistenti }, ...PAGINA_DOCUMENTO,
     });
     ref.afterClosed().subscribe(result => {
       if (!result) return;

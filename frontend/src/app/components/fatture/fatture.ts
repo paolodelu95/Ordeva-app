@@ -64,6 +64,7 @@ import { DocumentViewState, isBulkError } from '../../utils/http-error';
 
 import { GeneraFattureDaDdtDialogComponent } from './genera-fatture-da-ddt-dialog';
 import { FatturaDialogComponent, salvaFatturaConControlli } from './fattura-dialog';
+import { PAGINA_DOCUMENTO } from '../shared/dialog-documento';
 export { GeneraFattureDaDdtDialogComponent, FatturaDialogComponent };
 
 @Component({
@@ -349,8 +350,7 @@ export class FattureComponent implements OnInit, AfterViewInit {
         // (stessi controlli del salvataggio da lista, vedi salvaFatturaConControlli).
         _fattureEsistenti: this.dataSource.data,
         _notificheConfig: this.notificheConfig,
-      },
-      width: '90vw', maxWidth: '1400px', maxHeight: '95vh'
+      }, ...PAGINA_DOCUMENTO,
     });
     ref.afterClosed().subscribe(result => {
       if (!result) return;

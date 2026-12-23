@@ -53,6 +53,7 @@ import { selezionabili } from '../../utils/anagrafiche';
 import { righeDaSalvare } from '../../utils/righe-documento';
 import { isoOggi } from '../../utils/data-locale';
 import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
+import { PAGINA_DOCUMENTO } from '../shared/dialog-documento';
 
 @Component({
   selector: 'app-preventivo-dialog',
@@ -310,13 +311,6 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
         </div>
       </div>
 
-      <div class="doc-totals-strip">
-        <div class="totals-item"><span class="totals-label">{{ 'fatture.dialog.imponibile' | t }}</span><span class="totals-value">{{ imponibile | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
-        <div class="totals-item"><span class="totals-label">{{ 'fatture.dialog.iva' | t }}</span><span class="totals-value">{{ ivaTotal | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
-        <span class="totals-spacer"></span>
-        <div class="totals-grand"><span class="totals-label">{{ 'fatture.dialog.totale' | t }}</span><span class="totals-value">{{ totale | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
-      </div>
-
       <div class="margine-strip">
         <div class="margine-head">
           <mat-icon>visibility_off</mat-icon>
@@ -362,10 +356,11 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
       </div>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <div class="dialog-footer-total">
-        <span class="dft-label">{{ 'fatture.dialog.totale' | t }}</span>
-        <span class="dft-val">{{ totale | currency:'EUR':'symbol':'1.2-2':'it' }}</span>
-        <span class="dft-sub">({{ 'fatture.dialog.imponibile' | t }} {{ imponibile | currency:'EUR':'symbol':'1.2-2':'it' }})</span>
+      <div class="doc-totals-strip">
+        <div class="totals-item"><span class="totals-label">{{ 'fatture.dialog.imponibile' | t }}</span><span class="totals-value">{{ imponibile | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
+        <div class="totals-item"><span class="totals-label">{{ 'fatture.dialog.iva' | t }}</span><span class="totals-value">{{ ivaTotal | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
+        <span class="totals-spacer"></span>
+        <div class="totals-grand"><span class="totals-label">{{ 'fatture.dialog.totale' | t }}</span><span class="totals-value">{{ totale | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
       </div>
       <button mat-button mat-dialog-close>{{ 'fatture.dialog.annulla' | t }}</button>
       <button mat-stroked-button type="button" (click)="anteprima()">
@@ -1040,7 +1035,7 @@ export class PreventiviComponent implements OnInit, AfterViewInit {
   open(p?: Preventivo) {
     const numeriEsistenti = this.allPreventivi.filter(x => x.id !== p?.id).map(x => x.numero);
     const ref = this.dialog.open(PreventivoDialogComponent, {
-      data: { ...(p ?? {}), numeriEsistenti }, width: '90vw', maxWidth: '1400px', maxHeight: '95vh'
+      data: { ...(p ?? {}), numeriEsistenti }, ...PAGINA_DOCUMENTO,
     });
     ref.afterClosed().subscribe(result => {
       if (!result) return;

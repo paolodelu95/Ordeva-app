@@ -51,6 +51,7 @@ import { righeDaSalvare } from '../../utils/righe-documento';
 import { gestitoAScorta } from '../../utils/scorta';
 import { isoOggi } from '../../utils/data-locale';
 import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
+import { PAGINA_DOCUMENTO } from '../shared/dialog-documento';
 
 @Component({
   selector: 'app-nc-dialog',
@@ -328,13 +329,6 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
           </mat-menu>
         </div>
 
-        <div class="doc-totals-strip">
-          <div class="totals-item"><span class="totals-label">{{ 'fatture.dialog.imponibile' | t }}</span><span class="totals-value">{{ imponibile | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
-          <div class="totals-item"><span class="totals-label">{{ 'fatture.dialog.iva' | t }}</span><span class="totals-value">{{ ivaTotal | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
-          <span class="totals-spacer"></span>
-          <div class="totals-grand"><span class="totals-label">{{ 'fatture.dialog.totale' | t }}</span><span class="totals-value">{{ totale | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
-        </div>
-
         <div class="form-section is-flat" [formGroup]="form">
           <div class="form-section-header"><mat-icon>notes</mat-icon><span>{{ 'fatture.dialog.noteInterne' | t }}</span></div>
           <mat-form-field>
@@ -346,10 +340,11 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
       </div>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <div class="dialog-footer-total">
-        <span class="dft-label">{{ 'fatture.dialog.totale' | t }}</span>
-        <span class="dft-val">{{ totale | currency:'EUR':'symbol':'1.2-2':'it' }}</span>
-        <span class="dft-sub">({{ 'fatture.dialog.imponibile' | t }} {{ imponibile | currency:'EUR':'symbol':'1.2-2':'it' }})</span>
+      <div class="doc-totals-strip">
+        <div class="totals-item"><span class="totals-label">{{ 'fatture.dialog.imponibile' | t }}</span><span class="totals-value">{{ imponibile | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
+        <div class="totals-item"><span class="totals-label">{{ 'fatture.dialog.iva' | t }}</span><span class="totals-value">{{ ivaTotal | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
+        <span class="totals-spacer"></span>
+        <div class="totals-grand"><span class="totals-label">{{ 'fatture.dialog.totale' | t }}</span><span class="totals-value">{{ totale | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
       </div>
       <button mat-button mat-dialog-close>{{ 'fatture.dialog.annulla' | t }}</button>
       <button mat-stroked-button type="button" (click)="anteprima()">
@@ -1005,7 +1000,7 @@ export class NoteCreditoComponent implements OnInit, AfterViewInit {
   open(n?: NotaCredito) {
     const numeriEsistenti = this.allNoteCredito.filter(x => x.id !== n?.id).map(x => x.numero);
     const ref = this.dialog.open(NotaCreditoDialogComponent, {
-      data: { ...(n ?? {}), numeriEsistenti }, width: '90vw', maxWidth: '1400px', maxHeight: '95vh'
+      data: { ...(n ?? {}), numeriEsistenti }, ...PAGINA_DOCUMENTO,
     });
     ref.afterClosed().subscribe(result => {
       if (!result) return;

@@ -61,6 +61,7 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
 import { DocumentViewState, isBulkError } from '../../utils/http-error';
 
 import { DdtDialogComponent, salvaDdtConControlli } from './ddt-dialog';
+import { PAGINA_DOCUMENTO } from '../shared/dialog-documento';
 export { DdtDialogComponent };
 
 @Component({
@@ -337,7 +338,7 @@ export class DdtComponent implements OnInit, AfterViewInit {
           clienteId: ddt.clienteId, ddtIds: [ddt.id!],
           stato: 'EMESSA', righe: full.righe,
         } as Fattura;
-        this.dialog.open(FatturaDialogComponent, { data: pre, width: '90vw', maxWidth: '1400px', maxHeight: '95vh' })
+        this.dialog.open(FatturaDialogComponent, { data: pre, ...PAGINA_DOCUMENTO })
           .afterClosed().subscribe(result => {
             if (!result) return;
             this.ds.createFattura(result).subscribe({
@@ -352,7 +353,7 @@ export class DdtComponent implements OnInit, AfterViewInit {
 
   apriImpostazioniFattura(fatturaId: number) {
     this.ds.getFatturaById(fatturaId).subscribe(f => this.dialog.open(FatturaDialogComponent, {
-      data: f, width: '90vw', maxWidth: '1400px', maxHeight: '95vh'
+      data: f, ...PAGINA_DOCUMENTO,
     }).afterClosed().subscribe(result => {
       if (!result) return;
       this.ds.updateFattura(result).subscribe({ next: () => this.snack.open(this.i18n.t('ddt.msg.salvato'), '', { duration: 2000 }) });
@@ -367,8 +368,7 @@ export class DdtComponent implements OnInit, AfterViewInit {
         // Contesto per i controlli di "Salva e stampa" dentro il dialog stesso
         // (stessi controlli del salvataggio da lista, vedi salvaDdtConControlli).
         _notificheConfig: this.notificheConfig,
-      },
-      width: '90vw', maxWidth: '1400px', maxHeight: '95vh'
+      }, ...PAGINA_DOCUMENTO,
     });
     ref.afterClosed().subscribe(result => {
       if (!result) return;

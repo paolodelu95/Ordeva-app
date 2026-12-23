@@ -27,6 +27,7 @@ import { TPipe } from '../../pipes/t.pipe';
 import { selezionabili } from '../../utils/anagrafiche';
 import { righeDaSalvare } from '../../utils/righe-documento';
 import { isoOggi } from '../../utils/data-locale';
+import { PAGINA_DOCUMENTO } from '../shared/dialog-documento';
 
 // ── Styles shared by dialog rig table ──────────────────────────────────────
 // ── Dialog ─────────────────────────────────────────────────────────────────
@@ -176,13 +177,6 @@ import { isoOggi } from '../../utils/data-locale';
           </div>
         </div>
 
-        <div class="doc-totals-strip">
-          <div class="totals-item"><span class="totals-label">{{ 'fattureRicorrenti.dialog.imponibile' | t }}</span><span class="totals-value">{{ imponibile | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
-          <div class="totals-item"><span class="totals-label">{{ 'fattureRicorrenti.dialog.iva' | t }}</span><span class="totals-value">{{ ivaTotal | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
-          <span class="totals-spacer"></span>
-          <div class="totals-grand"><span class="totals-label">{{ 'fattureRicorrenti.dialog.totale' | t }}</span><span class="totals-value">{{ totale | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
-        </div>
-
         <div class="form-section is-flat" [formGroup]="form">
           <div class="form-section-header"><mat-icon>notes</mat-icon><span>{{ 'fattureRicorrenti.dialog.note' | t }}</span></div>
           <mat-form-field>
@@ -193,6 +187,12 @@ import { isoOggi } from '../../utils/data-locale';
       </div>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
+      <div class="doc-totals-strip">
+        <div class="totals-item"><span class="totals-label">{{ 'fattureRicorrenti.dialog.imponibile' | t }}</span><span class="totals-value">{{ imponibile | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
+        <div class="totals-item"><span class="totals-label">{{ 'fattureRicorrenti.dialog.iva' | t }}</span><span class="totals-value">{{ ivaTotal | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
+        <span class="totals-spacer"></span>
+        <div class="totals-grand"><span class="totals-label">{{ 'fattureRicorrenti.dialog.totale' | t }}</span><span class="totals-value">{{ totale | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
+      </div>
       <button mat-button mat-dialog-close>{{ 'fatture.dialog.annulla' | t }}</button>
       <button mat-flat-button (click)="save()">{{ 'fatture.dialog.salva' | t }}</button>
     </mat-dialog-actions>
@@ -317,7 +317,7 @@ export class FattureRicorrentiComponent implements OnInit {
 
   open(r?: any) {
     const ref = this.dialog.open(FatturaRicorrenteDialogComponent, {
-      data: r ?? null, width: '90vw', maxWidth: '960px', maxHeight: '95vh'
+      data: r ?? null, ...PAGINA_DOCUMENTO,
     });
     ref.afterClosed().subscribe(result => {
       if (!result) return;

@@ -467,25 +467,6 @@ import { ChiusuraProtettaService } from '../../services/chiusura-protetta.servic
               }
             </div>
 
-            <div class="doc-totals-strip">
-              <div class="totals-item"><span class="totals-label">{{ 'fatture.dialog.imponibile' | t }}</span><span class="totals-value">{{ imponibile | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
-              @if (cassaImporto > 0) {
-                <div class="totals-item"><span class="totals-label">{{ 'fatture.dialog.cassa' | t }}</span><span class="totals-value">{{ cassaImporto | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
-              }
-              <div class="totals-item"><span class="totals-label">{{ 'fatture.dialog.iva' | t }}</span><span class="totals-value">{{ ivaTotal | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
-              @if (bolloImporto > 0) {
-                <div class="totals-item"><span class="totals-label">{{ 'fatture.dialog.bolloLabel' | t }}</span><span class="totals-value">{{ bolloImporto | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
-              }
-              <span class="totals-spacer"></span>
-              @if (ritenutaImporto > 0) {
-                <div class="totals-item"><span class="totals-label">{{ 'fatture.dialog.totale' | t }}</span><span class="totals-value">{{ totale | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
-                <div class="totals-item"><span class="totals-label">{{ 'fatture.dialog.ritenuta' | t }}</span><span class="totals-value">−{{ ritenutaImporto | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
-                <div class="totals-grand"><span class="totals-label">{{ 'fatture.dialog.nettoAPagare' | t }}</span><span class="totals-value">{{ nettoAPagare | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
-              } @else {
-                <div class="totals-grand"><span class="totals-label">{{ 'fatture.dialog.totale' | t }}</span><span class="totals-value">{{ totale | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
-              }
-            </div>
-
             <div class="form-section is-flat" [formGroup]="form">
               <div class="form-section-header"><mat-icon>notes</mat-icon><span>{{ 'fatture.dialog.noteInterne' | t }}</span></div>
               <mat-form-field>
@@ -703,10 +684,23 @@ import { ChiusuraProtettaService } from '../../services/chiusura-protetta.servic
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <div class="dialog-footer-total">
-        <span class="dft-label">{{ (ritenutaImporto > 0 ? 'fatture.dialog.nettoAPagare' : 'fatture.dialog.totale') | t }}</span>
-        <span class="dft-val">{{ (ritenutaImporto > 0 ? nettoAPagare : totale) | currency:'EUR':'symbol':'1.2-2':'it' }}</span>
-        <span class="dft-sub">({{ 'fatture.dialog.imponibile' | t }} {{ imponibile | currency:'EUR':'symbol':'1.2-2':'it' }})</span>
+      <div class="doc-totals-strip">
+        <div class="totals-item"><span class="totals-label">{{ 'fatture.dialog.imponibile' | t }}</span><span class="totals-value">{{ imponibile | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
+        @if (cassaImporto > 0) {
+          <div class="totals-item"><span class="totals-label">{{ 'fatture.dialog.cassa' | t }}</span><span class="totals-value">{{ cassaImporto | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
+        }
+        <div class="totals-item"><span class="totals-label">{{ 'fatture.dialog.iva' | t }}</span><span class="totals-value">{{ ivaTotal | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
+        @if (bolloImporto > 0) {
+          <div class="totals-item"><span class="totals-label">{{ 'fatture.dialog.bolloLabel' | t }}</span><span class="totals-value">{{ bolloImporto | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
+        }
+        <span class="totals-spacer"></span>
+        @if (ritenutaImporto > 0) {
+          <div class="totals-item"><span class="totals-label">{{ 'fatture.dialog.totale' | t }}</span><span class="totals-value">{{ totale | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
+          <div class="totals-item"><span class="totals-label">{{ 'fatture.dialog.ritenuta' | t }}</span><span class="totals-value">−{{ ritenutaImporto | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
+          <div class="totals-grand"><span class="totals-label">{{ 'fatture.dialog.nettoAPagare' | t }}</span><span class="totals-value">{{ nettoAPagare | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
+        } @else {
+          <div class="totals-grand"><span class="totals-label">{{ 'fatture.dialog.totale' | t }}</span><span class="totals-value">{{ totale | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
+        }
       </div>
       <button mat-button mat-dialog-close>{{ 'fatture.dialog.annulla' | t }}</button>
       <button mat-stroked-button type="button" (click)="anteprima()">

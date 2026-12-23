@@ -22,6 +22,7 @@ import { Ordine, Acquisto } from '../../models';
 import { I18nService } from '../../services/i18n.service';
 import { TPipe } from '../../pipes/t.pipe';
 import { ordinaPer } from '../../utils/ordina';
+import { PAGINA_DOCUMENTO } from '../shared/dialog-documento';
 
 // ── Dialog: collega fattura ricevuta (acquisto) ──────────────────────────────
 @Component({
@@ -127,7 +128,7 @@ export class OrdiniFornitoreComponent implements OnInit {
   nuovo() {
     const numeriEsistenti = this.ordini.map(x => x.numero);
     this.dialog.open(OrdineDialogComponent, {
-      data: { tipo: 'FORNITORE', numero: this.nextNumero(), numeriEsistenti }, width: '90vw', maxWidth: '1200px', maxHeight: '95vh',
+      data: { tipo: 'FORNITORE', numero: this.nextNumero(), numeriEsistenti }, ...PAGINA_DOCUMENTO,
     }).afterClosed().subscribe(result => {
       if (!result) return;
       result.tipo = 'FORNITORE';
@@ -142,7 +143,7 @@ export class OrdiniFornitoreComponent implements OnInit {
   modifica(o: Ordine) {
     const numeriEsistenti = this.ordini.filter(x => x.id !== o.id).map(x => x.numero);
     this.dialog.open(OrdineDialogComponent, {
-      data: { ...o, numeriEsistenti }, width: '90vw', maxWidth: '1200px', maxHeight: '95vh',
+      data: { ...o, numeriEsistenti }, ...PAGINA_DOCUMENTO,
     }).afterClosed().subscribe(result => {
       if (!result) return;
       result.tipo = 'FORNITORE';

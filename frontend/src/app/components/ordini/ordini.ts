@@ -51,6 +51,7 @@ import { selezionabili } from '../../utils/anagrafiche';
 import { righeDaSalvare } from '../../utils/righe-documento';
 import { isoOggi } from '../../utils/data-locale';
 import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
+import { PAGINA_DOCUMENTO } from '../shared/dialog-documento';
 
 @Component({
   selector: 'app-ordine-dialog',
@@ -370,12 +371,6 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
       </div>
 
       @if (!isFornitore) {
-        <div class="doc-totals-strip">
-          <div class="totals-item"><span class="totals-label">{{ 'fatture.dialog.imponibile' | t }}</span><span class="totals-value">{{ imponibile | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
-          <div class="totals-item"><span class="totals-label">{{ 'fatture.dialog.iva' | t }}</span><span class="totals-value">{{ ivaTotal | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
-          <span class="totals-spacer"></span>
-          <div class="totals-grand"><span class="totals-label">{{ 'fatture.dialog.totale' | t }}</span><span class="totals-value">{{ totale | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
-        </div>
       }
 
       <div class="form-section is-flat" [formGroup]="form">
@@ -390,13 +385,12 @@ import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
       </div>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      @if (!isFornitore) {
-        <div class="dialog-footer-total">
-          <span class="dft-label">{{ 'fatture.dialog.totale' | t }}</span>
-          <span class="dft-val">{{ totale | currency:'EUR':'symbol':'1.2-2':'it' }}</span>
-          <span class="dft-sub">({{ 'fatture.dialog.imponibile' | t }} {{ imponibile | currency:'EUR':'symbol':'1.2-2':'it' }})</span>
-        </div>
-      }
+      <div class="doc-totals-strip">
+        <div class="totals-item"><span class="totals-label">{{ 'fatture.dialog.imponibile' | t }}</span><span class="totals-value">{{ imponibile | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
+        <div class="totals-item"><span class="totals-label">{{ 'fatture.dialog.iva' | t }}</span><span class="totals-value">{{ ivaTotal | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
+        <span class="totals-spacer"></span>
+        <div class="totals-grand"><span class="totals-label">{{ 'fatture.dialog.totale' | t }}</span><span class="totals-value">{{ totale | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
+      </div>
       <button mat-button mat-dialog-close>{{ 'fatture.dialog.annulla' | t }}</button>
       <button mat-stroked-button type="button" (click)="anteprima()">
         <mat-icon>visibility</mat-icon> {{ 'documento.anteprima' | t }}
@@ -1130,7 +1124,7 @@ export class OrdiniComponent implements OnInit, AfterViewInit {
   open(o?: Ordine) {
     const numeriEsistenti = this.allOrdini.filter(x => x.id !== o?.id).map(x => x.numero);
     const ref = this.dialog.open(OrdineDialogComponent, {
-      data: { tipo: 'CLIENTE', ...(o ?? {}), numeriEsistenti }, width: '90vw', maxWidth: '1400px', maxHeight: '95vh'
+      data: { tipo: 'CLIENTE', ...(o ?? {}), numeriEsistenti }, ...PAGINA_DOCUMENTO,
     });
     ref.afterClosed().subscribe(result => {
       if (!result) return;

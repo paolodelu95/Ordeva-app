@@ -381,13 +381,6 @@ import { ChiusuraProtettaService } from '../../services/chiusura-protetta.servic
               </div>
             </div>
 
-            <div class="doc-totals-strip">
-              <div class="totals-item"><span class="totals-label">{{ 'fatture.dialog.imponibile' | t }}</span><span class="totals-value">{{ imponibile | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
-              <div class="totals-item"><span class="totals-label">{{ 'fatture.dialog.iva' | t }}</span><span class="totals-value">{{ ivaTotal | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
-              <span class="totals-spacer"></span>
-              <div class="totals-grand"><span class="totals-label">{{ 'fatture.dialog.totale' | t }}</span><span class="totals-value">{{ totale | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
-            </div>
-
             <div class="form-section is-flat" [formGroup]="documentoForm">
               <div class="form-section-header"><mat-icon>notes</mat-icon><span>{{ 'fatture.dialog.noteInterne' | t }}</span></div>
               <mat-form-field>
@@ -537,9 +530,11 @@ import { ChiusuraProtettaService } from '../../services/chiusura-protetta.servic
       </div>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <div class="dialog-footer-total" style="margin-right:10px">
-        <span class="dft-label">{{ 'fatture.dialog.totale' | t }}</span>
-        <span class="dft-val">{{ totale | currency:'EUR':'symbol':'1.2-2':'it' }}</span>
+      <div class="doc-totals-strip">
+        <div class="totals-item"><span class="totals-label">{{ 'fatture.dialog.imponibile' | t }}</span><span class="totals-value">{{ imponibile | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
+        <div class="totals-item"><span class="totals-label">{{ 'fatture.dialog.iva' | t }}</span><span class="totals-value">{{ ivaTotal | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
+        <span class="totals-spacer"></span>
+        <div class="totals-grand"><span class="totals-label">{{ 'fatture.dialog.totale' | t }}</span><span class="totals-value">{{ totale | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
       </div>
       <mat-checkbox class="ddt-prezzi-check" [(ngModel)]="conPrezzi" (ngModelChange)="conPrezziToccato = true" [ngModelOptions]="{ standalone: true }"
                     [matTooltip]="'ddt.prezziInStampaTooltip' | t">
@@ -565,9 +560,6 @@ import { ChiusuraProtettaService } from '../../services/chiusura-protetta.servic
     /* La scelta sui prezzi sta accanto ai pulsanti di stampa: è lì che serve. */
     mat-dialog-actions { align-items: center; }
     .ddt-prezzi-check { font-size: 13px; margin-right: auto; }
-    /* Su tablet "Salva" finiva da solo su una seconda riga: il totale è già nella
-       barra sopra le note. */
-    @media (max-width: 1023.98px) { .dialog-footer-total { display: none; } }
   `]
 })
 export class DdtDialogComponent implements OnInit, AfterViewInit, OnDestroy {
