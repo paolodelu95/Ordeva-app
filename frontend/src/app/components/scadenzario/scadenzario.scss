@@ -1,97 +1,61 @@
-// ── Tipo: freccia + testo, senza pillola ────────────────────────────────────
-// Tre pillole colorate per riga (tipo, stato, giorni) rendevano la tabella un
-// arcobaleno: a colpo d'occhio non si capiva più cosa fosse importante. Ora il
-// colore lo porta la sola freccia, il testo resta neutro.
-.tipo-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 500;
-  white-space: nowrap;
-  color: var(--text-secondary);
-
-  mat-icon {
-    font-size: 15px;
-    width: 15px;
-    height: 15px;
-  }
-
-  &.entrata mat-icon { color: var(--success-on); }
-  &.uscita  mat-icon { color: var(--danger-on); }
+// ── Da incassare / da pagare ────────────────────────────────────────────────
+.lati { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.lato {
+  display: grid; gap: 2px; padding: 14px 18px; text-align: left; cursor: pointer; font: inherit; color: var(--text-primary);
+  background: transparent; border: 1px solid var(--border); border-radius: 12px;
+  transition: background var(--transition-fast), border-color var(--transition-fast);
+  &:hover { border-color: var(--border-strong); }
+  &:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  &.scelto { background: var(--bg-surface); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+  &:not(.scelto) .lato-totale { color: var(--text-secondary); }
 }
+.lato-nome { font-size: 14px; font-weight: 600; }
+.lato-totale { font-size: 26px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.lato-scaduto { font-size: 13px; font-weight: 600; color: var(--danger-on); }
+.lato-nota { font-size: 13px; color: var(--text-secondary); }
 
-// ── Giorni: numero, colorato solo quando è un problema ──────────────────────
-.giorni-badge {
-  display: inline-block;
-  font-size: 12px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-tertiary);
-
-  &.badge-scaduto { color: var(--danger-on); }
-  &.badge-warning { color: var(--warning-on); }
-  &.badge-ok { color: var(--text-tertiary); }
-}
-
-// Testo data scaduta
-.text-scaduto {
-  color: var(--danger-on);
-  font-weight: 600;
-}
-
-// Evidenziazione di riga: una barretta a sinistra, non una tinta su tutta la
-// riga. Con centinaia di scadenze la tabella diventava un blocco rosa e il
-// colore non segnalava più niente; la barretta si vede scorrendo l'elenco e
-// lascia leggibile il testo.
-.row-scaduto td:first-child { box-shadow: inset 3px 0 0 0 var(--danger); }
-.row-urgente td:first-child { box-shadow: inset 3px 0 0 0 var(--warning); }
-
-// Riga selezionata
-.row-selected td {
-  background: var(--primary-soft) !important;
-}
-
-// Vista buttons group
-.vista-buttons {
-  display: flex;
-  gap: 6px;
-  align-items: center;
-  flex-wrap: wrap;
-
+// ── Fasce di tempo ──────────────────────────────────────────────────────────
+.fasce {
+  display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border-subtle);
   button {
-    font-size: 13px;
-    height: 36px;
-
-    mat-icon {
-      font-size: 16px;
-      width: 16px;
-      height: 16px;
-      margin-right: 4px;
-      vertical-align: middle;
-    }
-
-    &.active-btn {
-      // !important: vince sul layer MDC del bottone outlined (altrimenti lo
-      // sfondo resta trasparente). Tinta tenue: un filtro scelto non è l'azione
-      // principale della pagina.
-      background: var(--primary-soft) !important;
-      color: var(--primary) !important;
-      border-color: var(--primary) !important;
-    }
+    display: grid; align-content: center; gap: 1px; min-height: 48px; padding: 6px 14px; text-align: left; cursor: pointer;
+    font: inherit; font-size: 13px; color: var(--text-secondary); background: none; border: 0; border-radius: 8px;
+    &:hover:not(:disabled) { background: var(--bg-subtle); }
+    &:focus-visible { outline: 2px solid var(--primary); }
+    &:disabled { cursor: default; opacity: .55; }
+    &.scelta { background: var(--primary-soft); color: var(--text-primary); }
   }
+  i { font-style: normal; font-variant-numeric: tabular-nums; }
+  b { font-size: 15px; font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+  .allarme b { color: var(--danger-on); }
 }
 
-@media (max-width: 480px) {
-  .vista-buttons button { font-size: 12px; padding: 0 8px; }
+// Al posto dei filtri, così la tabella non si sposta quando si spunta una riga.
+.scelte {
+  display: flex; align-items: center; gap: 12px; min-height: var(--filtro-h, 36px); margin-bottom: 10px; font-size: 14px; color: var(--text-primary);
+  b { margin-right: auto; font-variant-numeric: tabular-nums; }
 }
 
-// Tablet in verticale: basta la freccia (il testo resta nel tooltip e per chi usa
-// un lettore di schermo), così i giorni non finiscono sotto i tasti.
+// ── Elenco ──────────────────────────────────────────────────────────────────
+tr.mat-mdc-row { cursor: pointer; }
+.row-selected td { background: var(--primary-soft) !important; }
+.c-sel { width: 48px; padding-right: 0 !important; }
+.c-chi { font-weight: 600; }
+.c-doc, .c-data { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.c-doc { color: var(--text-secondary); }
+.c-quando { white-space: nowrap; color: var(--text-secondary); &.scaduta { color: var(--danger-on) !important; font-weight: 600; } &.vicina { color: var(--warning-on) !important; font-weight: 600; } }
+.c-importo { font-weight: 600; white-space: nowrap; }
+.c-azioni { text-align: right; white-space: nowrap; }
+.az { height: 28px !important; min-width: 0 !important; padding: 0 10px !important; font-size: 13px !important; vertical-align: middle; }
+.az.mat-mdc-icon-button { width: 32px !important; padding: 4px !important; color: var(--text-secondary); }
+
 @media (max-width: 1023.98px) {
-  .tipo-testo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .az { height: 32px !important; }
+  .az.mat-mdc-icon-button { width: 40px !important; }
 }
-
-// Senza sollecito resta il posto vuoto: "segna pagato" non cambia colonna.
-.posto-sollecito { display: inline-block; width: var(--posto-tasto, 32px); }
-@media (max-width: 1023.98px) { .posto-sollecito { --posto-tasto: 40px; } }
+@media (max-width: 600px) {
+  .lato { padding: 12px; }
+  .lato-totale { font-size: 19px; }
+  .fasce { flex-wrap: nowrap; overflow-x: auto; button { flex: none; } }
+  .scelte { flex-wrap: wrap; }
+}

@@ -1,212 +1,123 @@
 <div class="page">
   <div class="page-header">
     <h1 class="page-title">{{ 'scadenzario.title' | t }}</h1>
-    <div style="display:flex;gap:8px;align-items:center">
-      @if (selection.hasValue()) {
-        <button mat-flat-button color="primary" type="button" (click)="saldoMultiplo()" style="gap:6px">
-          <mat-icon>payments</mat-icon>
-          {{ 'scadenzario.saldoMultiplo' | t }}
-          <span style="background:rgba(255,255,255,.25);border-radius:10px;padding:1px 8px;font-size:12px;font-weight:700;margin-left:2px">
-            {{ selection.selected.length }}
-          </span>
-        </button>
-      }
-      <button mat-icon-button type="button" [attr.aria-label]="'scadenzario.aggiorna' | t" [matTooltip]="'scadenzario.aggiorna' | t" (click)="load()">
-        <mat-icon>refresh</mat-icon>
-      </button>
-    </div>
+    <button mat-icon-button type="button" [attr.aria-label]="'scadenzario.aggiorna' | t" [matTooltip]="'scadenzario.aggiorna' | t" (click)="load()">
+      <mat-icon>refresh</mat-icon>
+    </button>
   </div>
 
-  <!-- KPI cards -->
-  @if (!caricamentoKo) {
-  <div class="kpi-grid">
-    <div class="kpi-card">
-      <div class="kpi-accent is-entrata"></div>
-      <div class="kpi-label">{{ 'scadenzario.kpi.daIncassare' | t }}</div>
-      <div class="kpi-value euro">{{ totDaIncassare | currency:'EUR':'symbol':'1.2-2':'it' }}</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-accent is-uscita"></div>
-      <div class="kpi-label">{{ 'scadenzario.kpi.daPagare' | t }}</div>
-      <div class="kpi-value euro-neg">{{ totDaPagare | currency:'EUR':'symbol':'1.2-2':'it' }}</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-accent is-attesa"></div>
-      <div class="kpi-label">{{ 'scadenzario.kpi.scaduti' | t }}</div>
-      <div class="kpi-value" style="color:var(--warning-on)">{{ countScaduti }}</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-accent is-info"></div>
-      <div class="kpi-label">{{ 'scadenzario.kpi.inScadenza30' | t }}</div>
-      <div class="kpi-value" style="color:var(--primary)">{{ countInScadenza30 }}</div>
-    </div>
-  </div>
-  }
-
-  <!-- Filter bar -->
-
-  <!-- Table -->
-  <div class="card">
-    <div class="filter-bar">
-      <mat-select [(ngModel)]="filtroMese" (selectionChange)="onMeseChange()" [placeholder]="'scadenzario.filtri.tuttiMesi' | t">
-        <mat-option value="">{{ 'scadenzario.filtri.tuttiMesi' | t }}</mat-option>
-        @for (m of mesiOptions; track m.value) {
-          <mat-option [value]="m.value">{{ m.label }}</mat-option>
+  <!-- Incassi e pagamenti: due elenchi distinti, si passa dall'uno all'altro dal totale. -->
+  <div class="lati" role="group" [attr.aria-label]="'scadenzario.title' | t">
+    @for (l of lati; track l.lato) {
+      <button type="button" class="lato" [class.scelto]="l.lato === lato" [attr.aria-pressed]="l.lato === lato" (click)="scegliLato(l.lato)">
+        <span class="lato-nome">{{ l.titolo | t }}</span>
+        <span class="lato-totale">{{ caricamentoKo ? '—' : (l.totale | currency:'EUR':'symbol':'1.2-2':'it') }}</span>
+        @if (!caricamentoKo) {
+          @if (l.scaduto > 0) {
+            <span class="lato-scaduto">{{ 'scadenzario.lato.scaduto' | t:{ importo: (l.scaduto | currency:'EUR':'symbol':'1.2-2':'it') ?? '' } }}</span>
+          } @else {
+            <span class="lato-nota">{{ 'scadenzario.lato.inRegola' | t }}</span>
+          }
         }
-      </mat-select>
+      </button>
+    }
+  </div>
 
-      <div class="vista-buttons filtri-destra">
-        <button mat-stroked-button type="button"
-                [class.active-btn]="filtroVista === 'tutti'"
-                (click)="setVista('tutti')">
-          {{ 'scadenzario.vista.tutti' | t }}
+  <div class="card">
+    @if (!caricamentoKo) {
+      <div class="fasce" role="group" [attr.aria-label]="'scadenzario.col.dataScadenza' | t">
+        <button type="button" [class.scelta]="fascia === null" [attr.aria-pressed]="fascia === null" (click)="scegliFascia(null)">
+          <span>{{ 'scadenzario.fascia.tutte' | t }}</span>
         </button>
-        <button mat-stroked-button type="button"
-                [class.active-btn]="filtroVista === 'in-scadenza'"
-                (click)="setVista('in-scadenza')">
-          <mat-icon>schedule</mat-icon> {{ 'scadenzario.vista.inScadenza' | t }}
-        </button>
-        <button mat-stroked-button type="button"
-                [class.active-btn]="filtroVista === 'scaduti'"
-                (click)="setVista('scaduti')">
-          <mat-icon>warning_amber</mat-icon> {{ 'scadenzario.vista.scaduti' | t }}
+        @for (f of fasce; track f.fascia) {
+          <button type="button" [class.scelta]="fascia === f.fascia" [class.allarme]="f.fascia === 'scadute' && f.n > 0"
+                  [attr.aria-pressed]="fascia === f.fascia" [disabled]="!f.n && fascia !== f.fascia" (click)="scegliFascia(f.fascia)">
+            <span>{{ 'scadenzario.fascia.' + f.fascia | t }} <i>{{ f.n }}</i></span>
+            <b>{{ f.importo | currency:'EUR':'symbol':'1.0-0':'it' }}</b>
+          </button>
+        }
+      </div>
+    }
+
+    @if (selection.hasValue()) {
+      <div class="scelte">
+        <span>{{ selection.selected.length | tn:'scadenzario.selectedCount' }}</span>
+        <b>{{ selectedTotal | currency:'EUR':'symbol':'1.2-2':'it' }}</b>
+        <button mat-button type="button" (click)="selection.clear()">{{ 'scadenzario.deselezionaTutto' | t }}</button>
+        <button mat-flat-button type="button" (click)="registra(selection.selected)">
+          {{ (lato === 'ENTRATA' ? 'scadenzario.dialog.registraIncasso' : 'scadenzario.dialog.registraPagamento') | t }}
         </button>
       </div>
-
-      @if (selection.hasValue()) {
-        <div style="margin-left:auto;display:flex;align-items:center;gap:8px;padding:0 4px;color:var(--primary);font-size:13px;font-weight:500">
-          <mat-icon style="font-size:16px;width:16px;height:16px">check_box</mat-icon>
-          {{ selection.selected.length | tn:'scadenzario.selectedCount' }}
-          · {{ selectedTotal | currency:'EUR':'symbol':'1.2-2':'it' }}
-          <button mat-icon-button type="button" style="width:28px;height:28px;line-height:28px" (click)="selection.clear()" [matTooltip]="'scadenzario.deselezionaTutto' | t" [attr.aria-label]="'scadenzario.deselezionaTutto' | t">
-            <mat-icon style="font-size:16px;width:16px;height:16px">close</mat-icon>
-          </button>
-        </div>
-      }
-    </div>
+    } @else {
+      <div class="filter-bar">
+        <mat-form-field class="search-field" appearance="outline">
+          <mat-label>{{ 'scadenzario.cerca' | t }}</mat-label>
+          <input matInput [ngModel]="testo" (ngModelChange)="cerca($event)">
+          <mat-icon matSuffix>search</mat-icon>
+        </mat-form-field>
+        <mat-select [(ngModel)]="filtroMese" (selectionChange)="onMeseChange()" [placeholder]="'scadenzario.filtri.tuttiMesi' | t" [attr.aria-label]="'scadenzario.filtri.tuttiMesi' | t">
+          <mat-option value="">{{ 'scadenzario.filtri.tuttiMesi' | t }}</mat-option>
+          @for (m of mesiOptions; track m.value) { <mat-option [value]="m.value">{{ m.label }}</mat-option> }
+        </mat-select>
+      </div>
+    }
 
     <table mat-table [dataSource]="dataSource" matSort matSortActive="dataScadenza" matSortDirection="asc" matSortDisableClear class="mat-mdc-table">
-
-      <!-- Checkbox -->
       <ng-container matColumnDef="select">
-        <th mat-header-cell *matHeaderCellDef style="width:48px;padding-right:0">
-          <mat-checkbox
-            [checked]="isAllSelected()"
-            [indeterminate]="isIndeterminate()"
-            (change)="toggleAll()"
-            [matTooltip]="'scadenzario.selezionaTutti' | t">
-          </mat-checkbox>
+        <th mat-header-cell *matHeaderCellDef class="c-sel">
+          <mat-checkbox [checked]="isAllSelected()" [indeterminate]="isIndeterminate()" (change)="toggleAll()"
+                        [matTooltip]="'scadenzario.selezionaTutti' | t" [aria-label]="'scadenzario.selezionaTutti' | t"></mat-checkbox>
         </th>
-        <td mat-cell *matCellDef="let item" style="width:48px;padding-right:0">
-          <mat-checkbox [checked]="selection.isSelected(item)" (change)="selection.toggle(item)"></mat-checkbox>
+        <td mat-cell *matCellDef="let item" class="c-sel" (click)="$event.stopPropagation()">
+          <mat-checkbox [checked]="selection.isSelected(item)" (change)="selection.toggle(item)" [aria-label]="(item.controparte || '') + ' ' + (item.numero || '')"></mat-checkbox>
         </td>
       </ng-container>
 
-      <!-- Direzione / Tipo chip -->
-      <ng-container matColumnDef="direzione">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'scadenzario.col.tipo' | t }}</th>
-        <td mat-cell *matCellDef="let item">
-          <span class="tipo-chip" [title]="(item.direzione === 'ENTRATA' ? 'scadenzario.direzione.entrata' : 'scadenzario.direzione.uscita') | t" [class.entrata]="item.direzione === 'ENTRATA'" [class.uscita]="item.direzione === 'USCITA'">
-            <mat-icon>{{ item.direzione === 'ENTRATA' ? 'arrow_downward' : 'arrow_upward' }}</mat-icon>
-            <span class="tipo-testo">{{ (item.direzione === 'ENTRATA' ? 'scadenzario.direzione.entrata' : 'scadenzario.direzione.uscita') | t }}</span>
-          </span>
-        </td>
-      </ng-container>
-
-      <!-- Numero -->
-      <ng-container matColumnDef="numero">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'scadenzario.col.numero' | t }}</th>
-        <td mat-cell *matCellDef="let item">
-          @if (item.tipo === 'manuale') {
-            <span class="stato-chip" style="color:var(--text-secondary)">{{ 'scadenzario.manuale.badge' | t }}</span>
-          } @else {
-            <b>{{ item.numero }}</b>
-          }
-        </td>
-      </ng-container>
-
-      <!-- Data scadenza -->
-      <ng-container matColumnDef="dataScadenza">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'scadenzario.col.dataScadenza' | t }}</th>
-        <td mat-cell *matCellDef="let item">
-          <span [class.text-scaduto]="item.scaduto">
-            {{ item.dataScadenza ? (item.dataScadenza | date:'dd/MM/yyyy') : '—' }}
-          </span>
-        </td>
-      </ng-container>
-
-      <!-- Controparte -->
       <ng-container matColumnDef="controparte">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'scadenzario.col.controparte' | t }}</th>
-        <td mat-cell *matCellDef="let item" class="cella-lunga" [title]="item.controparte || ''">{{ item.controparte || '—' }}</td>
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ (lato === 'ENTRATA' ? 'scadenzario.col.cliente' : 'scadenzario.col.fornitore') | t }}</th>
+        <td mat-cell *matCellDef="let item" class="cella-lunga c-chi" [title]="item.controparte || ''">{{ item.controparte || '—' }}</td>
       </ng-container>
 
-      <!-- Importo -->
-      <ng-container matColumnDef="totale">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header class="euro">{{ 'scadenzario.col.importo' | t }}</th>
-        <!-- Colore = direzione, come nel resto dell'app: entrate verdi, uscite rosse. -->
-        <td mat-cell *matCellDef="let item" [class.euro]="item.direzione !== 'USCITA'" [class.euro-neg]="item.direzione === 'USCITA'">
-          {{ (item.totale ?? 0) | currency:'EUR':'symbol':'1.2-2':'it' }}
+      <ng-container matColumnDef="numero">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'scadenzario.col.documento' | t }}</th>
+        <td mat-cell *matCellDef="let item" class="c-doc">
+          {{ item.tipo === 'manuale' ? ('scadenzario.manuale.badge' | t) : item.numero }}
+          @if (item.stato === 'BOZZA') { <span class="stato-chip bozza">{{ labelStato(item) }}</span> }
         </td>
       </ng-container>
 
-      <!-- Stato -->
-      <ng-container matColumnDef="stato">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header class="hide-tablet">{{ 'scadenzario.col.stato' | t }}</th>
-        <td mat-cell *matCellDef="let item" class="hide-tablet">
-          <span class="stato-chip" [class]="item.stato?.toLowerCase()">{{ labelStato(item) }}</span>
-        </td>
+      <ng-container matColumnDef="dataScadenza">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'scadenzario.dialog.colScadenza' | t }}</th>
+        <td mat-cell *matCellDef="let item" class="c-data">{{ item.dataScadenza ? (item.dataScadenza | date:'dd/MM/yyyy') : '—' }}</td>
       </ng-container>
 
-      <!-- Giorni mancanti -->
       <ng-container matColumnDef="giorni">
-        <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'scadenzario.col.giorni' | t }}</th>
-        <td mat-cell *matCellDef="let item" class="num">
-          @if (item.giorniMancanti !== null) {
-            <span class="giorni-badge" [class]="giorniBadgeClass(item)">
-              @if (item.scaduto) {
-                {{ i18n.t('scadenzario.giorniScaduti', { n: item.giorniMancanti ?? '' }) }}
-              } @else {
-                {{ i18n.t('scadenzario.giorniRestanti', { n: item.giorniMancanti ?? '' }) }}
-              }
-            </span>
-          } @else {
-            <span style="color:var(--text-tertiary)">—</span>
-          }
-        </td>
+        <th mat-header-cell *matHeaderCellDef class="hide-tablet"></th>
+        <td mat-cell *matCellDef="let item" class="c-quando hide-tablet" [class.scaduta]="item.scaduto" [class.vicina]="!item.scaduto && item.giorniMancanti !== null && item.giorniMancanti <= 7">{{ quando(item) }}</td>
       </ng-container>
 
-      <!-- Azioni -->
+      <ng-container matColumnDef="totale">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header class="num">{{ 'scadenzario.col.importo' | t }}</th>
+        <td mat-cell *matCellDef="let item" class="num c-importo">{{ (item.totale ?? 0) | currency:'EUR':'symbol':'1.2-2':'it' }}</td>
+      </ng-container>
+
       <ng-container matColumnDef="azioni">
         <th mat-header-cell *matHeaderCellDef></th>
-        <td mat-cell *matCellDef="let item" class="table-actions">
-          @if (item.tipo === 'fattura' && item.direzione === 'ENTRATA') {
-            <button mat-icon-button type="button"
-                    [matTooltip]="'scadenzario.azioni.sollecito' | t" [attr.aria-label]="'scadenzario.azioni.sollecito' | t"
-                    (click)="$event.stopPropagation(); inviaSollecito(item)">
-              <mat-icon>notifications_active</mat-icon>
-            </button>
-          } @else { <span class="posto-sollecito"></span> }
-          <button mat-icon-button type="button" color="primary"
-                  [matTooltip]="'scadenzario.azioni.segnaPagato' | t" [attr.aria-label]="'scadenzario.azioni.segnaPagato' | t"
-                  (click)="$event.stopPropagation(); segnaPagato(item)">
-            <mat-icon>check_circle</mat-icon>
-          </button>
+        <td mat-cell *matCellDef="let item" class="table-actions c-azioni" (click)="$event.stopPropagation()">
+          @if (item.tipo === 'fattura' && item.scaduto) {
+            <button mat-stroked-button type="button" class="az sollecita" [matTooltip]="'scadenzario.azioni.sollecito' | t" (click)="inviaSollecito(item)">{{ 'scadenzario.azioni.sollecita' | t }}</button>
+          } @else if (item.tipo === 'fattura') {
+            <button mat-icon-button type="button" class="az" [matTooltip]="'scadenzario.azioni.sollecito' | t" [attr.aria-label]="'scadenzario.azioni.sollecito' | t" (click)="inviaSollecito(item)"><mat-icon>mail</mat-icon></button>
+          }
+          <button mat-button type="button" class="az" (click)="registra([item])">{{ (lato === 'ENTRATA' ? 'scadenzario.azioni.incassa' : 'scadenzario.azioni.paga') | t }}</button>
         </td>
       </ng-container>
 
       <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-      <tr mat-row *matRowDef="let row; columns: displayedColumns;"
-          [class.row-scaduto]="row.scaduto"
-          [class.row-urgente]="!row.scaduto && row.giorniMancanti !== null && row.giorniMancanti <= 7"
-          [class.row-selected]="selection.isSelected(row)"
-          (click)="selection.toggle(row)"
-          style="cursor:pointer">
-      </tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns;" [class.row-selected]="selection.isSelected(row)" (click)="selection.toggle(row)"></tr>
       <tr class="mat-row" *matNoDataRow>
         <td class="mat-cell" [colSpan]="displayedColumns.length">
-          <app-empty-state [letturaKo]="caricamentoKo" compact icon="event_available" [title]="'scadenzario.empty.title' | t"
-            [message]="'scadenzario.empty.message' | t" />
+          <app-empty-state [letturaKo]="caricamentoKo" compact icon="event_available" [title]="'scadenzario.empty.title' | t" [message]="'scadenzario.empty.message' | t" />
         </td>
       </tr>
     </table>

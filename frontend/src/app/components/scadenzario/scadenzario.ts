@@ -1,5 +1,5 @@
 import { consumePrefill } from '../../utils/nav-prefill';
-import { inject, Component, OnInit, AfterViewInit, Inject, ViewChild } from '@angular/core';
+import { inject, Component, OnInit, AfterViewInit, ViewChild } from '@angular/core';
 import { ConfirmService } from '../shared/confirm-dialog';
 import { EmptyStateComponent } from '../shared/empty-state';
 import { CommonModule } from '@angular/common';
@@ -15,158 +15,18 @@ import { MatInputModule } from '@angular/material/input';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatDialogModule, MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatDialogModule, MatDialog } from '@angular/material/dialog';
 import { SelectionModel } from '@angular/cdk/collections';
-import { forkJoin } from 'rxjs';
+import { Observable, forkJoin } from 'rxjs';
 import { DataService } from '../../services/data.service';
-import { TipoPagamento } from '../../models';
 import { I18nService } from '../../services/i18n.service';
 import { TPipe } from '../../pipes/t.pipe';
 import { TnPipe } from '../../pipes/tn.pipe';
-import { isoOggi } from '../../utils/data-locale';
 import { EmailDialogComponent } from '../shared/email-dialog';
+import { Fascia, GruppoFascia, Lato, delLato, filtraScadenze, perFasce, sommaScadenze } from '../../utils/scadenze';
+import { SaldoDialogComponent, ScadenzarioItem } from './saldo-dialog';
 
-interface ScadenzarioItem {
-  id: number;
-  numero: string;
-  tipo: 'fattura' | 'acquisto' | 'manuale';
-  direzione: 'ENTRATA' | 'USCITA';
-  dataScadenza: string | null;
-  dataEmissione: string;
-  totale: number;
-  stato: string;
-  controparte: string | null;
-  email?: string | null;
-  telefono?: string | null;
-  giorniMancanti: number | null;
-  scaduto: boolean;
-}
 
-// ── Saldo Multiplo Dialog ────────────────────────────────────────────────────
-@Component({
-  selector: 'app-saldo-multiplo-dialog',
-  standalone: true,
-  imports: [CommonModule, FormsModule, MatDialogModule, MatButtonModule, MatIconModule,
-            MatFormFieldModule, MatInputModule, MatSelectModule, MatProgressSpinnerModule, TPipe, TnPipe],
-  template: `
-    <div mat-dialog-title class="dialog-hero">
-      <div class="dialog-hero-icon"><mat-icon>payments</mat-icon></div>
-      <div class="dialog-hero-text">
-        <span class="dialog-hero-title">{{ 'scadenzario.dialog.title' | t }}</span>
-        <span class="dialog-hero-sub">{{ data.items.length | tn:'scadenzario.dialog.docSelezionato' }}</span>
-      </div>
-    </div>
-
-    <mat-dialog-content style="min-width:480px;max-width:640px;padding:16px 24px">
-
-      <!-- Riepilogo documenti -->
-      <table style="width:100%;border-collapse:collapse;font-size:13px;margin-bottom:20px">
-        <thead>
-          <tr style="background:var(--bg-surface-2)">
-            <th style="text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);font-size:11px;font-weight:600;text-transform:uppercase;color:var(--text-tertiary)">{{ 'scadenzario.dialog.colNumero' | t }}</th>
-            <th style="text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);font-size:11px;font-weight:600;text-transform:uppercase;color:var(--text-tertiary)">{{ 'scadenzario.col.controparte' | t }}</th>
-            <th style="text-align:left;padding:7px 10px;border-bottom:1px solid var(--border);font-size:11px;font-weight:600;text-transform:uppercase;color:var(--text-tertiary)">{{ 'scadenzario.dialog.colScadenza' | t }}</th>
-            <th style="text-align:right;padding:7px 10px;border-bottom:1px solid var(--border);font-size:11px;font-weight:600;text-transform:uppercase;color:var(--text-tertiary)">{{ 'scadenzario.col.importo' | t }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (item of data.items; track item.id) {
-            <tr style="border-bottom:1px solid var(--border-subtle)">
-              <td style="padding:7px 10px;font-weight:600">
-                <span style="font-size:10px;background:{{ item.direzione === 'ENTRATA' ? '#dcfce7' : '#fee2e2' }};color:{{ item.direzione === 'ENTRATA' ? '#166534' : '#991b1b' }};padding:1px 6px;border-radius:3px;margin-right:5px">
-                  {{ item.tipo === 'fattura' ? 'FAT' : item.tipo === 'acquisto' ? 'ACQ' : (i18n.t('scadenzario.manuale.badge')) }}
-                </span>
-                {{ item.numero }}
-              </td>
-              <td style="padding:7px 10px;color:var(--text-secondary)">{{ item.controparte || '—' }}</td>
-              <td style="padding:7px 10px;color:var(--text-tertiary);font-size:12px">{{ item.dataScadenza ? (item.dataScadenza | date:'dd/MM/yyyy') : '—' }}</td>
-              <td style="padding:7px 10px;text-align:right;font-weight:600">{{ item.totale | currency:'EUR':'symbol':'1.2-2':'it' }}</td>
-            </tr>
-          }
-        </tbody>
-        <tfoot>
-          <tr>
-            <td colspan="3" style="padding:9px 10px;font-weight:600;background:var(--bg-surface-2);border-top:2px solid var(--border)">{{ 'scadenzario.dialog.totaleDaSaldare' | t }}</td>
-            <td style="padding:9px 10px;text-align:right;font-weight:700;font-size:15px;background:var(--bg-surface-2);border-top:2px solid var(--border);color:var(--text-primary)">{{ totale | currency:'EUR':'symbol':'1.2-2':'it' }}</td>
-          </tr>
-        </tfoot>
-      </table>
-
-      <!-- Parametri pagamento -->
-      <div style="background:var(--bg-surface-2);border-radius:8px;padding:16px;border:1px solid var(--border)">
-        <p style="margin:0 0 14px;font-size:12px;font-weight:600;text-transform:uppercase;color:var(--text-tertiary);letter-spacing:.05em">{{ 'scadenzario.dialog.parametriPagamento' | t }}</p>
-        <div style="display:flex;gap:12px;flex-wrap:wrap">
-          <mat-form-field style="flex:1;min-width:160px">
-            <mat-label>{{ 'scadenzario.dialog.dataPagamento' | t }}</mat-label>
-            <input matInput type="date" [(ngModel)]="dataPagamento">
-          </mat-form-field>
-          <mat-form-field style="flex:2;min-width:200px">
-            <mat-label>{{ 'scadenzario.dialog.tipoPagamento' | t }}</mat-label>
-            <mat-select [(ngModel)]="tipoPagamentoId" (ngModelChange)="onTipoPagamentoChange()">
-              <mat-option [value]="null">{{ 'scadenzario.dialog.nonSpecificato' | t }}</mat-option>
-              @for (tp of tipiPagamento; track tp.id) {
-                <mat-option [value]="tp.id">{{ tp.nome }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-          <mat-form-field style="flex:1;min-width:120px">
-            <mat-label>{{ 'scadenzario.dialog.conto' | t }}</mat-label>
-            <mat-select [(ngModel)]="conto">
-              <mat-option value="BANCA">
-                <mat-icon style="font-size:16px;vertical-align:middle;margin-right:4px">account_balance</mat-icon>{{ 'scadenzario.dialog.banca' | t }}
-              </mat-option>
-              <mat-option value="CASSA">
-                <mat-icon style="font-size:16px;vertical-align:middle;margin-right:4px">account_balance_wallet</mat-icon>{{ 'scadenzario.dialog.cassa' | t }}
-              </mat-option>
-            </mat-select>
-          </mat-form-field>
-        </div>
-      </div>
-
-    </mat-dialog-content>
-
-    <mat-dialog-actions align="end" style="padding:12px 24px 16px;gap:8px">
-      <button mat-button mat-dialog-close>{{ 'fatture.dialog.annulla' | t }}</button>
-      <button mat-flat-button [disabled]="!dataPagamento" (click)="confirm()"
-              style="background:linear-gradient(135deg,#11769b,#0891b2);color:#fff">
-        <mat-icon>check_circle</mat-icon>
-        {{ i18n.t('scadenzario.dialog.confermaSaldo', { n: data.items.length }) }}
-      </button>
-    </mat-dialog-actions>
-  `,
-})
-export class SaldoMultiploDialogComponent implements OnInit {
-  i18n = inject(I18nService);
-  tipiPagamento: TipoPagamento[] = [];
-  dataPagamento = isoOggi();
-  tipoPagamentoId: number | null = null;
-  conto: 'BANCA' | 'CASSA' = 'BANCA';
-
-  get totale() { return this.data.items.reduce((s, i) => s + (i.totale ?? 0), 0); }
-
-  constructor(
-    public dialogRef: MatDialogRef<SaldoMultiploDialogComponent>,
-    @Inject(MAT_DIALOG_DATA) public data: { items: ScadenzarioItem[] },
-    private ds: DataService
-  ) {}
-
-  ngOnInit() {
-    this.ds.getTipiPagamento().subscribe(t => { this.tipiPagamento = t.filter(x => x.attivo); });
-  }
-
-  onTipoPagamentoChange() {
-    const tp = this.tipiPagamento.find(t => t.id === this.tipoPagamentoId);
-    if (tp?.conto) this.conto = tp.conto as 'BANCA' | 'CASSA';
-  }
-
-  confirm() {
-    if (!this.dataPagamento) return;
-    this.dialogRef.close({ dataPagamento: this.dataPagamento, tipoPagamentoId: this.tipoPagamentoId, conto: this.conto });
-  }
-}
-
-// ── Main Component ───────────────────────────────────────────────────────────
 @Component({
   selector: 'app-scadenzario',
   standalone: true,
@@ -206,30 +66,25 @@ export class ScadenzarioComponent implements OnInit, AfterViewInit {
   private confirm = inject(ConfirmService);
   private allItems: ScadenzarioItem[] = [];
   dataSource = new MatTableDataSource<ScadenzarioItem>();
-  displayedColumns = ['select', 'direzione', 'numero', 'dataScadenza', 'controparte', 'totale', 'stato', 'giorni', 'azioni'];
+  readonly displayedColumns = ['select', 'controparte', 'numero', 'dataScadenza', 'giorni', 'totale', 'azioni'];
   selection = new SelectionModel<ScadenzarioItem>(true, []);
 
   @ViewChild(MatSort) sort!: MatSort;
   @ViewChild(MatPaginator) paginator!: MatPaginator;
 
-  // Filtri
+  // Cosa si sta guardando: incassi o pagamenti, e quale fascia di tempo.
+  lato: Lato = 'ENTRATA';
+  fascia: Fascia | null = null;
+  testo = '';
   filtroMese = '';
-  filtroVista: 'tutti' | 'in-scadenza' | 'scaduti' = 'tutti';
   aziendaNome = '';
 
   readonly mesiOptions: { value: string; label: string }[] = this.buildMesiOptions();
 
-  // KPI
-  get totDaIncassare() {
-    return this.allItems.filter(i => i.direzione === 'ENTRATA').reduce((s, i) => s + i.totale, 0);
-  }
-  get totDaPagare() {
-    return this.allItems.filter(i => i.direzione === 'USCITA').reduce((s, i) => s + i.totale, 0);
-  }
-  get countScaduti() { return this.allItems.filter(i => i.scaduto).length; }
-  get countInScadenza30() {
-    return this.allItems.filter(i => !i.scaduto && i.giorniMancanti !== null && i.giorniMancanti <= 30).length;
-  }
+  /** I due totali in alto, con la parte già scaduta. */
+  lati: { lato: Lato; titolo: string; totale: number; scaduto: number }[] = [];
+  /** Le fasce del lato scelto: importo e quante. */
+  fasce: GruppoFascia[] = [];
 
   get selectedTotal() { return this.selection.selected.reduce((s, i) => s + (i.totale ?? 0), 0); }
 
@@ -245,7 +100,8 @@ export class ScadenzarioComponent implements OnInit, AfterViewInit {
 
   ngOnInit() {
     // Dalla dashboard ("Fatture scadute"): apre già sulle voci scadute.
-    if (consumePrefill<string>('vista') === 'scaduti') this.filtroVista = 'scaduti';
+    if (consumePrefill<string>('vista') === 'scaduti') this.fascia = 'scadute';
+    if (consumePrefill<string>('lato') === 'USCITA') this.lato = 'USCITA';
     this.load();
     this.ds.getAzienda().subscribe({
       next: a => { this.aziendaNome = a?.ragioneSociale || ''; },
@@ -279,15 +135,36 @@ export class ScadenzarioComponent implements OnInit, AfterViewInit {
   }
 
   applyVista() {
-    let data = [...this.allItems];
-    if (this.filtroVista === 'scaduti')     data = data.filter(i => i.scaduto);
-    if (this.filtroVista === 'in-scadenza') data = data.filter(i => !i.scaduto && i.giorniMancanti !== null && i.giorniMancanti <= 30);
-    this.dataSource.data = data;
-    if (this.paginator) this.dataSource.paginator = this.paginator;
+    this.lati = (['ENTRATA', 'USCITA'] as const).map(lato => {
+      const sue = delLato(this.allItems, lato);
+      return {
+        lato,
+        titolo: lato === 'ENTRATA' ? 'scadenzario.kpi.daIncassare' : 'scadenzario.kpi.daPagare',
+        totale: sommaScadenze(sue),
+        scaduto: sommaScadenze(sue.filter(s => s.scaduto)),
+      };
+    });
+    const righe = delLato(this.allItems, this.lato);
+    this.fasce = perFasce(righe);
+    this.dataSource.data = filtraScadenze(righe, this.fascia, this.testo);
+    // Le righe che non si vedono più non restano selezionate di nascosto.
+    const visibili = new Set(this.dataSource.data);
+    this.selection.deselect(...this.selection.selected.filter(r => !visibili.has(r)));
+    this.paginator?.firstPage();
   }
 
   onMeseChange() { this.load(); }
-  setVista(v: 'tutti' | 'in-scadenza' | 'scaduti') { this.filtroVista = v; this.applyVista(); }
+  scegliLato(lato: Lato) { this.lato = lato; this.fascia = null; this.applyVista(); }
+  scegliFascia(f: Fascia | null) { this.fascia = f; this.applyVista(); }
+  cerca(testo: string) { this.testo = testo; this.applyVista(); }
+
+  /** "da 12 giorni", "oggi", "tra 5 giorni". */
+  quando(item: ScadenzarioItem): string {
+    if (item.giorniMancanti === null) return '';
+    const n = Math.abs(item.giorniMancanti);
+    if (!n) return this.i18n.t('scadenzario.quando.oggi');
+    return this.i18n.tn(item.scaduto ? 'scadenzario.quando.da' : 'scadenzario.quando.tra', n);
+  }
 
   inviaSollecito(item: ScadenzarioItem) {
     if (item.tipo !== 'fattura') return;
@@ -296,7 +173,7 @@ export class ScadenzarioComponent implements OnInit, AfterViewInit {
       width: '520px',
       maxWidth: '96vw',
       data: {
-        title: this.i18n.t('scadenzario.azioni.sollecitoTitle', { numero: item.numero }),
+        title: this.i18n.t('scadenzario.azioni.sollecitoTitle', { numero: item.numero || '' }),
         subtitle: item.controparte || '',
         destinatario: item.email || '',
         telefono: item.telefono || '',
@@ -322,86 +199,45 @@ export class ScadenzarioComponent implements OnInit, AfterViewInit {
     });
   }
 
-  async segnaPagato(item: ScadenzarioItem) {
-    if (item.tipo === 'manuale') {
-      const importoFmt = item.totale.toLocaleString('it-IT', { style: 'currency', currency: 'EUR', useGrouping: true });
-      if (!await this.confirm.ask(this.i18n.t('scadenzario.msg.confermaSegnaPagato', { label: this.i18n.t('scadenzario.manuale.badge'), numero: item.controparte || '', importo: importoFmt }))) return;
-      this.ds.saldaPagamento(item.id).subscribe({
-        next: () => { this.snack.open(this.i18n.t('scadenzario.msg.pagamentoRegistrato'), '', { duration: 2500 }); this.load(); },
-        error: () => this.snack.open(this.i18n.t('scadenzario.msg.errorePagamento'), '', { duration: 3000 }),
-      });
-      return;
-    }
-    const label = this.i18n.t(item.tipo === 'fattura' ? 'scadenzario.msg.fattura' : 'scadenzario.msg.acquisto');
-    const importoFmt = item.totale.toLocaleString('it-IT', { style: 'currency', currency: 'EUR', useGrouping: true });
-    if (!await this.confirm.ask(this.i18n.t('scadenzario.msg.confermaSegnaPagato', { label, numero: item.numero, importo: importoFmt }))) return;
-    const today = isoOggi();
-    this.ds.createPagamento({
-      dataPagamento: today,
-      importo: item.totale,
-      metodo: 'Bonifico',
-      tipo: item.direzione,
-      conto: 'BANCA',
-      fatturaId: item.tipo === 'fattura' ? item.id : null,
-      acquistoId: item.tipo === 'acquisto' ? item.id : null,
-    }).subscribe({
-      next: () => { this.snack.open(this.i18n.t('scadenzario.msg.pagamentoRegistrato'), '', { duration: 2500 }); this.load(); },
-      error: () => this.snack.open(this.i18n.t('scadenzario.msg.errorePagamento'), '', { duration: 3000 }),
-    });
-  }
-
-  saldoMultiplo() {
-    const items = this.selection.selected;
+  async registra(items: ScadenzarioItem[]) {
     if (!items.length) return;
+    const documenti = items.filter(i => i.tipo !== 'manuale');
     const manuali = items.filter(i => i.tipo === 'manuale');
-    const altri = items.filter(i => i.tipo !== 'manuale');
-    const eseguiManuali = () => forkJoin(manuali.map(i => this.ds.saldaPagamento(i.id)));
-
-    if (!altri.length) {
-      eseguiManuali().subscribe({
-        next: () => { this.snack.open(this.i18n.tn('scadenzario.msg.pagamentiRegistrati', items.length), '', { duration: 2500 }); this.load(); },
-        error: () => this.snack.open(this.i18n.t('scadenzario.msg.erroreSaldoMultiplo'), '', { duration: 3000 }),
-      });
+    if (!documenti.length) {
+      if (await this.confermaManuali(manuali)) this.salva(manuali.map(i => this.ds.saldaPagamento(i.id)), items.length);
       return;
     }
-    const ref = this.dialog.open(SaldoMultiploDialogComponent, {
-      data: { items: [...altri] },
-      width: '620px', maxWidth: '98vw',
-    });
-    ref.afterClosed().subscribe(result => {
-      if (!result) return;
-      const { dataPagamento, tipoPagamentoId, conto } = result;
-      const calls = [
-        ...altri.map(item =>
-          this.ds.createPagamento({
-            dataPagamento,
-            importo: item.totale,
-            tipo: item.direzione,
-            tipoPagamentoId: tipoPagamentoId || null,
-            conto,
-            fatturaId: item.tipo === 'fattura' ? item.id : null,
-            acquistoId: item.tipo === 'acquisto' ? item.id : null,
-          })
-        ),
-        ...(manuali.length ? [eseguiManuali()] : []),
-      ];
-      forkJoin(calls).subscribe({
-        next: () => {
-          this.snack.open(
-            this.i18n.tn('scadenzario.msg.pagamentiRegistrati', items.length),
-            '', { duration: 2500 }
-          );
-          this.load();
-        },
-        error: () => this.snack.open(this.i18n.t('scadenzario.msg.erroreSaldoMultiplo'), '', { duration: 3000 }),
+    this.dialog.open(SaldoDialogComponent, { data: { items }, width: '620px', maxWidth: '96vw' })
+      .afterClosed().subscribe(scelta => {
+        if (!scelta) return;
+        this.salva([
+          ...documenti.map(i => this.ds.createPagamento({
+            dataPagamento: scelta.dataPagamento,
+            importo: i.totale,
+            tipo: i.direzione,
+            tipoPagamentoId: scelta.tipoPagamentoId || null,
+            conto: scelta.conto,
+            fatturaId: i.tipo === 'fattura' ? i.id : null,
+            acquistoId: i.tipo === 'acquisto' ? i.id : null,
+          })),
+          ...manuali.map(i => this.ds.saldaPagamento(i.id)),
+        ], items.length);
       });
-    });
   }
 
-  giorniBadgeClass(item: ScadenzarioItem): string {
-    if (item.scaduto) return 'badge-scaduto';
-    if (item.giorniMancanti !== null && item.giorniMancanti <= 7) return 'badge-warning';
-    return 'badge-ok';
+  private confermaManuali(items: ScadenzarioItem[]): Promise<boolean> {
+    return this.confirm.ask(this.i18n.t('scadenzario.msg.confermaManuale', {
+      nome: items.map(i => i.controparte || this.i18n.t('scadenzario.manuale.badge')).join(', '),
+      importo: sommaScadenze(items).toLocaleString('it-IT', { style: 'currency', currency: 'EUR', useGrouping: true }),
+    }));
+  }
+
+  private salva(chiamate: Observable<unknown>[], n: number) {
+    forkJoin(chiamate).subscribe({
+      next: () => { this.snack.open(this.i18n.tn('scadenzario.msg.pagamentiRegistrati', n), '', { duration: 2500 }); this.load(); },
+      // Qualcuna può essere passata: si rilegge, così l'elenco dice il vero.
+      error: () => { this.snack.open(this.i18n.t('scadenzario.msg.erroreSaldoMultiplo'), '', { duration: 4000, panelClass: 'snack-error' }); this.load(); },
+    });
   }
 
   private buildMesiOptions(): { value: string; label: string }[] {

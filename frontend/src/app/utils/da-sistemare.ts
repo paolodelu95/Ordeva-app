@@ -143,7 +143,7 @@ function daPagare(d: DatiDaSistemare, f: Formati): VoceDaSistemare | null {
   else if (datate.length) dettaglio = { chiave: 'dashboard.voce.pagare.prossima', params: { data: f.data(datate[0].dataScadenza!) } };
   return {
     id: 'pagare', n: righe.length, urgente: false, titolo: titolo('pagare', righe.length),
-    dettaglio, importo: somma(righe), azione: 'dashboard.voce.vedi', link: '/scadenzario',
+    dettaglio, importo: somma(righe), azione: 'dashboard.voce.vedi', link: '/scadenzario', state: { lato: 'USCITA' },
   };
 }
 
