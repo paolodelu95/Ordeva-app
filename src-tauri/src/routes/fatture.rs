@@ -703,6 +703,24 @@ pub(crate) const SQL_STORNATO: &str = "COALESCE((SELECT SUM(ncr.quantita*ncr.pre
      FROM note_credito nc JOIN note_credito_righe ncr ON ncr.nota_credito_id=nc.id \
      WHERE nc.fattura_id=f.id AND nc.stato != 'ANNULLATA'),0)";
 
+/// Totale del documento e quanto resta da saldare: tolti i pagamenti già avvenuti
+/// (non le rate ancora da pagare) e, per le fatture, le note di credito. È lo
+/// stesso conto dello scadenzario: chi sollecita deve chiedere quella cifra.
+pub(crate) fn totale_e_residuo(conn: &Connection, fattura: bool, id: i64) -> rusqlite::Result<(f64, f64)> {
+    let (tabella, righe, chiave, stornato) =
+        if fattura { ("fatture", "fatture_righe", "fattura_id", SQL_STORNATO) } else { ("acquisti", "acquisti_righe", "acquisto_id", "0") };
+    let (totale, tolto): (f64, f64) = conn.query_row(
+        &format!(
+            "SELECT COALESCE((SELECT SUM(r.quantita*r.prezzo*(1-COALESCE(r.sconto,0)/100.0)*(1+COALESCE(r.iva,0)/100.0)) FROM {righe} r WHERE r.{chiave}=f.id),0), \
+                    COALESCE((SELECT SUM(p.importo) FROM pagamenti p WHERE p.{chiave}=f.id AND p.saldato=1),0) + {stornato} \
+             FROM {tabella} f WHERE f.id=?1"
+        ),
+        [id],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    Ok((crate::fiscale::round2(totale), crate::fiscale::round2(totale - tolto)))
+}
+
 /// Scarto ammesso confrontando importi in euro: sotto il centesimo è
 /// arrotondamento, non un residuo da incassare.
 const TOLLERANZA: f64 = 0.01;

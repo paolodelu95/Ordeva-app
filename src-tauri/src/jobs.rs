@@ -12,6 +12,7 @@ use serde_json::json;
 
 use crate::db::{AppState, DEFAULT_TENANT};
 use crate::routes::email;
+use crate::routes::fatture::totale_e_residuo;
 use crate::routes::fatture_ricorrenti::emetti_template;
 use crate::web;
 
@@ -57,8 +58,23 @@ pub fn run_due_recurring(state: &AppState) {
     }
 }
 
-/// id, numero, data, cliente, email, giorni di scadenza, fine mese, totale.
-type FatturaDaSollecitare = (i64, String, String, String, String, i64, bool, f64);
+/// id, numero, data, cliente, email, giorni di scadenza, fine mese.
+type FatturaDaSollecitare = (i64, String, String, String, String, i64, bool);
+
+/// Il testo del sollecito automatico: chiede il residuo, non il totale.
+fn testo_sollecito(cliente: &str, numero: &str, data: &str, (totale, residuo): (f64, f64), ritardo: i64, ragione: &str) -> String {
+    let importo = if totale - residuo > 0.01 {
+        format!("con un residuo di {} su un totale di {}", email::fmt_intl(residuo), email::fmt_intl(totale))
+    } else {
+        format!("per un importo di {}", email::fmt_intl(residuo))
+    };
+    let giorni = if ritardo == 1 { "giorno" } else { "giorni" };
+    format!(
+        "Gentile {cliente},\n\nLa fattura n. {numero} del {data}, {importo}, risulta scaduta da {ritardo} {giorni}.\n\n\
+         La preghiamo di provvedere al pagamento al più presto o di contattarci per qualsiasi chiarimento.\n\n\
+         Cordiali saluti,\n{ragione}"
+    )
+}
 
 /// Invia i solleciti automatici per le fatture scadute (cron delle 8:00).
 /// No-op se SMTP non è configurato; massimo un sollecito al giorno per fattura.
@@ -97,8 +113,7 @@ pub fn invia_solleciti_automatici(state: &AppState) {
     let fatture: Vec<FatturaDaSollecitare> = {
         let mut stmt = match conn.prepare(
             "SELECT f.id, f.numero, f.data_emissione, c.ragione_sociale, c.email,
-                    COALESCE(tp.giorni_scadenza, 30) AS giorni, COALESCE(tp.fine_mese, 0) AS fine_mese,
-                    COALESCE((SELECT SUM(quantita*prezzo*(1-COALESCE(sconto,0)/100.0)*(1+COALESCE(iva,0)/100.0)) FROM fatture_righe WHERE fattura_id=f.id),0) AS totale
+                    COALESCE(tp.giorni_scadenza, 30) AS giorni, COALESCE(tp.fine_mese, 0) AS fine_mese
              FROM fatture f JOIN clienti c ON f.cliente_id=c.id
              LEFT JOIN tipi_pagamento tp ON f.tipo_pagamento_id=tp.id
              WHERE f.stato='EMESSA' AND c.email != ''",
@@ -116,7 +131,6 @@ pub fn invia_solleciti_automatici(state: &AppState) {
                     r.get::<_, Option<String>>(4)?.unwrap_or_default(),
                     r.get::<_, i64>(5)?,
                     r.get::<_, i64>(6)? == 1,
-                    r.get::<_, f64>(7)?,
                 ))
             })
             .and_then(|m| m.collect::<Result<Vec<_>, _>>())
@@ -127,7 +141,7 @@ pub fn invia_solleciti_automatici(state: &AppState) {
     };
 
     let mut inviati = 0;
-    for (id, numero, data_em, cliente_nome, cliente_email, giorni, fine_mese, totale) in fatture {
+    for (id, numero, data_em, cliente_nome, cliente_email, giorni, fine_mese) in fatture {
         let scad_days = match web::data_scadenza(&data_em, giorni, fine_mese).as_deref().and_then(web::days_of) {
             Some(d) => d,
             None => continue,
@@ -146,22 +160,18 @@ pub fn invia_solleciti_automatici(state: &AppState) {
         if esiste {
             continue;
         }
-        let giorni_ritardo = today - scad_days;
+        let (totale, residuo) = match totale_e_residuo(&conn, true, id) {
+            Ok(x) => x,
+            Err(e) => {
+                tracing::error!("[solleciti] residuo della fattura {numero} non calcolato: {e}");
+                continue;
+            }
+        };
+        if residuo <= 0.01 {
+            continue; // già coperta da acconti o note di credito
+        }
         let subject = format!("Sollecito pagamento – Fattura n. {numero}");
-        let text = [
-            format!("Gentile {cliente_nome},"),
-            String::new(),
-            format!(
-                "La fattura n. {numero} del {data_em} per un importo di € {:.2} risulta scaduta da {giorni_ritardo} giorn{}.",
-                totale,
-                if giorni_ritardo == 1 { "o" } else { "i" }
-            ),
-            String::new(),
-            "La preghiamo di provvedere al pagamento al più presto o di contattarci per qualsiasi chiarimento.".to_string(),
-            String::new(),
-            format!("Cordiali saluti,\n{ragione}"),
-        ]
-        .join("\n");
+        let text = testo_sollecito(&cliente_nome, &numero, &data_em, (totale, residuo), today - scad_days, &ragione);
 
         match email::send_mail(&conn, &json!(cliente_email), &subject, &text, false) {
             Ok(()) => {
@@ -176,5 +186,31 @@ pub fn invia_solleciti_automatici(state: &AppState) {
     }
     if inviati > 0 {
         tracing::info!("[solleciti] inviati {inviati} solleciti automatici");
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn il_sollecito_chiede_solo_quanto_resta() {
+        let conn = rusqlite::Connection::open_in_memory().unwrap();
+        conn.execute_batch(include_str!("schema/tenant.sql")).unwrap();
+        conn.execute_batch(
+            "INSERT INTO clienti (id, ragione_sociale) VALUES (1,'Rossi');
+             INSERT INTO fatture (id, numero, data_emissione, cliente_id, stato) VALUES (1,'7','2026-01-01',1,'EMESSA');
+             INSERT INTO fatture_righe (fattura_id, descrizione, quantita, prezzo, iva) VALUES (1,'x',1,1000,22);
+             INSERT INTO pagamenti (data_pagamento, importo, metodo, fattura_id, saldato) VALUES ('2026-01-05',220,'BONIFICO',1,1),('2026-03-05',500,'BONIFICO',1,0);
+             INSERT INTO note_credito (id, numero, data_emissione, cliente_id, fattura_id, stato) VALUES (1,'N1','2026-01-10',1,1,'EMESSA');
+             INSERT INTO note_credito_righe (nota_credito_id, descrizione, quantita, prezzo, iva) VALUES (1,'x',1,100,22);",
+        )
+        .unwrap();
+        // 1220 − 220 incassati − 122 stornati; la rata da 500 non è ancora arrivata.
+        let importi = totale_e_residuo(&conn, true, 1).unwrap();
+        assert_eq!(importi, (1220.0, 878.0));
+        let testo = testo_sollecito("Rossi", "7", "2026-01-01", importi, 1, "Ditta");
+        assert!(testo.contains(&email::fmt_intl(878.0)) && testo.contains("da 1 giorno."), "{testo}");
+        assert!(!testo_sollecito("Rossi", "7", "2026-01-01", (100.0, 100.0), 2, "Ditta").contains("totale"));
     }
 }

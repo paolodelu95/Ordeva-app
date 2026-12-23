@@ -23,7 +23,7 @@ mod conti_acquisto;
 mod ddt;
 pub(crate) mod email;
 mod fattura_xml;
-mod fatture;
+pub(crate) mod fatture;
 pub(crate) mod fatture_ricorrenti;
 pub(crate) mod fornitori;
 mod google_sync;

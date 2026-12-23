@@ -14,6 +14,7 @@ use serde_json::{json, Value};
 use crate::web::{SQL_SCADENZA_FATTURA, SQL_SCADENZA_ACQUISTO};
 use crate::db::AppState;
 use crate::error::{ApiError, ApiResult};
+use crate::routes::fatture::totale_e_residuo;
 use crate::web::tenant_conn;
 
 pub fn routes() -> Router<AppState> {
@@ -35,7 +36,7 @@ pub fn routes() -> Router<AppState> {
 }
 
 // ── formattazione valuta it-IT (Intl currency: NBSP + € finale, grouping ≥10000) ──
-fn fmt_intl(n: f64) -> String {
+pub(crate) fn fmt_intl(n: f64) -> String {
     let neg = n < 0.0;
     let cents = (n.abs() * 100.0).round() as i64;
     let int_part = cents / 100;
@@ -585,21 +586,7 @@ async fn send_sollecito(
     if let Err(e) = assert_safe_recipient(Some(&dest_val)) {
         return Err(ApiError::Status(StatusCode::INTERNAL_SERVER_ERROR, e));
     }
-    let pagati: f64 = conn
-        .query_row(
-            if is_fat { "SELECT COALESCE(SUM(importo),0) FROM pagamenti WHERE fattura_id=?" } else { "SELECT COALESCE(SUM(importo),0) FROM pagamenti WHERE acquisto_id=?" },
-            params![id],
-            |r| r.get(0),
-        )
-        .unwrap_or(0.0);
-    let tot: f64 = conn
-        .query_row(
-            if is_fat { "SELECT COALESCE(SUM(quantita*prezzo*(1-COALESCE(sconto,0)/100)*(1+iva/100)),0) FROM fatture_righe WHERE fattura_id=?" } else { "SELECT COALESCE(SUM(quantita*prezzo*(1-COALESCE(sconto,0)/100)*(1+iva/100)),0) FROM acquisti_righe WHERE acquisto_id=?" },
-            params![id],
-            |r| r.get(0),
-        )
-        .unwrap_or(0.0);
-    let rimanente = tot - pagati;
+    let (tot, rimanente) = totale_e_residuo(&conn, is_fat, id)?;
     let tipo_label = if is_fat { "Fattura" } else { "Acquisto" };
     let note = body_note(&b);
     let note_html = match note {
@@ -781,10 +768,8 @@ async fn preview(
             } else {
                 conn.query_row("SELECT a.numero, a.data_emissione, f.email, f.ragione_sociale FROM acquisti a LEFT JOIN fornitori f ON a.fornitore_id=f.id WHERE a.id=?", params![id], |r| Ok((r.get::<_, Option<String>>(0)?.unwrap_or_default(), r.get::<_, Option<String>>(1)?.unwrap_or_default(), r.get::<_, Option<String>>(2)?, r.get::<_, Option<String>>(3)?.unwrap_or_default()))).ok()
             };
+            let (tot, residuo) = if row.is_some() { totale_e_residuo(&conn, is_fat, id)? } else { (0.0, 0.0) };
             row.map(|(numero, data, email, cli)| {
-                let pagati: f64 = conn.query_row(if is_fat { "SELECT COALESCE(SUM(importo),0) FROM pagamenti WHERE fattura_id=?" } else { "SELECT COALESCE(SUM(importo),0) FROM pagamenti WHERE acquisto_id=?" }, params![id], |r| r.get(0)).unwrap_or(0.0);
-                let tot: f64 = conn.query_row(if is_fat { "SELECT COALESCE(SUM(quantita*prezzo*(1-COALESCE(sconto,0)/100)*(1+iva/100)),0) FROM fatture_righe WHERE fattura_id=?" } else { "SELECT COALESCE(SUM(quantita*prezzo*(1-COALESCE(sconto,0)/100)*(1+iva/100)),0) FROM acquisti_righe WHERE acquisto_id=?" }, params![id], |r| r.get(0)).unwrap_or(0.0);
-                let residuo = tot - pagati;
                 let label = if is_fat { "Fattura" } else { "Acquisto" };
                 let def_body = [corpo.clone(), String::new(), format!("{label} n. {numero} del {data}"), format!("Importo residuo da saldare: {}", fmt_intl(residuo)), String::new(), saluti.clone()].join("\n");
                 let (subj, body) = apply_tpl("sollecito", format!("Sollecito pagamento – {label} n. {numero}"), def_body, &cli, &numero, &data, Some(tot), Some(residuo));
