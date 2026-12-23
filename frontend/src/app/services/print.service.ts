@@ -1,6 +1,6 @@
 import { Component, Inject, Injectable, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { forkJoin, firstValueFrom } from 'rxjs';
+import { catchError, forkJoin, firstValueFrom, of } from 'rxjs';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { MatDialog, MatDialogModule, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -13,10 +13,16 @@ import { environment } from '../../environments/environment';
 import { DataService } from './data.service';
 import { DesktopService } from './desktop.service';
 import { I18nService } from './i18n.service';
-import { Azienda, TemplateConfig, DocType, SectionKey, ColumnKey, TableColumnConfig, Listino, ListinoPrezzo, ListinoSezione, ListinoColonnaStdKey, LISTINI_TEMI, mergeColonneCfg, Buono } from '../models';
+import { Azienda, TemplateConfig, DocStile, DocType, SectionKey, ColumnKey, TableColumnConfig, Listino, ListinoPrezzo, ListinoSezione, ListinoColonnaStdKey, LISTINI_TEMI, mergeColonneCfg, Buono } from '../models';
 import { SAMPLE_AZIENDA, SAMPLE_FATTURA } from './print-sample-data';
 import { isoOggi } from '../utils/data-locale';
 import { calcolaTotaliFiscali } from '../utils/doc-calc';
+import { calcolaScadenza, pagaConBonifico } from '../utils/scadenza';
+import { localeForLang } from '../utils/format';
+import { TEMPLATE_PREDEFINITO } from './template-presets';
+import {
+  FONDO, TelaStampa, TotaliStampa, altezzaTotali, cedola, frase, notaDecisa, partiDecise, testataDecisa, totaliDecisi,
+} from './stampa-deciso';
 
 import { PdfPreviewDialogComponent } from './pdf-preview-dialog';
 export { PdfPreviewDialogComponent };
@@ -25,6 +31,7 @@ type RGB = [number, number, number];
 
 // Costanti di default (= valori storici, garantiscono output identico senza config)
 const PR: RGB = [79, 70, 229];
+const PR_DECISO: RGB = [11, 63, 69];
 const DK: RGB = [26, 26, 46];
 const GR: RGB = [100, 116, 139];
 const LG: RGB = [240, 242, 248];
@@ -66,7 +73,7 @@ const DEFAULT_ORDER: Record<DocType, SectionKey[]> = {
 };
 
 interface ResolvedTemplateConfig {
-  stile: 'classico' | 'moderno' | 'minimal';
+  stile: DocStile;
   colorsAccentExplicit: boolean;
   colors: {
     accent: RGB; text: RGB; muted: RGB; lightBg: RGB; rowAlt: RGB;
@@ -123,7 +130,7 @@ export class PrintService {
   // ── Config resolution ───────────────────────────────────────────────────────
 
   private getTemplateConfig(az: Azienda): TemplateConfig {
-    return az.templateConfig ?? { stile: 'classico' };
+    return az.templateConfig ?? TEMPLATE_PREDEFINITO;
   }
 
   /** Risolve config (con eventuale override per-tipo) in tutti-i-campi-valorizzati. Assenza ⇒ output odierno. */
@@ -145,7 +152,7 @@ export class PrintService {
 
     // accent: colors.accent (nuovo) > accentColor (legacy) > PR. "Explicit" solo se via colors.accent.
     const colorsAccentExplicit = isHex(colors?.accent);
-    const accent = colorsAccentExplicit ? hexToRgb(colors!.accent!) : colorOr(base.accentColor, PR);
+    const accent = colorsAccentExplicit ? hexToRgb(colors!.accent!) : colorOr(base.accentColor, stile === 'deciso' ? PR_DECISO : PR);
 
     const scale = typeof typography?.fontScale === 'number'
       ? Math.min(1.2, Math.max(0.85, typography.fontScale)) : 1;
@@ -245,9 +252,14 @@ export class PrintService {
 
   /** Anteprima live di una bozza/modifica di Fattura senza salvare nel DB. */
   previewFatturaDraft(doc: any) {
-    this.ds.getAzienda().subscribe({
-      next: async az => {
-        const pdf = await this.buildFattura(doc, az);
+    forkJoin({
+      az: this.ds.getAzienda(),
+      // La scadenza la calcola il server solo per le fatture salvate.
+      tipi: doc.tipoPagamentoId ? this.ds.getTipiPagamento().pipe(catchError(() => of([]))) : of([]),
+    }).subscribe({
+      next: async ({ az, tipi }) => {
+        const dataScadenza = calcolaScadenza(doc.dataEmissione, tipi.find(t => t.id === doc.tipoPagamentoId));
+        const pdf = await this.buildFattura({ ...doc, dataScadenza }, az);
         const num = (doc.numero || 'bozza').toString().replace(/[\/\\:]/g, '-');
         this.showPreview(pdf, `Anteprima_Fattura_${num}.pdf`, !doc.id);
       },
@@ -444,6 +456,7 @@ export class PrintService {
       riferimenti: (yy) => (this.resolved.visibility.showRiferimenti && doc.riferimenti?.length) ? this.riferimentiBox(pdf, yy, doc.riferimenti) : yy,
       note: (yy) => doc.note ? this.noteBox(pdf, yy, doc.note) : yy,
     });
+    if (this.deciso && this.blockVisible('pagamento')) this.cedolaFattura(pdf, y, doc, az);
     this.footer(pdf, az);
     return pdf;
   }
@@ -887,6 +900,13 @@ export class PrintService {
   private hdrListino(doc: jsPDF, az: Azienda, titolo: string, dataStr: string, logo: any, accentOverride?: RGB): number {
     const C = this.resolved.colors;
 
+    if (this.deciso) {
+      const tela = this.tela(doc);
+      const t = accentOverride ? { ...tela, C: { ...tela.C, accent: accentOverride } } : tela;
+      return testataDecisa(t, az.ragioneSociale || '', titolo || frase(this.i18n.t('stampa.tipo.listino')),
+        [`${this.i18n.t('stampa.aggiornatoAl')} ${this.fd(dataStr)}`, ...this.azInfoLines(az, true)], logo, this.resolved.logo.align);
+    }
+
     if (this.resolved.stile === 'moderno') {
       const ac = accentOverride ?? this.ac();
       const bandH = 36;
@@ -987,13 +1007,35 @@ export class PrintService {
 
   // ── Header dispatch ────────────────────────────────────────────────────────
 
+  private get deciso(): boolean { return this.resolved.stile === 'deciso'; }
+
+  /** Ciò che serve alle funzioni di disegno dello stile "Deciso". */
+  private tela(doc: jsPDF): TelaStampa {
+    return {
+      doc, F: (pt, style = 'normal') => this.F(doc, pt, style), C: this.resolved.colors,
+      sinistra: this.ML, destra: PW - this.resolved.margins.right, scala: this.resolved.fontScale,
+    };
+  }
+
+  /** Se un blocco alto `h` non ci sta prima del piè di pagina, prosegue su una pagina nuova. */
+  private spazio(doc: jsPDF, y: number, h: number): number {
+    if (y + h <= FONDO) return y;
+    doc.addPage();
+    return this.ML + 4;
+  }
+
   private doHdr(doc: jsPDF, az: Azienda, type: string, subtitle: string, numero: string, data: string, logo: any): number {
+    if (this.deciso) {
+      const del = data ? `${this.i18n.t('stampa.del').toLowerCase()} ${this.dataEstesa(data)}` : '';
+      return testataDecisa(this.tela(doc), az.ragioneSociale || '', `${frase(type)} ${numero ?? ''}`.trim(), [del, subtitle], logo, this.resolved.logo.align);
+    }
     if (this.resolved.stile === 'moderno') return this.hdrModerno(doc, az, type, subtitle, numero, data, logo);
     if (this.resolved.stile === 'minimal') return this.hdrMinimal(doc, az, type, subtitle, numero, data, logo);
     return this.hdrClassico(doc, az, type, subtitle, numero, data, logo);
   }
 
   private doParties(doc: jsPDF, y: number, left: { lbl: string; name: string; lines: string[] }, right: { lbl: string; name: string; lines: string[] }): number {
+    if (this.deciso) return partiDecise(this.tela(doc), y, left, right);
     if (this.resolved.stile === 'moderno') return this.partiesModerno(doc, y, left, right);
     if (this.resolved.stile === 'minimal') return this.partiesMinimal(doc, y, left, right);
     return this.partiesClassico(doc, y, left, right);
@@ -1229,7 +1271,26 @@ export class PrintService {
 
   // ── Table (data-driven columns) ──────────────────────────────────────────────
 
-  private cellValue(key: ColumnKey, r: any, rowNum: number): any {
+  /** Nello stile "Deciso" il codice ha una colonna sua, se almeno una riga ne ha uno. */
+  private colonneStampa(righe: any[]): (ResolvedColumn & { parte?: 'codice' | 'descrizione' })[] {
+    const cols = this.resolved.columns.filter(c => c.visible);
+    if (!this.deciso) return cols;
+    const conCodice = righe.some(r => r.tipo !== 'NOTA' && r.codiceProdotto);
+    return cols.flatMap(c => {
+      if (c.key !== 'codiceDescrizione') return [c];
+      const standard = c.label === this.i18n.t('stampa.col.codiceDescrizione');
+      const descrizione = { ...c, parte: 'descrizione' as const, label: standard ? this.i18n.t('stampa.col.descrizione') : c.label };
+      return conCodice
+        ? [{ ...c, parte: 'codice' as const, label: this.i18n.t('stampa.col.codice'), width: 21, align: 'left' as const }, descrizione]
+        : [descrizione];
+    });
+  }
+
+  private cellValue(col: ResolvedColumn & { parte?: 'codice' | 'descrizione' }, r: any, rowNum: number): any {
+    const key = col.key;
+    if (col.parte === 'codice') return r.codiceProdotto || '';
+    if (col.parte === 'descrizione') return r.descrizione || '';
+    if (this.deciso && key === 'sconto' && !r.sconto) return '';
     const imp = (r.quantita || 0) * (r.prezzo || 0) * (1 - (r.sconto || 0) / 100);
     const descText = r.codiceProdotto ? `[${r.codiceProdotto}]  ${r.descrizione || ''}` : (r.descrizione || '');
     switch (key) {
@@ -1247,7 +1308,7 @@ export class PrintService {
   private table(doc: jsPDF, y: number, righe: any[], immagini?: Map<number, RigaImg>): number {
     const C = this.resolved.colors;
     const fs = this.resolved.fontScale;
-    const cols = this.resolved.columns.filter(c => c.visible);
+    const cols = this.colonneStampa(righe);
     // Colonna miniatura accanto al codice, solo se almeno una riga ha un'immagine.
     const showImg = !!immagini && righe.some(r => r.tipo !== 'NOTA' && r.prodottoId && immagini.get(r.prodottoId));
     const imgColW = 16, imgH = 13;
@@ -1261,7 +1322,7 @@ export class PrintService {
       rowNum++;
       const img = showImg && r.prodottoId ? (immagini!.get(r.prodottoId) || null) : null;
       rowImg.push(img);
-      const cells: any[] = cols.map(c => this.cellValue(c.key, r, rowNum));
+      const cells: any[] = cols.map(c => this.cellValue(c, r, rowNum));
       return showImg ? [{ content: '', styles: img ? { minCellHeight: imgH + 3 } : {} }, ...cells] : cells;
     });
     const off = showImg ? 1 : 0;
@@ -1270,13 +1331,20 @@ export class PrintService {
     cols.forEach((c, i) => {
       columnStyles[i + off] = { cellWidth: c.width, ...(c.align !== 'left' ? { halign: c.align } : {}) };
     });
+    // Testate allineate come i numeri sotto: columnStyles vale solo per il corpo.
+    const allineaTestate = this.deciso ? (data: any) => {
+      const c = cols[data.column.index - off];
+      if (data.section === 'head' && c && c.align !== 'left') data.cell.styles.halign = c.align;
+    } : undefined;
     autoTable(doc, {
       startY: y,
+      didParseCell: allineaTestate,
       head: [[...(showImg ? [''] : []), ...cols.map(c => c.label)]],
       body,
       theme: this.resolved.tableTheme,
-      styles: { font: this.resolved.fontFamily },
-      headStyles: { fillColor: this.tableHeadFill(), textColor: this.tableHeadText(), fontStyle: 'bold', fontSize: 9 * fs },
+      styles: { font: this.resolved.fontFamily, ...(this.deciso ? { cellPadding: { vertical: 2.5, horizontal: 2 } } : {}) },
+      headStyles: { fillColor: this.tableHeadFill(), textColor: this.tableHeadText(), fontStyle: 'bold', fontSize: 9 * fs, ...(this.deciso ? { lineWidth: 0.15, lineColor: this.tableHeadFill() } : {}) },
+      rowPageBreak: 'avoid',
       bodyStyles: { fontSize: 9 * fs, textColor: C.text },
       alternateRowStyles: { fillColor: C.rowAlt },
       columnStyles,
@@ -1312,8 +1380,9 @@ export class PrintService {
       head: [[this.i18n.t('stampa.col.num'), this.i18n.t('stampa.col.vostroCodice'), this.i18n.t('stampa.col.descrizione'), this.i18n.t('stampa.col.quantita'), this.i18n.t('stampa.col.um')]],
       body,
       theme: this.resolved.tableTheme,
-      styles: { font: this.resolved.fontFamily },
-      headStyles: { fillColor: this.tableHeadFill(), textColor: this.tableHeadText(), fontStyle: 'bold', fontSize: 9 * fs },
+      styles: { font: this.resolved.fontFamily, ...(this.deciso ? { cellPadding: { vertical: 2.5, horizontal: 2 } } : {}) },
+      headStyles: { fillColor: this.tableHeadFill(), textColor: this.tableHeadText(), fontStyle: 'bold', fontSize: 9 * fs, ...(this.deciso ? { lineWidth: 0.15, lineColor: this.tableHeadFill() } : {}) },
+      rowPageBreak: 'avoid',
       bodyStyles: { fontSize: 9 * fs, textColor: C.text },
       alternateRowStyles: { fillColor: C.rowAlt },
       columnStyles: {
@@ -1342,6 +1411,27 @@ export class PrintService {
       bollo: !!docData?.bollo,
     });
     const { imponibile, cassaImporto, iva: ivaTotal, ritenutaImporto: ritenuta, bolloImporto: bollo, totale: totaleDoc, nettoAPagare: netto, riepilogoIva: ivaMap } = t;
+
+    if (this.deciso) {
+      const righeTotali: [string, string][] = [[this.i18n.t('stampa.totali.imponibile'), this.fe(imponibile)]];
+      if (cassaImporto > 0) righeTotali.push([this.i18n.t('stampa.totali.contributoCassa'), this.fe(cassaImporto)]);
+      righeTotali.push([this.i18n.t('stampa.col.iva'), this.fe(ivaTotal)]);
+      if (bollo > 0) righeTotali.push([this.i18n.t('stampa.totali.bollo'), this.fe(bollo)]);
+      if (ritenuta > 0) righeTotali.push([this.i18n.t('stampa.totali.totaleDocumento'), this.fe(totaleDoc)], [this.i18n.t('stampa.totali.ritenuta'), '-' + this.fe(ritenuta)]);
+      const tot: TotaliStampa = {
+        righe: righeTotali,
+        finale: ritenuta > 0 ? [this.i18n.t('stampa.totali.nettoAPagare'), this.fe(netto)] : [this.i18n.t('stampa.totali.totale'), this.fe(totaleDoc)],
+        aliquote: ivaMap.size > 1 ? [
+          [this.i18n.t('stampa.totali.aliquota'), this.i18n.t('stampa.totali.imponibile'), this.i18n.t('stampa.col.iva')],
+          ...[...ivaMap.entries()].map(([a, v]) => [`${a}%`, this.fe(v.imp), this.fe(v.iva)]),
+        ] : [],
+      };
+      return totaliDecisi(this.tela(doc), this.spazio(doc, y, altezzaTotali(tot, fs)), tot);
+    }
+
+    // Totali interi sulla stessa pagina: riepilogo IVA, voci e barra finale.
+    const voci = 3 + (cassaImporto > 0 ? 1 : 0) + (bollo > 0 ? 1 : 0) + (ritenuta > 0 ? 2 : 0);
+    y = this.spazio(doc, y, (ivaMap.size > 1 ? 12 + ivaMap.size * 7 : 0) + voci * 6 + 2);
 
     if (ivaMap.size > 1) {
       autoTable(doc, {
@@ -1386,14 +1476,19 @@ export class PrintService {
   private payment(doc: jsPDF, y: number, docData: any, az: Azienda): number {
     const C = this.resolved.colors;
     const fs = this.resolved.fontScale;
-    y = this.secTitle(doc, y, this.i18n.t('stampa.pagamento.titolo'));
+    const pags = docData.pagamenti || [];
+    // Nello stile "Deciso" modalità e IBAN stanno nella cedola; qui restano solo
+    // per i documenti che la cedola non ce l'hanno (acquisti, fatture saldate).
+    const conCedola = this.deciso && !docData.fornitore && this.daPagare(docData) > 0;
+    if (!conCedola && (!this.deciso || docData.tipoPagamentoNome || az.iban)) {
+    y = this.secTitle(doc, this.spazio(doc, y, 18), this.i18n.t('stampa.pagamento.titolo'));
     this.F(doc, 9, 'normal'); doc.setTextColor(...C.text);
     if (docData.tipoPagamentoNome) { doc.text(`${this.i18n.t('stampa.label.modalita')}: ${docData.tipoPagamentoNome}`, this.ML, y); y += 5; }
     if (this.resolved.visibility.showIban && az.iban) { doc.text(`${this.i18n.t('stampa.label.iban')}: ${az.iban}${az.banca ? ` — ${az.banca}` : ''}`, this.ML, y); y += 5; }
+    }
 
-    const pags = docData.pagamenti || [];
     if (pags.length) {
-      y += 2; y = this.secTitle(doc, y, this.i18n.t('stampa.pagamento.registrati'));
+      y += 2; y = this.secTitle(doc, this.spazio(doc, y, 22), this.i18n.t('stampa.pagamento.registrati'));
       autoTable(doc, {
         startY: y,
         head: [[this.i18n.t('stampa.label.data'), this.i18n.t('stampa.label.metodo'), this.i18n.t('stampa.col.importo'), this.i18n.t('stampa.note.titolo')]],
@@ -1405,9 +1500,39 @@ export class PrintService {
         columnStyles: { 2: { halign: 'right' } },
         margin: { left: this.ML, right: this.ML },
       });
-      y = (doc as any).lastAutoTable.finalY + 3;
+      y = (doc as any).lastAutoTable.finalY + (this.deciso ? 8 : 3);
     }
     return y;
+  }
+
+  /** Quanto resta da pagare: netto meno i pagamenti già registrati e le note di credito. */
+  private daPagare(doc: any): number {
+    if (['PAGATA', 'ANNULLATA', 'STORNATA'].includes(doc.stato)) return 0;
+    const t = calcolaTotaliFiscali(doc.righe || [], {
+      cassaAliquota: Number(doc.cassaAliquota) || 0, cassaIva: Number(doc.cassaIva) || 0,
+      ritenutaAliquota: Number(doc.ritenutaAliquota) || 0, ritenutaSuCassa: !!doc.ritenutaSuCassa, bollo: !!doc.bollo,
+    });
+    const versato = (doc.pagamenti || []).filter((p: any) => p.saldato !== false)
+      .reduce((s: number, p: any) => s + (Number(p.importo) || 0), 0);
+    const resta = Math.round((t.nettoAPagare - versato - (Number(doc.stornato) || 0)) * 100) / 100;
+    return resta > 0.01 ? resta : 0;
+  }
+
+  private cedolaFattura(pdf: jsPDF, y: number, doc: any, az: Azienda) {
+    const importo = this.daPagare(doc);
+    if (!importo) return;
+    const t = (k: string) => this.i18n.t(k);
+    const conIban = this.resolved.visibility.showIban && !!az.iban && pagaConBonifico(doc.tipoPagamentoNome);
+    const parziale = (doc.pagamenti || []).some((p: any) => p.saldato !== false) || Number(doc.stornato) > 0;
+    const voci: [string, string, string?][] = [];
+    if (doc.tipoPagamentoNome) voci.push([t('stampa.label.modalita'), doc.tipoPagamentoNome]);
+    if (conIban) voci.push([t('stampa.cedola.beneficiario'), az.ragioneSociale || ''], [t('stampa.label.iban'), `${az.iban}${az.banca ? `, ${az.banca}` : ''}`, az.iban]);
+    voci.push([t('stampa.cedola.causale'), `${frase(t('stampa.tipo.fattura'))} ${doc.numero ?? ''} ${t('stampa.del').toLowerCase()} ${this.fd(doc.dataEmissione)}`]);
+    cedola(this.tela(pdf), y, {
+      titolo: conIban ? t('stampa.cedola.titolo') : t('stampa.tipo.pagamento'), voci,
+      importo: [t(parziale ? 'stampa.cedola.resta' : 'stampa.cedola.importo'), this.fe(importo)],
+      scadenza: doc.dataScadenza ? [t('stampa.cedola.entroIl'), this.dataEstesa(doc.dataScadenza)] : null,
+    });
   }
 
   private trasporto(doc: jsPDF, y: number, ddt: any): number {
@@ -1461,9 +1586,10 @@ export class PrintService {
       'CONVENZIONE': this.i18n.t('stampa.riferimenti.convenzione'), 'RICEZIONE': this.i18n.t('stampa.riferimenti.ricezione'),
       'FATTURA_COLLEGATA': this.i18n.t('stampa.riferimenti.fatturaCollegata'), 'DDT': this.i18n.t('stampa.riferimenti.ddt'),
     };
-    y = this.secTitle(doc, y, this.i18n.t('stampa.riferimenti.titolo'));
+    y = this.secTitle(doc, this.spazio(doc, y, 14), this.i18n.t('stampa.riferimenti.titolo'));
     this.F(doc, 8.5, 'normal'); doc.setTextColor(...C.text);
     for (const r of refs) {
+      y = this.spazio(doc, y, 6);
       const parts: string[] = [(LABEL[r.tipo] || r.tipo) + ` ${this.i18n.t('stampa.riferimenti.numeroAbbr')} ` + r.numero];
       if (r.data) parts.push(`${this.i18n.t('stampa.riferimenti.del')} ` + String(r.data).substring(0, 10).split('-').reverse().join('/'));
       if (r.cig) parts.push(`${this.i18n.t('stampa.riferimenti.cig')}: ` + r.cig);
@@ -1478,9 +1604,16 @@ export class PrintService {
 
   private noteBox(doc: jsPDF, y: number, note: string): number {
     const C = this.resolved.colors;
-    y = this.secTitle(doc, y, this.i18n.t('stampa.note.titolo'));
+    if (this.deciso) {
+      this.F(doc, 8.8, 'normal');
+      const righe = doc.splitTextToSize(note, this.CW) as string[];
+      return notaDecisa(this.tela(doc), this.spazio(doc, y, 14), this.i18n.t('stampa.note.titolo'), righe);
+    }
+    this.F(doc, 8.5, 'normal');
     const lines = doc.splitTextToSize(note, this.CW - 8) as string[];
     const bh = lines.length * 5 + 6;
+    y = this.spazio(doc, y, Math.min(bh + 5, FONDO - this.ML - 4));
+    y = this.secTitle(doc, y, this.i18n.t('stampa.note.titolo'));
     doc.setFillColor(...C.noteFill); doc.setDrawColor(...C.noteBorder); doc.setLineWidth(0.3);
     doc.rect(this.ML, y - 2, this.CW, bh, 'FD');
     this.F(doc, 8.5, 'normal'); doc.setTextColor(...C.text);
@@ -1489,6 +1622,11 @@ export class PrintService {
   }
 
   private secTitle(doc: jsPDF, y: number, title: string): number {
+    if (this.deciso) {
+      this.F(doc, 8.8, 'bold'); doc.setTextColor(...this.ac());
+      doc.text(this.resolved.uppercaseSectionTitles ? title.toUpperCase() : title, this.ML, y);
+      return y + 5;
+    }
     const label = this.resolved.uppercaseSectionTitles ? title.toUpperCase() : title;
     this.F(doc, 9, 'bold'); doc.setTextColor(...this.secTitleColor());
     doc.text(label, this.ML, y);
@@ -1546,7 +1684,12 @@ export class PrintService {
       doc.setPage(i);
       doc.setDrawColor(...C.divider); doc.setLineWidth(0.2); doc.line(this.ML, 285, PW - this.ML, 285);
       this.F(doc, 7.5, 'normal'); doc.setTextColor(...C.muted);
+      // Ragioni sociali lunghe: il testo si stringe invece di uscire dal foglio.
+      const max = this.CW - (f.showPageNumber ? 20 : 0);
+      const largo = doc.getTextWidth(parts);
+      if (largo > max) doc.setFontSize(doc.getFontSize() * max / largo);
       doc.text(parts, PW / 2, 290, { align: 'center' });
+      this.F(doc, 7.5, 'normal');
       if (f.showPageNumber) doc.text(`${i} / ${n}`, PW - this.ML, 290, { align: 'right' });
     }
   }
@@ -1564,6 +1707,8 @@ export class PrintService {
   }
 
   private azLines(az: Azienda): string[] {
+    // Nello stile "Deciso" i recapiti stanno qui e non nella testata; l'IBAN è nella cedola.
+    if (this.deciso) return this.azInfoLines(az, true);
     return [
       [az.indirizzo, [az.cap, az.citta, az.provincia ? `(${az.provincia})` : ''].filter(Boolean).join(' ')].filter(Boolean).join(', '),
       az.pIva ? `${this.i18n.t('stampa.label.piva')}: ${az.pIva}` : '',
@@ -1593,6 +1738,13 @@ export class PrintService {
     return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : s;
   }
 
+  /** "23 dicembre 2026" nella lingua dell'app. */
+  private dataEstesa(s: string): string {
+    const [y, m, g] = (s || '').slice(0, 10).split('-').map(Number);
+    if (!y || !m || !g) return this.fd(s);
+    return new Intl.DateTimeFormat(localeForLang(this.i18n.lang()), { dateStyle: 'long' }).format(new Date(y, m - 1, g));
+  }
+
   /** Locale per la formattazione numeri/valuta secondo la lingua UI corrente
    *  (la valuta resta sempre EUR, cambiano solo i separatori migliaia/decimali). */
   private localeFor(lang: string | null): string {
@@ -1606,6 +1758,6 @@ export class PrintService {
   }
 
   private fe(n: number): string {
-    return new Intl.NumberFormat(this.localeFor(this.i18n.lang()), { style: 'currency', currency: 'EUR' }).format(n ?? 0);
+    return new Intl.NumberFormat(this.localeFor(this.i18n.lang()), { style: 'currency', currency: 'EUR', useGrouping: true }).format(n ?? 0);
   }
 }

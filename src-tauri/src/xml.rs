@@ -162,7 +162,7 @@ fn civil_from_days(z: i64) -> (i64, i64, i64) {
     (if m <= 2 { y + 1 } else { y }, m, d)
 }
 
-fn calc_scadenza(data_emissione: &str, giorni: i64, fine_mese: bool) -> String {
+pub(crate) fn calc_scadenza(data_emissione: &str, giorni: i64, fine_mese: bool) -> String {
     let head: String = data_emissione.chars().take(10).collect();
     let parts: Vec<&str> = head.split('-').collect();
     let parsed = if parts.len() == 3 {

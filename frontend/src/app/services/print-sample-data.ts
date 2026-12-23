@@ -22,6 +22,7 @@ export const SAMPLE_AZIENDA: Partial<Azienda> = {
 export const SAMPLE_FATTURA: any = {
   numero: '2026/0042',
   dataEmissione: '2026-05-30',
+  dataScadenza: '2026-06-29',
   tipoPagamentoNome: 'Bonifico bancario 30 gg',
   cliente: {
     ragioneSociale: 'Cliente Esempio S.p.A.',

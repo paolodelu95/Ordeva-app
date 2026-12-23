@@ -203,22 +203,21 @@ pub fn today_days() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0) as i64 / 86400
 }
 
-/// calcolaDataScadenza: data + giorni; se fine_mese → ultimo giorno del mese
-/// (con la semantica di overflow JS Date.setMonth). None se data vuota.
+/// Scadenza: data + giorni; se `fine_mese`, l'ultimo giorno del mese raggiunto.
+/// None se la data è vuota o illeggibile. Stessa regola del file FatturaPA
+/// (`xml::calc_scadenza`): lo scadenzario non può dire un giorno diverso.
+/// Prima ricalcava `Date.setMonth` di JavaScript, e dal 29 al 31 del mese
+/// saltava avanti: 31 gennaio "fine mese" diventava 28 febbraio.
 pub fn data_scadenza(data: &str, giorni: i64, fine_mese: bool) -> Option<String> {
     let (y, m, d) = parse_ymd(data)?;
-    let days = days_from_civil(y, m, d) + giorni;
-    let (y2, m2, d2) = civil_from_days(days);
-    if !fine_mese {
-        return Some(format!("{y2:04}-{m2:02}-{d2:02}"));
+    let mut giorno = days_from_civil(y, m, d) + giorni;
+    if fine_mese {
+        let (y2, m2, _) = civil_from_days(giorno);
+        let (ay, am) = if m2 == 12 { (y2 + 1, 1) } else { (y2, m2 + 1) };
+        giorno = days_from_civil(ay, am, 1) - 1;
     }
-    // setMonth(m2+1) mantenendo il giorno d2 (con overflow JS), poi setDate(0).
-    let (ny, nm) = if m2 == 12 { (y2 + 1, 1) } else { (y2, m2 + 1) };
-    let landed = days_from_civil(ny, nm, 1) + (d2 - 1);
-    let (y3, m3, _) = civil_from_days(landed);
-    let last = days_from_civil(y3, m3, 1) - 1;
-    let (y4, m4, d4) = civil_from_days(last);
-    Some(format!("{y4:04}-{m4:02}-{d4:02}"))
+    let (y3, m3, d3) = civil_from_days(giorno);
+    Some(format!("{y3:04}-{m3:02}-{d3:02}"))
 }
 
 /// Conversione giorni-epoch → data civile (algoritmo di Howard Hinnant).
@@ -309,5 +308,25 @@ mod test_riga_vuota {
         assert!(!riga_vuota(&json!({ "tipo": "NOTA", "descrizione": "Consegna entro 5 gg" })));
         // una nota non ha prodotto: non deve salvarsi solo perché ne ha uno
         assert!(riga_vuota(&json!({ "tipo": "NOTA", "prodottoId": 7, "descrizione": " " })));
+    }
+}
+
+#[cfg(test)]
+mod test_scadenza {
+    use super::data_scadenza;
+
+    #[test]
+    fn scadenzario_e_fatturapa_danno_lo_stesso_giorno() {
+        for (data, giorni, fine_mese, attesa) in [
+            ("2026-12-23", 30, false, "2027-01-22"),
+            ("2026-12-23", 30, true, "2027-01-31"),
+            ("2027-01-31", 0, true, "2027-01-31"),
+            ("2026-12-01", 60, true, "2027-01-31"),
+            ("2028-01-30", 30, true, "2028-02-29"),
+        ] {
+            assert_eq!(data_scadenza(data, giorni, fine_mese).as_deref(), Some(attesa), "{data} +{giorni}");
+            assert_eq!(crate::xml::calc_scadenza(data, giorni, fine_mese), attesa, "{data} +{giorni}");
+        }
+        assert_eq!(data_scadenza("", 30, true), None);
     }
 }

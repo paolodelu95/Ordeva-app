@@ -33,7 +33,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { DragDropModule, CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { PrintService } from '../../services/print.service';
-import { TEMPLATE_PRESETS, TemplatePreset } from '../../services/template-presets';
+import { TEMPLATE_PREDEFINITO, TEMPLATE_PRESETS, TemplatePreset } from '../../services/template-presets';
 import { SectionKey, ColumnKey } from '../../models';
 import { debounceTime, distinctUntilChanged, filter, switchMap } from 'rxjs/operators';
 import { Observable, forkJoin } from 'rxjs';
@@ -41,7 +41,7 @@ import { DataService } from '../../services/data.service';
 import { UpdateService } from '../../services/update.service';
 import { CityService, CityResult } from '../../services/city.service';
 import { CitySearchDialogComponent } from '../shared/city-search-dialog';
-import { Azienda, Cliente, TipoPagamento, CategoriaProdotto, CausalePagamento, UnitaMisura, AliquotaIva, Utente, NotaRapida, TemplateConfig, NotificheConfig, ModuloDto, BackupConfig, GoogleSyncConfig, GoogleSyncResult, EmailTemplate } from '../../models';
+import { Azienda, Cliente, TipoPagamento, CategoriaProdotto, CausalePagamento, UnitaMisura, AliquotaIva, Utente, NotaRapida, DocStile, TemplateConfig, NotificheConfig, ModuloDto, BackupConfig, GoogleSyncConfig, GoogleSyncResult, EmailTemplate } from '../../models';
 import { EMAIL_TEMPLATE_PLACEHOLDERS, EmailTemplatePreset, EmailTemplateTipo, getEmailTemplatePresets, renderEmailTemplate } from '../../utils/email-template';
 import { AvvisoInsolutiService, normalizzaNotifiche } from '../../services/avviso-insoluti.service';
 import { DesktopService } from '../../services/desktop.service';
@@ -788,7 +788,7 @@ export class ImpostazioniComponent implements OnInit, OnDestroy {
         this.lastSavedFormVal = this.form.getRawValue();
         this.templateConfig = a.templateConfig
           ? { ...a.templateConfig, blocks: { ...a.templateConfig.blocks } }
-          : { stile: 'classico' };
+          : structuredClone(TEMPLATE_PREDEFINITO);
         if (!this.templateConfig.blocks) this.templateConfig.blocks = {};
         this.initGraficaEditor();
         // Stessa regola del servizio: acceso finché non è spento esplicitamente
@@ -1200,6 +1200,7 @@ export class ImpostazioniComponent implements OnInit, OnDestroy {
 
   // ── Editor grafica documenti ──────────────────────────────────────────────
   private readonly PRESET_I18N_KEYS: Record<string, string> = {
+    deciso: 'impostazioni.grafica.preset.deciso',
     classico: 'impostazioni.grafica.preset.classico',
     moderno: 'impostazioni.grafica.preset.moderno',
     minimal: 'impostazioni.grafica.preset.minimal',
@@ -1329,7 +1330,7 @@ export class ImpostazioniComponent implements OnInit, OnDestroy {
   }
 
   // Stile / blocchi (compat con handler esistenti)
-  setTemplateStile(stile: 'classico' | 'moderno' | 'minimal') {
+  setTemplateStile(stile: DocStile) {
     this.templateConfig = { ...this.templateConfig, stile };
     this.schedulePreview();
   }

@@ -214,15 +214,19 @@ async fn da_ddt(State(state): State<AppState>, Json(b): Json<Value>) -> ApiResul
 async fn print(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<Json<Value>> {
     let conn = tenant_conn(&state)?;
     let conn = crate::db::lock_conn(&conn);
+    Ok(Json(dati_stampa(&conn, id)?))
+}
+
+fn dati_stampa(conn: &Connection, id: i64) -> ApiResult<Value> {
     let dto = conn
         .query_row(
             "SELECT f.*, c.ragione_sociale as c_nome, c.via as c_via, c.cap as c_cap, c.citta as c_citta, c.provincia as c_provincia, \
                     c.stato as c_stato, c.p_iva as c_p_iva, c.codice_fiscale as c_cod_fiscale, c.email as c_email, c.telefono as c_telefono, \
-                    c.pec as c_pec, c.sdi as c_sdi, tp.nome as tp_nome \
+                    c.pec as c_pec, c.sdi as c_sdi, tp.nome as tp_nome, tp.giorni_scadenza as tp_giorni, tp.fine_mese as tp_fine_mese \
              FROM fatture f LEFT JOIN clienti c ON f.cliente_id = c.id LEFT JOIN tipi_pagamento tp ON f.tipo_pagamento_id = tp.id WHERE f.id=?1",
             [id],
             |r| {
-                let mut dto = to_dto(&conn, r)?;
+                let mut dto = to_dto(conn, r)?;
                 let g = |k: &str| r.get::<_, Option<String>>(k).ok().flatten();
                 dto["cliente"] = json!({
                     "ragioneSociale": g("c_nome"), "via": g("c_via"), "cap": g("c_cap"), "citta": g("c_citta"), "provincia": g("c_provincia"),
@@ -230,6 +234,13 @@ async fn print(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<
                     "pec": g("c_pec"), "sdi": g("c_sdi"),
                 });
                 dto["tipoPagamentoNome"] = json!(g("tp_nome").unwrap_or_default());
+                // Stessa scadenza del file FatturaPA; senza tipo di pagamento non si inventa.
+                dto["dataScadenza"] = match r.get::<_, Option<i64>>("tp_giorni")? {
+                    Some(giorni) => json!(crate::xml::calc_scadenza(
+                        &g("data_emissione").unwrap_or_default(), giorni, r.get::<_, Option<i64>>("tp_fine_mese")? == Some(1),
+                    )),
+                    None => Value::Null,
+                };
                 Ok(dto)
             },
         )
@@ -239,15 +250,15 @@ async fn print(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult<
     if let Some(o) = dto.as_object_mut() {
         o.remove("clienteNome");
     }
-    dto["righe"] = Value::Array(get_righe(&conn, id)?);
-    dto["riferimenti"] = Value::Array(get_riferimenti(&conn, id)?);
+    dto["righe"] = Value::Array(get_righe(conn, id)?);
+    dto["riferimenti"] = Value::Array(get_riferimenti(conn, id)?);
     // DDT collegati, con numero e data: la stampa li usa come intestazione dei
     // gruppi di righe, così una fattura che salda più consegne resta leggibile.
-    dto["ddtCollegati"] = Value::Array(get_ddt_collegati(&conn, id)?);
-    let mut stmt = conn.prepare("SELECT data_pagamento, importo, metodo, note FROM pagamenti WHERE fattura_id=?1 ORDER BY data_pagamento")?;
-    let pag: Vec<Value> = stmt.query_map([id], |p| Ok(json!({ "dataPagamento": p.get::<_,Option<String>>(0)?, "importo": opt_num(p.get::<_,Option<f64>>(1)?), "metodo": p.get::<_,Option<String>>(2)?, "note": p.get::<_,Option<String>>(3)? })))?.collect::<Result<_,_>>()?;
+    dto["ddtCollegati"] = Value::Array(get_ddt_collegati(conn, id)?);
+    let mut stmt = conn.prepare("SELECT data_pagamento, importo, metodo, note, saldato FROM pagamenti WHERE fattura_id=?1 ORDER BY data_pagamento")?;
+    let pag: Vec<Value> = stmt.query_map([id], |p| Ok(json!({ "dataPagamento": p.get::<_,Option<String>>(0)?, "importo": opt_num(p.get::<_,Option<f64>>(1)?), "metodo": p.get::<_,Option<String>>(2)?, "note": p.get::<_,Option<String>>(3)?, "saldato": p.get::<_,Option<i64>>(4)?.unwrap_or(1) != 0 })))?.collect::<Result<_,_>>()?;
     dto["pagamenti"] = Value::Array(pag);
-    Ok(Json(dto))
+    Ok(dto)
 }
 
 async fn patch_stato(
@@ -872,6 +883,18 @@ mod test_storno {
             params![id, imponibile],
         )
         .unwrap();
+    }
+
+    #[test]
+    fn la_stampa_porta_scadenza_e_pagamenti_non_ancora_saldati() {
+        let c = db();
+        assert_eq!(dati_stampa(&c, 1).unwrap()["dataScadenza"], Value::Null);
+        c.execute("INSERT INTO tipi_pagamento (id, nome, conto, giorni_scadenza, fine_mese, immediato, attivo) VALUES (90,'Bonifico 30 gg FM','BANCA',30,1,0,1)", []).unwrap();
+        c.execute("UPDATE fatture SET tipo_pagamento_id=90 WHERE id=1", []).unwrap();
+        c.execute("INSERT INTO pagamenti (fattura_id, data_pagamento, importo, saldato) VALUES (1,'2026-09-06',200,1),(1,'2026-09-07',100,0)", []).unwrap();
+        let d = dati_stampa(&c, 1).unwrap();
+        assert_eq!(d["dataScadenza"], "2026-10-31");
+        assert_eq!((&d["pagamenti"][0]["saldato"], &d["pagamenti"][1]["saldato"]), (&json!(true), &json!(false)));
     }
 
     fn stato(c: &Connection) -> String {

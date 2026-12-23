@@ -3,7 +3,7 @@
 // produce un output IDENTICO a oggi. Persistito come JSON in azienda.template_config
 // (nessuna modifica backend/DB). I valori di fallback sono le costanti attuali di
 // print.service.ts.
-export type DocStile = 'classico' | 'moderno' | 'minimal';
+export type DocStile = 'classico' | 'moderno' | 'minimal' | 'deciso';
 
 // Tipi documento (1:1 coi metodi pubblici di PrintService; ordine cliente/fornitore separati)
 export type DocType =

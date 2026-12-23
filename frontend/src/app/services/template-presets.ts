@@ -12,6 +12,23 @@ export interface TemplatePreset {
 
 export const TEMPLATE_PRESETS: TemplatePreset[] = [
   {
+    id: 'deciso',
+    label: 'Deciso',
+    descr: 'Nome in evidenza e, in fondo alla fattura, una cedola con importo, scadenza e IBAN. Consigliato.',
+    config: {
+      stile: 'deciso',
+      colors: { accent: '#0b3f45', text: '#10262b', muted: '#50646a', rowAlt: '#eef4f4', lightBg: '#eef4f4' },
+      typography: { fontFamily: 'helvetica', fontScale: 1, uppercaseSectionTitles: false },
+      margins: { left: 17, right: 17 },
+      logo: { show: true, align: 'left', size: 'M' },
+      footer: { show: true, showPageNumber: true },
+      columns: [
+        { key: 'codiceDescrizione' }, { key: 'quantita' }, { key: 'um' }, { key: 'prezzo' },
+        { key: 'sconto' }, { key: 'iva' }, { key: 'importo' }, { key: 'num', visible: false },
+      ],
+    },
+  },
+  {
     id: 'classico',
     label: 'Classico',
     descr: 'Intestazione con divider colorato, riquadri per le parti, tabella con head colorata.',
@@ -32,7 +49,7 @@ export const TEMPLATE_PRESETS: TemplatePreset[] = [
   {
     id: 'ordeva',
     label: 'Ordeva (brand)',
-    descr: 'Il preset di casa: banda teal del brand, testi navy. Consigliato.',
+    descr: 'Il preset di casa: banda teal del brand, testi navy.',
     config: {
       stile: 'moderno',
       colors: { accent: '#11769b', text: '#0e2a38', muted: '#5a7886', rowAlt: '#eef5f7' },
@@ -104,3 +121,6 @@ export const TEMPLATE_PRESETS: TemplatePreset[] = [
     },
   },
 ];
+
+/** Grafica di chi non ha mai salvato la propria. Chi l'ha salvata conserva la sua. */
+export const TEMPLATE_PREDEFINITO: TemplateConfig = TEMPLATE_PRESETS[0].config;
