@@ -1,14 +1,62 @@
-// ── Dashboard layout ─────────────────────────────────────────────────────────
-.dash-tables { display: flex; flex-direction: column; gap: 16px; }
-
-// Widget combinato agenda + todo: 2 colonne side-by-side su desktop, stack su mobile
-.agenda-todo-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
+// ── Disposizione ─────────────────────────────────────────────────────────────
+// Le zone si misurano sullo spazio che hanno davvero (la barra laterale può
+// essere aperta, stretta o in alto), non sulla larghezza della finestra.
+.zone { container-type: inline-size; }
+.sopra { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); gap: 44px; align-items: start; }
+.sopra.una-colonna { grid-template-columns: minmax(0, 1fr); }
+.zona { display: flex; flex-direction: column; gap: 28px; min-width: 0; }
+.zona-sotto {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 32px;
+  .widget { grid-column: 1 / -1; min-width: 0; }
+  .widget-chart-vendite, .widget-chart-top, .widget-table-sotto, .widget-table-ddt,
+  .widget-table-incassare, .widget-table-pagare { grid-column: auto; }
+  align-items: start;
+  .widget-chart-vendite, .widget-chart-top { align-self: stretch; > .card { height: 100%; } }
 }
-@media (max-width: 900px) {
-  .agenda-todo-row { grid-template-columns: 1fr; }
+// Un riquadro senza niente da dire (es. "Da fare" vuoto) non lascia il buco.
+.zona:not(.edit-mode) > .widget:not(:has(> *)) { display: none; }
+
+@container (max-width: 820px) {
+  .sopra { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .sopra .zona-lato:has(> .widget + .widget) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (max-width: 1040px) {
+  .zona-sotto .widget { grid-column: 1 / -1; }
+}
+@container (max-width: 620px) {
+  .sopra .zona-lato:has(> .widget + .widget) { grid-template-columns: minmax(0, 1fr); }
+}
+
+.dash-titolo { font-size: 26px !important; line-height: 1.2; letter-spacing: -0.02em; }
+.testa { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+.nota { margin: 0; padding: 6px 0; font-size: 13px; color: var(--text-secondary); }
+
+// ── Da fare ──────────────────────────────────────────────────────────────────
+.fare {
+  display: flex; align-items: center; gap: 10px; min-height: 40px; font-size: 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  .mat-mdc-checkbox { flex-shrink: 0; margin-left: -8px; }
+}
+.fare-titolo { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fare-nota { font-size: 13px; color: var(--text-secondary); white-space: nowrap; }
+.fare-alta { font-size: 13px; font-weight: 600; color: var(--danger-on); }
+
+// ── Prossimi giorni ──────────────────────────────────────────────────────────
+.giorno {
+  display: grid; grid-template-columns: 56px 42px minmax(0, 1fr); gap: 4px; align-items: baseline;
+  padding: 7px 0; font-size: 13px;
+  b { font-weight: 600; white-space: nowrap; }
+}
+.giorno-ora { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.giorno-cosa { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.giorno-chi { color: var(--text-secondary); }
+
+// ── Numeri dell'anno e del magazzino ─────────────────────────────────────────
+.striscia {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px 20px;
+  padding: 14px 20px; border-radius: 10px; background: var(--bg-surface); border: 1px solid var(--border);
+  span { display: block; font-size: 13px; color: var(--text-secondary); }
+  b { display: block; margin-top: 2px; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
 }
 
 // Mobile card list: tabelle dashboard ridotte a card stack su <=600px
@@ -29,7 +77,6 @@
   border-left: 3px solid var(--info);
   text-decoration: none;
   color: inherit;
-  transition: transform 0.1s, box-shadow 0.1s;
 
   &.m-card-danger { border-left-color: var(--danger); }
 
@@ -63,55 +110,7 @@
   white-space: nowrap;
 }
 
-// Titolo di widget: 13 px come il resto della densità da gestionale. A 15 px
-// competeva con il titolo della pagina (17 px) e ogni card sembrava una pagina.
-.section-title {
-  margin: 0 0 10px;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--text-primary);
-  letter-spacing: 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-
-  &::before {
-    content: '';
-    width: 3px;
-    height: 12px;
-    background: var(--primary);
-    border-radius: 2px;
-    flex-shrink: 0;
-  }
-
-  &.danger::before  { background: var(--danger); }
-  &.info::before    { background: var(--info); }
-  &.success::before { background: var(--success); }
-}
-
-.section-title.danger  { color: var(--text-primary); }
-.section-title.info    { color: var(--text-primary); }
-.section-title.success { color: var(--text-primary); }
-
-.empty-msg {
-  color: var(--text-tertiary);
-  padding: 24px 12px;
-  text-align: center;
-  font-size: 13px;
-}
-
-.kpi-row2 { margin-top: 0; }
-
-// ── Charts ───────────────────────────────────────────────────────────────────
-.chart-row {
-  margin-top: 4px;
-  display: grid;
-  grid-template-columns: 2fr 1fr;
-  gap: 16px;
-}
-
-.chart-card-wide,
-.chart-card-narrow { min-width: 0; }
+.section-title { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--text-primary); }
 
 .chart-container { height: 240px; position: relative; }
 .chart-container-centered {
@@ -121,101 +120,7 @@
   justify-content: center;
 }
 
-// ── Tables row ───────────────────────────────────────────────────────────────
-.table-row {
-  margin-top: 4px;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
-}
-
-// ── Cashflow card ────────────────────────────────────────────────────────────
-.cashflow-card {
-  display: flex !important;
-  flex-direction: column;
-  gap: 12px;
-  justify-content: center;
-  padding: 16px 22px;
-}
-
-.cashflow-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.cashflow-accent {
-  border-radius: 3px;
-  width: 4px;
-  height: 32px;
-  flex-shrink: 0;
-}
-
-.cashflow-val-pos {
-  font-weight: 700;
-  color: var(--success-on);
-  font-size: 18px;
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
-}
-
-.cashflow-val-neg {
-  font-weight: 700;
-  color: var(--danger-on);
-  font-size: 18px;
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
-}
-
-.kpi-margine-pos { color: var(--success-on) !important; }
-.kpi-margine-neg { color: var(--danger-on) !important; }
-
-// ── Alert strip ──────────────────────────────────────────────────────────────
-.alert-strip {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 20px;
-}
-
-.alert-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  border-radius: var(--radius-md);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  text-decoration: none;
-  border: 1px solid transparent;
-  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
-
-  mat-icon { font-size: 18px; width: 18px; height: 18px; }
-
-  &:hover {
-    transform: translateY(-1px);
-    box-shadow: var(--shadow-md);
-  }
-}
-
-// Quattro colori, tutti con un significato (UI-COERENZA P6): scaduto rosso,
-// da incassare verde, da pagare o da riordinare ambra, informativo blu.
-// Erano sei, con viola e verde cablati che in tema scuro non cambiavano.
-.alert-chip.is-danger  { background: var(--danger-soft);  color: var(--danger-on);  border-color: color-mix(in srgb, var(--danger-on) 25%, transparent); }
-.alert-chip.is-success { background: var(--success-soft); color: var(--success-on); border-color: color-mix(in srgb, var(--success-on) 25%, transparent); }
-.alert-chip.is-warning { background: var(--warning-soft); color: var(--warning-on); border-color: color-mix(in srgb, var(--warning-on) 25%, transparent); }
-.alert-chip.is-info    { background: var(--info-soft);    color: var(--info-on);    border-color: color-mix(in srgb, var(--info-on) 25%, transparent); }
-
-.section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 4px;
-}
-// Conteggio accanto al titolo del widget (es. quante cose da fare).
-.section-count { font-size: 11px; font-weight: 600; color: var(--text-tertiary); }
-
+.section-header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 4px; }
 .section-link {
   font-size: 12px;
   font-weight: 600;
@@ -270,85 +175,22 @@
   &:hover { background: var(--primary-soft-hover) !important; }
 }
 
-// ── Dashboard dark mode ──────────────────────────────────────────────────────
-.dark-mode {
-  .section-title { color: var(--text-primary); }
-
-
-
-  .btn-fattura {
-    background: var(--primary-soft) !important;
-    color: var(--primary-hover) !important;
-    &:hover { background: var(--primary-soft-hover) !important; }
-  }
+// ── Menu "Personalizza" ──────────────────────────────────────────────────────
+.widget-menu-check.attivo { color: var(--primary); }
+.widget-menu-reset { border-top: 1px solid var(--border-subtle); margin-top: 4px; }
+::ng-deep .widget-menu .mat-mdc-menu-content { min-width: 260px; }
+.widget-menu-header {
+  padding: 12px 16px 6px; margin-top: 4px; border-top: 1px solid var(--border-subtle);
+  font-size: 13px; font-weight: 600; color: var(--text-secondary);
 }
 
-// ── Page-header action buttons ─────────────────────────────────────────────
-.dash-action {
-  // Allineamento icone/testo coerente con gli altri page-header
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 6px !important;
-
-  // Altezza e font sono quelli standard dei bottoni di pagina (erano compatti
-  // a 32 px: l'unica intestazione con bottoni diversi, vedi UI-COERENZA P2).
-  mat-icon { margin: 0 !important; }
-
-  // Pill badge "5/9" — sostituisce il "(5/9)" con parens
-  .action-count {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 28px;
-    height: 20px;
-    padding: 0 7px;
-    margin-left: 2px;
-    background: var(--primary-soft);
-    color: var(--primary);
-    border-radius: var(--radius-full);
-    font-size: 12px;
-    font-weight: 700;
-    font-variant-numeric: tabular-nums;
-    line-height: 1;
-  }
+// ── Riordino dei riquadri ────────────────────────────────────────────────────
+.zona.edit-mode {
+  // In colonna: trascinare su due colonne di altezze diverse è confuso.
+  display: flex; align-items: stretch; gap: 12px;
+  .widget { border: 1px dashed var(--border-strong); border-radius: var(--radius-lg); padding: 8px 12px; background: var(--bg-surface-2); }
+  .widget:hover { border-color: var(--primary); }
 }
-
-.dark-mode .dash-action .action-count {
-  background: var(--primary-soft);
-  color: var(--primary-hover);
-}
-
-// Widget menu (refinements vs inline style)
-.widget-menu-check { margin-right: 8px; pointer-events: none; }
-.widget-menu-icon  { margin-right: 6px !important; color: var(--text-tertiary) !important; }
-.widget-menu-reset {
-  border-top: 1px solid var(--border-subtle);
-  margin-top: 4px;
-  color: var(--text-tertiary) !important;
-}
-
-// ── Widget list & customization ─────────────────────────────────────────────
-.widget-list {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-
-  &.edit-mode .widget {
-    border: 2px dashed var(--border-strong);
-    border-radius: var(--radius-lg);
-    padding: 8px;
-    background: var(--bg-surface-2);
-    transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
-
-    &:hover { border-color: var(--primary); box-shadow: var(--shadow-md); }
-  }
-}
-
-.widget {
-  position: relative;
-  transition: opacity var(--transition-base);
-}
-
 .widget-hidden {
   opacity: 0.45;
   filter: saturate(0.6);
@@ -387,7 +229,6 @@
   align-items: center;
   gap: 6px;
   font-size: 13px;
-  letter-spacing: -0.005em;
   color: var(--text-primary);
 }
 
@@ -420,22 +261,8 @@
   font-size: 13px;
   font-weight: 500;
   margin-bottom: 16px;
-  animation: slide-in 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 
   mat-icon { font-size: 18px; width: 18px; height: 18px; }
-}
-
-@keyframes slide-in {
-  from { transform: translateY(-8px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
-}
-
-.empty-widget {
-  padding: 24px;
-  text-align: center;
-  color: var(--text-tertiary);
-  font-size: 13px;
-  font-style: italic;
 }
 
 // CDK drag preview styling
@@ -459,178 +286,16 @@
   transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
 }
 
-.widget-list.cdk-drop-list-dragging .widget:not(.cdk-drag-placeholder) {
-  transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
-}
+.zona.cdk-drop-list-dragging .widget:not(.cdk-drag-placeholder) { transition: transform 250ms cubic-bezier(0, 0, 0.2, 1); }
 
-// Widget menu refinements
-::ng-deep .widget-menu .mat-mdc-menu-content {
-  padding: 4px !important;
-  min-width: 260px;
-}
-.widget-menu-header {
-  padding: 8px 14px 6px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--text-tertiary);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.dark-mode {
-  .widget-list.edit-mode .widget {
-    background: var(--bg-surface-2);
-    border-color: var(--border-strong);
-    &:hover { border-color: var(--primary-hover); }
-  }
-  .edit-banner {
-    background: var(--primary-soft);
-    border-color: rgba(21, 164, 162, 0.30);
-    color: var(--primary-hover);
-  }
-  .cdk-drag-preview { background: var(--bg-elevated); }
-}
-
-// ── Responsive ───────────────────────────────────────────────────────────────
-@media (max-width: 1100px) {
-  .chart-row { grid-template-columns: 1fr; }
-  .table-row { grid-template-columns: 1fr; }
-}
+.dark-mode .cdk-drag-preview { background: var(--bg-elevated); }
 
 @media (max-width: 767px) {
-  .chart-container { height: 200px; }
-  .chart-container-centered { height: 200px; }
-  .cashflow-val-pos, .cashflow-val-neg { font-size: 16px; }
-  .alert-chip { padding: 8px 12px; font-size: 12px; }
-
-  // Edit mode: bordo + padding compatti per non comprimere ulteriormente i widget
-  .widget-list {
-    gap: 12px;
-    &.edit-mode .widget {
-      padding: 4px;
-      border-width: 1px;
-    }
-  }
-  .widget-edit-overlay {
-    padding: 2px 4px 8px;
-    margin-bottom: 8px;
-  }
-  .widget-drag-handle {
-    padding: 2px 6px;
-    font-size: 12px;
-    .widget-edit-label { font-size: 12px; }
-  }
-
-  // Edit banner più stretto
-  .edit-banner {
-    padding: 10px 12px;
-    font-size: 12px;
-    gap: 8px;
-    mat-icon { font-size: 16px; width: 16px; height: 16px; }
-  }
-
-  // Section title (con accent bar) un filo più piccolo
-  .section-title {
-    font-size: 14px;
-    &::before { height: 14px; }
-  }
-
-  // Cashflow card: compatta
-  .cashflow-card { padding: 12px 14px; }
-  .cashflow-accent { width: 3px; height: 24px; }
-}
-
-@media (max-width: 480px) {
-  .chart-container { height: 180px; }
-  .chart-container-centered { height: 180px; }
-
-  // KPI cashflow: testo ancora più piccolo
-  .cashflow-val-pos, .cashflow-val-neg { font-size: 14px; }
-  .cashflow-row { gap: 8px; }
-
-  // Alert chip: ancora più compatto
-  .alert-chip { padding: 6px 10px; font-size: 12px;
-    mat-icon { font-size: 14px; width: 14px; height: 14px; }
-  }
-
-  // Widget edit menu (count button): full text fit
-  .widget-edit-label { display: none; }
-}
-
-// Su touch i bottoni compatti del page-header (Widget / Modifica) devono
-// comunque raggiungere l'area tattile minima. Qui, in scope componente, la
-// specificità supera la regola base .dash-action (altezza fissa per mouse).
-@media (pointer: coarse) {
-  .dash-action {
-    height: auto !important;
-    min-height: 44px !important;
-  }
-}
-
-// ── Modalità compatta desktop (toggle Impostazioni → Aspetto) ───────────────
-:host-context(html.density-compact) {
-  .dash-tables, .agenda-todo-row, .chart-row, .table-row, .widget-list { gap: 12px; }
-  .m-card { padding: 8px; }
-  .section-title { margin-bottom: 10px; }
-  .empty-msg { padding: 16px 8px; }
   .chart-container, .chart-container-centered { height: 200px; }
-  .cashflow-card { padding: 12px 16px; gap: 8px; }
-  .cashflow-val-pos, .cashflow-val-neg { font-size: 16px; }
-  .alert-strip { margin-bottom: 16px; }
-  .alert-chip { padding: 8px 12px; }
-  .edit-banner { padding: 10px 12px; }
+  .dash-titolo { font-size: 22px !important; }
 }
 
-// ── Righe dei widget Agenda / Da fare ───────────────────────────────────────
-// Erano riquadri grigi da 44 px con l'angolo tondo, uno sotto l'altro: molto
-// spazio per poco testo. Ora sono righe separate da un filetto, con la
-// barretta colorata (calendario o priorità) come unico accento.
-.mini-list { display: flex; flex-direction: column; max-height: 300px; overflow-y: auto; }
-.mini-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 30px;
-  padding: 4px 8px;
-  border-left: 3px solid transparent;
-  border-bottom: 1px solid var(--border-subtle);
-  font-size: 13px;
-
-  &:last-child { border-bottom: 0; }
-  &:hover { background: var(--bg-subtle); }
-  &.priorita-alta  { border-left-color: var(--danger); }
-  &.priorita-media { border-left-color: var(--warning); }
-
-  .mat-mdc-checkbox { flex-shrink: 0; --mdc-checkbox-state-layer-size: 26px; }
-}
-.mini-quando {
-  flex-shrink: 0;
-  min-width: 86px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-.mini-ora { margin-left: 4px; color: var(--text-tertiary); font-weight: 500; }
-.mini-titolo {
-  flex: 1;
-  min-width: 0;
-  font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.mini-sub {
-  flex-shrink: 0;
-  font-size: 12px;
-  color: var(--text-tertiary);
-  white-space: nowrap;
-}
-.mini-cat {
-  flex-shrink: 0;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
-  color: var(--text-tertiary);
+:host-context(html.density-compact) {
+  .m-card { padding: 8px; }
+  .chart-container, .chart-container-centered { height: 200px; }
 }

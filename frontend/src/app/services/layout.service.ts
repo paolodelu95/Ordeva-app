@@ -91,7 +91,8 @@ export class LayoutService {
   }
 
   private readSidebarLight(): boolean {
-    return lsGet(this.SIDEBAR_LIGHT_KEY) === '1';
+    // Chiara se non si è mai scelto; chi l'ha impostata ritrova la sua.
+    return lsGet(this.SIDEBAR_LIGHT_KEY) !== '0';
   }
 
   setSidebarLight(v: boolean) {

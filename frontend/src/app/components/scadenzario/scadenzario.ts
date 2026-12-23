@@ -1,3 +1,4 @@
+import { consumePrefill } from '../../utils/nav-prefill';
 import { inject, Component, OnInit, AfterViewInit, Inject, ViewChild } from '@angular/core';
 import { ConfirmService } from '../shared/confirm-dialog';
 import { EmptyStateComponent } from '../shared/empty-state';
@@ -243,6 +244,8 @@ export class ScadenzarioComponent implements OnInit, AfterViewInit {
   ) {}
 
   ngOnInit() {
+    // Dalla dashboard ("Fatture scadute"): apre già sulle voci scadute.
+    if (consumePrefill<string>('vista') === 'scaduti') this.filtroVista = 'scaduti';
     this.load();
     this.ds.getAzienda().subscribe({
       next: a => { this.aziendaNome = a?.ragioneSociale || ''; },

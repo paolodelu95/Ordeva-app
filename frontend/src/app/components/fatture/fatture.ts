@@ -155,6 +155,7 @@ export class FattureComponent implements OnInit, AfterViewInit {
     });
     const bozza = consumePrefill('nuovaBozza');
     if (bozza) setTimeout(() => this.open(bozza as Fattura), 0);
+    if (consumePrefill<boolean>('generaDaDdt')) setTimeout(() => this.openGeneraDaDdt(), 0);
   }
 
   ngAfterViewInit() {

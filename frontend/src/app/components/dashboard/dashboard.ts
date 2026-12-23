@@ -4,7 +4,6 @@ import { LoadingSkeletonComponent } from '../shared/loading-skeleton';
 import { ConfirmService } from '../shared/confirm-dialog';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
-import { MatCardModule } from '@angular/material/card';
 import { MatTableModule } from '@angular/material/table';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
@@ -12,7 +11,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
-import { DragDropModule, CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
+import { DragDropModule, CdkDragDrop } from '@angular/cdk/drag-drop';
 import { FormsModule } from '@angular/forms';
 import { forkJoin, Observable, of, Subscription } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -20,42 +19,25 @@ import { Chart, registerables } from 'chart.js';
 import { DataService } from '../../services/data.service';
 import { UpdateService } from '../../services/update.service';
 import { environment } from '../../../environments/environment';
-import { Prodotto, Ddt, Fattura, Acquisto, TipoPagamento, BackupConfig, BackupHealth,
-         StatsVenditeMensili, StatsTopProdotto, StatsCashflow, StatsKpiAnno } from '../../models';
+import { Prodotto, Ddt, Fattura, Acquisto, BackupConfig, BackupHealth,
+         StatsVenditeMensili, StatsTopProdotto, StatsKpiAnno } from '../../models';
+import { lsGet, lsSet } from '../../utils/safe-storage';
 import { getSdiSeenIds } from '../../utils/sdi-letture';
 import { I18nService } from '../../services/i18n.service';
 import { NotificationService } from '../../services/notifications.service';
 import { coloreToken, coloriGrafici } from '../../utils/colore-token';
 import { TPipe } from '../../pipes/t.pipe';
-import { TnPipe } from '../../pipes/tn.pipe';
-import { isoOggi, isoLocale } from '../../utils/data-locale';
-import { fmtEuro } from '../../utils/format';
+import { isoOggi } from '../../utils/data-locale';
+import { fmtEuro, localeForLang } from '../../utils/format';
+import { coseDaSistemare, Scadenza, VoceDaSistemare } from '../../utils/da-sistemare';
+import { DashboardWidget, spostaWidget, WIDGET_PREDEFINITI, widgetDaPreferenze, ZonaDashboard } from '../../utils/dashboard-widgets';
+import { DaSistemareComponent } from './da-sistemare';
+import { SoldiComponent } from './soldi';
 
 Chart.register(...registerables);
 
-export interface DashboardWidget {
-  id: string;
-  label: string;
-  icon: string;
-  visible: boolean;
-}
-
-const DEFAULT_WIDGETS: DashboardWidget[] = [
-  { id: 'alerts',          label: 'dashboard.widget.alerts',        icon: 'warning',       visible: true },
-  { id: 'agenda-todo-row', label: 'dashboard.widget.agendaTodo',            icon: 'event_note',    visible: true },
-  { id: 'kpi-magazzino',   label: 'dashboard.widget.kpiMagazzino', icon: 'analytics',     visible: true },
-  { id: 'kpi-anno',        label: 'dashboard.widget.kpiAnno',     icon: 'monitoring',    visible: true },
-  { id: 'cashflow-forecast', label: 'dashboard.widget.cashflowForecast', icon: 'show_chart', visible: true },
-  { id: 'cashflow-3060-90',  label: 'dashboard.widget.cashflow3060', icon: 'savings',    visible: true },
-  { id: 'chart-vendite',   label: 'dashboard.widget.chartVendite', icon: 'bar_chart',     visible: true },
-  { id: 'chart-top',       label: 'dashboard.widget.chartTop',          icon: 'pie_chart',     visible: true },
-  { id: 'table-sotto',     label: 'dashboard.widget.tableSotto',   icon: 'inventory',     visible: true },
-  { id: 'table-ddt',       label: 'dashboard.widget.tableDdt', icon: 'receipt_long',  visible: true },
-  { id: 'table-incassare', label: 'dashboard.widget.tableIncassare',    icon: 'request_quote', visible: true },
-  { id: 'table-pagare',    label: 'dashboard.widget.tablePagare',       icon: 'payments',      visible: true },
-];
-
-const LS_KEY = 'dashboard-widgets-v3'; // bumped: pillole avvisi (incassare/pagare/SDI) sopra agenda+todo
+const CHIAVE_WIDGET = 'dashboard-widgets-v4';
+const CHIAVE_WIDGET_V3 = 'dashboard-widgets-v3'; // disposizione di prima, convertita alla prima apertura
 
 interface DashboardTodoItem {
   id: number;
@@ -84,12 +66,12 @@ interface DashboardAgendaEvent {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule, RouterLink, FormsModule,
-    MatCardModule, MatTableModule, MatIconModule, MatButtonModule, MatMenuModule,
+    MatTableModule, MatIconModule, MatButtonModule, MatMenuModule,
     MatTooltipModule, MatCheckboxModule, MatSnackBarModule, DragDropModule,
-    EmptyStateComponent, LoadingSkeletonComponent, TPipe, TnPipe,
+    EmptyStateComponent, LoadingSkeletonComponent, TPipe, DaSistemareComponent, SoldiComponent,
   ],
   templateUrl: './dashboard.html',
-  styleUrl: './dashboard.scss'
+  styleUrls: ['./dashboard.scss', './dashboard-comune.scss']
 })
 export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   private confirm = inject(ConfirmService);
@@ -107,7 +89,6 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   clientiCount = 0;
 
   kpi: StatsKpiAnno = { fatturato: 0, costi: 0, margine: 0 };
-  cashflow: StatsCashflow = { daIncassare: 0, daPagare: 0 };
   forecast: { items: { date: string; in: number; out: number; cumulativo: number }[]; saldoFinale: number; totEntrate: number; totUscite: number } = { items: [], saldoFinale: 0, totEntrate: 0, totUscite: 0 };
   private chartForecast?: Chart;
   @ViewChild('forecastCanvas') forecastCanvas?: ElementRef<HTMLCanvasElement>;
@@ -140,14 +121,18 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   fattureDaIncassare: Fattura[] = [];
   fattureDaPagare: Acquisto[] = [];
 
-  // ── Conteggi pillole avvisi (totali, non troncati alle prime 10 righe) ──────
-  nDaIncassare = 0;     // fatture emesse da incassare
-  nDaPagare = 0;        // acquisti da pagare
-  nScadute = 0;         // fatture emesse scadute
-  nDaInviareSdi = 0;    // fatture emesse non ancora inviate allo SDI
-  nSdiNonLette = 0;     // fatture passive ricevute non ancora viste (escluse le PEC)
-  nPecNuove = 0;        // arrivate dalla PEC e non ancora viste (dal server)
-  nPecErrori = 0;       // file PEC non importati
+  // ── "Da sistemare" ─────────────────────────────────────────────────────────
+  voci: VoceDaSistemare[] = [];
+  /** Stesse righe della pagina Scadenzario: importi residui e scadenze coincidono. */
+  private scadenze: Scadenza[] = [];
+  private scadenzaFatture = new Map<number, string | null>();
+  daIncassare = 0;
+  daPagare = 0;
+  private daInviareSdi: Fattura[] = [];
+  private tuttiDdtDaFatturare: Ddt[] = [];
+  private passiveNonLette: { totale?: number }[] = [];
+  private nPecNuove = 0;        // arrivate dalla PEC e non ancora viste (dal server)
+  private nPecErrori = 0;       // file PEC non importati
   backupHealth: BackupHealth | null = null;
   backupDaysSinceLast: number | null = null;
   cashflow306090: {
@@ -163,7 +148,6 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   lettureFallite = 0;
   /** Quali letture sono fallite: il riquadro lo dice, invece di "Tutto incassato" o 0 €. */
   ko: Partial<Record<string, boolean>> = {};
-  tipiPagamento: TipoPagamento[] = [];
 
   ddtCols = ['numero', 'dataEmissione', 'clienteNome', 'totale', 'azione'];
   fattureCols = ['numero', 'dataEmissione', 'clienteNome', 'totale'];
@@ -174,6 +158,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
 
   // ── Customization state ────────────────────────────────────────────────────
   widgets: DashboardWidget[] = [];
+  readonly zoneSopra: ZonaDashboard[] = ['principale', 'lato'];
   editMode = false;
 
   /** Edizione offline/desktop: solo lì ha senso il tasto "Verifica aggiornamenti". */
@@ -217,6 +202,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     this.badgeSub = this.notifSvc.badges.subscribe(b => {
       this.nPecNuove = b.pecNuove || 0;
       this.nPecErrori = b.pecErrori || 0;
+      this.aggiornaVoci();
       this.cdr.markForCheck();
     });
     // `safe` inghiottiva ogni errore senza lasciare traccia: con una lettura KO
@@ -236,10 +222,9 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
       ddt: safe('ddt', this.ds.getDdt(), []),
       fatture: safe('fatture', this.ds.getFatture(), []),
       acquisti: safe('acquisti', this.ds.getAcquisti(), []),
-      tipi: safe('tipi', this.ds.getTipiPagamento(), []),
+      scadenze: safe<Scadenza[]>('scadenze', this.ds.getScadenzarioFull(), []),
       vendite: safe('vendite', this.ds.getVenditeMensili(), []),
       top: safe('top', this.ds.getTopProdotti(), []),
-      cashflow: safe('cashflow', this.ds.getCashflow(), this.cashflow),
       forecast: safe('forecast', this.ds.getCashflowForecast(60), { giorni: 60, items: [], saldoFinale: 0, totEntrate: 0, totUscite: 0 }),
       kpi: safe('kpi', this.ds.getKpiAnno(), this.kpi),
       cf306090: safe('cf306090', this.ds.getCashflow306090(), this.cashflow306090),
@@ -254,34 +239,35 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
         this.ordiniAperti = r.ordini;
         this.clientiCount = r.clienti;
         this.prodottiSottoSoglia = r.sotto;
-        this.tipiPagamento = r.tipi;
+        this.scadenze = r.scadenze || [];
+        this.scadenzaFatture = new Map(this.scadenze.filter(s => s.tipo === 'fattura').map(s => [s.id, s.dataScadenza]));
+        const somma = (verso: string) => this.scadenze.filter(s => s.direzione === verso).reduce((t, s) => t + (s.totale || 0), 0);
+        this.daIncassare = somma('ENTRATA');
+        this.daPagare = somma('USCITA');
         this.kpi = r.kpi;
-        this.cashflow = r.cashflow;
         this.forecast = r.forecast || { items: [], saldoFinale: 0, totEntrate: 0, totUscite: 0 };
         this.cashflow306090 = r.cf306090 || this.cashflow306090;
         this.agendaImminenti = r.agenda || this.agendaImminenti;
         this.todoList = r.todoList || [];
         this.venditeMensili = r.vendite;
         this.topProdotti = r.top;
-        this.ddtDaFatturare = (r.ddt || [])
-          .filter((d: Ddt) => !d.fatturaId && d.stato !== 'ANNULLATO')
-          .slice(0, 10);
+        // I resi a fornitore (tipo FORNITORE) non si fatturano.
+        this.tuttiDdtDaFatturare = (r.ddt || [])
+          .filter((d: Ddt) => !d.fatturaId && d.stato !== 'ANNULLATO' && d.tipo !== 'FORNITORE');
+        this.ddtDaFatturare = this.tuttiDdtDaFatturare.slice(0, 10);
         const emesse = (r.fatture || []).filter((f: Fattura) => f.stato === 'EMESSA');
         this.fattureDaIncassare = emesse.slice(0, 10);
         const daPagare = (r.acquisti || [])
           .filter((a: Acquisto) => a.stato !== 'PAGATA' && a.stato !== 'ANNULLATA');
         this.fattureDaPagare = daPagare.slice(0, 10);
-        // Conteggi pillole (sul totale, non sulle prime 10)
-        this.nDaIncassare = emesse.length;
-        this.nDaPagare = daPagare.length;
-        this.nScadute = emesse.filter((f: Fattura) => this.isScaduta(f)).length;
-        this.nDaInviareSdi = (r.fatture || []).filter((f: Fattura) => this.isDaInviareSdi(f)).length;
+        this.daInviareSdi = (r.fatture || []).filter((f: Fattura) => this.isDaInviareSdi(f));
         const seen = getSdiSeenIds();
         // Le PEC hanno il loro avviso (stato salvato sul server, vale su ogni PC).
-        this.nSdiNonLette = (r.sdiRicevute || []).filter((x: { id?: number | string; origine?: string }) => x.origine !== 'PEC' && !seen.has(Number(x.id))).length;
+        this.passiveNonLette = (r.sdiRicevute || []).filter((x: { id?: number | string; origine?: string }) => x.origine !== 'PEC' && !seen.has(Number(x.id)));
         this.backupHealth = r.backupCfg?.backupHealth ?? null;
         this.backupDaysSinceLast = r.backupCfg?.daysSinceLast ?? null;
         this.dataReady = true;
+        this.aggiornaVoci();
         this.cdr.markForCheck();
         this.tryRenderCharts();
       },
@@ -307,29 +293,22 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
 
   // ── Widget management ──────────────────────────────────────────────────────
   private loadWidgets() {
-    try {
-      const raw = localStorage.getItem(LS_KEY);
-      if (raw) {
-        const saved: DashboardWidget[] = JSON.parse(raw);
-        // Merge: keep user's order and visibility, add any new default widgets at the end
-        const savedIds = new Set(saved.map(w => w.id));
-        const missing = DEFAULT_WIDGETS.filter(w => !savedIds.has(w.id));
-        this.widgets = saved
-          .filter(w => DEFAULT_WIDGETS.some(d => d.id === w.id))
-          .map(w => {
-            const def = DEFAULT_WIDGETS.find(d => d.id === w.id)!;
-            return { ...def, visible: w.visible };
-          })
-          .concat(missing);
-        return;
-      }
-    } catch {}
-    this.widgets = [...DEFAULT_WIDGETS];
+    this.widgets = widgetDaPreferenze(lsGet(CHIAVE_WIDGET), lsGet(CHIAVE_WIDGET_V3));
   }
 
-  private saveWidgets() {
-    localStorage.setItem(LS_KEY, JSON.stringify(this.widgets));
+  private salvaWidgets(widgets: DashboardWidget[]) {
+    this.widgets = widgets;
+    lsSet(CHIAVE_WIDGET, JSON.stringify(widgets.map(({ id, visible }) => ({ id, visible }))));
+    this.cdr.markForCheck();
+    this.tryRenderCharts();
   }
+
+  /** Riquadri di una zona; quelli nascosti si vedono solo mentre si riordina. */
+  widgetDi(zona: ZonaDashboard): DashboardWidget[] {
+    return this.widgets.filter(w => w.zona === zona && (w.visible || this.editMode));
+  }
+
+  haWidget(zona: ZonaDashboard): boolean { return this.widgetDi(zona).length > 0; }
 
   isVisible(id: string): boolean {
     return this.widgets.find(w => w.id === id)?.visible ?? true;
@@ -341,23 +320,50 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   toggleVisible(w: DashboardWidget) {
-    w.visible = !w.visible;
-    this.saveWidgets();
-    if (w.visible) this.tryRenderCharts();
+    this.salvaWidgets(this.widgets.map(x => x.id === w.id ? { ...x, visible: !x.visible } : x));
   }
 
-  dropWidget(event: CdkDragDrop<DashboardWidget[]>) {
-    moveItemInArray(this.widgets, event.previousIndex, event.currentIndex);
-    this.saveWidgets();
-    this.tryRenderCharts();
+  dropWidget(zona: ZonaDashboard, event: CdkDragDrop<unknown>) {
+    this.salvaWidgets(spostaWidget(this.widgets, zona, event.previousIndex, event.currentIndex));
   }
 
   async resetWidgets() {
     if (!await this.confirm.ask(this.i18n.t('dashboard.confirmReset'))) return;
-    this.widgets = [...DEFAULT_WIDGETS];
-    this.saveWidgets();
-    this.cdr.markForCheck();
-    this.tryRenderCharts();
+    this.salvaWidgets(WIDGET_PREDEFINITI.map(w => ({ ...w })));
+  }
+
+  // ── Intestazione e "Da sistemare" ──────────────────────────────────────────
+  /** Il titolo dice quanto c'è da fare; se non lo si sa per certo, resta "Dashboard". */
+  titolo(): string {
+    if (!this.dataReady || !this.isVisible('alerts')) return this.i18n.t('nav.dashboard');
+    if (this.voci.length) return this.i18n.tn('dashboard.titolo.cose', this.voci.length);
+    return this.i18n.t(this.lettureFallite ? 'nav.dashboard' : 'dashboard.titolo.aPosto');
+  }
+
+  sottotitolo(): string {
+    const giorno = new Date(`${this.oggi}T12:00:00`)
+      .toLocaleDateString(localeForLang(this.i18n.lang()), { weekday: 'long', day: 'numeric', month: 'long' });
+    const data = giorno.charAt(0).toUpperCase() + giorno.slice(1);
+    return this.dataReady && this.isVisible('alerts') && this.voci.length > 1 ? this.i18n.t('dashboard.titolo.ordine', { data }) : data;
+  }
+
+  private aggiornaVoci() {
+    if (!this.dataReady) return;
+    const lingua = this.i18n.lang();
+    this.voci = coseDaSistemare({
+      oggi: this.oggi,
+      scadenze: this.scadenze,
+      daInviareSdi: this.daInviareSdi,
+      ddt: this.tuttiDdtDaFatturare,
+      riordino: this.prodottiSottoSoglia.map(p => p.codice),
+      passiveNonLette: this.passiveNonLette,
+      pecNuove: this.nPecNuove,
+      pecErrori: this.nPecErrori,
+      backup: { stato: this.backupHealth, giorni: this.backupDaysSinceLast },
+    }, {
+      euro: n => fmtEuro(n, lingua),
+      data: iso => new Date(`${iso}T12:00:00`).toLocaleDateString(localeForLang(lingua), { day: 'numeric', month: 'long' }),
+    });
   }
 
   // ── Charts ─────────────────────────────────────────────────────────────────
@@ -471,16 +477,7 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
 
   // ── Helpers ────────────────────────────────────────────────────────────────
   getScadenza(f: Fattura): string | null {
-    if (!f.tipoPagamentoId) return null;
-    const tp = this.tipiPagamento.find(t => t.id === f.tipoPagamentoId);
-    if (!tp) return null;
-    // `new Date('yyyy-MM-dd')` parsa in UTC ma i setter qui sotto lavorano in
-    // locale: il risultato va riformattato in locale, non con toISOString().
-    const [y, m, g] = f.dataEmissione.substring(0, 10).split('-').map(Number);
-    const d = new Date(y, m - 1, g);
-    d.setDate(d.getDate() + (tp.giorniScadenza || 0));
-    if (tp.fineMese) { d.setMonth(d.getMonth() + 1); d.setDate(0); }
-    return isoLocale(d);
+    return this.scadenzaFatture.get(f.id!) ?? null;
   }
 
   isScaduta(f: Fattura): boolean {
@@ -495,19 +492,11 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
     return Math.max(0, Math.floor(ms / 86400000));
   }
 
-  get fattureSCadute(): number {
-    return this.fattureDaIncassare.filter(f => this.isScaduta(f)).length;
-  }
-
   /** Fattura emessa/pagata ma non ancora trasmessa allo SDI (statoSdi vuoto o NON_INVIATA). */
   isDaInviareSdi(f: Fattura): boolean {
     if (f.stato !== 'EMESSA' && f.stato !== 'PAGATA') return false;
     const sdi = (f.statoSdi || '').toUpperCase();
     return sdi === '' || sdi === 'NON_INVIATA';
-  }
-
-  get visibleCount(): number {
-    return this.widgets.filter(w => w.visible).length;
   }
 
   /** Apre direttamente il dialog di creazione del documento/anagrafica dalla Dashboard. */
@@ -518,7 +507,9 @@ export class DashboardComponent implements OnInit, AfterViewInit, OnDestroy {
   convertiDdtInFattura(d: Ddt) {
     this.ds.ddtToFattura(d.id!).subscribe({
       next: r => {
-        this.ddtDaFatturare = this.ddtDaFatturare.filter(x => x.id !== d.id);
+        this.tuttiDdtDaFatturare = this.tuttiDdtDaFatturare.filter(x => x.id !== d.id);
+        this.ddtDaFatturare = this.tuttiDdtDaFatturare.slice(0, 10);
+        this.aggiornaVoci();
         this.cdr.markForCheck();
         this.snack.open(this.i18n.t('dashboard.fatturaCreated', { numero: r.numero }), '', { duration: 3000 });
       },

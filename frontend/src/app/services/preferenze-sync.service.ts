@@ -27,7 +27,8 @@ const CHIAVI: readonly string[] = [
   'ui-dock-compact',            // dock flottante compatto solo icone
   'ui-dock-autohide',           // nascondi dock allo scroll
   'ordeva-nav-favorites',       // preferiti fissati nella navigazione
-  'dashboard-widgets-v3',       // widget della dashboard: quali e in che ordine
+  'dashboard-widgets-v4',       // riquadri della dashboard: quali e in che ordine
+  'dashboard-widgets-v3',       // la disposizione di prima: serve ancora per convertirla
   'prodotto-prezzo-mode',       // prezzi netti o ivati nella scheda prodotto
   'prodotti-prezzi-vista',      // e nell'elenco prodotti
   'ordeva-update-prefs',        // preferenze aggiornamenti

@@ -340,32 +340,32 @@ button:focus:not(:focus-visible) { outline: none; }
 
 // ── Sidebar global MDC overrides ──────────────────────────────────────────────
 .sidenav {
-  --mdc-list-list-item-label-text-color: #cbd5e1;
+  --mdc-list-list-item-label-text-color: var(--sidenav-text);
   --mdc-list-list-item-supporting-text-color: #94a3b8;
   --mdc-list-list-item-leading-icon-color: #64748b;
   --mdc-list-list-item-trailing-icon-color: #64748b;
   --mdc-list-list-item-hover-label-text-color: #ffffff;
-  --mdc-list-list-item-hover-leading-icon-color: #cbd5e1;
+  --mdc-list-list-item-hover-leading-icon-color: var(--sidenav-text);
   --mdc-list-list-item-focus-label-text-color: #ffffff;
   --mdc-list-list-item-hover-state-layer-color: rgba(255, 255, 255, 0.05);
   --mdc-list-list-item-focus-state-layer-color: rgba(255, 255, 255, 0.08);
   --mdc-list-list-item-pressed-label-text-color: #ffffff;
 
-  .mdc-list-item__primary-text { color: #cbd5e1 !important; font-weight: 500 !important; }
+  .mdc-list-item__primary-text { color: var(--sidenav-text) !important; font-weight: 500 !important; }
   .mdc-list-item__start .mat-icon,
   .mdc-list-item__start mat-icon { color: #64748b !important; }
 
   .mdc-list-item:hover .mdc-list-item__primary-text { color: #ffffff !important; }
-  .mdc-list-item:hover .mdc-list-item__start mat-icon { color: #cbd5e1 !important; }
+  .mdc-list-item:hover .mdc-list-item__start mat-icon { color: var(--sidenav-text) !important; }
 
   .active-link .mdc-list-item__primary-text { color: #ffffff !important; font-weight: 600 !important; }
   .active-link .mdc-list-item__start mat-icon { color: #ffffff !important; }
 
-  --mat-expansion-header-text-color: #cbd5e1;
+  --mat-expansion-header-text-color: var(--sidenav-text);
   --mat-expansion-header-indicator-color: #64748b;
   --mat-expansion-container-background-color: transparent;
   .mat-expansion-panel-header-title,
-  .mat-panel-title { color: #cbd5e1 !important; }
+  .mat-panel-title { color: var(--sidenav-text) !important; }
   .mat-expansion-indicator::after { color: #64748b !important; }
 }
 
@@ -3034,7 +3034,7 @@ html.dock-compact .dock-btn {
 // ── Variante Sidebar chiara (light mode) ─────────────────────────────────────
 html.sidebar-light body:not(.dark-mode) {
   --sidenav-bg: #ffffff;
-  --sidenav-bg-end: #f8fafc;
+  --sidenav-bg-end: #ffffff;
   --sidenav-bg-fade: rgba(255, 255, 255, 0.96);
   --sidenav-brand-end: #11769b;
   --sidenav-text: #1e293b;
@@ -3060,6 +3060,9 @@ html.sidebar-light body:not(.dark-mode) {
       mat-icon { color: var(--text-primary); }
     }
     .sidenav-panel.mat-expanded { background: var(--bg-subtle); }
+    // Voce attiva a tinta piena: sfumatura e ombra servivano sul fondo scuro.
+    mat-nav-list a[mat-list-item].active-link,
+    .nav-icons .nav-icon-btn.active-link { background: var(--primary) !important; box-shadow: none !important; }
     .sidenav-panel.group-active > mat-expansion-panel-header {
       background: var(--primary-soft) !important;
       mat-panel-title { color: var(--primary-active); }

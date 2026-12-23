@@ -1,0 +1,6 @@
+// Titoli e collegamenti uguali nei riquadri della dashboard e nei suoi componenti.
+.dash-h2 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.005em; color: var(--text-primary); }
+.dash-link {
+  font-size: 13px; font-weight: 600; color: var(--primary); text-decoration: none; white-space: nowrap;
+  &:hover { text-decoration: underline; }
+}

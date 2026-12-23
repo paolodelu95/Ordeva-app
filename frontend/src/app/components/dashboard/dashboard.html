@@ -1,8 +1,44 @@
 <div class="page">
   <div class="page-header">
-    <h1 class="page-title">{{ 'nav.dashboard' | t }}</h1>
+    <div class="page-heading">
+      <h1 class="page-title dash-titolo">{{ titolo() }}</h1>
+      <p class="page-sub">{{ sottotitolo() }}</p>
+    </div>
 
-    <button mat-flat-button color="primary" type="button" [matMenuTriggerFor]="quickCreateMenu" class="dash-action">
+    @if (editMode) {
+      <button mat-stroked-button type="button" (click)="toggleEdit()">
+        <mat-icon>done</mat-icon>
+        <span>{{ 'dashboard.done' | t }}</span>
+      </button>
+    }
+    <button mat-icon-button type="button" [matMenuTriggerFor]="widgetMenu"
+            [matTooltip]="'dashboard.personalizza' | t" [attr.aria-label]="'dashboard.personalizza' | t">
+      <mat-icon>tune</mat-icon>
+    </button>
+    <mat-menu #widgetMenu="matMenu" class="widget-menu" xPosition="before">
+      <button mat-menu-item type="button" (click)="toggleEdit()">
+        <mat-icon>{{ editMode ? 'done' : 'drag_indicator' }}</mat-icon>
+        {{ (editMode ? 'dashboard.tooltipEndEdit' : 'dashboard.sposta') | t }}
+      </button>
+      @if (offline) {
+        <button mat-menu-item type="button" (click)="verificaAggiornamenti()" [disabled]="verificaInCorso">
+          <mat-icon>system_update</mat-icon> {{ (verificaInCorso ? 'dashboard.checking' : 'dashboard.updates') | t }}
+        </button>
+      }
+      <div class="widget-menu-header" (click)="$event.stopPropagation()">{{ 'dashboard.showWidgets' | t }}</div>
+      @for (w of widgets; track w.id) {
+        <button mat-menu-item type="button" role="menuitemcheckbox" [attr.aria-checked]="w.visible"
+                (click)="$event.stopPropagation(); toggleVisible(w)">
+          <mat-icon class="widget-menu-check" [class.attivo]="w.visible">{{ w.visible ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
+          {{ w.label | t }}
+        </button>
+      }
+      <button mat-menu-item type="button" (click)="resetWidgets()" class="widget-menu-reset">
+        <mat-icon>restart_alt</mat-icon> {{ 'dashboard.resetDefault' | t }}
+      </button>
+    </mat-menu>
+
+    <button mat-flat-button color="primary" type="button" [matMenuTriggerFor]="quickCreateMenu">
       <mat-icon>add</mat-icon>
       <span>{{ 'dashboard.nuovoDocumento' | t }}</span>
     </button>
@@ -23,53 +59,6 @@
         <mat-icon>person_add</mat-icon> {{ 'dashboard.quick.cliente' | t }}
       </button>
     </mat-menu>
-
-    @if (!editMode) {
-      <button mat-stroked-button type="button" (click)="toggleEdit()"
-              [matTooltip]="'dashboard.tooltipDragReorder' | t" class="dash-action">
-        <mat-icon>edit</mat-icon>
-        <span>{{ 'dashboard.edit' | t }}</span>
-      </button>
-    } @else {
-      <button mat-flat-button type="button" (click)="toggleEdit()"
-              [matTooltip]="'dashboard.tooltipEndEdit' | t" class="dash-action">
-        <mat-icon>done</mat-icon>
-        <span>{{ 'dashboard.done' | t }}</span>
-      </button>
-    }
-
-    @if (offline) {
-      <button mat-stroked-button type="button" (click)="verificaAggiornamenti()"
-              [disabled]="verificaInCorso" [matTooltip]="'dashboard.tooltipCheckUpdate' | t"
-              class="dash-action">
-        <mat-icon>{{ verificaInCorso ? 'sync' : 'system_update' }}</mat-icon>
-        <span>{{ (verificaInCorso ? 'dashboard.checking' : 'dashboard.updates') | t }}</span>
-      </button>
-    }
-
-    <button mat-stroked-button type="button" [matMenuTriggerFor]="widgetMenu"
-            [matTooltip]="'dashboard.tooltipToggleWidgets' | t" class="dash-action">
-      <mat-icon>view_module</mat-icon>
-      <span>{{ 'dashboard.widgetsButton' | t }}</span>
-      <span class="action-count">{{ visibleCount }}/{{ widgets.length }}</span>
-    </button>
-    <mat-menu #widgetMenu="matMenu" class="widget-menu">
-      <div class="widget-menu-header" (click)="$event.stopPropagation()">
-        <span>{{ 'dashboard.showWidgets' | t }}</span>
-      </div>
-      @for (w of widgets; track w.id) {
-        <button mat-menu-item type="button" (click)="$event.stopPropagation(); toggleVisible(w)">
-          <mat-checkbox [checked]="w.visible" (click)="$event.stopPropagation(); toggleVisible(w)"
-                        class="widget-menu-check"></mat-checkbox>
-          <mat-icon class="widget-menu-icon">{{ w.icon }}</mat-icon>
-          {{ w.label | t }}
-        </button>
-      }
-      <button mat-menu-item type="button" (click)="resetWidgets()" class="widget-menu-reset">
-        <mat-icon>restart_alt</mat-icon> {{ 'dashboard.resetDefault' | t }}
-      </button>
-    </mat-menu>
-
   </div>
 
   @if (lettureFallite > 0) {
@@ -89,543 +78,395 @@
   @if (!dataReady) {
     <app-loading-skeleton [rows]="8" />
   } @else {
-  <div class="widget-list" cdkDropList (cdkDropListDropped)="dropWidget($event)"
-       [class.edit-mode]="editMode">
-
-    @for (w of widgets; track w.id) {
-      @if (w.visible || editMode) {
-        <div class="widget" cdkDrag [cdkDragDisabled]="!editMode" [class.widget-hidden]="!w.visible">
-
-          @if (editMode) {
-            <div class="widget-edit-overlay">
-              <div class="widget-drag-handle" cdkDragHandle>
-                <mat-icon>drag_indicator</mat-icon>
-                <span class="widget-edit-label">
-                  <mat-icon class="widget-edit-icon">{{ w.icon }}</mat-icon>
-                  {{ w.label | t }}
-                </span>
-              </div>
-              <button mat-icon-button (click)="toggleVisible(w)" [matTooltip]="(w.visible ? 'dashboard.hide' : 'dashboard.show') | t" [attr.aria-label]="(w.visible ? 'dashboard.hide' : 'dashboard.show') | t">
-                <mat-icon>{{ w.visible ? 'visibility' : 'visibility_off' }}</mat-icon>
-              </button>
-            </div>
+    <div class="zone">
+      <div class="sopra" [class.una-colonna]="!haWidget('lato') || !haWidget('principale')">
+        @for (z of zoneSopra; track z) {
+          @if (haWidget(z)) {
+            <ng-container [ngTemplateOutlet]="zonaTpl" [ngTemplateOutletContext]="{ $implicit: z }" />
           }
-
-          <!-- ── Widget: Alerts ─────────────────────────────────────────── -->
-          @if (w.id === 'alerts') {
-            @if (nScadute > 0 || nDaIncassare > 0 || nDaPagare > 0 || nDaInviareSdi > 0 || nSdiNonLette > 0 || nPecNuove > 0 || nPecErrori > 0 || ddtDaFatturare.length > 0 || prodottiSottoSoglia.length > 0 || backupHealth === 'dir_missing' || backupHealth === 'unconfigured' || backupHealth === 'overdue') {
-              <div class="alert-strip">
-                @if (backupHealth === 'dir_missing') {
-                  <a class="alert-chip is-danger" [routerLink]="['/impostazioni']" [queryParams]="{ sezione: 'backup' }">
-                    <mat-icon>cloud_off</mat-icon>
-                    {{ 'dashboard.alert.backupDirMissing' | t }}
-                  </a>
-                } @else if (backupHealth === 'unconfigured') {
-                  <a class="alert-chip is-warning" [routerLink]="['/impostazioni']" [queryParams]="{ sezione: 'backup' }">
-                    <mat-icon>backup</mat-icon>
-                    {{ 'dashboard.alert.backupUnconfigured' | t }}
-                  </a>
-                } @else if (backupHealth === 'overdue') {
-                  <a class="alert-chip is-warning" [routerLink]="['/impostazioni']" [queryParams]="{ sezione: 'backup' }">
-                    <mat-icon>history</mat-icon>
-                    @if (backupDaysSinceLast != null) {
-                      {{ 'dashboard.alert.backupOverdue' | t:{ n: backupDaysSinceLast } }}
-                    } @else {
-                      {{ 'dashboard.alert.backupNeverRun' | t }}
-                    }
-                  </a>
-                }
-                @if (nScadute > 0) {
-                  <a class="alert-chip is-danger" [routerLink]="['/fatture']">
-                    <mat-icon>warning</mat-icon>
-                    {{ nScadute | tn:'dashboard.alert.fatturaScaduta' }}
-                  </a>
-                }
-                @if (nDaIncassare > 0) {
-                  <a class="alert-chip is-success" [routerLink]="['/scadenzario']">
-                    <mat-icon>request_quote</mat-icon>
-                    {{ nDaIncassare | tn:'dashboard.alert.fatturaDaIncassare' }}
-                  </a>
-                }
-                @if (nDaPagare > 0) {
-                  <a class="alert-chip is-warning" [routerLink]="['/scadenzario']">
-                    <mat-icon>payments</mat-icon>
-                    {{ nDaPagare | tn:'dashboard.alert.fatturaDaPagare' }}
-                  </a>
-                }
-                @if (nDaInviareSdi > 0) {
-                  <a class="alert-chip is-info" [routerLink]="['/fatture']">
-                    <mat-icon>unpublished</mat-icon>
-                    {{ nDaInviareSdi | tn:'dashboard.alert.fatturaDaInviareSdi' }}
-                  </a>
-                }
-                @if (nPecErrori > 0) {
-                  <a class="alert-chip is-danger" [routerLink]="['/sdi-passive']">
-                    <mat-icon>error_outline</mat-icon>
-                    {{ nPecErrori | tn:'dashboard.alert.filePecErrore' }}
-                  </a>
-                }
-                @if (nPecNuove > 0) {
-                  <a class="alert-chip is-info" [routerLink]="['/sdi-passive']">
-                    <mat-icon>mark_email_unread</mat-icon>
-                    {{ nPecNuove | tn:'dashboard.alert.fatturaPec' }}
-                  </a>
-                }
-                @if (nSdiNonLette > 0) {
-                  <a class="alert-chip is-info" [routerLink]="['/sdi-passive']">
-                    <mat-icon>mark_email_unread</mat-icon>
-                    {{ nSdiNonLette | tn:'dashboard.alert.fatturaPassivaNonLetta' }}
-                  </a>
-                }
-                @if (ddtDaFatturare.length > 0) {
-                  <a class="alert-chip is-info" [routerLink]="['/ddt']">
-                    <mat-icon>receipt_long</mat-icon>
-                    {{ ddtDaFatturare.length | tn:'dashboard.alert.documentoDaFatturare' }}
-                  </a>
-                }
-                @if (prodottiSottoSoglia.length > 0) {
-                  <a class="alert-chip is-warning" [routerLink]="['/magazzino']" [queryParams]="{ tab: 'riordino' }">
-                    <mat-icon>shopping_cart_checkout</mat-icon>
-                    {{ 'dashboard.alert.daRiordinare' | t:{ n: prodottiSottoSoglia.length } }}
-                  </a>
-                }
-              </div>
-            } @else if (editMode) {
-              <div class="empty-widget">{{ 'dashboard.noAlerts' | t }}</div>
-            }
-          }
-
-          <!-- ── Widget: KPI magazzino ──────────────────────────────────── -->
-          @if (w.id === 'kpi-magazzino') {
-            <div class="kpi-grid">
-              <div class="kpi-card">
-                <div class="kpi-accent is-info"></div>
-                <div class="kpi-label">{{ 'dashboard.kpi.prodottiMagazzino' | t }}</div>
-                <div class="kpi-value">{{ ko['count'] ? '—' : prodottiCount }}</div>
-              </div>
-              <div class="kpi-card">
-                <div class="kpi-accent is-entrata"></div>
-                <div class="kpi-label">{{ 'dashboard.kpi.valoreMagazzino' | t }}</div>
-                <div class="kpi-value">{{ ko['valore'] ? '—' : (valoremagazzino | currency:'EUR':'symbol':'1.2-2':'it') }}</div>
-              </div>
-              <div class="kpi-card">
-                <div class="kpi-accent is-attesa"></div>
-                <div class="kpi-label">{{ 'dashboard.kpi.ordiniAperti' | t }}</div>
-                <div class="kpi-value">{{ ko['ordini'] ? '—' : ordiniAperti }}</div>
-              </div>
-              <div class="kpi-card">
-                <div class="kpi-accent is-info"></div>
-                <div class="kpi-label">{{ 'nav.clienti' | t }}</div>
-                <div class="kpi-value">{{ ko['clienti'] ? '—' : clientiCount }}</div>
-              </div>
-            </div>
-          }
-
-          <!-- ── Widget: KPI anno + cashflow ────────────────────────────── -->
-          @if (w.id === 'kpi-anno') {
-            <div class="kpi-grid">
-              <div class="kpi-card">
-                <div class="kpi-accent is-entrata"></div>
-                <div class="kpi-label">{{ 'dashboard.kpi.fatturatoAnno' | t }}</div>
-                <div class="kpi-value">{{ ko['kpi'] ? '—' : (kpi.fatturato | currency:'EUR':'symbol':'1.2-2':'it') }}</div>
-              </div>
-              <div class="kpi-card">
-                <div class="kpi-accent is-uscita"></div>
-                <div class="kpi-label">{{ 'dashboard.kpi.costiAnno' | t }}</div>
-                <div class="kpi-value">{{ ko['kpi'] ? '—' : (kpi.costi | currency:'EUR':'symbol':'1.2-2':'it') }}</div>
-              </div>
-              <div class="kpi-card">
-                <div class="kpi-accent" [class.is-entrata]="kpi.margine >= 0" [class.is-uscita]="kpi.margine < 0"></div>
-                <div class="kpi-label">{{ 'dashboard.kpi.margineAnno' | t }}</div>
-                <div class="kpi-value" [class]="kpi.margine >= 0 ? 'kpi-margine-pos' : 'kpi-margine-neg'">
-                  {{ ko['kpi'] ? '—' : (kpi.margine | currency:'EUR':'symbol':'1.2-2':'it') }}
-                </div>
-              </div>
-              <div class="kpi-card cashflow-card">
-                <div class="cashflow-row">
-                  <div class="cashflow-accent" style="background:var(--success)"></div>
-                  <div>
-                    <div class="kpi-label">{{ 'dashboard.kpi.daIncassare' | t }}</div>
-                    <div class="cashflow-val-pos">{{ ko['cashflow'] ? '—' : (cashflow.daIncassare | currency:'EUR':'symbol':'1.0-0':'it') }}</div>
-                  </div>
-                </div>
-                <div class="cashflow-row">
-                  <div class="cashflow-accent" style="background:var(--danger)"></div>
-                  <div>
-                    <div class="kpi-label">{{ 'dashboard.kpi.daPagare' | t }}</div>
-                    <div class="cashflow-val-neg">{{ ko['cashflow'] ? '—' : (cashflow.daPagare | currency:'EUR':'symbol':'1.0-0':'it') }}</div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          }
-
-          <!-- ── Widget: Cashflow forecast 60 giorni ─────────────────────── -->
-          @if (w.id === 'cashflow-forecast') {
-            <div class="card">
-              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
-                <div>
-                  <h3 class="section-title" style="margin:0">{{ 'dashboard.forecast.title' | t }}</h3>
-                  <div style="font-size:12px;color:var(--text-tertiary);margin-top:4px">
-                    {{ 'dashboard.forecast.entratePreviste' | t }} <b style="color:var(--success-on)">{{ ko['forecast'] ? '—' : (forecast.totEntrate | currency:'EUR':'symbol':'1.2-2':'it') }}</b>
-                    · {{ 'dashboard.forecast.uscite' | t }} <b style="color:var(--danger-on)">{{ ko['forecast'] ? '—' : (forecast.totUscite | currency:'EUR':'symbol':'1.2-2':'it') }}</b>
-                  </div>
-                </div>
-                <div [style.color]="forecast.saldoFinale >= 0 ? 'var(--success-on)' : 'var(--danger-on)'"
-                     style="font-size:20px;font-weight:700">
-                  {{ ko['forecast'] ? '—' : (forecast.saldoFinale | currency:'EUR':'symbol':'1.2-2':'it') }}
-                </div>
-              </div>
-              <div class="chart-container" style="height:240px;margin-top:8px">
-                @if (forecast.items.length) {
-                  <canvas #forecastCanvas></canvas>
-                } @else {
-                  <app-empty-state [letturaKo]="!!ko['forecast']" compact icon="event_available" [title]="'dashboard.forecast.emptyTitle' | t" [message]="'dashboard.forecast.emptyMessage' | t" />
-                }
-              </div>
-            </div>
-          }
-
-          <!-- ── Widget: Agenda + Todo (riga 2 colonne in cima) ─────────── -->
-          @if (w.id === 'agenda-todo-row') {
-            <div class="agenda-todo-row">
-              <!-- Appuntamenti imminenti -->
-              <div class="card">
-                <div class="section-header">
-                  <h3 class="section-title">{{ 'dashboard.agenda.title7d' | t }}</h3>
-                  <a routerLink="/agenda" class="section-link">{{ 'nav.agenda' | t }} →</a>
-                </div>
-                @if (agendaImminenti.eventi.length === 0) {
-                  <p style="text-align:center;color:var(--text-tertiary);padding:16px;font-size:13px">
-                    {{ (ko['agenda'] ? 'comune.erroreCaricamento.titolo' : 'dashboard.agenda.empty') | t }}
-                  </p>
-                } @else {
-                  <div class="mini-list">
-                    @for (e of agendaImminenti.eventi.slice(0, 8); track e.id) {
-                      <div class="mini-row" [style.border-left-color]="e.colore">
-                        <span class="mini-quando">
-                          {{ e.inizio | date:'EEE dd MMM' }}
-                          @if (!e.tuttoGiorno && e.inizio.includes('T')) {
-                            <span class="mini-ora">{{ e.inizio | date:'HH:mm' }}</span>
-                          }
-                        </span>
-                        <span class="mini-titolo">{{ e.titolo }}</span>
-                        @if (e.controparte) { <span class="mini-sub">{{ e.controparte }}</span> }
-                      </div>
-                    }
-                  </div>
-                }
-              </div>
-
-              <!-- Todo list compatta -->
-              <div class="card">
-                <div class="section-header">
-                  <h3 class="section-title success">
-                    {{ 'dashboard.todo.title' | t }}
-                    @if (todoList.length > 0) { <span class="section-count">{{ topTodoDaFare.length }}</span> }
-                  </h3>
-                  <a routerLink="/agenda" class="section-link">{{ 'dashboard.todo.all' | t }} →</a>
-                </div>
-                @if (topTodoDaFare.length === 0) {
-                  <p style="text-align:center;color:var(--text-tertiary);padding:16px;font-size:13px">
-                    {{ (ko['todoList'] ? 'comune.erroreCaricamento.titolo' : 'dashboard.todo.empty') | t }}
-                  </p>
-                } @else {
-                  <div class="mini-list">
-                    @for (t of topTodoDaFare; track t.id) {
-                      <div class="mini-row" [class.priorita-alta]="t.priorita === 'ALTA'"
-                           [class.priorita-media]="t.priorita === 'MEDIA'">
-                        <mat-checkbox [checked]="t.stato === 'FATTA'"
-                                      (change)="toggleTodoQuick(t, $event.checked)"></mat-checkbox>
-                        <span class="mini-titolo">{{ t.titolo }}</span>
-                        @if (t.scadenza) { <span class="mini-sub">{{ t.scadenza | date:'dd MMM HH:mm' }}</span> }
-                        @if (t.categoria) { <span class="mini-cat">{{ t.categoria }}</span> }
-                      </div>
-                    }
-                  </div>
-                }
-              </div>
-            </div>
-          }
-
-          <!-- ── Widget: Previsione cassa 30/60/90 giorni ──────────────── -->
-          @if (w.id === 'cashflow-3060-90') {
-            <div class="card">
-              <h3 class="section-title" style="margin:0 0 8px">{{ 'dashboard.cf3060.title' | t }}</h3>
-              <div style="font-size:12px;color:var(--text-tertiary);margin-bottom:12px">
-                {{ 'dashboard.cf3060.saldoAttuale' | t }} <b>{{ ko['cf306090'] ? '—' : (cashflow306090.saldoOggi | currency:'EUR':'symbol':'1.2-2':'it') }}</b>
-              </div>
-              <div class="kpi-grid kpi-3col">
-                <div class="kpi-card">
-                  <div class="kpi-label">{{ 'dashboard.cf3060.d30' | t }}</div>
-                  <div class="kpi-value" [style.color]="cashflow306090.bucket30.saldo >= 0 ? 'var(--success-on)' : 'var(--danger-on)'">
-                    {{ ko['cf306090'] ? '—' : (cashflow306090.bucket30.saldo | currency:'EUR':'symbol':'1.2-2':'it') }}
-                  </div>
-                  <div style="font-size:11px;color:var(--text-tertiary);margin-top:6px">
-                    @if (!ko['cf306090']) {
-                      +{{ cashflow306090.bucket30.in | currency:'EUR':'symbol':'1.0-0':'it' }}
-                      / −{{ cashflow306090.bucket30.out | currency:'EUR':'symbol':'1.0-0':'it' }}
-                    }
-                  </div>
-                </div>
-                <div class="kpi-card">
-                  <div class="kpi-label">{{ 'dashboard.cf3060.d60' | t }}</div>
-                  <div class="kpi-value" [style.color]="cashflow306090.bucket60.saldo >= 0 ? 'var(--success-on)' : 'var(--danger-on)'">
-                    {{ ko['cf306090'] ? '—' : (cashflow306090.bucket60.saldo | currency:'EUR':'symbol':'1.2-2':'it') }}
-                  </div>
-                  <div style="font-size:11px;color:var(--text-tertiary);margin-top:6px">
-                    @if (!ko['cf306090']) {
-                      +{{ cashflow306090.bucket60.in | currency:'EUR':'symbol':'1.0-0':'it' }}
-                      / −{{ cashflow306090.bucket60.out | currency:'EUR':'symbol':'1.0-0':'it' }}
-                    }
-                  </div>
-                </div>
-                <div class="kpi-card">
-                  <div class="kpi-label">{{ 'dashboard.cf3060.d90' | t }}</div>
-                  <div class="kpi-value" [style.color]="cashflow306090.bucket90.saldo >= 0 ? 'var(--success-on)' : 'var(--danger-on)'">
-                    {{ ko['cf306090'] ? '—' : (cashflow306090.bucket90.saldo | currency:'EUR':'symbol':'1.2-2':'it') }}
-                  </div>
-                  <div style="font-size:11px;color:var(--text-tertiary);margin-top:6px">
-                    @if (!ko['cf306090']) {
-                      +{{ cashflow306090.bucket90.in | currency:'EUR':'symbol':'1.0-0':'it' }}
-                      / −{{ cashflow306090.bucket90.out | currency:'EUR':'symbol':'1.0-0':'it' }}
-                    }
-                  </div>
-                </div>
-              </div>
-            </div>
-          }
-
-          <!-- ── Widget: Chart vendite ──────────────────────────────────── -->
-          @if (w.id === 'chart-vendite') {
-            <div class="card">
-              <h3 class="section-title">{{ 'dashboard.chart.venditeTitle' | t }}</h3>
-              <div class="chart-container">
-                <canvas #chartVendite></canvas>
-              </div>
-            </div>
-          }
-
-          <!-- ── Widget: Chart top prodotti ─────────────────────────────── -->
-          @if (w.id === 'chart-top') {
-            <div class="card">
-              <h3 class="section-title">{{ 'dashboard.chart.topTitle' | t }}</h3>
-              <div class="chart-container-centered">
-                <canvas #chartTop></canvas>
-              </div>
-            </div>
-          }
-
-          <!-- ── Widget: Tabella prodotti sotto soglia ──────────────────── -->
-          @if (w.id === 'table-sotto') {
-            <div class="card">
-              <div class="section-header">
-                <h3 class="section-title danger">{{ 'dashboard.table.sottoSogliaTitle' | t }}</h3>
-                <a [routerLink]="['/prodotti']" class="section-link">{{ 'dashboard.table.vaiProdotti' | t }}</a>
-              </div>
-              <!-- Tabella su tablet/desktop -->
-              <table mat-table [dataSource]="prodottiSottoSoglia" class="mat-mdc-table hide-mobile">
-                <ng-container matColumnDef="codice">
-                  <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.table.colProdotto' | t }}</th>
-                  <td mat-cell *matCellDef="let p">{{ p.codice }}</td>
-                </ng-container>
-                <ng-container matColumnDef="categoria">
-                  <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.table.colCategoria' | t }}</th>
-                  <td mat-cell *matCellDef="let p">{{ p.categoria }}</td>
-                </ng-container>
-                <ng-container matColumnDef="quantita">
-                  <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.table.colQta' | t }}</th>
-                  <td mat-cell *matCellDef="let p"><b class="text-danger">{{ p.quantita }}</b></td>
-                </ng-container>
-                <ng-container matColumnDef="sogliaMinima">
-                  <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.table.colSoglia' | t }}</th>
-                  <td mat-cell *matCellDef="let p">{{ p.sogliaMinima }}</td>
-                </ng-container>
-                <tr mat-header-row *matHeaderRowDef="prodottiCols"></tr>
-                <tr mat-row *matRowDef="let row; columns: prodottiCols;" class="row-danger"></tr>
-              </table>
-              <!-- Card list su mobile (≤600px) -->
-              <div class="mobile-card-list show-only-mobile">
-                @for (p of prodottiSottoSoglia; track p.id) {
-                  <a [routerLink]="['/prodotti']" class="m-card m-card-danger">
-                    <div class="m-card-main">
-                      <div class="m-card-title">{{ p.codice }}</div>
-                      @if (p.categoria) {
-                        <div class="m-card-sub">{{ p.categoria }}</div>
-                      }
-                    </div>
-                    <div class="m-card-side">
-                      <div class="m-card-num text-danger">{{ p.quantita }}</div>
-                      <div class="m-card-num-sub">{{ 'dashboard.table.minPrefix' | t:{ n: p.sogliaMinima ?? 0 } }}</div>
-                    </div>
-                  </a>
-                }
-              </div>
-              @if (!prodottiSottoSoglia.length) {
-                <app-empty-state [letturaKo]="!!ko['sotto']" compact icon="inventory_2" [title]="'dashboard.table.sottoEmptyTitle' | t" [message]="'dashboard.table.sottoEmptyMessage' | t" />
-              }
-            </div>
-          }
-
-          <!-- ── Widget: DDT da fatturare ──────────────────────────────── -->
-          @if (w.id === 'table-ddt') {
-            <div class="card">
-              <div class="section-header">
-                <h3 class="section-title info">{{ 'dashboard.table.ddtTitle' | t }}</h3>
-                <a [routerLink]="['/ddt']" class="section-link">{{ 'dashboard.table.vaiDdt' | t }}</a>
-              </div>
-              <table mat-table [dataSource]="ddtDaFatturare" class="mat-mdc-table hide-mobile">
-                <ng-container matColumnDef="numero">
-                  <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.table.colNumero' | t }}</th>
-                  <td mat-cell *matCellDef="let d">{{ d.numero }}</td>
-                </ng-container>
-                <ng-container matColumnDef="dataEmissione">
-                  <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.table.colData' | t }}</th>
-                  <td mat-cell *matCellDef="let d">{{ d.dataEmissione | date:'dd/MM/yyyy' }}</td>
-                </ng-container>
-                <ng-container matColumnDef="clienteNome">
-                  <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.table.colCliente' | t }}</th>
-                  <td mat-cell *matCellDef="let d" class="cella-lunga" [title]="d.clienteNome || ''">{{ d.clienteNome || '-' }}</td>
-                </ng-container>
-                <ng-container matColumnDef="totale">
-                  <th mat-header-cell *matHeaderCellDef class="euro">{{ 'dashboard.table.colImporto' | t }}</th>
-                  <td mat-cell *matCellDef="let d" class="euro">{{ (d.totale ?? 0) | currency:'EUR':'symbol':'1.2-2':'it' }}</td>
-                </ng-container>
-                <ng-container matColumnDef="azione">
-                  <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.table.colAzione' | t }}</th>
-                  <td mat-cell *matCellDef="let d">
-                    <button mat-button type="button" color="primary" class="btn-fattura"
-                            [title]="'dashboard.table.creaFatturaTooltip' | t" (click)="convertiDdtInFattura(d)">
-                      {{ 'dashboard.table.fatturaBtn' | t }}
-                    </button>
-                  </td>
-                </ng-container>
-                <tr mat-header-row *matHeaderRowDef="ddtCols"></tr>
-                <tr mat-row *matRowDef="let row; columns: ddtCols;"></tr>
-              </table>
-              <div class="mobile-card-list show-only-mobile">
-                @for (d of ddtDaFatturare; track d.id) {
-                  <div class="m-card">
-                    <div class="m-card-main">
-                      <div class="m-card-title">{{ d.numero }}</div>
-                      <div class="m-card-sub">{{ d.clienteNome || '—' }} · {{ d.dataEmissione | date:'dd/MM/yy' }}</div>
-                    </div>
-                    <div class="m-card-side">
-                      <div class="m-card-num">{{ (d.totale ?? 0) | currency:'EUR':'symbol':'1.0-0':'it' }}</div>
-                      <button mat-flat-button type="button" color="primary" class="btn-fattura"
-                              (click)="convertiDdtInFattura(d)">{{ 'dashboard.table.fatturaBtn' | t }}</button>
-                    </div>
-                  </div>
-                }
-              </div>
-              @if (!ddtDaFatturare.length) { <app-empty-state [letturaKo]="!!ko['ddt']" compact icon="receipt_long" [title]="'dashboard.table.ddtEmpty' | t" /> }
-            </div>
-          }
-
-          <!-- ── Widget: Fatture da incassare ──────────────────────────── -->
-          @if (w.id === 'table-incassare') {
-            <div class="card">
-              <div class="section-header">
-                <h3 class="section-title success">{{ 'dashboard.table.incassareTitle' | t }}</h3>
-                <a [routerLink]="['/fatture']" class="section-link">{{ 'dashboard.table.vaiFatture' | t }}</a>
-              </div>
-              <table mat-table [dataSource]="fattureDaIncassare" class="mat-mdc-table hide-mobile">
-                <ng-container matColumnDef="numero">
-                  <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.table.colNumero' | t }}</th>
-                  <td mat-cell *matCellDef="let f">{{ f.numero }}</td>
-                </ng-container>
-                <ng-container matColumnDef="dataEmissione">
-                  <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.table.colScadenza' | t }}</th>
-                  <td mat-cell *matCellDef="let f" [class.text-danger]="isScaduta(f)" [class.fw-bold]="isScaduta(f)">
-                    @if (getScadenza(f)) {
-                      {{ getScadenza(f) | date:'dd/MM/yy' }}
-                      @if (isScaduta(f)) {
-                        <span class="days-badge">{{ 'dashboard.table.giorniRitardo' | t:{ n: giorniRitardo(f) } }}</span>
-                      }
-                    } @else {
-                      {{ f.dataEmissione | date:'dd/MM/yy' }}
-                    }
-                  </td>
-                </ng-container>
-                <ng-container matColumnDef="clienteNome">
-                  <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.table.colCliente' | t }}</th>
-                  <td mat-cell *matCellDef="let f" class="cella-lunga" [title]="f.clienteNome || ''">{{ f.clienteNome || '-' }}</td>
-                </ng-container>
-                <ng-container matColumnDef="totale">
-                  <th mat-header-cell *matHeaderCellDef class="euro">{{ 'dashboard.table.colImporto' | t }}</th>
-                  <td mat-cell *matCellDef="let f" class="euro">{{ (f.totale ?? 0) | currency:'EUR':'symbol':'1.2-2':'it' }}</td>
-                </ng-container>
-                <tr mat-header-row *matHeaderRowDef="fattureCols"></tr>
-                <tr mat-row *matRowDef="let row; columns: fattureCols;" [class.row-danger]="isScaduta(row)"></tr>
-              </table>
-              <div class="mobile-card-list show-only-mobile">
-                @for (f of fattureDaIncassare; track f.id) {
-                  <a [routerLink]="['/fatture']" class="m-card" [class.m-card-danger]="isScaduta(f)">
-                    <div class="m-card-main">
-                      <div class="m-card-title">{{ f.numero }}</div>
-                      <div class="m-card-sub">{{ f.clienteNome || '—' }}</div>
-                      <div class="m-card-sub" [class.text-danger]="isScaduta(f)">
-                        {{ 'dashboard.table.colScadenza' | t }}: {{ (getScadenza(f) || f.dataEmissione) | date:'dd/MM/yy' }}
-                        @if (isScaduta(f)) { <b>· {{ 'dashboard.table.giorniRitardo' | t:{ n: giorniRitardo(f) } }}</b> }
-                      </div>
-                    </div>
-                    <div class="m-card-side">
-                      <div class="m-card-num">{{ (f.totale ?? 0) | currency:'EUR':'symbol':'1.0-0':'it' }}</div>
-                    </div>
-                  </a>
-                }
-              </div>
-              @if (!fattureDaIncassare.length) { <app-empty-state [letturaKo]="!!ko['fatture']" compact icon="task_alt" [title]="'dashboard.table.incassareEmpty' | t" /> }
-            </div>
-          }
-
-          <!-- ── Widget: Fatture da pagare ─────────────────────────────── -->
-          @if (w.id === 'table-pagare') {
-            <div class="card">
-              <div class="section-header">
-                <h3 class="section-title danger">{{ 'dashboard.table.pagareTitle' | t }}</h3>
-                <a [routerLink]="['/acquisti']" class="section-link">{{ 'dashboard.table.vaiAcquisti' | t }}</a>
-              </div>
-              <table mat-table [dataSource]="fattureDaPagare" class="mat-mdc-table hide-mobile">
-                <ng-container matColumnDef="numero">
-                  <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.table.colNumero' | t }}</th>
-                  <td mat-cell *matCellDef="let a">{{ a.numero }}</td>
-                </ng-container>
-                <ng-container matColumnDef="dataEmissione">
-                  <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.table.colData' | t }}</th>
-                  <td mat-cell *matCellDef="let a">{{ a.dataEmissione | date:'dd/MM/yyyy' }}</td>
-                </ng-container>
-                <ng-container matColumnDef="fornitoreNome">
-                  <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.table.colFornitore' | t }}</th>
-                  <td mat-cell *matCellDef="let a" class="cella-lunga" [title]="a.fornitoreNome || ''">{{ a.fornitoreNome || '-' }}</td>
-                </ng-container>
-                <ng-container matColumnDef="totale">
-                  <th mat-header-cell *matHeaderCellDef class="euro">{{ 'dashboard.table.colImporto' | t }}</th>
-                  <td mat-cell *matCellDef="let a" class="euro-neg">{{ (a.totale ?? 0) | currency:'EUR':'symbol':'1.2-2':'it' }}</td>
-                </ng-container>
-                <tr mat-header-row *matHeaderRowDef="acquistiCols"></tr>
-                <tr mat-row *matRowDef="let row; columns: acquistiCols;" class="row-danger"></tr>
-              </table>
-              <div class="mobile-card-list show-only-mobile">
-                @for (a of fattureDaPagare; track a.id) {
-                  <a [routerLink]="['/acquisti']" class="m-card">
-                    <div class="m-card-main">
-                      <div class="m-card-title">{{ a.numero }}</div>
-                      <div class="m-card-sub">{{ a.fornitoreNome || '—' }} · {{ a.dataEmissione | date:'dd/MM/yy' }}</div>
-                    </div>
-                    <div class="m-card-side">
-                      <div class="m-card-num text-danger">{{ (a.totale ?? 0) | currency:'EUR':'symbol':'1.0-0':'it' }}</div>
-                    </div>
-                  </a>
-                }
-              </div>
-              @if (!fattureDaPagare.length) { <app-empty-state [letturaKo]="!!ko['acquisti']" compact icon="task_alt" [title]="'dashboard.table.pagareEmpty' | t" /> }
-            </div>
-          }
-
-        </div>
-      }
-    }
-  </div>
+        }
+      </div>
+      <ng-container [ngTemplateOutlet]="zonaTpl" [ngTemplateOutletContext]="{ $implicit: 'sotto' }" />
+    </div>
   }
 </div>
+
+<!-- Una zona: i suoi riquadri si riordinano fra loro -->
+<ng-template #zonaTpl let-zona>
+  <div class="zona zona-{{ zona }}" cdkDropList (cdkDropListDropped)="dropWidget(zona, $event)" [class.edit-mode]="editMode">
+    @for (w of widgetDi(zona); track w.id) {
+      <div class="widget widget-{{ w.id }}" cdkDrag [cdkDragDisabled]="!editMode" [class.widget-hidden]="!w.visible">
+        @if (editMode) {
+          <div class="widget-edit-overlay">
+            <div class="widget-drag-handle" cdkDragHandle>
+              <mat-icon>drag_indicator</mat-icon>
+              <span class="widget-edit-label">{{ w.label | t }}</span>
+            </div>
+            <button mat-icon-button (click)="toggleVisible(w)" [matTooltip]="(w.visible ? 'dashboard.hide' : 'dashboard.show') | t" [attr.aria-label]="(w.visible ? 'dashboard.hide' : 'dashboard.show') | t">
+              <mat-icon>{{ w.visible ? 'visibility' : 'visibility_off' }}</mat-icon>
+            </button>
+          </div>
+        }
+        <ng-container [ngTemplateOutlet]="corpoTpl" [ngTemplateOutletContext]="{ $implicit: w }" />
+      </div>
+    }
+  </div>
+</ng-template>
+
+<!-- Contenuto di ogni riquadro -->
+<ng-template #corpoTpl let-w>
+  @if (w.id === 'alerts') {
+    <app-da-sistemare [voci]="voci" [datiMancanti]="lettureFallite > 0" />
+  }
+
+  @if (w.id === 'todo' && (topTodoDaFare.length || ko['todoList'] || editMode)) {
+    <div class="testa">
+      <h2 class="dash-h2">{{ 'dashboard.todo.title' | t }}</h2>
+      <a routerLink="/agenda" class="dash-link">{{ 'dashboard.todo.all' | t }}</a>
+    </div>
+    @for (t of topTodoDaFare; track t.id) {
+      <div class="fare">
+        <mat-checkbox [checked]="t.stato === 'FATTA'" [aria-label]="t.titolo" (change)="toggleTodoQuick(t, $event.checked)" />
+        <span class="fare-titolo">{{ t.titolo }}</span>
+        @if (t.priorita === 'ALTA') { <span class="fare-alta">{{ 'agenda.priorita.alta' | t }}</span> }
+        @if (t.categoria) { <span class="fare-nota">{{ t.categoria }}</span> }
+        @if (t.scadenza) { <span class="fare-nota">{{ t.scadenza | date:(t.scadenza.includes('T') && !t.scadenza.includes('T00:00') ? 'd MMM HH:mm' : 'd MMM') }}</span> }
+      </div>
+    } @empty {
+      <p class="nota">{{ (ko['todoList'] ? 'comune.erroreCaricamento.titolo' : 'dashboard.todo.empty') | t }}</p>
+    }
+  }
+
+  @if (w.id === 'soldi') {
+    <app-soldi [daIncassare]="ko['scadenze'] ? null : daIncassare" [daPagare]="ko['scadenze'] ? null : daPagare"
+               [differenza]="ko['forecast'] ? null : forecast.saldoFinale" [previsione]="forecast.items" [oggi]="oggi" />
+  }
+
+  @if (w.id === 'agenda') {
+    <div class="testa">
+      <h2 class="dash-h2">{{ 'dashboard.agenda.title7d' | t }}</h2>
+      <a routerLink="/agenda" class="dash-link">{{ 'nav.agenda' | t }}</a>
+    </div>
+    @for (e of agendaImminenti.eventi.slice(0, 6); track e.id) {
+      <div class="giorno">
+        <b>{{ e.inizio | date:'d MMM' }}</b>
+        <span class="giorno-ora">{{ !e.tuttoGiorno && e.inizio.includes('T') ? (e.inizio | date:'HH:mm') : '' }}</span>
+        <span class="giorno-cosa" [title]="e.titolo || ''">{{ e.titolo }}
+          @if (e.controparte && !e.titolo?.includes(e.controparte)) { <span class="giorno-chi">{{ e.controparte }}</span> }
+        </span>
+      </div>
+    } @empty {
+      <p class="nota">{{ (ko['agenda'] ? 'comune.erroreCaricamento.titolo' : 'dashboard.agenda.empty') | t }}</p>
+    }
+  }
+
+  @if (w.id === 'kpi-anno') {
+    <div class="striscia">
+      <div><span>{{ 'dashboard.kpi.fatturatoAnno' | t }}</span><b>{{ ko['kpi'] ? '—' : (kpi.fatturato | currency:'EUR':'symbol':'1.0-0':'it') }}</b></div>
+      <div><span>{{ 'dashboard.kpi.costiAnno' | t }}</span><b>{{ ko['kpi'] ? '—' : (kpi.costi | currency:'EUR':'symbol':'1.0-0':'it') }}</b></div>
+      <div><span>{{ 'dashboard.kpi.margineAnno' | t }}</span><b [class.text-danger]="kpi.margine < 0">{{ ko['kpi'] ? '—' : (kpi.margine | currency:'EUR':'symbol':'1.0-0':'it') }}</b></div>
+      <div><span>{{ 'dashboard.kpi.valoreMagazzino' | t }}</span><b>{{ ko['valore'] ? '—' : (valoremagazzino | currency:'EUR':'symbol':'1.0-0':'it') }}</b></div>
+    </div>
+  }
+
+  @if (w.id === 'kpi-magazzino') {
+    <div class="striscia">
+      <div><span>{{ 'dashboard.kpi.prodottiMagazzino' | t }}</span><b>{{ ko['count'] ? '—' : prodottiCount }}</b></div>
+      <div><span>{{ 'dashboard.kpi.ordiniAperti' | t }}</span><b>{{ ko['ordini'] ? '—' : ordiniAperti }}</b></div>
+      <div><span>{{ 'nav.clienti' | t }}</span><b>{{ ko['clienti'] ? '—' : clientiCount }}</b></div>
+    </div>
+  }
+
+  @if (w.id === 'cashflow-forecast') {
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+        <div>
+          <h3 class="section-title" style="margin:0">{{ 'dashboard.forecast.title' | t }}</h3>
+          <div style="font-size:12px;color:var(--text-tertiary);margin-top:4px">
+            {{ 'dashboard.forecast.entratePreviste' | t }} <b style="color:var(--success-on)">{{ ko['forecast'] ? '—' : (forecast.totEntrate | currency:'EUR':'symbol':'1.2-2':'it') }}</b>
+            · {{ 'dashboard.forecast.uscite' | t }} <b style="color:var(--danger-on)">{{ ko['forecast'] ? '—' : (forecast.totUscite | currency:'EUR':'symbol':'1.2-2':'it') }}</b>
+          </div>
+        </div>
+        <div [style.color]="forecast.saldoFinale >= 0 ? 'var(--success-on)' : 'var(--danger-on)'"
+             style="font-size:20px;font-weight:700">
+          {{ ko['forecast'] ? '—' : (forecast.saldoFinale | currency:'EUR':'symbol':'1.2-2':'it') }}
+        </div>
+      </div>
+      <div class="chart-container" style="height:240px;margin-top:8px">
+        @if (forecast.items.length) {
+          <canvas #forecastCanvas></canvas>
+        } @else {
+          <app-empty-state [letturaKo]="!!ko['forecast']" compact icon="event_available" [title]="'dashboard.forecast.emptyTitle' | t" [message]="'dashboard.forecast.emptyMessage' | t" />
+        }
+      </div>
+    </div>
+  }
+
+  @if (w.id === 'cashflow-3060-90') {
+    <div class="card">
+      <h3 class="section-title" style="margin:0 0 8px">{{ 'dashboard.cf3060.title' | t }}</h3>
+      <div style="font-size:12px;color:var(--text-tertiary);margin-bottom:12px">
+        {{ 'dashboard.cf3060.saldoAttuale' | t }} <b>{{ ko['cf306090'] ? '—' : (cashflow306090.saldoOggi | currency:'EUR':'symbol':'1.2-2':'it') }}</b>
+      </div>
+      <div class="kpi-grid kpi-3col">
+        <div class="kpi-card">
+          <div class="kpi-label">{{ 'dashboard.cf3060.d30' | t }}</div>
+          <div class="kpi-value" [style.color]="cashflow306090.bucket30.saldo >= 0 ? 'var(--success-on)' : 'var(--danger-on)'">
+            {{ ko['cf306090'] ? '—' : (cashflow306090.bucket30.saldo | currency:'EUR':'symbol':'1.2-2':'it') }}
+          </div>
+          <div style="font-size:11px;color:var(--text-tertiary);margin-top:6px">
+            @if (!ko['cf306090']) {
+              +{{ cashflow306090.bucket30.in | currency:'EUR':'symbol':'1.0-0':'it' }}
+              / −{{ cashflow306090.bucket30.out | currency:'EUR':'symbol':'1.0-0':'it' }}
+            }
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">{{ 'dashboard.cf3060.d60' | t }}</div>
+          <div class="kpi-value" [style.color]="cashflow306090.bucket60.saldo >= 0 ? 'var(--success-on)' : 'var(--danger-on)'">
+            {{ ko['cf306090'] ? '—' : (cashflow306090.bucket60.saldo | currency:'EUR':'symbol':'1.2-2':'it') }}
+          </div>
+          <div style="font-size:11px;color:var(--text-tertiary);margin-top:6px">
+            @if (!ko['cf306090']) {
+              +{{ cashflow306090.bucket60.in | currency:'EUR':'symbol':'1.0-0':'it' }}
+              / −{{ cashflow306090.bucket60.out | currency:'EUR':'symbol':'1.0-0':'it' }}
+            }
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">{{ 'dashboard.cf3060.d90' | t }}</div>
+          <div class="kpi-value" [style.color]="cashflow306090.bucket90.saldo >= 0 ? 'var(--success-on)' : 'var(--danger-on)'">
+            {{ ko['cf306090'] ? '—' : (cashflow306090.bucket90.saldo | currency:'EUR':'symbol':'1.2-2':'it') }}
+          </div>
+          <div style="font-size:11px;color:var(--text-tertiary);margin-top:6px">
+            @if (!ko['cf306090']) {
+              +{{ cashflow306090.bucket90.in | currency:'EUR':'symbol':'1.0-0':'it' }}
+              / −{{ cashflow306090.bucket90.out | currency:'EUR':'symbol':'1.0-0':'it' }}
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (w.id === 'chart-vendite') {
+    <div class="card">
+      <h3 class="section-title">{{ 'dashboard.chart.venditeTitle' | t }}</h3>
+      <div class="chart-container">
+        <canvas #chartVendite></canvas>
+      </div>
+    </div>
+  }
+
+  @if (w.id === 'chart-top') {
+    <div class="card">
+      <h3 class="section-title">{{ 'dashboard.chart.topTitle' | t }}</h3>
+      <div class="chart-container-centered">
+        <canvas #chartTop></canvas>
+      </div>
+    </div>
+  }
+
+  @if (w.id === 'table-sotto') {
+    <div class="card">
+      <div class="section-header">
+        <h3 class="section-title">{{ 'dashboard.table.sottoSogliaTitle' | t }}</h3>
+        <a [routerLink]="['/prodotti']" class="section-link">{{ 'dashboard.table.vaiProdotti' | t }}</a>
+      </div>
+      <!-- Tabella su tablet/desktop -->
+      <table mat-table [dataSource]="prodottiSottoSoglia" class="mat-mdc-table hide-mobile">
+        <ng-container matColumnDef="codice">
+          <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.table.colProdotto' | t }}</th>
+          <td mat-cell *matCellDef="let p">{{ p.codice }}</td>
+        </ng-container>
+        <ng-container matColumnDef="categoria">
+          <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.table.colCategoria' | t }}</th>
+          <td mat-cell *matCellDef="let p">{{ p.categoria }}</td>
+        </ng-container>
+        <ng-container matColumnDef="quantita">
+          <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.table.colQta' | t }}</th>
+          <td mat-cell *matCellDef="let p"><b class="text-danger">{{ p.quantita }}</b></td>
+        </ng-container>
+        <ng-container matColumnDef="sogliaMinima">
+          <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.table.colSoglia' | t }}</th>
+          <td mat-cell *matCellDef="let p">{{ p.sogliaMinima }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="prodottiCols"></tr>
+        <tr mat-row *matRowDef="let row; columns: prodottiCols;" class="row-danger"></tr>
+      </table>
+      <!-- Card list su mobile (≤600px) -->
+      <div class="mobile-card-list show-only-mobile">
+        @for (p of prodottiSottoSoglia; track p.id) {
+          <a [routerLink]="['/prodotti']" class="m-card m-card-danger">
+            <div class="m-card-main">
+              <div class="m-card-title">{{ p.codice }}</div>
+              @if (p.categoria) {
+                <div class="m-card-sub">{{ p.categoria }}</div>
+              }
+            </div>
+            <div class="m-card-side">
+              <div class="m-card-num text-danger">{{ p.quantita }}</div>
+              <div class="m-card-num-sub">{{ 'dashboard.table.minPrefix' | t:{ n: p.sogliaMinima ?? 0 } }}</div>
+            </div>
+          </a>
+        }
+      </div>
+      @if (!prodottiSottoSoglia.length) {
+        <app-empty-state [letturaKo]="!!ko['sotto']" compact icon="inventory_2" [title]="'dashboard.table.sottoEmptyTitle' | t" [message]="'dashboard.table.sottoEmptyMessage' | t" />
+      }
+    </div>
+  }
+
+  @if (w.id === 'table-ddt') {
+    <div class="card">
+      <div class="section-header">
+        <h3 class="section-title">{{ 'dashboard.table.ddtTitle' | t }}</h3>
+        <a [routerLink]="['/ddt']" class="section-link">{{ 'dashboard.table.vaiDdt' | t }}</a>
+      </div>
+      <table mat-table [dataSource]="ddtDaFatturare" class="mat-mdc-table hide-mobile">
+        <ng-container matColumnDef="numero">
+          <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.table.colNumero' | t }}</th>
+          <td mat-cell *matCellDef="let d">{{ d.numero }}</td>
+        </ng-container>
+        <ng-container matColumnDef="dataEmissione">
+          <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.table.colData' | t }}</th>
+          <td mat-cell *matCellDef="let d">{{ d.dataEmissione | date:'dd/MM/yyyy' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="clienteNome">
+          <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.table.colCliente' | t }}</th>
+          <td mat-cell *matCellDef="let d" class="cella-lunga" [title]="d.clienteNome || ''">{{ d.clienteNome || '-' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="totale">
+          <th mat-header-cell *matHeaderCellDef class="euro">{{ 'dashboard.table.colImporto' | t }}</th>
+          <td mat-cell *matCellDef="let d" class="euro">{{ (d.totale ?? 0) | currency:'EUR':'symbol':'1.2-2':'it' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="azione">
+          <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.table.colAzione' | t }}</th>
+          <td mat-cell *matCellDef="let d">
+            <button mat-button type="button" color="primary" class="btn-fattura"
+                    [title]="'dashboard.table.creaFatturaTooltip' | t" (click)="convertiDdtInFattura(d)">
+              {{ 'dashboard.table.fatturaBtn' | t }}
+            </button>
+          </td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="ddtCols"></tr>
+        <tr mat-row *matRowDef="let row; columns: ddtCols;"></tr>
+      </table>
+      <div class="mobile-card-list show-only-mobile">
+        @for (d of ddtDaFatturare; track d.id) {
+          <div class="m-card">
+            <div class="m-card-main">
+              <div class="m-card-title">{{ d.numero }}</div>
+              <div class="m-card-sub">{{ d.clienteNome || '—' }} · {{ d.dataEmissione | date:'dd/MM/yy' }}</div>
+            </div>
+            <div class="m-card-side">
+              <div class="m-card-num">{{ (d.totale ?? 0) | currency:'EUR':'symbol':'1.0-0':'it' }}</div>
+              <button mat-flat-button type="button" color="primary" class="btn-fattura"
+                      (click)="convertiDdtInFattura(d)">{{ 'dashboard.table.fatturaBtn' | t }}</button>
+            </div>
+          </div>
+        }
+      </div>
+      @if (!ddtDaFatturare.length) { <app-empty-state [letturaKo]="!!ko['ddt']" compact icon="receipt_long" [title]="'dashboard.table.ddtEmpty' | t" /> }
+    </div>
+  }
+
+  @if (w.id === 'table-incassare') {
+    <div class="card">
+      <div class="section-header">
+        <h3 class="section-title">{{ 'dashboard.table.incassareTitle' | t }}</h3>
+        <a [routerLink]="['/fatture']" class="section-link">{{ 'dashboard.table.vaiFatture' | t }}</a>
+      </div>
+      <table mat-table [dataSource]="fattureDaIncassare" class="mat-mdc-table hide-mobile">
+        <ng-container matColumnDef="numero">
+          <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.table.colNumero' | t }}</th>
+          <td mat-cell *matCellDef="let f">{{ f.numero }}</td>
+        </ng-container>
+        <ng-container matColumnDef="dataEmissione">
+          <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.table.colScadenza' | t }}</th>
+          <td mat-cell *matCellDef="let f" [class.text-danger]="isScaduta(f)" [class.fw-bold]="isScaduta(f)">
+            @if (getScadenza(f)) {
+              {{ getScadenza(f) | date:'dd/MM/yy' }}
+              @if (isScaduta(f)) {
+                <span class="days-badge">{{ 'dashboard.table.giorniRitardo' | t:{ n: giorniRitardo(f) } }}</span>
+              }
+            } @else {
+              —
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="clienteNome">
+          <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.table.colCliente' | t }}</th>
+          <td mat-cell *matCellDef="let f" class="cella-lunga" [title]="f.clienteNome || ''">{{ f.clienteNome || '-' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="totale">
+          <th mat-header-cell *matHeaderCellDef class="euro">{{ 'dashboard.table.colImporto' | t }}</th>
+          <td mat-cell *matCellDef="let f" class="euro">{{ (f.totale ?? 0) | currency:'EUR':'symbol':'1.2-2':'it' }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="fattureCols"></tr>
+        <tr mat-row *matRowDef="let row; columns: fattureCols;" [class.row-danger]="isScaduta(row)"></tr>
+      </table>
+      <div class="mobile-card-list show-only-mobile">
+        @for (f of fattureDaIncassare; track f.id) {
+          <a [routerLink]="['/fatture']" class="m-card" [class.m-card-danger]="isScaduta(f)">
+            <div class="m-card-main">
+              <div class="m-card-title">{{ f.numero }}</div>
+              <div class="m-card-sub">{{ f.clienteNome || '—' }}</div>
+              <div class="m-card-sub" [class.text-danger]="isScaduta(f)">
+                {{ 'dashboard.table.colScadenza' | t }}: {{ getScadenza(f) ? (getScadenza(f) | date:'dd/MM/yy') : '—' }}
+                @if (isScaduta(f)) { <b>· {{ 'dashboard.table.giorniRitardo' | t:{ n: giorniRitardo(f) } }}</b> }
+              </div>
+            </div>
+            <div class="m-card-side">
+              <div class="m-card-num">{{ (f.totale ?? 0) | currency:'EUR':'symbol':'1.0-0':'it' }}</div>
+            </div>
+          </a>
+        }
+      </div>
+      @if (!fattureDaIncassare.length) { <app-empty-state [letturaKo]="!!ko['fatture']" compact icon="task_alt" [title]="'dashboard.table.incassareEmpty' | t" /> }
+    </div>
+  }
+
+  @if (w.id === 'table-pagare') {
+    <div class="card">
+      <div class="section-header">
+        <h3 class="section-title">{{ 'dashboard.table.pagareTitle' | t }}</h3>
+        <a [routerLink]="['/acquisti']" class="section-link">{{ 'dashboard.table.vaiAcquisti' | t }}</a>
+      </div>
+      <table mat-table [dataSource]="fattureDaPagare" class="mat-mdc-table hide-mobile">
+        <ng-container matColumnDef="numero">
+          <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.table.colNumero' | t }}</th>
+          <td mat-cell *matCellDef="let a">{{ a.numero }}</td>
+        </ng-container>
+        <ng-container matColumnDef="dataEmissione">
+          <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.table.colData' | t }}</th>
+          <td mat-cell *matCellDef="let a">{{ a.dataEmissione | date:'dd/MM/yyyy' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="fornitoreNome">
+          <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.table.colFornitore' | t }}</th>
+          <td mat-cell *matCellDef="let a" class="cella-lunga" [title]="a.fornitoreNome || ''">{{ a.fornitoreNome || '-' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="totale">
+          <th mat-header-cell *matHeaderCellDef class="euro">{{ 'dashboard.table.colImporto' | t }}</th>
+          <td mat-cell *matCellDef="let a" class="euro-neg">{{ (a.totale ?? 0) | currency:'EUR':'symbol':'1.2-2':'it' }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="acquistiCols"></tr>
+        <tr mat-row *matRowDef="let row; columns: acquistiCols;" class="row-danger"></tr>
+      </table>
+      <div class="mobile-card-list show-only-mobile">
+        @for (a of fattureDaPagare; track a.id) {
+          <a [routerLink]="['/acquisti']" class="m-card">
+            <div class="m-card-main">
+              <div class="m-card-title">{{ a.numero }}</div>
+              <div class="m-card-sub">{{ a.fornitoreNome || '—' }} · {{ a.dataEmissione | date:'dd/MM/yy' }}</div>
+            </div>
+            <div class="m-card-side">
+              <div class="m-card-num text-danger">{{ (a.totale ?? 0) | currency:'EUR':'symbol':'1.0-0':'it' }}</div>
+            </div>
+          </a>
+        }
+      </div>
+      @if (!fattureDaPagare.length) { <app-empty-state [letturaKo]="!!ko['acquisti']" compact icon="task_alt" [title]="'dashboard.table.pagareEmpty' | t" /> }
+    </div>
+  }
+</ng-template>

@@ -57,6 +57,9 @@ pub fn run_due_recurring(state: &AppState) {
     }
 }
 
+/// id, numero, data, cliente, email, giorni di scadenza, fine mese, totale.
+type FatturaDaSollecitare = (i64, String, String, String, String, i64, bool, f64);
+
 /// Invia i solleciti automatici per le fatture scadute (cron delle 8:00).
 /// No-op se SMTP non è configurato; massimo un sollecito al giorno per fattura.
 pub fn invia_solleciti_automatici(state: &AppState) {
@@ -91,7 +94,7 @@ pub fn invia_solleciti_automatici(state: &AppState) {
     let oggi = web::oggi();
 
     // Fatture EMESSE con email cliente.
-    let fatture: Vec<(i64, String, String, String, String, i64, bool, f64)> = {
+    let fatture: Vec<FatturaDaSollecitare> = {
         let mut stmt = match conn.prepare(
             "SELECT f.id, f.numero, f.data_emissione, c.ragione_sociale, c.email,
                     COALESCE(tp.giorni_scadenza, 30) AS giorni, COALESCE(tp.fine_mese, 0) AS fine_mese,
