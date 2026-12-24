@@ -1131,7 +1131,6 @@ export const FR: Record<string, string> = {
   'fatture.dialog.docTrasportoDelN': 'Bon de livraison n° {{n}} du {{data}}',
   'fatture.dialog.docTrasportoN': 'Bon de livraison {{n}} — {{data}}',
   'fatture.dialog.scollegaDdt': 'Délier le bon de livraison',
-  'fatture.dialog.nessunDdtCollegato': 'Aucun bon de livraison lié. Sélectionnez-en un pour importer les lignes automatiquement.',
   'fatture.dialog.suggeritiPerCliente': 'Suggérés pour ce client',
   'fatture.dialog.righe': 'Lignes *',
   'fatture.dialog.aggiungiRigaAlmeno': 'Ajoutez au moins une ligne',
@@ -4757,6 +4756,8 @@ export const FR: Record<string, string> = {
   'shortcutsDialog.eliminaRiga': 'Supprime la ligne (code vide)',
   'shortcutsDialog.salvaDocumento': 'Enregistre le document',
   'documento.righe.suggerimento': 'Entrée sur le code applique le produit',
+  'documento.soggetto.piva': 'N° TVA',
+  'documento.soggetto.cf': 'Code fiscal',
   'columnPicker.personalizza': 'Personnaliser les colonnes',
   'columnPicker.colonneVisibili': 'Colonnes visibles',
 

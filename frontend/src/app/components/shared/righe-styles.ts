@@ -168,8 +168,8 @@ export const RIGHE_STYLES = `
   .righe-error mat-icon { font-size: 15px; width: 15px; height: 15px; }
 
   /* ===== DDT: colli ===== */
-  .colli-row { display: flex; align-items: flex-end; gap: var(--sp-2); }
-  .colli-calc-btn { margin-bottom: 20px; flex-shrink: 0; }
+  .colli-row { display: flex; align-items: flex-start; gap: var(--sp-2); }
+  .colli-calc-btn { margin-top: 1px; flex-shrink: 0; }
   /* Mobile: la .form-row impila in colonna (styles.scss) → niente margine fittizio
      d'allineamento, il bottone va a larghezza piena sotto al campo. */
   @media (max-width: 600px) {

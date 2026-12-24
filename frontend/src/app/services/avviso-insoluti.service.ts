@@ -77,6 +77,8 @@ export class AvvisoInsolutiService {
         width: '600px',
         maxWidth: '98vw',
         panelClass: 'dialog-compact',
+        // Invio = "Ho capito, continua": chi compila da tastiera non si ferma.
+        autoFocus: '[cdkFocusInitial]',
       })
       .afterClosed()
       .subscribe(scelta => {

@@ -126,11 +126,6 @@ import { PAGINA_DOCUMENTO } from '../shared/dialog-documento';
                 <span class="righe-error"><mat-icon>error_outline</mat-icon> {{ 'fattureRicorrenti.dialog.aggiungiRigaErrore' | t }}</span>
               }
             </div>
-            <div class="righe-actions">
-              <button mat-stroked-button color="primary" class="add-riga-btn" type="button" (click)="addRiga()">
-                <mat-icon>add</mat-icon> {{ 'fattureRicorrenti.dialog.aggiungiRiga' | t }}
-              </button>
-            </div>
           </div>
           <div class="righe-scroll">
           <table class="righe-table">
@@ -174,6 +169,11 @@ import { PAGINA_DOCUMENTO } from '../shared/dialog-documento';
               }
             </tbody>
           </table>
+          </div>
+          <div class="righe-fondo">
+          <button mat-stroked-button color="primary" class="add-riga-btn" type="button" (click)="addRiga()">
+            <mat-icon>add</mat-icon> {{ 'fattureRicorrenti.dialog.aggiungiRiga' | t }}
+          </button>
           </div>
         </div>
 

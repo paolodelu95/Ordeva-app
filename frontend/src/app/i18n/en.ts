@@ -1131,7 +1131,6 @@ export const EN: Record<string, string> = {
   'fatture.dialog.docTrasportoDelN': 'Delivery note no. {{n}} of {{data}}',
   'fatture.dialog.docTrasportoN': 'Delivery note {{n}} — {{data}}',
   'fatture.dialog.scollegaDdt': 'Unlink delivery note',
-  'fatture.dialog.nessunDdtCollegato': 'No linked delivery note. Select one to import the lines automatically.',
   'fatture.dialog.suggeritiPerCliente': 'Suggested for this customer',
   'fatture.dialog.righe': 'Lines *',
   'fatture.dialog.aggiungiRigaAlmeno': 'Add at least one line',
@@ -4757,6 +4756,8 @@ export const EN: Record<string, string> = {
   'shortcutsDialog.eliminaRiga': 'Delete the line (when the code is empty)',
   'shortcutsDialog.salvaDocumento': 'Save the document',
   'documento.righe.suggerimento': 'Enter on the code applies the product',
+  'documento.soggetto.piva': 'VAT no.',
+  'documento.soggetto.cf': 'Tax code',
   'columnPicker.personalizza': 'Customize columns',
   'columnPicker.colonneVisibili': 'Visible columns',
 

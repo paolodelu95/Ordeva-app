@@ -1,4 +1,5 @@
 import { inject, ChangeDetectionStrategy, Component, OnInit, OnDestroy, AfterViewInit, Inject, ChangeDetectorRef, ViewChild, ViewChildren, QueryList, ElementRef, HostListener, DestroyRef } from '@angular/core';
+import { DocProssimoPassoComponent, DocSoggettoComponent, SoggettoDocumento, fuocoIniziale, fuocoSulleRighe } from '../shared/documento-guidato';
 import { DraftService } from '../../services/draft.service';
 import { environment } from '../../../environments/environment';
 import { RIGHE_STYLES } from '../shared/righe-styles';
@@ -55,7 +56,7 @@ import { TableKeyboardNavDirective } from '../shared/table-keyboard-nav.directiv
 import { I18nService } from '../../services/i18n.service';
 import { TPipe } from '../../pipes/t.pipe';
 import { TnPipe } from '../../pipes/tn.pipe';
-import { selezionabili } from '../../utils/anagrafiche';
+import { anagraficaDaInvio, cercaAnagrafiche, selezionabili } from '../../utils/anagrafiche';
 import { righeDaSalvare } from '../../utils/righe-documento';
 import { gestitoAScorta, quantitaScaricate, avvisoScorta, AvvisoScorta } from '../../utils/scorta';
 import { isoOggi } from '../../utils/data-locale';
@@ -66,7 +67,7 @@ import { ChiusuraProtettaService } from '../../services/chiusura-protetta.servic
 @Component({
   selector: 'app-fattura-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, MatDialogModule,
+  imports: [DocSoggettoComponent, DocProssimoPassoComponent, CommonModule, FormsModule, ReactiveFormsModule, MatDialogModule,
             MatFormFieldModule, MatInputModule, MatButtonModule, MatSelectModule,
             MatAutocompleteModule, MatTableModule, MatIconModule, MatTabsModule,
             MatButtonToggleModule, MatSnackBarModule, MatMenuModule, MatTooltipModule,
@@ -107,13 +108,13 @@ import { ChiusuraProtettaService } from '../../services/chiusura-protetta.servic
             <div class="form-section is-primary">
               <div class="form-section-header"><mat-icon>person</mat-icon><span>{{ 'fatture.dialog.intestazione' | t }}</span></div>
               <div class="doc-field-grid" [formGroup]="form">
-                <mat-form-field>
+                <mat-form-field class="campo-soggetto">
                   <mat-label>{{ 'fatture.dialog.cliente' | t }}</mat-label>
                   <input matInput [matAutocomplete]="autoCliente" [formControl]="clienteCtrl"
                          (keyup.enter)="autoSelectCliente()" [placeholder]="'fatture.dialog.clientePh' | t"
                          [class.input-error]="submitted && !hasCliente">
                   <mat-icon matSuffix>search</mat-icon>
-                  <mat-autocomplete #autoCliente="matAutocomplete" [displayWith]="displayCliente">
+                  <mat-autocomplete #autoCliente="matAutocomplete" [displayWith]="displayCliente" (optionSelected)="$event.option.value && vaiAlleRighe()">
                     @for (c of filteredClienti; track c.id) {
                       <!-- Con omonimi ("Bianchi Automazioni S.n.c." / "S.a.s.")
                            il solo nome non basta a scegliere: P.IVA e città sotto. -->
@@ -133,6 +134,7 @@ import { ChiusuraProtettaService } from '../../services/chiusura-protetta.servic
                     <mat-error>{{ 'fatture.dialog.selezionaCliente' | t }}</mat-error>
                   }
                 </mat-form-field>
+                <app-doc-soggetto [soggetto]="soggettoDi(clienteCtrl.value)" />
                 <mat-form-field>
                   <mat-label>{{ 'fatture.dialog.numero' | t }}</mat-label>
                   <input matInput formControlName="numero">
@@ -186,7 +188,7 @@ import { ChiusuraProtettaService } from '../../services/chiusura-protetta.servic
 
             <!-- DDT collegati (visibile solo dopo aver selezionato il cliente) -->
             @if (hasCliente) {
-            <div class="form-section">
+            <div class="form-section is-minore">
               <div class="form-section-header">
                 <mat-icon>local_shipping</mat-icon><span>{{ 'fatture.dialog.ddtCollegati' | t }}</span>
                 <select class="riga-input" [(ngModel)]="ddtSelezione" (change)="addDdt()">
@@ -206,8 +208,6 @@ import { ChiusuraProtettaService } from '../../services/chiusura-protetta.servic
                     </span>
                   }
                 </div>
-              } @else {
-                <p class="section-empty">{{ 'fatture.dialog.nessunDdtCollegato' | t }}</p>
               }
             </div>
             }
@@ -239,14 +239,6 @@ import { ChiusuraProtettaService } from '../../services/chiusura-protetta.servic
                     <mat-button-toggle [value]="false">{{ 'fatture.dialog.ivato' | t }}</mat-button-toggle>
                     <mat-button-toggle [value]="true">{{ 'fatture.dialog.netto' | t }}</mat-button-toggle>
                   </mat-button-toggle-group>
-                  <button mat-stroked-button color="primary" class="add-riga-btn" type="button" (click)="addRiga()">
-                    <mat-icon>add</mat-icon> {{ 'fatture.dialog.aggiungiRiga' | t }}
-                  </button>
-                  <button mat-icon-button type="button" class="righe-tip-btn"
-                          [matTooltip]="'documento.righe.suggerimento' | t"
-                          [attr.aria-label]="'documento.righe.suggerimento' | t">
-                    <mat-icon>help_outline</mat-icon>
-                  </button>
                   <button mat-stroked-button type="button" (click)="apriCopiaRighe()">
                     <mat-icon>content_copy</mat-icon> {{ 'fatture.dialog.copiaDa' | t }}
                   </button>
@@ -416,9 +408,15 @@ import { ChiusuraProtettaService } from '../../services/chiusura-protetta.servic
                 </tbody>
               </table>
               </div>
+              <div class="righe-fondo">
+                <button mat-stroked-button color="primary" class="add-riga-btn" type="button" (click)="addRiga()">
+                  <mat-icon>add</mat-icon> {{ 'fatture.dialog.aggiungiRiga' | t }}
+                </button>
+                <span class="suggerimentoRighe">{{ 'documento.righe.suggerimento' | t }}</span>
+              </div>
             </div>
 
-            <div class="form-section is-flat">
+            <div class="form-section is-minore">
               <div class="form-section-header" style="cursor:pointer" (click)="showFiscale = !showFiscale">
                 <mat-icon>receipt_long</mat-icon>
                 <span>{{ 'fatture.dialog.ritenutaCassaBollo' | t }}</span>
@@ -702,6 +700,7 @@ import { ChiusuraProtettaService } from '../../services/chiusura-protetta.servic
           <div class="totals-grand"><span class="totals-label">{{ 'fatture.dialog.totale' | t }}</span><span class="totals-value">{{ totale | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
         }
       </div>
+      <app-doc-prossimo-passo [intestato]="hasCliente" [conRighe]="hasRighe" [codici]="codiceInputs" />
       <button mat-button mat-dialog-close>{{ 'fatture.dialog.annulla' | t }}</button>
       <button mat-stroked-button type="button" (click)="anteprima()">
         <mat-icon>visibility</mat-icon> {{ 'documento.anteprima' | t }}
@@ -1046,14 +1045,17 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
     });
   }
 
-  @ViewChildren('rigaCodice') private codiceInputs!: QueryList<ElementRef<HTMLInputElement>>;
+  @ViewChildren('rigaCodice') protected codiceInputs!: QueryList<ElementRef<HTMLInputElement>>;
 
   ngAfterViewInit() {
     this.cdr.detectChanges();
     // "Entrando" nel documento il focus va subito sul codice della prima riga:
     // si digita il codice e si preme Invio per inserire il prodotto, senza mouse.
-    setTimeout(() => this.codiceInputs?.first?.nativeElement.focus(), 0);
+    fuocoIniziale(!this.data?.id && !this.hasCliente, () => this.codiceInputs);
   }
+
+  soggettoDi(v: unknown): SoggettoDocumento | null { return v && typeof v === 'object' ? v as SoggettoDocumento : null; }
+  vaiAlleRighe() { fuocoSulleRighe(() => this.codiceInputs); }
 
   // Scorciatoia: Ctrl/Cmd+Invio salva il documento da qualunque campo.
   @HostListener('keydown', ['$event'])
@@ -1230,7 +1232,7 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
     this.setupBozza();
     this.clienteCtrl.valueChanges.subscribe(v => {
       const q = typeof v === 'string' ? v.toLowerCase() : '';
-      this.filteredClienti = this.clienti.filter(c => c.ragioneSociale.toLowerCase().includes(q));
+      this.filteredClienti = cercaAnagrafiche(this.clienti, v);
       if (v && typeof v !== 'string' && this.isNew) {
         const c = v as Cliente;
         if (!this.selectedTipoPagamentoId && c.tipoPagamentoId)
@@ -1307,7 +1309,10 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
   }
 
   autoSelectCliente() {
-    if (this.filteredClienti.length > 0) this.clienteCtrl.setValue(this.filteredClienti[0]);
+    const trovato = anagraficaDaInvio(this.filteredClienti, this.clienteCtrl.value);
+    if (!trovato) return;
+    this.clienteCtrl.setValue(trovato);
+    this.vaiAlleRighe();
   }
 
   /** Ultimo cliente per cui si è già mostrato l'avviso in questo documento. */

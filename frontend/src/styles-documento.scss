@@ -8,13 +8,14 @@ html .pagina-documento.pagina-documento.pagina-documento {
   // finirebbero ai due capi della scrivania.
   --foglio: 1360px;
   --margine: max(28px, calc((100vw - var(--foglio)) / 2));
+  --scrivania: color-mix(in srgb, var(--bg-page) 76%, var(--border-strong));
 
   .mat-mdc-dialog-surface { padding: 0 !important; max-width: none !important; border-radius: 0 !important; box-shadow: none !important; overflow: hidden; }
   .mat-mdc-dialog-component-host { display: flex; flex-direction: column; height: 100%; }
   .mat-mdc-dialog-content { flex: 1; min-height: 0; max-height: none !important; padding: 0 var(--margine) 32px !important; }
   .mat-mdc-dialog-actions {
     flex: none; min-height: 72px; padding: 12px var(--margine) !important; gap: 8px;
-    border-top: 1px solid var(--border); background: var(--bg-surface);
+    border-top: 1px solid var(--border-strong); background: var(--bg-surface); box-shadow: 0 -8px 20px -14px rgba(15, 23, 42, 0.35); z-index: 1;
   }
 
   .dialog-hero {
@@ -32,19 +33,62 @@ html .pagina-documento.pagina-documento.pagina-documento {
   .mat-mdc-tab-labels .mdc-tab { flex: none !important; min-width: 0 !important; padding: 0 2px !important; }
   .tab-lead-icon { display: none; }
 
-  // Una sola superficie: le parti si distinguono per titolo e spazio, non per cornici.
-  .doc-form { gap: 28px; padding-top: 20px; }
-  .form-section, .form-section.is-primary { background: none; border: 0; border-radius: 0; padding: 0; margin-bottom: 0; }
-  .form-section-header, .form-section.is-primary .form-section-header, .righe-header-title {
-    font-size: 15px; font-weight: 600; letter-spacing: -0.005em; text-transform: none; color: var(--text-primary);
+  // Il documento è un foglio appoggiato su una scrivania. Sul foglio c'è quello che
+  // vedrà il cliente (a chi è intestato, le righe); fuori, senza cornice, quello che
+  // resta in azienda (note interne, agente, margine).
+  .mat-mdc-dialog-surface, .mat-mdc-dialog-content, .mat-mdc-tab-header { background: var(--scrivania) !important; }
+  .doc-form { gap: 0; padding: 20px 1px 8px; }
+  .form-section, .form-section.is-primary {
+    gap: 12px; padding: 22px 24px; margin: 0; background: var(--bg-surface);
+    border: 1px solid var(--border-strong); border-radius: 0;
   }
+  .doc-form > .form-section:not(.is-flat) + .form-section:not(.is-flat) { border-top-color: var(--border); margin-top: -1px; }
+  :is(.doc-form, form) > .form-section:not(.is-flat):first-child { border-radius: 10px 10px 0 0; }
+  :is(.doc-form, form) > .form-section:not(.is-flat):not(:has(+ .form-section:not(.is-flat))) { border-radius: 0 0 10px 10px; box-shadow: 0 6px 16px -10px rgba(15, 23, 42, 0.28); }
+  .doc-form > .form-section:only-child, .pagamento-grid > .form-section, .doc-form > .rif-intro ~ .form-section { border-radius: 10px !important; }
+  .doc-form > .rif-intro { margin-bottom: 14px; }
+  .rif-label { text-transform: none; letter-spacing: 0; }
+  .form-section.is-minore { padding-block: 14px; }
+  .form-section.is-flat { padding: 0; margin-top: 24px; background: none; border: 0; }
+
+  // Tre gradini di titolo: le righe, le parti minori del foglio, il resto.
+  .form-section-header, .form-section.is-primary .form-section-header, .righe-header-title {
+    font-size: 14px; font-weight: 600; letter-spacing: -0.005em; text-transform: none; color: var(--text-primary);
+  }
+  .righe-header-title { font-size: 18px; font-weight: 700; letter-spacing: -0.012em; }
+  .is-minore .form-section-header, .is-flat .form-section-header { margin: 0; color: var(--text-secondary); }
   .form-section-header > mat-icon:first-child { display: none; }
   // La prima sezione dice già tutto con i suoi campi.
   .doc-form > .form-section.is-primary:first-child > .form-section-header:first-child { display: none; }
 
-  .righe-header { margin-bottom: 8px; }
-  .righe-table th { text-transform: none; letter-spacing: 0; font-size: 12.5px; color: var(--text-secondary); background: none; padding-left: var(--sp-1); }
-  .righe-table td.td-totale { font-weight: 600; font-size: 14px; }
+  // A chi è intestato: è la prima domanda, quindi il campo più grande. Numero, data e
+  // il resto gli stanno accanto su due righe; sotto il nome, l'indirizzo.
+  .doc-field-grid:has(> .campo-soggetto) {
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr) minmax(0, 1fr); gap: 12px 14px;
+    grid-auto-rows: minmax(40px, auto); grid-auto-flow: row dense;
+    > .campo-soggetto {
+      --mat-form-field-container-height: 60px; --mat-form-field-container-vertical-padding: 18px;
+      --mat-form-field-container-text-size: 20px; --mat-form-field-container-text-weight: 600; --mat-form-field-container-text-tracking: -0.01em;
+      --mat-form-field-outlined-label-text-size: 17px;
+      --mat-form-field-outlined-outline-color: var(--primary); --mat-form-field-outlined-hover-outline-color: var(--primary); --mat-form-field-outlined-outline-width: 1.5px;
+      grid-column: 1; grid-row: 1 / span 2; margin-right: 14px; width: auto;
+      input { font-size: 20px !important; font-weight: 600 !important; letter-spacing: -0.01em !important; }
+      input::placeholder { font-size: 16px; font-weight: 400; letter-spacing: 0; }
+    }
+    > app-doc-soggetto { grid-column: 1; grid-row: 1 / span 2; align-self: end; margin-right: 14px; flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
+  }
+
+  .righe-header { margin-bottom: 2px; }
+  // I suggeriti aiutano, ma non devono pesare più del titolo che li segue.
+  .suggeriti-bar { padding: 0; background: none; border: 0; }
+  .margine-strip { margin-top: 24px; background: none; }
+  .righe-actions .mat-mdc-outlined-button { --mat-button-outlined-outline-color: transparent; border-color: transparent; }
+  .righe-table th { text-transform: none; letter-spacing: 0; font-size: 12.5px; color: var(--text-secondary); background: var(--bg-subtle); border: 0; padding: 7px var(--sp-2); }
+  .righe-table td.td-totale { font-weight: 700; font-size: 15px; color: var(--text-primary); }
+  .codice-desc-stack .riga-input--desc { font-size: 14px; font-weight: 500; }
+  .righe-fondo { display: flex; align-items: center; gap: 14px; }
+  .righe-fondo .add-riga-btn { background: var(--primary-soft); border-color: transparent; &:hover { background: var(--primary-soft-hover); } }
+  .righe-fondo .suggerimentoRighe { font-size: 12.5px; }
 
   // Il riepilogo sta nella barra in basso, l'unico posto dove compare.
   .mat-mdc-dialog-actions .doc-totals-strip {
@@ -54,9 +98,12 @@ html .pagina-documento.pagina-documento.pagina-documento {
     .totals-label { font-size: 12.5px; font-weight: 400; color: var(--text-secondary); text-transform: none; letter-spacing: 0; }
     .totals-value { font-size: 14px; }
     .totals-grand { flex-direction: column; align-items: flex-start; gap: 0; padding: 0 0 0 20px; }
-    .totals-grand .totals-value { font-size: 24px; line-height: 1.15; letter-spacing: -0.015em; color: var(--text-primary); }
+    .totals-grand .totals-value { font-size: 30px; line-height: 1.1; letter-spacing: -0.02em; color: var(--text-primary); }
   }
 }
+
+// Al buio il foglio è la superficie più chiara, la scrivania sta sotto.
+html .dark-mode .pagina-documento.pagina-documento.pagina-documento { --scrivania: var(--bg-page); }
 
 // Le righe non hanno più uno scorrimento loro: scorre il foglio.
 @media (min-width: 768px) {
@@ -65,6 +112,8 @@ html .pagina-documento.pagina-documento.pagina-documento {
 
 @media (max-width: 1100px) {
   html .pagina-documento.pagina-documento.pagina-documento {
+    // Il campo stretto non tiene indirizzo e partita IVA in fila: vanno a capo.
+    .doc-field-grid:has(> .campo-soggetto) { grid-auto-rows: minmax(48px, auto); > app-doc-soggetto { flex-wrap: wrap; white-space: normal; } }
     .mat-mdc-dialog-actions { flex-wrap: wrap; justify-content: flex-end; }
     .mat-mdc-dialog-actions .doc-totals-strip { flex: 1 0 100%; .totals-spacer { display: block; } .totals-grand { align-items: flex-end; } }
   }
@@ -98,8 +147,24 @@ html .pagina-documento.pagina-documento.pagina-documento {
 @media (max-width: 767.98px) {
   html .pagina-documento.pagina-documento.pagina-documento {
     --margine: 14px;
+    app-doc-prossimo-passo button { flex: 1 0 100% !important; }
+    .form-section, .form-section.is-primary { padding: 16px 14px; }
+    .form-section.is-flat { padding: 0; }
+    .doc-field-grid:has(> .campo-soggetto) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-flow: row;
+      > .campo-soggetto, > app-doc-soggetto { grid-column: 1 / -1; grid-row: auto; margin-right: 0; }
+      > app-doc-soggetto { flex-wrap: wrap; white-space: normal; padding: 0 4px; }
+    }
     .dialog-hero { padding-top: 14px; .dialog-hero-title { font-size: 19px; } }
     .mat-mdc-tab-labels { gap: 16px !important; }
-    .mat-mdc-dialog-actions .doc-totals-strip { gap: 12px; .totals-grand { padding-left: 0; border: 0; } }
+    .mat-mdc-dialog-actions .doc-totals-strip { flex-direction: row; gap: 16px; .totals-grand { padding-left: 0; border: 0; .totals-value { font-size: 24px; } } }
   }
+}
+
+// Scelta di cliente o fornitore: nome sopra, partita IVA e città sotto. L'elenco si apre
+// fuori dalla finestra che lo contiene, quindi lo stile deve stare qui.
+.opt-due-righe {
+  .mdc-list-item__primary-text { display: flex; flex-direction: column; line-height: 1.3; }
+  .opt-titolo { font-size: 14px; font-weight: 500; }
+  .opt-sub { font-size: 12.5px; color: var(--text-secondary); }
 }

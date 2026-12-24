@@ -1,4 +1,5 @@
 import { inject, Component, OnInit, AfterViewInit, OnDestroy, Inject, ViewChild, ViewChildren, QueryList, ElementRef, HostListener, DestroyRef } from '@angular/core';
+import { DocProssimoPassoComponent, DocSoggettoComponent, SoggettoDocumento, fuocoIniziale, fuocoSulleRighe } from '../shared/documento-guidato';
 import { DraftService } from '../../services/draft.service';
 import { RIGHE_STYLES } from '../shared/righe-styles';
 import { ConfirmService } from '../shared/confirm-dialog';
@@ -47,7 +48,7 @@ import { I18nService } from '../../services/i18n.service';
 import { PrezzoFormatService } from '../../services/prezzo-format.service';
 import { TPipe } from '../../pipes/t.pipe';
 import { TnPipe } from '../../pipes/tn.pipe';
-import { selezionabili } from '../../utils/anagrafiche';
+import { anagraficaDaInvio, cercaAnagrafiche, selezionabili } from '../../utils/anagrafiche';
 import { righeDaSalvare } from '../../utils/righe-documento';
 import { isoOggi } from '../../utils/data-locale';
 import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
@@ -56,7 +57,7 @@ import { PAGINA_DOCUMENTO } from '../shared/dialog-documento';
 @Component({
   selector: 'app-ordine-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, MatDialogModule,
+  imports: [DocSoggettoComponent, DocProssimoPassoComponent, CommonModule, FormsModule, ReactiveFormsModule, MatDialogModule,
             MatFormFieldModule, MatInputModule, MatButtonModule, MatSelectModule,
             MatAutocompleteModule, MatIconModule, MatButtonToggleModule, MatMenuModule, MatTooltipModule, DragDropModule, TPipe, TnPipe],
   template: `
@@ -98,13 +99,13 @@ import { PAGINA_DOCUMENTO } from '../shared/dialog-documento';
           </div>
           <div class="doc-field-grid" [formGroup]="form">
             @if (!isFornitore) {
-              <mat-form-field>
+              <mat-form-field class="campo-soggetto">
                 <mat-label>{{ 'ordini.dialog.cliente' | t }}</mat-label>
                 <input matInput [matAutocomplete]="autoCliente" [formControl]="clienteCtrl"
                        (keyup.enter)="autoSelectCliente()" [placeholder]="'ordini.dialog.cercaClientePh' | t"
                        [class.input-error]="submitted && !hasCliente">
                 <mat-icon matSuffix>search</mat-icon>
-                <mat-autocomplete #autoCliente="matAutocomplete" [displayWith]="displayCliente">
+                <mat-autocomplete #autoCliente="matAutocomplete" [displayWith]="displayCliente" (optionSelected)="$event.option.value && vaiAlleRighe()">
                   @for (c of filteredClienti; track c.id) {
                     <mat-option [value]="c" class="opt-due-righe">
                       <span class="opt-titolo">{{ c.ragioneSociale }}</span>
@@ -122,15 +123,16 @@ import { PAGINA_DOCUMENTO } from '../shared/dialog-documento';
                   <mat-error>{{ 'fatture.dialog.selezionaCliente' | t }}</mat-error>
                 }
               </mat-form-field>
+              <app-doc-soggetto [soggetto]="soggettoDi(clienteCtrl.value)" />
             }
             @if (isFornitore) {
-              <mat-form-field>
+              <mat-form-field class="campo-soggetto">
                 <mat-label>{{ 'ordini.dialog.fornitore' | t }}</mat-label>
                 <input matInput [matAutocomplete]="autoFornitore" [formControl]="fornitoreCtrl"
                        (keyup.enter)="autoSelectFornitore()" [placeholder]="'ordini.dialog.cercaFornitorePh' | t"
                        [class.input-error]="submitted && !hasFornitore">
                 <mat-icon matSuffix>search</mat-icon>
-                <mat-autocomplete #autoFornitore="matAutocomplete" [displayWith]="displayFornitore">
+                <mat-autocomplete #autoFornitore="matAutocomplete" [displayWith]="displayFornitore" (optionSelected)="$event.option.value && vaiAlleRighe()">
                   @for (f of filteredFornitori; track f.id) {
                     <mat-option [value]="f" class="opt-due-righe">
                       <span class="opt-titolo">{{ f.ragioneSociale }}</span>
@@ -148,6 +150,7 @@ import { PAGINA_DOCUMENTO } from '../shared/dialog-documento';
                   <mat-error>{{ 'ordini.dialog.selezionaFornitore' | t }}</mat-error>
                 }
               </mat-form-field>
+              <app-doc-soggetto [soggetto]="soggettoDi(fornitoreCtrl.value)" />
             }
             <mat-form-field>
               <mat-label>{{ 'fatture.dialog.numero' | t }}</mat-label>
@@ -207,14 +210,6 @@ import { PAGINA_DOCUMENTO } from '../shared/dialog-documento';
                 <mat-button-toggle [value]="true">{{ 'fatture.dialog.netto' | t }}</mat-button-toggle>
               </mat-button-toggle-group>
             }
-            <button mat-stroked-button color="primary" class="add-riga-btn" type="button" (click)="addRiga()">
-              <mat-icon>add</mat-icon> {{ 'fatture.dialog.aggiungiRiga' | t }}
-            </button>
-            <button mat-icon-button type="button" class="righe-tip-btn"
-                    [matTooltip]="'documento.righe.suggerimento' | t"
-                    [attr.aria-label]="'documento.righe.suggerimento' | t">
-              <mat-icon>help_outline</mat-icon>
-            </button>
             <button mat-stroked-button type="button" (click)="apriCopiaRighe()">
               <mat-icon>content_copy</mat-icon> {{ 'fatture.dialog.copiaDa' | t }}
             </button>
@@ -354,6 +349,12 @@ import { PAGINA_DOCUMENTO } from '../shared/dialog-documento';
           </tbody>
         </table>
         </div>
+        <div class="righe-fondo">
+          <button mat-stroked-button color="primary" class="add-riga-btn" type="button" (click)="addRiga()">
+            <mat-icon>add</mat-icon> {{ 'fatture.dialog.aggiungiRiga' | t }}
+          </button>
+          <span class="suggerimentoRighe">{{ 'documento.righe.suggerimento' | t }}</span>
+        </div>
         <mat-menu #menuPR="matMenu">
           <ng-template matMenuContent let-idx="idx">
             @for (pr of prezziRecenti[idx]; track $index) {
@@ -391,6 +392,7 @@ import { PAGINA_DOCUMENTO } from '../shared/dialog-documento';
         <span class="totals-spacer"></span>
         <div class="totals-grand"><span class="totals-label">{{ 'fatture.dialog.totale' | t }}</span><span class="totals-value">{{ totale | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
       </div>
+      <app-doc-prossimo-passo [intestato]="isFornitore ? hasFornitore : hasCliente" [testoSoggetto]="isFornitore ? 'ordini.dialog.selezionaFornitore' : 'fatture.dialog.selezionaCliente'" [conRighe]="hasRighe" [codici]="codiceInputs" />
       <button mat-button mat-dialog-close>{{ 'fatture.dialog.annulla' | t }}</button>
       <button mat-stroked-button type="button" (click)="anteprima()">
         <mat-icon>visibility</mat-icon> {{ 'documento.anteprima' | t }}
@@ -542,13 +544,13 @@ export class OrdineDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.setupBozza();
     this.clienteCtrl.valueChanges.subscribe(v => {
       const q = typeof v === 'string' ? v.toLowerCase() : '';
-      this.filteredClienti = this.clienti.filter(c => c.ragioneSociale.toLowerCase().includes(q));
+      this.filteredClienti = cercaAnagrafiche(this.clienti, v);
       if (v && typeof v !== 'string') this.loadEsposizioneCliente((v as Cliente).id ?? null);
       else this.loadEsposizioneCliente(null);
     });
     this.fornitoreCtrl.valueChanges.subscribe(v => {
       const q = typeof v === 'string' ? v.toLowerCase() : '';
-      this.filteredFornitori = this.fornitori.filter(f => f.ragioneSociale.toLowerCase().includes(q));
+      this.filteredFornitori = cercaAnagrafiche(this.fornitori, v);
       if (v && typeof v !== 'string') this.refreshCodiciFornitore();
     });
 
@@ -596,10 +598,16 @@ export class OrdineDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   autoSelectCliente() {
-    if (this.filteredClienti.length > 0) this.clienteCtrl.setValue(this.filteredClienti[0]);
+    const trovato = anagraficaDaInvio(this.filteredClienti, this.clienteCtrl.value);
+    if (!trovato) return;
+    this.clienteCtrl.setValue(trovato);
+    this.vaiAlleRighe();
   }
   autoSelectFornitore() {
-    if (this.filteredFornitori.length > 0) this.fornitoreCtrl.setValue(this.filteredFornitori[0]);
+    const trovato = anagraficaDaInvio(this.filteredFornitori, this.fornitoreCtrl.value);
+    if (!trovato) return;
+    this.fornitoreCtrl.setValue(trovato);
+    this.vaiAlleRighe();
   }
 
   private get selectedClienteId(): number | null {
@@ -607,11 +615,14 @@ export class OrdineDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     return v && typeof v !== 'string' ? (v as Cliente).id ?? null : null;
   }
 
-  @ViewChildren('rigaCodice') private codiceInputs!: QueryList<ElementRef<HTMLInputElement>>;
+  @ViewChildren('rigaCodice') protected codiceInputs!: QueryList<ElementRef<HTMLInputElement>>;
 
   ngAfterViewInit() {
-    setTimeout(() => this.codiceInputs?.first?.nativeElement.focus(), 0);
+    fuocoIniziale(!this.data?.id && !this.hasCliente && !this.hasFornitore, () => this.codiceInputs);
   }
+
+  soggettoDi(v: unknown): SoggettoDocumento | null { return v && typeof v === 'object' ? v as SoggettoDocumento : null; }
+  vaiAlleRighe() { fuocoSulleRighe(() => this.codiceInputs); }
 
   searchProdotto(index: number, lista?: Prodotto[]) {
     const query = (this.righe[index]?.codiceProdotto ?? '').toString().trim();

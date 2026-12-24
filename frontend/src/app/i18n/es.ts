@@ -1131,7 +1131,6 @@ export const ES: Record<string, string> = {
   'fatture.dialog.docTrasportoDelN': 'Albarán n.º {{n}} del {{data}}',
   'fatture.dialog.docTrasportoN': 'Albarán {{n}} — {{data}}',
   'fatture.dialog.scollegaDdt': 'Desvincular albarán',
-  'fatture.dialog.nessunDdtCollegato': 'Ningún albarán vinculado. Selecciona uno para importar las líneas automáticamente.',
   'fatture.dialog.suggeritiPerCliente': 'Sugeridos para este cliente',
   'fatture.dialog.righe': 'Líneas *',
   'fatture.dialog.aggiungiRigaAlmeno': 'Añade al menos una línea',
@@ -4757,6 +4756,8 @@ export const ES: Record<string, string> = {
   'shortcutsDialog.eliminaRiga': 'Elimina la línea (con el código vacío)',
   'shortcutsDialog.salvaDocumento': 'Guarda el documento',
   'documento.righe.suggerimento': 'Intro en el código aplica el producto',
+  'documento.soggetto.piva': 'NIF-IVA',
+  'documento.soggetto.cf': 'Código fiscal',
   'columnPicker.personalizza': 'Personalizar columnas',
   'columnPicker.colonneVisibili': 'Columnas visibles',
 

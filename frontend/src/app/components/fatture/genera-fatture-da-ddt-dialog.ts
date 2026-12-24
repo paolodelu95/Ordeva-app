@@ -149,9 +149,6 @@ interface ClienteGroup { clienteId: number | null; clienteNome: string; items: D
     .gd-group-header { display:flex; align-items:center; gap:10px; padding:8px 14px; background:var(--bg-surface-2); font-weight:600; font-size:14px; }
     .gd-pagamento-select { font-size:12px; min-width:190px; max-width:220px; }
     .gd-cliente { flex:1; color:var(--text-primary); }
-    .opt-due-righe .mdc-list-item__primary-text { display:flex; flex-direction:column; line-height:1.25; }
-    .opt-titolo { font-size:14px; }
-    .opt-sub { font-size:12px; color:var(--text-tertiary); }
     .gd-group-total { font-size:13px; color:var(--text-secondary); font-weight:700; }
     .gd-ddt-row { display:flex; align-items:center; gap:10px; padding:8px 14px 8px 28px; border-top:1px solid var(--border-subtle); font-size:13px; transition:background 0.15s; }
     .gd-ddt-row:hover { background:var(--bg-surface-2); }

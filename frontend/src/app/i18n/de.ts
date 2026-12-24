@@ -1131,7 +1131,6 @@ export const DE: Record<string, string> = {
   'fatture.dialog.docTrasportoDelN': 'Lieferschein Nr. {{n}} vom {{data}}',
   'fatture.dialog.docTrasportoN': 'Lieferschein {{n}} — {{data}}',
   'fatture.dialog.scollegaDdt': 'Lieferschein entfernen',
-  'fatture.dialog.nessunDdtCollegato': 'Kein Lieferschein verknüpft. Wählen Sie einen aus, um die Positionen automatisch zu importieren.',
   'fatture.dialog.suggeritiPerCliente': 'Für diesen Kunden vorgeschlagen',
   'fatture.dialog.righe': 'Positionen *',
   'fatture.dialog.aggiungiRigaAlmeno': 'Fügen Sie mindestens eine Position hinzu',
@@ -4757,6 +4756,8 @@ export const DE: Record<string, string> = {
   'shortcutsDialog.eliminaRiga': 'Zeile löschen (bei leerem Code)',
   'shortcutsDialog.salvaDocumento': 'Beleg speichern',
   'documento.righe.suggerimento': 'Enter im Codefeld übernimmt das Produkt',
+  'documento.soggetto.piva': 'USt-IdNr.',
+  'documento.soggetto.cf': 'Steuernummer',
   'columnPicker.personalizza': 'Spalten anpassen',
   'columnPicker.colonneVisibili': 'Sichtbare Spalten',
 

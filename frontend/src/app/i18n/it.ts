@@ -1131,7 +1131,6 @@ export const IT: Record<string, string> = {
   'fatture.dialog.docTrasportoDelN': 'Doc. di trasporto n. {{n}} del {{data}}',
   'fatture.dialog.docTrasportoN': 'Doc. di trasporto {{n}} — {{data}}',
   'fatture.dialog.scollegaDdt': 'Scollega documento di trasporto',
-  'fatture.dialog.nessunDdtCollegato': 'Nessun documento di trasporto collegato. Selezionane uno per importare le righe automaticamente.',
   'fatture.dialog.suggeritiPerCliente': 'Suggeriti per questo cliente',
   'fatture.dialog.righe': 'Righe *',
   'fatture.dialog.aggiungiRigaAlmeno': 'Aggiungi almeno una riga',
@@ -4758,6 +4757,8 @@ export const IT: Record<string, string> = {
   'shortcutsDialog.eliminaRiga': 'Elimina la riga (con il codice vuoto)',
   'shortcutsDialog.salvaDocumento': 'Salva il documento',
   'documento.righe.suggerimento': 'Invio sul codice applica il prodotto',
+  'documento.soggetto.piva': 'P. IVA',
+  'documento.soggetto.cf': 'C.F.',
   'columnPicker.personalizza': 'Personalizza colonne',
   'columnPicker.colonneVisibili': 'Colonne visibili',
 
