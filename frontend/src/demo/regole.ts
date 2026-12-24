@@ -5,6 +5,7 @@
  *
  * `undefined` = nessuna regola speciale: decide il comportamento generico di memoria.ts.
  */
+import { analisiMagazzino, generaArrivo } from './carico-acquisto';
 import { ErroreProva, Riga, anno, cent, elenco, inserisci, modifica, muoviMagazzino, oggi, originale, trova } from './dati';
 
 // ── Scadenzario e saldi ──────────────────────────────────────────────────────
@@ -261,6 +262,8 @@ export function leggiRegola(path: string, query: URLSearchParams): unknown {
   if (path === 'agenda/calendario') return calendario();
   if (path === 'agenda/imminenti') return imminenti();
 
+  const analisi = /^acquisti\/(\d+)\/analisi-magazzino$/.exec(path);
+  if (analisi) return analisiMagazzino(analisi[1]);
   const buono = /^buoni\/verifica\/(.+)$/.exec(path);
   if (buono) return verificaBuono(decodeURIComponent(buono[1]));
   const prezzi = /^listini\/\d+\/prezzi$/.test(path);
@@ -287,6 +290,8 @@ export function scriviRegola(method: string, path: string, body: Riga): unknown 
   const eliminato = method === 'DELETE' ? /^(pagamenti|buoni|fatture)\/(\d+)$/.exec(path) : null;
   if (eliminato) return elimina(eliminato[1], eliminato[2]);
 
+  const carico = /^acquisti\/(\d+)\/genera-arrivo-merce$/.exec(path);
+  if (carico) return generaArrivo(carico[1], body['personalizzazioni'] ?? {});
   if (/^pagamenti\/\d+\/salda$/.test(path)) return { success: true };
   const listino = /^listini\/(\d+)\/(prezzi|prezzi\/bulk|riordina|sezioni)$/.exec(path);
   if (listino?.[2] === 'prezzi') return salvaPrezzo(listino[1], body);

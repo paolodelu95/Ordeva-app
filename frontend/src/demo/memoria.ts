@@ -20,11 +20,11 @@ const SPENTE = [
   /^pec\/(?!letto)/, /^marketplace\//, /^google\//, /^backup\/(?!alert-dismiss)/, /^archivi/,
   /^sistema\/(?!flush)/, /^keychain\//, /^ocr\//, /allegati/, /^autofatture\/da-ocr/, /^bug-reports/, /^setup\//,
   /^utenti/, /^reports\//, /^riconciliazione\//, /\/import(\/|-|$)/, /\/email$/, /^riordino\/genera/,
-  /^lookup/, /^autofatture\/\d+\/(verifiche|conferma|riapri|invia-sdi)/, /genera-arrivo-merce$/, /from-acquisto/, /\/emetti$/,
+  /^lookup/, /^autofatture\/\d+\/(verifiche|conferma|riapri|invia-sdi)/, /from-acquisto/, /\/emetti$/,
 ];
 
 /** Letture che restituiscono file o interrogano servizi esterni. */
-const LETTURE_SPENTE = [/^stats\/(lipe-xml|esterometro-csv)/, /^agenda\/export/, /analisi-magazzino$/, /^fattura-xml\//, /^pec\/allegato/, /\/file$/, /^lookup/, /^(vies|piva)\//];
+const LETTURE_SPENTE = [/^stats\/(lipe-xml|esterometro-csv)/, /^agenda\/export/, /^fattura-xml\//, /^pec\/allegato/, /\/file$/, /^lookup/, /^(vies|piva)\//];
 
 /** Conversioni fra documenti: `<origine>/<id>/<azione>` → collezione di arrivo. */
 const CONVERSIONI: Record<string, { in: string; campoData: string; stato: string }> = {

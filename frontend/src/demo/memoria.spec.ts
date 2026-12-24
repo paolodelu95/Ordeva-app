@@ -47,6 +47,29 @@ describe('prova online: ciò che si salva poi si vede', () => {
     del(`fatture/${id}`);
     assert.equal(per(get('ddt'), ddt.id).fatturaId, null);
   });
+
+  it('un documento salvato senza stato prende quello del programma vero', () => {
+    const stati = { acquisti: 'RICEVUTA', preventivi: 'INVIATO', ordini: 'APERTO', 'note-credito': 'EMESSA' };
+    const salvato = (nome: string, corpo: unknown) => { const { id } = post(nome, corpo); return per(get(nome), id).stato; };
+    for (const [nome, stato] of Object.entries(stati)) assert.equal(salvato(nome, {}), stato, nome);
+    assert.equal(salvato('preventivi', { stato: 'ACCETTATO' }), 'ACCETTATO');
+  });
+
+  it("dall'acquisto si carica il magazzino: giacenza su, prodotto nuovo creato, riga esclusa no", () => {
+    const prima = get('prodotti/2').quantita;
+    const riga = (descrizione: string, prodottoId?: number) => ({ prodottoId, descrizione, quantita: 4, prezzo: 10, iva: 22 });
+    const { id } = post('acquisti', { fornitoreId: 1, righe: [riga('Noto', 2), riga('Guarnizione nuova'), riga('Trasporto')] });
+    const analisi = get(`acquisti/${id}/analisi-magazzino`);
+    assert.deepEqual(analisi.righe.map((r: any) => r.stato), ['matched', 'unmatched', 'unmatched']);
+    const [a, b, c] = analisi.righe;
+    const esito = post(`acquisti/${id}/genera-arrivo-merce`, {
+      personalizzazioni: { [a.rigaId]: { prodottoId: a.prodottoId }, [b.rigaId]: { nuovoProdotto: b.nuovoProdotto }, [c.rigaId]: { prodottoId: null } },
+    });
+    assert.equal(esito.prodottiCreati.length, 1);
+    assert.equal(get('prodotti/2').quantita, prima + 4);
+    assert.equal(get(`prodotti/${esito.prodottiCreati[0].id}`).quantita, 4);
+    assert.equal(per(get('arrivi-merce'), esito.arrivoId).numero, esito.numero);
+  });
 });
 
 describe('prova online: buoni, listini, commesse, agenda, inventario', () => {

@@ -24,6 +24,12 @@ const PREFISSI: Record<string, string> = {
   acquisti: 'ACQ/', 'arrivi-merce': 'AM/', 'vendite-banco': '',
 };
 
+/** Lo stato che il backend assegna a un documento salvato senza. */
+const STATI: Record<string, string> = {
+  fatture: 'EMESSA', ddt: 'EMESSO', ordini: 'APERTO', preventivi: 'INVIATO', 'note-credito': 'EMESSA',
+  acquisti: 'RICEVUTA', 'arrivi-merce': 'RICEVUTO',
+};
+
 export const elenchi = new Map<string, Riga[]>();
 export const oggetti = new Map<string, Riga>();
 
@@ -121,6 +127,7 @@ export function inserisci(path: string, body: Riga): Riga {
   const id = righe.reduce((m, x) => Math.max(m, Number(x['id']) || 0), 0) + 1;
   const nuova = completa({ ...body, id });
   if (PREFISSI[path] !== undefined && !nuova['numero']) nuova['numero'] = prossimoNumero(path);
+  if (STATI[path] && !nuova['stato']) nuova['stato'] = STATI[path];
   righe.unshift(nuova);
   return nuova;
 }
