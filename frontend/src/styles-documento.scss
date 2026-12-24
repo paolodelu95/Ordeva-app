@@ -70,13 +70,17 @@ html .pagina-documento.pagina-documento.pagina-documento {
       --mat-form-field-container-height: 60px; --mat-form-field-container-vertical-padding: 18px;
       --mat-form-field-container-text-size: 20px; --mat-form-field-container-text-weight: 600; --mat-form-field-container-text-tracking: -0.01em;
       --mat-form-field-outlined-label-text-size: 17px;
+      --mat-select-trigger-text-size: 20px; --mat-select-trigger-text-weight: 600; --mat-select-trigger-text-tracking: -0.01em;
       --mat-form-field-outlined-outline-color: var(--primary); --mat-form-field-outlined-hover-outline-color: var(--primary); --mat-form-field-outlined-outline-width: 1.5px;
       grid-column: 1; grid-row: 1 / span 2; margin-right: 14px; width: auto;
       input { font-size: 20px !important; font-weight: 600 !important; letter-spacing: -0.01em !important; }
       input::placeholder { font-size: 16px; font-weight: 400; letter-spacing: 0; }
     }
+    > .ric-descrizione { grid-column: 2 / -1; grid-row: 1 / span 2; align-self: center; }
     > app-doc-soggetto { grid-column: 1; grid-row: 1 / span 2; align-self: end; margin-right: 14px; flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
   }
+
+  .doc-field-grid:has(> .ric-descrizione) { grid-auto-rows: auto; row-gap: 0; }
 
   .righe-header { margin-bottom: 2px; }
   // I suggeriti aiutano, ma non devono pesare più del titolo che li segue.
@@ -98,6 +102,7 @@ html .pagina-documento.pagina-documento.pagina-documento {
     .totals-label { font-size: 12.5px; font-weight: 400; color: var(--text-secondary); text-transform: none; letter-spacing: 0; }
     .totals-value { font-size: 14px; }
     .totals-grand { flex-direction: column; align-items: flex-start; gap: 0; padding: 0 0 0 20px; }
+    .totals-grand:first-child { padding-left: 0; border-left: 0; }
     .totals-grand .totals-value { font-size: 30px; line-height: 1.1; letter-spacing: -0.02em; color: var(--text-primary); }
   }
 }
@@ -113,7 +118,8 @@ html .dark-mode .pagina-documento.pagina-documento.pagina-documento { --scrivani
 @media (max-width: 1100px) {
   html .pagina-documento.pagina-documento.pagina-documento {
     // Il campo stretto non tiene indirizzo e partita IVA in fila: vanno a capo.
-    .doc-field-grid:has(> .campo-soggetto) { grid-auto-rows: minmax(48px, auto); > app-doc-soggetto { flex-wrap: wrap; white-space: normal; } }
+    .doc-field-grid:has(> .campo-soggetto):not(:has(> .ric-descrizione)) { grid-auto-rows: minmax(48px, auto); }
+    .doc-field-grid:has(> .campo-soggetto) { > app-doc-soggetto { flex-wrap: wrap; white-space: normal; } }
     .mat-mdc-dialog-actions { flex-wrap: wrap; justify-content: flex-end; }
     .mat-mdc-dialog-actions .doc-totals-strip { flex: 1 0 100%; .totals-spacer { display: block; } .totals-grand { align-items: flex-end; } }
   }
@@ -129,6 +135,8 @@ html .dark-mode .pagina-documento.pagina-documento.pagina-documento { --scrivani
     td { display: block; width: auto; padding: 0 !important; border: 0; }
     td.td-drag { position: absolute; left: 0; top: 26px; }
     td.td-desc { order: 1; flex: 1 1 calc(100% - 140px); min-width: 0; }
+    // Senza lente la quantità saliva accanto al cestino.
+    tr:not(:has(> .td-search)) td.td-desc { flex-basis: calc(100% - 60px); }
     td.td-search { order: 2; }
     td.td-actions { order: 3; }
     td.td-qta { order: 4; flex: 1 1 70px; }
@@ -139,7 +147,9 @@ html .dark-mode .pagina-documento.pagina-documento.pagina-documento { --scrivani
     td.td-iva { order: 9; flex: 1 1 84px; }
     td.td-totale { order: 10; flex: 1.2 1 100px; padding-bottom: 6px !important; }
     td.td-scarico { order: 11; padding-bottom: 4px !important; }
-    td.td-codfornitore { order: 3; flex: 1 1 130px; }
+    td.td-codfornitore { order: 4; flex: 1 1 130px; }
+    td.td-lotto { order: 9; flex: 1 1 90px; }
+    td.td-scadenza { order: 9; flex: 1.4 1 130px; }
     td.td-nota { flex: 1; }
     td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 4px; font-size: 12px; font-weight: 400; color: var(--text-secondary); white-space: nowrap; }
   }
@@ -152,7 +162,7 @@ html .dark-mode .pagina-documento.pagina-documento.pagina-documento { --scrivani
     .form-section.is-flat { padding: 0; }
     .doc-field-grid:has(> .campo-soggetto) {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-flow: row;
-      > .campo-soggetto, > app-doc-soggetto { grid-column: 1 / -1; grid-row: auto; margin-right: 0; }
+      > .campo-soggetto, > app-doc-soggetto, > .ric-descrizione { grid-column: 1 / -1; grid-row: auto; margin-right: 0; }
       > app-doc-soggetto { flex-wrap: wrap; white-space: normal; padding: 0 4px; }
     }
     .dialog-hero { padding-top: 14px; .dialog-hero-title { font-size: 19px; } }

@@ -23,6 +23,7 @@ import { NotificationService, NotificationBadges } from './services/notification
 import { RemindersService, Reminder } from './services/reminders.service';
 import { OfflineService } from './services/offline.service';
 import { ChiusuraProtettaService } from './services/chiusura-protetta.service';
+import { avviaFuocoPrincipale } from './utils/focus-principale';
 import { SelftestService } from './services/selftest.service';
 import { ModuliService } from './services/moduli.service';
 import { DocLockService } from './services/doc-lock.service';
@@ -259,6 +260,7 @@ export class App implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
 
   ngOnInit() {
     this.chiusuraProtetta.avvia();   // Esc / clic fuori: conferma se si è scritto qualcosa
+    avviaFuocoPrincipale(this.dialog);
     this.nativeMenu.start();   // ponte menu nativo → azioni SPA (no-op su web)
     this.proteggiDaFileLasciati();
     this.setupNativeFeel();    // comportamenti "da app" (solo desktop offline)

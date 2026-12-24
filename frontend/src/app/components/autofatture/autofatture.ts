@@ -159,19 +159,20 @@ const VALUTE = ['EUR', 'USD', 'GBP', 'CHF', 'SEK', 'DKK', 'NOK', 'PLN', 'CZK', '
     /* Intestazione del documento aperto: numero e stato, allineati alle azioni. */
     .doc-head {
       display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap;
-      padding-bottom: 16px; margin-bottom: 20px; border-bottom: 1px solid var(--border-subtle);
+      margin-bottom: 20px;
     }
-    .doc-titolo { font-size: 16px; font-weight: 700; color: var(--text-primary); margin: 0; }
-    .doc-sotto { font-size: 12px; color: var(--text-tertiary); margin: 3px 0 0; }
+    .doc-titolo { font-size: 20px; font-weight: 700; color: var(--text-primary); margin: 0; }
+    .doc-sotto { font-size: 13px; color: var(--text-secondary); margin: 3px 0 0; }
     .doc-stati { margin-left: auto; display: flex; align-items: center; gap: 6px; }
 
     .sezione {
-      font-size: 11px; font-weight: 700; color: var(--text-secondary);
-      text-transform: uppercase; letter-spacing: 0.05em;
-      margin: 26px 0 12px; display: flex; align-items: center; gap: 8px;
+      font-size: 15px; font-weight: 600; letter-spacing: -0.005em; color: var(--text-primary);
+      margin: 22px 0 12px; padding-top: 20px; border-top: 1px solid var(--border-subtle);
+      display: flex; align-items: center; gap: 8px;
     }
-    .sezione:first-of-type { margin-top: 0; }
-    .sezione mat-icon { font-size: 16px; width: 17px; height: 17px; color: var(--text-tertiary); }
+    .sezione > mat-icon { display: none; }
+    .campi:has(> .campo-principale) { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr) minmax(0, 1fr); }
+    @container (max-width: 720px) { .campi:has(> .campo-principale) { grid-template-columns: 1fr 1fr; } .campi > .campo-principale { grid-column: 1 / -1; } }
     .sezione .azione-inline { margin-left: auto; }
     .nota { font-size: 12px; color: var(--text-secondary); margin: 0 0 14px; max-width: 720px; line-height: 1.5; }
 
@@ -208,13 +209,13 @@ const VALUTE = ['EUR', 'USD', 'GBP', 'CHF', 'SEK', 'DKK', 'NOK', 'PLN', 'CZK', '
     .righe .num, .righe th.num { text-align: right; }
     .cella {
       width: 100%; height: 34px; padding: 0 8px; box-sizing: border-box;
-      border: 1px solid transparent; border-radius: var(--radius-sm);
-      background: transparent; color: var(--text-primary); font-size: 13px; outline: none;
+      border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+      background: var(--row-input-bg); color: var(--text-primary); font-size: 13px; outline: none;
       transition: border-color var(--transition-fast), background var(--transition-fast);
     }
-    .cella:hover:not(:disabled) { border-color: var(--border); }
+    .cella:hover:not(:disabled) { border-color: var(--text-tertiary); }
     .cella:focus { border-color: var(--primary); background: var(--bg-surface); box-shadow: var(--shadow-focus); }
-    .cella:disabled { color: var(--text-secondary); }
+    .cella:disabled { color: var(--text-secondary); border-color: transparent; background: none; }
     .cella.num { text-align: right; font-variant-numeric: tabular-nums; }
     /* Le frecce su/giù dei campi numerici rubano larghezza alla colonna e
        rendono la tabella irregolare: i valori si scrivono, non si cliccano. */
@@ -226,7 +227,7 @@ const VALUTE = ['EUR', 'USD', 'GBP', 'CHF', 'SEK', 'DKK', 'NOK', 'PLN', 'CZK', '
     .totale-riga { text-align: right; padding-right: 10px; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
     .riepilogo-et { text-align: right; color: var(--text-secondary); font-size: 12px; }
     .riepilogo-val { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .riga-totale .riepilogo-et, .riga-totale .riepilogo-val { font-size: 15px; font-weight: 700; color: var(--text-primary); }
+    .riga-totale .riepilogo-et, .riga-totale .riepilogo-val { font-size: 20px; letter-spacing: -0.01em; font-weight: 700; color: var(--text-primary); }
 
     /* ── verifiche ── */
     .verifiche {
@@ -416,18 +417,8 @@ const VALUTE = ['EUR', 'USD', 'GBP', 'CHF', 'SEK', 'DKK', 'NOK', 'PLN', 'CZK', '
                 </div>
               }
 
-              <div class="sezione"><mat-icon>description</mat-icon>{{ 'autofatture.sezione.documento' | t }}</div>
               <div class="campi">
-                <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                  <mat-label>{{ 'autofatture.campo.numero' | t }}</mat-label>
-                  <input matInput [(ngModel)]="doc.numero" [disabled]="bloccato">
-                </mat-form-field>
-                <mat-form-field appearance="outline" subscriptSizing="dynamic">
-                  <mat-label>{{ 'autofatture.campo.data' | t }}</mat-label>
-                  <input matInput type="date" [(ngModel)]="doc.data" [disabled]="bloccato">
-                  <mat-hint>{{ 'autofatture.aiuto.data' | t }}</mat-hint>
-                </mat-form-field>
-                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-form-field class="campo-principale" appearance="outline" subscriptSizing="dynamic">
                   <mat-label>{{ 'autofatture.campo.fornitore' | t }}</mat-label>
                   <mat-select [ngModel]="doc.fornitoreId" (ngModelChange)="scegliFornitore($event)" [disabled]="bloccato">
                     <mat-option [value]="null">{{ 'autofatture.scegliFornitore' | t }}</mat-option>
@@ -438,6 +429,15 @@ const VALUTE = ['EUR', 'USD', 'GBP', 'CHF', 'SEK', 'DKK', 'NOK', 'PLN', 'CZK', '
                   @if (!fornitoriEsteri.length) {
                     <mat-hint>{{ 'autofatture.aiuto.nessunFornitoreEstero' | t }}</mat-hint>
                   }
+                </mat-form-field>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>{{ 'autofatture.campo.numero' | t }}</mat-label>
+                  <input matInput [(ngModel)]="doc.numero" [disabled]="bloccato">
+                </mat-form-field>
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>{{ 'autofatture.campo.data' | t }}</mat-label>
+                  <input matInput type="date" [(ngModel)]="doc.data" [disabled]="bloccato">
+                  <mat-hint>{{ 'autofatture.aiuto.data' | t }}</mat-hint>
                 </mat-form-field>
               </div>
 

@@ -4785,7 +4785,6 @@ export const EN: Record<string, string> = {
   'autofatture.inviaSdiMessaggio': 'Self-billed invoice {{numero}} will be transmitted to the Italian exchange system. After sending it can no longer be changed: correcting it would need a credit note.',
   'autofatture.giaInviata': 'Sent to the tax authority on {{data}}. The document has gone out: correcting it needs a credit note.',
   'autofatture.stato.inviata': 'Sent',
-  'autofatture.sezione.documento': 'Self-billed invoice',
   'autofatture.sezione.originale': 'Foreign invoice received',
   'autofatture.msg.eliminata': 'Self-billed invoice deleted.',
   'autofatture.msg.inviata': 'Self-billed invoice sent to the tax authority.',

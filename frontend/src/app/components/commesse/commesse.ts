@@ -45,7 +45,12 @@ const STATI_COMMESSA: CommessaStato[] = ['APERTA', 'IN_CORSO', 'SOSPESA', 'CONCL
         </div>
       </div>
 
-      <div class="form-row" style="margin-top:8px">
+      <mat-form-field class="campo-principale" style="width:100%;margin-top:8px" appearance="outline">
+        <mat-label>{{ 'commesse.field.nome' | t }}</mat-label>
+        <input matInput [(ngModel)]="form.nome" required cdkFocusInitial [placeholder]="'commesse.field.nomePh' | t">
+      </mat-form-field>
+
+      <div class="form-row">
         <mat-form-field style="flex:1" appearance="outline">
           <mat-label>{{ 'commesse.field.codice' | t }}</mat-label>
           <input matInput [(ngModel)]="form.codice" [placeholder]="'commesse.field.codicePh' | t">
@@ -60,11 +65,6 @@ const STATI_COMMESSA: CommessaStato[] = ['APERTA', 'IN_CORSO', 'SOSPESA', 'CONCL
           </mat-select>
         </mat-form-field>
       </div>
-
-      <mat-form-field style="width:100%" appearance="outline">
-        <mat-label>{{ 'commesse.field.nome' | t }}</mat-label>
-        <input matInput [(ngModel)]="form.nome" required [placeholder]="'commesse.field.nomePh' | t">
-      </mat-form-field>
 
       <div class="form-row">
         <mat-form-field style="flex:1.6" appearance="outline">

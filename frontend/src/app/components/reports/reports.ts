@@ -86,9 +86,24 @@ interface ReportResult { key: string; nome: string; parametri: any; colonne: Rep
 
       @if (loading) {
         <div style="text-align:center;padding:32px"><mat-spinner diameter="32" style="margin:0 auto"></mat-spinner></div>
-      } @else if (!result) {
+      } @else if (!result && (selKey || !templates.length)) {
         <div class="card">
           <app-empty-state [letturaKo]="caricamentoKo" icon="table_chart" [title]="'reportsTabellari.empty.title' | t" [message]="'reportsTabellari.empty.msg' | t" />
+        </div>
+      } @else if (!result) {
+        <!-- Prima l'elenco stava chiuso in un menu e la pagina restava vuota. -->
+        <div class="scelta">
+          @for (cat of categorie(); track cat) {
+            <section>
+              <h2>{{ cat }}</h2>
+              @for (t of templatePerCategoria(cat); track t.key) {
+                <button type="button" (click)="apri(t.key)">
+                  <b>{{ t.nome }}</b>
+                  @if (t.descrizione) { <span>{{ t.descrizione }}</span> }
+                </button>
+              }
+            </section>
+          }
         </div>
       } @else {
         <div class="card" #reportArea>
@@ -135,6 +150,18 @@ interface ReportResult { key: string; nome: string; parametri: any; colonne: Rep
   styles: [`
     .page { padding: 24px; max-width: 1400px; margin: 0 auto; }
 
+    .scelta { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px 24px; align-items: start; }
+    .scelta h2 { margin: 0 0 8px; font-size: 15px; font-weight: 700; color: var(--text-primary); }
+    .scelta section { min-width: 0; }
+    .scelta button { display: block; width: 100%; padding: 11px 14px; text-align: left; font: inherit; cursor: pointer; color: var(--text-primary); background: var(--bg-surface); border: 1px solid var(--border); border-bottom-width: 0; }
+    .scelta button:first-of-type { border-radius: 8px 8px 0 0; }
+    .scelta button:last-of-type { border-bottom-width: 1px; border-radius: 0 0 8px 8px; }
+    .scelta button:only-of-type { border-radius: 8px; }
+    .scelta button:hover { background: var(--primary-soft); }
+    .scelta button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+    .scelta b { display: block; font-size: 14px; font-weight: 600; }
+    .scelta span { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; color: var(--text-secondary); }
+
     .rep-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     .rep-table th { background: var(--bg-surface-2, #f8fafc); padding: 8px 10px; text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--text-tertiary, #64748b); border-bottom: 1px solid var(--border-subtle, #e2e8f0); }
     .rep-table td { padding: 6px 10px; border-bottom: 1px solid var(--border-subtle, #f1f5f9); }
@@ -177,6 +204,7 @@ export class ReportsComponent implements OnInit {
     return this.templates.filter(t => t.categoria === cat);
   }
   onSelect() { this.result = null; }
+  apri(key: string) { this.selKey = key; this.esegui(); }
 
   isNumeric(f: string): boolean { return ['int', 'num', 'eur', 'pct'].includes(f); }
 

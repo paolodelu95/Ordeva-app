@@ -80,7 +80,7 @@ interface Todo {
           <span class="dialog-hero-sub">{{ 'agenda.dialog.sub' | t }}</span>
         </div>
       </div>
-      <mat-form-field appearance="outline" style="width:100%"><mat-label>{{ 'agenda.dialog.titolo' | t }}</mat-label>
+      <mat-form-field class="campo-principale" appearance="outline" style="width:100%"><mat-label>{{ 'agenda.dialog.titolo' | t }}</mat-label>
         <input matInput [(ngModel)]="data.app.titolo" required>
       </mat-form-field>
 
@@ -410,7 +410,7 @@ export class SyncDialogComponent {
           <span class="dialog-hero-sub">{{ 'agenda.todoDialog.sub' | t }}</span>
         </div>
       </div>
-      <mat-form-field style="width:100%"><mat-label>{{ 'agenda.todoDialog.titolo' | t }}</mat-label>
+      <mat-form-field class="campo-principale" style="width:100%"><mat-label>{{ 'agenda.todoDialog.titolo' | t }}</mat-label>
         <input matInput [(ngModel)]="data.t.titolo" required>
       </mat-form-field>
       <mat-form-field style="width:100%"><mat-label>{{ 'agenda.todoDialog.descrizione' | t }}</mat-label>

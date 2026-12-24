@@ -45,7 +45,7 @@ interface SaldaData { entry: ScadenzarioEntry; tipiPagamento: TipoPagamento[]; }
         </div>
       </div>
       <form [formGroup]="form" class="dialog-form" (keydown.enter)="save()">
-        <mat-form-field appearance="outline" style="width:100%">
+        <mat-form-field class="campo-principale" appearance="outline" style="width:100%">
           <mat-label>{{ 'pagamenti.saldaDialog.importo' | t }}</mat-label>
           <input matInput type="number" step="0.01" formControlName="importo">
           <mat-hint>{{ i18n.t('pagamenti.saldaDialog.rimane', { importo: (data.entry.rimanente | currency:'EUR':'symbol':'1.2-2':'it') ?? '' }) }}</mat-hint>
@@ -145,7 +145,7 @@ export class SaldaMultiploDialogComponent {
   standalone: true,
   imports: [CommonModule, FormsModule, ReactiveFormsModule, MatDialogModule,
             MatFormFieldModule, MatInputModule, MatButtonModule, MatSelectModule, MatIconModule,
-            MatSlideToggleModule, TPipe],
+            MatSlideToggleModule, MatButtonToggleModule, TPipe],
   template: `
     <mat-dialog-content>
       <div class="dialog-hero">
@@ -156,24 +156,19 @@ export class SaldaMultiploDialogComponent {
         </div>
       </div>
       <form [formGroup]="form" class="dialog-form">
+        <mat-button-toggle-group class="verso-soldi" formControlName="tipo" [hideSingleSelectionIndicator]="true" [attr.aria-label]="'pagamenti.dialog.tipo' | t">
+          <mat-button-toggle class="verso-entrata" value="ENTRATA">{{ 'pagamenti.tipoEntry.entrata' | t }}</mat-button-toggle>
+          <mat-button-toggle class="verso-uscita" value="USCITA">{{ 'pagamenti.tipoEntry.uscita' | t }}</mat-button-toggle>
+        </mat-button-toggle-group>
+        <mat-form-field class="campo-principale" appearance="outline" style="width:100%">
+          <mat-label>{{ 'pagamenti.dialog.importo' | t }}</mat-label>
+          <input matInput type="number" step="0.01" formControlName="importo" cdkFocusInitial>
+          <span matTextSuffix>€</span>
+        </mat-form-field>
         <div class="form-row">
           <mat-form-field appearance="outline">
             <mat-label>{{ 'pagamenti.dialog.data' | t }}</mat-label>
             <input matInput type="date" formControlName="dataPagamento">
-          </mat-form-field>
-          <mat-form-field appearance="outline">
-            <mat-label>{{ 'pagamenti.dialog.importo' | t }}</mat-label>
-            <input matInput type="number" step="0.01" formControlName="importo">
-            <span matTextPrefix>€&nbsp;</span>
-          </mat-form-field>
-        </div>
-        <div class="form-row">
-          <mat-form-field appearance="outline">
-            <mat-label>{{ 'pagamenti.dialog.tipo' | t }}</mat-label>
-            <mat-select formControlName="tipo">
-              <mat-option value="ENTRATA">{{ 'pagamenti.tipoEntry.entrata' | t }}</mat-option>
-              <mat-option value="USCITA">{{ 'pagamenti.tipoEntry.uscita' | t }}</mat-option>
-            </mat-select>
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>{{ 'pagamenti.saldaDialog.metodoPagamento' | t }}</mat-label>
@@ -186,35 +181,39 @@ export class SaldaMultiploDialogComponent {
             <mat-hint>{{ 'pagamenti.dialog.contoHint' | t }}</mat-hint>
           </mat-form-field>
         </div>
-        <mat-form-field appearance="outline" style="width:100%">
-          <mat-label>{{ 'pagamenti.dialog.causale' | t }}</mat-label>
-          <mat-select formControlName="causale">
-            <mat-option [value]="''">{{ 'pagamenti.dialog.nessuna' | t }}</mat-option>
-            @for (c of causali; track c.id) {
-              <mat-option [value]="c.nome">{{ c.nome }}</mat-option>
-            }
-          </mat-select>
-          <mat-hint>{{ 'pagamenti.dialog.causaleHint' | t }}</mat-hint>
-        </mat-form-field>
-        <mat-form-field appearance="outline" style="width:100%">
-          <mat-label>{{ 'pagamenti.dialog.fatturaCollegata' | t }}</mat-label>
-          <mat-select formControlName="fatturaId">
-            <mat-option [value]="null">{{ 'pagamenti.dialog.nessuna' | t }}</mat-option>
-            @for (f of fatture; track f.id) {
-              <mat-option [value]="f.id">{{ f.numero }} — {{ f.clienteNome }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-        <mat-form-field appearance="outline" style="width:100%">
-          <mat-label>{{ 'pagamenti.dialog.note' | t }}</mat-label>
-          <textarea matInput rows="2" formControlName="note"></textarea>
-        </mat-form-field>
-        <mat-slide-toggle formControlName="saldato">
-          {{ 'pagamenti.dialog.saldato' | t }}
-        </mat-slide-toggle>
-        <p style="color:#64748b;font-size:12px;margin:6px 0 0">
-          {{ 'pagamenti.dialog.saldatoHint' | t }}
-        </p>
+        <div>
+          <mat-slide-toggle formControlName="saldato">
+            {{ 'pagamenti.dialog.saldato' | t }}
+          </mat-slide-toggle>
+          <p style="color:var(--text-secondary);font-size:12.5px;line-height:1.45;margin:4px 0 0">
+            {{ 'pagamenti.dialog.saldatoHint' | t }}
+          </p>
+        </div>
+        <div class="facoltativi">
+          <mat-form-field appearance="outline" style="width:100%">
+            <mat-label>{{ 'pagamenti.dialog.fatturaCollegata' | t }}</mat-label>
+            <mat-select formControlName="fatturaId">
+              <mat-option [value]="null">{{ 'pagamenti.dialog.nessuna' | t }}</mat-option>
+              @for (f of fatture; track f.id) {
+                <mat-option [value]="f.id">{{ f.numero }} — {{ f.clienteNome }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+          <mat-form-field appearance="outline" style="width:100%">
+            <mat-label>{{ 'pagamenti.dialog.causale' | t }}</mat-label>
+            <mat-select formControlName="causale">
+              <mat-option [value]="''">{{ 'pagamenti.dialog.nessuna' | t }}</mat-option>
+              @for (c of causali; track c.id) {
+                <mat-option [value]="c.nome">{{ c.nome }}</mat-option>
+              }
+            </mat-select>
+            <mat-hint>{{ 'pagamenti.dialog.causaleHint' | t }}</mat-hint>
+          </mat-form-field>
+          <mat-form-field appearance="outline" style="width:100%">
+            <mat-label>{{ 'pagamenti.dialog.note' | t }}</mat-label>
+            <textarea matInput rows="2" formControlName="note"></textarea>
+          </mat-form-field>
+        </div>
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
@@ -436,7 +435,7 @@ export class PagamentiComponent implements OnInit {
   }
 
   open(p?: Pagamento) {
-    const ref = this.dialog.open(PagamentoDialogComponent, { data: p ?? null, width: '720px' });
+    const ref = this.dialog.open(PagamentoDialogComponent, { data: p ?? null, width: '600px' });
     ref.afterClosed().subscribe(result => {
       if (!result) return;
       const op = result.id ? this.ds.updatePagamento(result) : this.ds.createPagamento(result);

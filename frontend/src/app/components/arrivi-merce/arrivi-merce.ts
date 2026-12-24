@@ -1,5 +1,8 @@
 import { inject, Component, OnInit, AfterViewInit, Inject, ViewChild, ViewChildren, QueryList, ElementRef } from '@angular/core';
 import { ConfirmService } from '../shared/confirm-dialog';
+import { PAGINA_DOCUMENTO } from '../shared/dialog-documento';
+import { DocProssimoPassoComponent, DocSoggettoComponent, SoggettoDocumento, fuocoIniziale, fuocoSulleRighe } from '../shared/documento-guidato';
+import { RIGHE_STYLES } from '../shared/righe-styles';
 import { CommonModule } from '@angular/common';
 import { EmptyStateComponent } from '../shared/empty-state';
 import { FormsModule, ReactiveFormsModule, FormBuilder, FormGroup, FormControl, Validators } from '@angular/forms';
@@ -24,7 +27,7 @@ import { findProdottoByCodice } from '../../utils/prodotto-match';
 import { ProdottoPickerComponent, ProdottoPick } from '../shared/prodotto-picker';
 import { I18nService } from '../../services/i18n.service';
 import { TPipe } from '../../pipes/t.pipe';
-import { selezionabili } from '../../utils/anagrafiche';
+import { anagraficaDaInvio, cercaAnagrafiche, selezionabili } from '../../utils/anagrafiche';
 import { righeDaSalvare } from '../../utils/righe-documento';
 import { isoOggi } from '../../utils/data-locale';
 
@@ -111,24 +114,6 @@ export class SelezionaAcquistoDialogComponent {
 
   select(a: Acquisto) { this.dialogRef.close(a); }
 }
-
-const STYLES = `
-  .righe-section { margin-top: 16px; }
-  .righe-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-  .righe-table { width: 100%; border-collapse: collapse; }
-  .righe-table th { background: var(--bg-surface-2); color: var(--text-tertiary); padding: 8px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; text-align: left; border-bottom: 1px solid var(--border); }
-  .righe-table td { padding: 4px 2px; border-bottom: 1px solid var(--border-subtle); vertical-align: middle; }
-  .riga-input { border: 1px solid var(--border-strong); border-radius: 7px; background: var(--row-input-bg); color: var(--text-primary); padding: 4px 8px; font-size: 13px; width: 100%; box-sizing: border-box; }
-  .riga-input.num { width: 80px; }
-  .righe-table td:first-child { min-width: 170px; }
-  .riga-input.cod { width: 110px; }
-  .td-search { width: 36px; padding: 0 !important; }
-  .badge-ricevuto { background:#dcfce7;color:#166534;border-radius:12px;padding:2px 10px;font-size:12px;font-weight:600; }
-  .badge-attesa  { background:#fef9c3;color:#854d0e;border-radius:12px;padding:2px 10px;font-size:12px;font-weight:600; }
-  .badge-annullato { background:#fee2e2;color:#991b1b;border-radius:12px;padding:2px 10px;font-size:12px;font-weight:600; }
-  .warn-row { color: var(--text-tertiary); font-style: italic; }
-  .totale-riga { text-align: right; padding: 10px 16px; font-weight: 700; background: var(--bg-surface-2); border-top: 2px solid var(--border); }
-`;
 
 // ── Dialog creazione rapida prodotto ─────────────────────────────────────────
 @Component({
@@ -225,7 +210,7 @@ export class QuickProdottoDialogComponent {
 @Component({
   selector: 'app-arrivo-merce-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, MatDialogModule,
+  imports: [DocSoggettoComponent, DocProssimoPassoComponent, CommonModule, FormsModule, ReactiveFormsModule, MatDialogModule,
             MatFormFieldModule, MatInputModule, MatButtonModule, MatSelectModule,
             MatAutocompleteModule, MatIconModule, MatTooltipModule, MatChipsModule, TPipe],
   template: `
@@ -241,137 +226,142 @@ export class QuickProdottoDialogComponent {
           }
         </div>
       </div>
-      <form [formGroup]="form" class="dialog-form">
-        <div class="form-row">
-          <mat-form-field>
-            <mat-label>{{ 'arriviMerce.dialog.numeroArrivo' | t }}</mat-label>
-            <input matInput formControlName="numero">
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>{{ 'arriviMerce.dialog.data' | t }}</mat-label>
-            <input matInput type="date" formControlName="data">
-          </mat-form-field>
+      <div class="doc-form">
+        <div class="form-section is-primary">
+          <div class="doc-field-grid" [formGroup]="form">
+            <mat-form-field class="campo-soggetto">
+              <mat-label>{{ 'arriviMerce.dialog.fornitore' | t }}</mat-label>
+              <input matInput [matAutocomplete]="autoForn" [formControl]="fornitoreCtrl"
+                     (keyup.enter)="autoSelectFornitore()" [placeholder]="'arriviMerce.dialog.cercaFornitore' | t">
+              <mat-icon matSuffix>search</mat-icon>
+              <mat-autocomplete #autoForn="matAutocomplete" [displayWith]="displayFornitore" (optionSelected)="$event.option.value && vaiAlleRighe()">
+                @for (f of filteredFornitori; track f.id) {
+                  <mat-option [value]="f">{{ f.ragioneSociale }}</mat-option>
+                }
+              </mat-autocomplete>
+            </mat-form-field>
+            <app-doc-soggetto [soggetto]="soggettoDi(fornitoreCtrl.value)" />
+            <mat-form-field>
+              <mat-label>{{ 'arriviMerce.dialog.numeroArrivo' | t }}</mat-label>
+              <input matInput formControlName="numero">
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>{{ 'arriviMerce.dialog.data' | t }}</mat-label>
+              <input matInput type="date" formControlName="data">
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>{{ 'arriviMerce.dialog.numeroDocFornitore' | t }}</mat-label>
+              <input matInput formControlName="numeroDocumentoFornitore" [placeholder]="'arriviMerce.dialog.numeroDocFornitorePlaceholder' | t">
+            </mat-form-field>
+            <mat-form-field>
+              <mat-label>{{ 'arriviMerce.dialog.depositoDestinazione' | t }}</mat-label>
+              <mat-select formControlName="magazzinoId">
+                @for (m of magazzini; track m.id) {
+                  <mat-option [value]="m.id">{{ m.nome }}@if (m.predefinito) { ({{ 'arriviMerce.dialog.predefinito' | t }}) }</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
         </div>
-        <div class="form-row">
-          <mat-form-field style="flex:1">
-            <mat-label>{{ 'arriviMerce.dialog.fornitore' | t }}</mat-label>
-            <input matInput [matAutocomplete]="autoForn" [formControl]="fornitoreCtrl"
-                   (keyup.enter)="autoSelectFornitore()" [placeholder]="'arriviMerce.dialog.cercaFornitore' | t">
-            <mat-icon matSuffix>search</mat-icon>
-            <mat-autocomplete #autoForn="matAutocomplete" [displayWith]="displayFornitore">
-              @for (f of filteredFornitori; track f.id) {
-                <mat-option [value]="f">{{ f.ragioneSociale }}</mat-option>
-              }
-            </mat-autocomplete>
-          </mat-form-field>
-          <mat-form-field style="flex:1">
-            <mat-label>{{ 'arriviMerce.dialog.numeroDocFornitore' | t }}</mat-label>
-            <input matInput formControlName="numeroDocumentoFornitore" [placeholder]="'arriviMerce.dialog.numeroDocFornitorePlaceholder' | t">
-          </mat-form-field>
-          <mat-form-field style="flex:1">
-            <mat-label>{{ 'arriviMerce.dialog.depositoDestinazione' | t }}</mat-label>
-            <mat-select formControlName="magazzinoId">
-              @for (m of magazzini; track m.id) {
-                <mat-option [value]="m.id">{{ m.nome }}@if (m.predefinito) { · {{ 'arriviMerce.dialog.predefinito' | t }} }</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-        </div>
-      </form>
 
-      <!-- Righe -->
-      <div class="righe-section">
-        <div class="righe-header">
-          <b>{{ 'arriviMerce.dialog.prodottiRicevuti' | t }}</b>
-          <button mat-stroked-button type="button" (click)="addRiga()">
-            <mat-icon>add</mat-icon> {{ 'arriviMerce.dialog.aggiungiRiga' | t }}
-          </button>
-        </div>
-        <table class="righe-table">
-          <thead>
-            <tr>
-              <th>{{ 'arriviMerce.dialog.col.prodotto' | t }}</th>
-              <th class="td-search"></th>
-              <th>{{ 'arriviMerce.dialog.col.codFornitore' | t }}</th>
-              <th>{{ 'arriviMerce.dialog.col.qta' | t }}</th>
-              <th>{{ 'arriviMerce.dialog.col.um' | t }}</th>
-              <th>{{ 'arriviMerce.dialog.col.lotto' | t }}</th>
-              <th>{{ 'arriviMerce.dialog.col.scadenza' | t }}</th>
-              <th>{{ 'arriviMerce.dialog.col.prezzoAcquisto' | t }}</th>
-              <th>{{ 'arriviMerce.dialog.col.totale' | t }}</th>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (riga of righe; track $index) {
-              <tr [class.warn-row]="!riga.prodottoId">
-                <td>
-                  <input class="riga-input" #rigaCodice [(ngModel)]="riga.descrizione"
-                         [placeholder]="'arriviMerce.dialog.codiceNomePlaceholder' | t"
-                         [title]="riga.prodottoId ? i18n.t('arriviMerce.dialog.idLabel', { id: riga.prodottoId }) : ('arriviMerce.dialog.prodottoNonCollegato' | t)"
-                         (keydown.enter)="risolviCodiceRiga($index, $event)" (keydown.f2)="searchProdotto($index)"
-                         (keydown.arrowdown)="focusSiblingCodice($event, 1)" (keydown.arrowup)="focusSiblingCodice($event, -1)" (keydown.backspace)="onCodiceBackspace($index, $event)">
-                </td>
-                <td class="td-search">
-                  <button mat-icon-button type="button" (click)="searchProdotto($index)" [title]="'arriviMerce.dialog.cercaProdotto' | t">
-                    <mat-icon>search</mat-icon>
-                  </button>
-                </td>
-                <td>
-                  <input class="riga-input cod" [(ngModel)]="riga.codiceFornitore" placeholder="—">
-                </td>
-                <td>
-                  <input class="riga-input num" style="min-width:56px" type="number" min="0" step="1" [(ngModel)]="riga.quantita">
-                </td>
-                <td>
-                  <select class="riga-input num" style="min-width:64px" [(ngModel)]="riga.unitaMisura">
-                    <option value="">—</option>
-                    @for (u of unitaMisura; track u.id) {
-                      <option [value]="u.simbolo">{{ u.simbolo }}</option>
-                    }
-                  </select>
-                </td>
-                <td>
-                  <input class="riga-input cod" [(ngModel)]="riga.lotto" placeholder="—">
-                </td>
-                <td>
-                  <input class="riga-input num" type="date" [(ngModel)]="riga.scadenza">
-                </td>
-                <td>
-                  <input class="riga-input num" type="number" min="0" step="0.01" [(ngModel)]="riga.prezzoAcquisto">
-                </td>
-                <td style="padding:4px 8px; white-space:nowrap; font-weight:600">
-                  {{ (riga.quantita * (riga.prezzoAcquisto || 0)) | currency:'EUR':'symbol':'1.2-2':'it' }}
-                </td>
-                <td style="display:flex;align-items:center;gap:2px;padding:4px 0">
-                  @if (!riga.prodottoId) {
-                    <button mat-icon-button type="button" color="accent"
-                            [title]="'arriviMerce.dialog.creaProdottoRapido' | t"
-                            (click)="quickCreateProdotto($index)">
-                      <mat-icon>add_circle_outline</mat-icon>
-                    </button>
-                  }
-                  <button mat-icon-button color="warn" type="button" (click)="removeRiga($index)" [attr.aria-label]="'comune.elimina' | t">
-                    <mat-icon>delete</mat-icon>
-                  </button>
-                </td>
+        <div class="form-section">
+          <div class="righe-header">
+            <div class="righe-header-title"><span>{{ 'arriviMerce.dialog.prodottiRicevuti' | t }}</span></div>
+          </div>
+          <div class="righe-scroll">
+          <table class="righe-table">
+            <thead>
+              <tr>
+                <th class="td-desc">{{ 'arriviMerce.dialog.col.prodotto' | t }}</th>
+                <th class="td-search"></th>
+                <th class="td-codfornitore">{{ 'arriviMerce.dialog.col.codFornitore' | t }}</th>
+                <th class="td-qta">{{ 'arriviMerce.dialog.col.qta' | t }}</th>
+                <th class="td-um">{{ 'arriviMerce.dialog.col.um' | t }}</th>
+                <th class="td-lotto">{{ 'arriviMerce.dialog.col.lotto' | t }}</th>
+                <th class="td-scadenza">{{ 'arriviMerce.dialog.col.scadenza' | t }}</th>
+                <th class="td-prezzo">{{ 'arriviMerce.dialog.col.prezzoAcquisto' | t }}</th>
+                <th class="td-totale">{{ 'arriviMerce.dialog.col.totale' | t }}</th>
+                <th class="td-actions"></th>
               </tr>
-            }
-          </tbody>
-        </table>
-        <div class="totale-riga">
-          {{ i18n.t('arriviMerce.dialog.valoreTotale', { importo: (totale | currency:'EUR':'symbol':'1.2-2':'it') ?? '' }) }}
+            </thead>
+            <tbody>
+              @for (riga of righe; track $index) {
+                <tr>
+                  <td class="td-desc">
+                    <input class="riga-input" #rigaCodice [(ngModel)]="riga.descrizione"
+                           [placeholder]="'arriviMerce.dialog.codiceNomePlaceholder' | t"
+                           [title]="riga.prodottoId ? i18n.t('arriviMerce.dialog.idLabel', { id: riga.prodottoId }) : ('arriviMerce.dialog.prodottoNonCollegato' | t)"
+                           (keydown.enter)="risolviCodiceRiga($index, $event)" (keydown.f2)="searchProdotto($index)"
+                           (keydown.arrowdown)="focusSiblingCodice($event, 1)" (keydown.arrowup)="focusSiblingCodice($event, -1)" (keydown.backspace)="onCodiceBackspace($index, $event)">
+                    @if (!riga.prodottoId && riga.descrizione?.trim()) {
+                      <button class="da-collegare" type="button" (click)="quickCreateProdotto($index)">
+                        {{ 'arriviMerce.dialog.prodottoNonCollegato' | t }}. <span>{{ 'arriviMerce.dialog.creaProdottoRapido' | t }}</span>
+                      </button>
+                    }
+                  </td>
+                  <td class="td-search">
+                    <button mat-icon-button type="button" (click)="searchProdotto($index)" [title]="'arriviMerce.dialog.cercaProdotto' | t" [attr.aria-label]="'arriviMerce.dialog.cercaProdotto' | t">
+                      <mat-icon>search</mat-icon>
+                    </button>
+                  </td>
+                  <td class="td-codfornitore" [attr.data-label]="'arriviMerce.dialog.col.codFornitore' | t">
+                    <input class="riga-input" [(ngModel)]="riga.codiceFornitore" placeholder="—">
+                  </td>
+                  <td class="td-qta" [attr.data-label]="'arriviMerce.dialog.col.qta' | t">
+                    <input class="riga-input num" type="number" min="0" step="1" [(ngModel)]="riga.quantita">
+                  </td>
+                  <td class="td-um" [attr.data-label]="'arriviMerce.dialog.col.um' | t">
+                    <select class="riga-input" [(ngModel)]="riga.unitaMisura">
+                      <option value="">—</option>
+                      @for (u of unitaMisura; track u.id) {
+                        <option [value]="u.simbolo">{{ u.simbolo }}</option>
+                      }
+                    </select>
+                  </td>
+                  <td class="td-lotto" [attr.data-label]="'arriviMerce.dialog.col.lotto' | t">
+                    <input class="riga-input" [(ngModel)]="riga.lotto" placeholder="—">
+                  </td>
+                  <td class="td-scadenza" [attr.data-label]="'arriviMerce.dialog.col.scadenza' | t">
+                    <input class="riga-input" type="date" [(ngModel)]="riga.scadenza">
+                  </td>
+                  <td class="td-prezzo" [attr.data-label]="'arriviMerce.dialog.col.prezzoAcquisto' | t">
+                    <input class="riga-input" type="number" min="0" step="0.01" [(ngModel)]="riga.prezzoAcquisto">
+                  </td>
+                  <td class="td-totale" [attr.data-label]="'arriviMerce.dialog.col.totale' | t">
+                    {{ (riga.quantita * (riga.prezzoAcquisto || 0)) | currency:'EUR':'symbol':'1.2-2':'it' }}
+                  </td>
+                  <td class="td-actions">
+                    <button mat-icon-button type="button" (click)="removeRiga($index)" [attr.aria-label]="'comune.elimina' | t">
+                      <mat-icon>delete</mat-icon>
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          </div>
+          <div class="righe-fondo">
+            <button mat-stroked-button color="primary" class="add-riga-btn" type="button" (click)="addRiga()">
+              <mat-icon>add</mat-icon> {{ 'arriviMerce.dialog.aggiungiRiga' | t }}
+            </button>
+            <span class="suggerimentoRighe">{{ 'documento.righe.suggerimento' | t }}</span>
+          </div>
         </div>
-      </div>
 
-      <div [formGroup]="form" style="margin-top:16px">
-        <mat-form-field style="width:100%">
-          <mat-label>{{ 'arriviMerce.dialog.note' | t }}</mat-label>
-          <textarea matInput rows="2" formControlName="note"></textarea>
-        </mat-form-field>
+        <div class="form-section is-flat" [formGroup]="form">
+          <mat-form-field style="width:100%">
+            <mat-label>{{ 'arriviMerce.dialog.note' | t }}</mat-label>
+            <textarea matInput rows="2" formControlName="note"></textarea>
+          </mat-form-field>
+        </div>
       </div>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
+      <div class="doc-totals-strip">
+        <div class="totals-grand"><span class="totals-label">{{ 'arriviMerce.dialog.col.totale' | t }}</span><span class="totals-value">{{ totale | currency:'EUR':'symbol':'1.2-2':'it' }}</span></div>
+      </div>
+      <!-- Il fornitore qui è facoltativo: si chiede solo che ci sia della merce. -->
+      <app-doc-prossimo-passo [intestato]="true" [conRighe]="hasRighe" [codici]="codiceInputs" />
       <button mat-button mat-dialog-close>{{ 'fatture.dialog.annulla' | t }}</button>
       <button mat-stroked-button (click)="save('ATTESA')" [disabled]="form.invalid">
         {{ 'arriviMerce.dialog.salvaAttesa' | t }}
@@ -380,7 +370,12 @@ export class QuickProdottoDialogComponent {
         <mat-icon>inventory</mat-icon> {{ 'arriviMerce.confermaRicezione' | t }}
       </button>
     </mat-dialog-actions>`,
-  styles: [STYLES]
+  styles: [RIGHE_STYLES, `
+    .td-lotto { width: 120px; }
+    .td-scadenza { width: 146px; }
+    .da-collegare { display: block; margin-top: 3px; padding: 0 2px; border: 0; background: none; font: inherit; font-size: 12.5px; text-align: left; color: var(--warning-on); cursor: pointer; }
+    .da-collegare span { font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+  `]
 })
 export class ArrivoMerceDialogComponent implements OnInit, AfterViewInit {
   i18n = inject(I18nService);
@@ -396,6 +391,8 @@ export class ArrivoMerceDialogComponent implements OnInit, AfterViewInit {
   get totale() {
     return this.righe.reduce((s, r) => s + r.quantita * (r.prezzoAcquisto || 0), 0);
   }
+
+  get hasRighe(): boolean { return this.righe.some(r => r.descrizione?.trim()); }
 
   constructor(
     private fb: FormBuilder,
@@ -425,8 +422,7 @@ export class ArrivoMerceDialogComponent implements OnInit, AfterViewInit {
 
   ngOnInit() {
     this.fornitoreCtrl.valueChanges.subscribe(v => {
-      const q = typeof v === 'string' ? v.toLowerCase() : '';
-      this.filteredFornitori = this.fornitori.filter(f => f.ragioneSociale.toLowerCase().includes(q));
+      this.filteredFornitori = cercaAnagrafiche(this.fornitori, v);
     });
     this.ds.getFornitori().subscribe(all => {
       const f = selezionabili(all, this.data?.fornitoreId);
@@ -456,14 +452,20 @@ export class ArrivoMerceDialogComponent implements OnInit, AfterViewInit {
   }
 
   autoSelectFornitore() {
-    if (this.filteredFornitori.length > 0) this.fornitoreCtrl.setValue(this.filteredFornitori[0]);
+    const trovato = anagraficaDaInvio(this.filteredFornitori, this.fornitoreCtrl.value);
+    if (!trovato) return;
+    this.fornitoreCtrl.setValue(trovato);
+    this.vaiAlleRighe();
   }
 
-  @ViewChildren('rigaCodice') private codiceInputs!: QueryList<ElementRef<HTMLInputElement>>;
+  @ViewChildren('rigaCodice') protected codiceInputs!: QueryList<ElementRef<HTMLInputElement>>;
 
   ngAfterViewInit() {
-    setTimeout(() => this.codiceInputs?.first?.nativeElement.focus(), 0);
+    fuocoIniziale(!this.data?.id && !this.data?.fornitoreId, () => this.codiceInputs);
   }
+
+  soggettoDi(v: unknown): SoggettoDocumento | null { return v && typeof v === 'object' ? v as SoggettoDocumento : null; }
+  vaiAlleRighe() { fuocoSulleRighe(() => this.codiceInputs); }
 
   searchProdotto(index: number, lista?: Prodotto[]) {
     const query = (this.righe[index]?.descrizione ?? '').toString().trim();
@@ -671,7 +673,7 @@ export class ArriviMerceComponent implements OnInit, AfterViewInit {
 
   open(a?: ArrivoMerce) {
     const ref = this.dialog.open(ArrivoMerceDialogComponent, {
-      data: a ?? null, width: '90vw', maxWidth: '1100px', maxHeight: '95vh'
+      data: a ?? null, ...PAGINA_DOCUMENTO
     });
     ref.afterClosed().subscribe(result => {
       if (!result) return;
@@ -697,7 +699,7 @@ export class ArriviMerceComponent implements OnInit, AfterViewInit {
         next: (precompiled) => {
           const ref = this.dialog.open(ArrivoMerceDialogComponent, {
             data: { ...precompiled, id: undefined },
-            width: '90vw', maxWidth: '1100px', maxHeight: '95vh'
+            ...PAGINA_DOCUMENTO,
           });
           ref.afterClosed().subscribe(result => {
             if (!result) return;

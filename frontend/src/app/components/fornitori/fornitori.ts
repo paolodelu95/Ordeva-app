@@ -95,7 +95,7 @@ function buildFornitoriFields(i18n: I18nService): FieldDef[] { return [
             MatSnackBarModule, MatIconModule, MatProgressSpinnerModule, MatTooltipModule,
             MatSlideToggleModule, FieldHelpComponent, OpzioneComuneComponent, TPipe],
   template: `
-    <mat-dialog-content>
+    <mat-dialog-content class="scheda">
       <div class="dialog-hero">
         <div class="dialog-hero-icon">
           <mat-icon>local_shipping</mat-icon>
@@ -115,7 +115,7 @@ function buildFornitoriFields(i18n: I18nService): FieldDef[] { return [
             <span>{{ 'fornitori.form.identita' | t }}</span>
             <span class="section-hint">{{ 'fornitori.form.identitaHint' | t }}</span>
           </div>
-          <mat-form-field style="width:100%">
+          <mat-form-field class="campo-principale" style="width:100%">
             <mat-label>{{ 'fornitori.form.ragioneSociale' | t }}</mat-label>
             <input matInput formControlName="ragioneSociale">
           </mat-form-field>

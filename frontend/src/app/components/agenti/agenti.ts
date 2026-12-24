@@ -45,7 +45,7 @@ function basi(i18n: I18nService) {
           <span class="dialog-hero-sub">{{ 'agenti.dialog.sub' | t }}</span>
         </div>
       </div>
-      <mat-form-field style="width:100%"><mat-label>{{ 'agenti.dialog.nome' | t }}</mat-label>
+      <mat-form-field class="campo-principale" style="width:100%"><mat-label>{{ 'agenti.dialog.nome' | t }}</mat-label>
         <input matInput [(ngModel)]="a.nome" autocomplete="off"></mat-form-field>
       <div style="display:flex;gap:12px;flex-wrap:wrap">
         <mat-form-field style="flex:1;min-width:180px"><mat-label>{{ 'agenti.dialog.email' | t }}</mat-label>

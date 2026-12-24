@@ -49,7 +49,7 @@ function etichettaTipo(i18n: I18nService, t?: string): string {
         </div>
       </div>
       <div class="rb-row">
-        <mat-form-field class="rb-grow">
+        <mat-form-field class="rb-grow campo-principale">
           <mat-label>{{ 'rubrica.dialog.nome' | t }}</mat-label>
           <input matInput [(ngModel)]="c.nome" name="nome" required autocomplete="off" cdkFocusInitial>
         </mat-form-field>

@@ -52,7 +52,7 @@ import { selezionabili } from '../../utils/anagrafiche';
             MatFormFieldModule, MatInputModule, MatSelectModule, MatAutocompleteModule, MatButtonModule,
             MatIconModule, MatCheckboxModule, MatSlideToggleModule, MatTabsModule, MatButtonToggleModule, MatTooltipModule, FieldHelpComponent, TPipe],
   template: `
-    <mat-dialog-content>
+    <mat-dialog-content class="scheda">
       <div class="dialog-hero">
         <div class="dialog-hero-icon">
           <mat-icon>inventory_2</mat-icon>
@@ -80,7 +80,7 @@ import { selezionabili } from '../../utils/anagrafiche';
                 <span class="section-hint">{{ 'prodotti.form.identitaHint' | t }}</span>
               </div>
               <div class="form-row">
-                <mat-form-field><mat-label>{{ 'prodotti.form.codiceInterno' | t }}</mat-label>
+                <mat-form-field class="campo-principale"><mat-label>{{ 'prodotti.form.codiceInterno' | t }}</mat-label>
                   <input #codiceInput matInput formControlName="codice" required [placeholder]="'prodotti.form.codicePlaceholder' | t">
                   @if (form.get('codice')?.hasError('required') && form.get('codice')?.touched) {
                     <mat-error>{{ 'prodotti.form.codiceRichiesto' | t }}</mat-error>
@@ -88,6 +88,11 @@ import { selezionabili } from '../../utils/anagrafiche';
                     <mat-error>{{ 'prodotti.form.codiceDuplicato' | t }}</mat-error>
                   }
                 </mat-form-field>
+                <mat-form-field class="campo-principale" style="flex:2.2"><mat-label>{{ 'prodotti.form.descrizione' | t }}</mat-label>
+                  <textarea matInput cdkTextareaAutosize cdkAutosizeMinRows="1" formControlName="descrizione" [placeholder]="'prodotti.form.descrizionePlaceholder' | t"></textarea>
+                </mat-form-field>
+              </div>
+              <div class="form-row">
                 <mat-form-field>
                   <mat-label>{{ 'prodotti.form.categoria' | t }}</mat-label>
                   <mat-select formControlName="categoria">
@@ -109,9 +114,6 @@ import { selezionabili } from '../../utils/anagrafiche';
                   </button>
                 </div>
               </div>
-              <mat-form-field style="width:100%"><mat-label>{{ 'prodotti.form.descrizione' | t }}</mat-label>
-                <textarea matInput rows="2" formControlName="descrizione" [placeholder]="'prodotti.form.descrizionePlaceholder' | t"></textarea>
-              </mat-form-field>
             </div>
 
             <div class="form-section">
@@ -127,6 +129,13 @@ import { selezionabili } from '../../utils/anagrafiche';
                 </span>
               </div>
               <div class="form-row">
+                <mat-form-field class="campo-principale" style="flex:1.5">
+                  <mat-label>{{ 'prodotti.form.prezzoVendita' | t:{ mode: (prezzoMode === 'ivato' ? ('prodotti.ivato' | t) : ('prodotti.netto' | t)) } }}</mat-label>
+                  <input matInput type="number" [step]="prezzoFmt.step()" min="0"
+                         [(ngModel)]="prezzoInput" [ngModelOptions]="{standalone:true}"
+                         (ngModelChange)="onPrezzoModelChange('prezzo', $event)">
+                  <mat-icon matSuffix>euro</mat-icon>
+                </mat-form-field>
                 <mat-form-field>
                   <mat-label>{{ 'prodotti.form.iva' | t }}</mat-label>
                   <mat-select formControlName="iva">
@@ -146,13 +155,6 @@ import { selezionabili } from '../../utils/anagrafiche';
                 </mat-form-field>
               </div>
               <div class="form-row">
-                <mat-form-field>
-                  <mat-label>{{ 'prodotti.form.prezzoVendita' | t:{ mode: (prezzoMode === 'ivato' ? ('prodotti.ivato' | t) : ('prodotti.netto' | t)) } }}</mat-label>
-                  <input matInput type="number" [step]="prezzoFmt.step()" min="0"
-                         [(ngModel)]="prezzoInput" [ngModelOptions]="{standalone:true}"
-                         (ngModelChange)="onPrezzoModelChange('prezzo', $event)">
-                  <mat-icon matSuffix>euro</mat-icon>
-                </mat-form-field>
                 <mat-form-field>
                   <mat-label>{{ 'prodotti.form.prezzoAcquisto' | t:{ mode: (prezzoMode === 'ivato' ? ('prodotti.ivato' | t) : ('prodotti.netto' | t)) } }}</mat-label>
                   <input matInput type="number" [step]="prezzoFmt.step()" min="0"

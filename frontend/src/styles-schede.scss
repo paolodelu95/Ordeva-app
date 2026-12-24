@@ -1,0 +1,87 @@
+// Finestre di inserimento (cliente, fornitore, prodotto, pagamento, prima nota…).
+//
+// Stessa idea dei documenti (vedi styles-documento.scss): una cosa sola in evidenza, il
+// resto un gradino sotto. Le classi si mettono nel template:
+//   .campo-principale  il campo da cui si parte (ragione sociale, importo, titolo)
+//   .scheda            sul mat-dialog-content: sezioni col titolo a sinistra dei campi
+//   .verso-soldi       il selettore Entrata / Uscita
+//   .facoltativi       quel che si può saltare, sotto una riga
+
+// ── Titolo della finestra ───────────────────────────────────────────────────
+html .mat-mdc-dialog-container .dialog-hero {
+  border-bottom: 0; padding-bottom: 4px;
+  // L'icona resta solo quando dice qualcosa: avviso, pericolo, esito.
+  .dialog-hero-icon:not(.is-danger, .is-warning, .is-info, .is-success) { display: none; }
+  .dialog-hero-title { font-size: 19px; font-weight: 700; letter-spacing: -0.012em; line-height: 1.25; }
+  .dialog-hero-sub { font-size: 13px; font-weight: 400; margin-top: 2px; color: var(--text-secondary); }
+}
+
+// ── Il campo da cui si parte ────────────────────────────────────────────────
+html .campo-principale.campo-principale {
+  --mat-form-field-container-height: 56px; --mat-form-field-container-vertical-padding: 16px;
+  --mat-form-field-container-text-size: 19px; --mat-form-field-container-text-weight: 600; --mat-form-field-container-text-tracking: -0.01em;
+  --mat-form-field-outlined-label-text-size: 16px;
+  --mat-form-field-outlined-outline-color: var(--primary); --mat-form-field-outlined-hover-outline-color: var(--primary); --mat-form-field-outlined-outline-width: 1.5px;
+  --mat-select-trigger-text-size: 19px; --mat-select-trigger-text-weight: 600; --mat-select-trigger-text-tracking: -0.01em;
+  input, textarea { font-size: 19px !important; font-weight: 600 !important; letter-spacing: -0.01em !important; font-variant-numeric: tabular-nums; }
+  // Le freccine dei numeri non servono a scrivere un importo.
+  input[type=number] { appearance: textfield; &::-webkit-inner-spin-button, &::-webkit-outer-spin-button { appearance: none; margin: 0; } }
+  :is(input, textarea)::placeholder { font-size: 15px; font-weight: 400; letter-spacing: 0; }
+}
+
+// ── Schede con più sezioni ──────────────────────────────────────────────────
+// Classe ripetuta: le regole di densità in styles.scss vengono dopo e vincerebbero.
+html .mat-mdc-dialog-container .scheda.scheda.scheda {
+  --etichette: 146px;
+
+  .mat-mdc-tab-header { border-bottom: 1px solid var(--border); }
+  .mat-mdc-tab-labels { gap: 24px; }
+  .mat-mdc-tab-labels .mdc-tab { flex: none !important; min-width: 0 !important; padding: 0 2px !important; }
+  .mat-mdc-tab-labels .mat-icon { display: none; }
+
+  .dialog-form { gap: 0; }
+  // Il titolo sta di lato: i campi si leggono in colonna e non serve una cornice.
+  .form-section, .form-section.is-primary {
+    position: relative; gap: 12px; margin: 0; padding: 18px 0 18px var(--etichette);
+    background: none; border: 0; border-radius: 0;
+  }
+  .form-section + .form-section { border-top: 1px solid var(--border); }
+  .form-section-header {
+    position: absolute; left: 0; top: 18px; width: calc(var(--etichette) - 24px); margin: 0;
+    flex-direction: column; align-items: flex-start; gap: 6px;
+    font-size: 14px; font-weight: 600; line-height: 1.3; text-transform: none; letter-spacing: -0.005em; color: var(--text-primary);
+    > mat-icon:first-child { display: none; }
+    .section-hint { margin: 0; font-size: 12.5px; font-weight: 400; line-height: 1.4; color: var(--text-secondary); }
+  }
+  // Titolo, spiegazione o comando di lato possono essere più alti dei campi.
+  .form-section { min-height: 84px; }
+
+  // Chi è, o che cos'è: occupa tutta la larghezza, il titolo della finestra lo dice già.
+  .form-section.is-primary {
+    padding: 14px 0 20px; min-height: 0;
+    > .form-section-header { display: none; }
+  }
+}
+
+// ── Movimenti di denaro ─────────────────────────────────────────────────────
+.verso-soldi.mat-button-toggle-group {
+  display: flex; width: 100%;
+  .mat-button-toggle { flex: 1; font-weight: 600; }
+  .mat-button-toggle-label-content { text-align: center; }
+  .verso-entrata.mat-button-toggle-checked { background: var(--success-soft); color: var(--success-on); }
+  .verso-uscita.mat-button-toggle-checked { background: var(--danger-soft); color: var(--danger-on); }
+}
+.facoltativi { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; padding-top: 18px; border-top: 1px solid var(--border); }
+
+@media (max-width: 767.98px) {
+  html .mat-mdc-dialog-container .dialog-hero .dialog-hero-title { font-size: 17px; }
+  html .mat-mdc-dialog-container .scheda.scheda.scheda {
+    .form-section, .form-section.is-primary { padding: 16px 0; min-height: 0; }
+    .form-section-header { position: static; width: auto; }
+    .form-section.is-primary > .form-section-header { display: none; }
+    // La spiegazione si toglie, un comando (netto/ivato) no.
+    .section-hint:has(mat-button-toggle-group) { display: block; }
+  }
+  // L'etichetta del campo sotto esce dal bordo e finiva sui pulsanti.
+  .verso-soldi.mat-button-toggle-group { margin-bottom: 8px; }
+}

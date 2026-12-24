@@ -1,5 +1,6 @@
 @use '@angular/material' as mat;
 @use './styles-documento';
+@use './styles-schede';
 
 html {
   height: 100%;
@@ -2081,6 +2082,8 @@ body.dark-mode { --field-fill: #232c41; --field-fill-disabled: #1c2336; }
   .righe-table td.td-codfornitore{ order: 6; flex: 1 1 100%; }
   .righe-table td.td-qta         { order: 7; }
   .righe-table td.td-um          { order: 8; }
+  .righe-table td.td-lotto       { order: 8; }
+  .righe-table td.td-scadenza    { order: 8; }
   .righe-table td.td-prezzo      { order: 9; }
   .righe-table td.td-sconto      { order: 10; }
   .righe-table td.td-iva         { order: 11; }

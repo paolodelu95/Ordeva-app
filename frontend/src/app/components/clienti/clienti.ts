@@ -104,7 +104,7 @@ function buildClientiFields(i18n: I18nService): FieldDef[] { return [
             MatSnackBarModule, MatIconModule, MatProgressSpinnerModule, MatTooltipModule, MatTabsModule,
             MatSlideToggleModule, FieldHelpComponent, OpzioneComuneComponent, TPipe],
   template: `
-    <mat-dialog-content>
+    <mat-dialog-content class="scheda">
       <div class="dialog-hero">
         <div class="dialog-hero-icon"><mat-icon>person</mat-icon></div>
         <div class="dialog-hero-text">
@@ -124,7 +124,7 @@ function buildClientiFields(i18n: I18nService): FieldDef[] { return [
             <span>{{ 'clienti.form.identita' | t }}</span>
             <span class="section-hint">{{ 'clienti.form.identitaHint' | t }}</span>
           </div>
-          <mat-form-field style="width:100%">
+          <mat-form-field class="campo-principale" style="width:100%">
             <mat-label>{{ 'clienti.form.ragioneSociale' | t }}</mat-label>
             <input matInput formControlName="ragioneSociale">
             @if (form.get('ragioneSociale')?.hasError('required') && form.get('ragioneSociale')?.touched) {

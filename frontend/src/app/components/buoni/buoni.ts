@@ -34,7 +34,7 @@ import { ordinaPer } from '../../utils/ordina';
           <span class="dialog-hero-sub">{{ 'buoni.dialog.sub' | t }}</span>
         </div>
       </div>
-      <mat-form-field style="width:100%">
+      <mat-form-field class="campo-principale" style="width:100%">
         <mat-label>{{ 'buoni.dialog.importo' | t }}</mat-label>
         <input matInput type="number" min="0.01" step="0.01" [(ngModel)]="b.importo" autocomplete="off">
         <span matTextSuffix>€</span>

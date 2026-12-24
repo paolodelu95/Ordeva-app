@@ -37,7 +37,7 @@ import { TPipe } from '../../pipes/t.pipe';
           <span class="dialog-hero-sub">{{ 'portachiavi.entryDialog.sub' | t }}</span>
         </div>
       </div>
-      <mat-form-field appearance="outline" class="kc-field-full"><mat-label>{{ 'portachiavi.entryDialog.titolo' | t }}</mat-label>
+      <mat-form-field appearance="outline" class="kc-field-full campo-principale"><mat-label>{{ 'portachiavi.entryDialog.titolo' | t }}</mat-label>
         <input matInput [(ngModel)]="titolo" required>
       </mat-form-field>
       <mat-form-field appearance="outline" class="kc-field-full"><mat-label>{{ 'portachiavi.entryDialog.username' | t }}</mat-label>

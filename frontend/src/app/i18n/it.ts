@@ -4786,7 +4786,6 @@ export const IT: Record<string, string> = {
   'autofatture.inviaSdiMessaggio': 'L’autofattura {{numero}} viene trasmessa al Sistema di Interscambio. Dopo l’invio non è più modificabile: per correggerla servirebbe una nota di variazione.',
   'autofatture.giaInviata': 'Trasmessa allo SdI il {{data}}. Il documento è uscito: per correggerlo serve una nota di variazione.',
   'autofatture.stato.inviata': 'Inviata SdI',
-  'autofatture.sezione.documento': 'Autofattura',
   'autofatture.sezione.originale': 'Fattura estera ricevuta',
   'autofatture.msg.eliminata': 'Autofattura eliminata.',
   'autofatture.msg.inviata': 'Autofattura trasmessa allo SdI.',

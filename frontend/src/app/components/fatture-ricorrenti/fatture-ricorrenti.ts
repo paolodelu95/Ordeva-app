@@ -57,7 +57,7 @@ import { PAGINA_DOCUMENTO } from '../shared/dialog-documento';
         <div class="form-section is-primary">
           <div class="form-section-header"><mat-icon>person</mat-icon><span>{{ 'fattureRicorrenti.dialog.clienteContenuto' | t }}</span></div>
           <div class="doc-field-grid has-2-extra" [formGroup]="form">
-            <mat-form-field>
+            <mat-form-field class="campo-soggetto">
               <mat-label>{{ 'fattureRicorrenti.dialog.cliente' | t }}</mat-label>
               <mat-select formControlName="clienteId">
                 @for (c of clienti; track c.id) {
@@ -68,7 +68,7 @@ import { PAGINA_DOCUMENTO } from '../shared/dialog-documento';
                 <mat-error>{{ 'fattureRicorrenti.dialog.selezionaCliente' | t }}</mat-error>
               }
             </mat-form-field>
-            <mat-form-field class="grid-span-all">
+            <mat-form-field class="ric-descrizione">
               <mat-label>{{ 'fattureRicorrenti.dialog.descrizione' | t }}</mat-label>
               <input matInput formControlName="descrizione" [placeholder]="'fattureRicorrenti.dialog.descrizionePlaceholder' | t">
               @if (form.get('descrizione')?.invalid && submitted) {

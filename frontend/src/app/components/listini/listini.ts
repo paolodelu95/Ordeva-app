@@ -55,7 +55,7 @@ export interface RigaListino {
         </div>
       </div>
       <div class="dialog-form" style="padding-top:8px">
-        <mat-form-field style="width:100%">
+        <mat-form-field class="campo-principale" style="width:100%">
           <mat-label>{{ 'listini.nuovoDialog.nome' | t }}</mat-label>
           <input matInput [(ngModel)]="nome" autofocus [placeholder]="'listini.nuovoDialog.nomePh' | t"
                  (keyup.enter)="crea()">

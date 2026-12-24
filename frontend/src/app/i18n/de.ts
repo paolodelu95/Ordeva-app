@@ -4785,7 +4785,6 @@ export const DE: Record<string, string> = {
   'autofatture.inviaSdiMessaggio': 'Die Eigenrechnung {{numero}} wird an das italienische Austauschsystem übermittelt. Danach ist sie nicht mehr änderbar: eine Korrektur bräuchte eine Gutschrift.',
   'autofatture.giaInviata': 'Am {{data}} an das SdI übermittelt. Der Beleg ist heraus: eine Korrektur braucht eine Gutschrift.',
   'autofatture.stato.inviata': 'Gesendet',
-  'autofatture.sezione.documento': 'Eigenrechnung',
   'autofatture.sezione.originale': 'Erhaltene Auslandsrechnung',
   'autofatture.msg.eliminata': 'Eigenrechnung gelöscht.',
   'autofatture.msg.inviata': 'Eigenrechnung an das SdI übermittelt.',

@@ -12,6 +12,7 @@ import { MatDialogModule, MatDialog, MAT_DIALOG_DATA, MatDialogRef } from '@angu
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatMenuModule } from '@angular/material/menu';
 import { DataService } from '../../services/data.service';
@@ -26,10 +27,10 @@ import { isoOggi } from '../../utils/data-locale';
   selector: 'app-prima-nota-dialog',
   standalone: true,
   imports: [CommonModule, FormsModule, ReactiveFormsModule, MatDialogModule,
-            MatFormFieldModule, MatInputModule, MatButtonModule, MatSelectModule, MatIconModule,
+            MatFormFieldModule, MatInputModule, MatButtonModule, MatButtonToggleModule, MatSelectModule, MatIconModule,
             AllegatiComponent, TPipe],
   template: `
-    <mat-dialog-content style="min-width:560px">
+    <mat-dialog-content>
       <div class="dialog-hero">
         <div class="dialog-hero-icon">
           <mat-icon>edit_note</mat-icon>
@@ -40,19 +41,17 @@ import { isoOggi } from '../../utils/data-locale';
         </div>
       </div>
       <form [formGroup]="form" class="dialog-form">
-        <div class="form-row">
-          <mat-form-field>
-            <mat-label>{{ 'primaNota.dialog.data' | t }}</mat-label>
-            <input matInput type="date" formControlName="data">
-          </mat-form-field>
-          <mat-form-field>
-            <mat-label>{{ 'primaNota.dialog.tipo' | t }}</mat-label>
-            <mat-select formControlName="tipo">
-              <mat-option value="ENTRATA">{{ 'primaNota.tipo.entrata' | t }}</mat-option>
-              <mat-option value="USCITA">{{ 'primaNota.tipo.uscita' | t }}</mat-option>
-            </mat-select>
-          </mat-form-field>
-        </div>
+        <mat-button-toggle-group class="verso-soldi" formControlName="tipo" [hideSingleSelectionIndicator]="true" [attr.aria-label]="'primaNota.dialog.tipo' | t">
+          <mat-button-toggle class="verso-entrata" value="ENTRATA">{{ 'primaNota.tipo.entrata' | t }}</mat-button-toggle>
+          <mat-button-toggle class="verso-uscita" value="USCITA">{{ 'primaNota.tipo.uscita' | t }}</mat-button-toggle>
+        </mat-button-toggle-group>
+        <mat-form-field class="campo-principale" style="width:100%">
+          <mat-label>{{ 'primaNota.dialog.importo' | t }}</mat-label>
+          <input matInput type="number" step="0.01" min="0.01" formControlName="importo" cdkFocusInitial>
+          @if (form.get('importo')?.invalid && form.get('importo')?.touched) {
+            <mat-error>{{ 'primaNota.dialog.importoRequired' | t }}</mat-error>
+          }
+        </mat-form-field>
         <mat-form-field style="width:100%">
           <mat-label>{{ 'primaNota.dialog.causale' | t }}</mat-label>
           <input matInput formControlName="causale" [placeholder]="'primaNota.dialog.causalePlaceholder' | t">
@@ -62,11 +61,8 @@ import { isoOggi } from '../../utils/data-locale';
         </mat-form-field>
         <div class="form-row">
           <mat-form-field>
-            <mat-label>{{ 'primaNota.dialog.importo' | t }}</mat-label>
-            <input matInput type="number" step="0.01" min="0.01" formControlName="importo">
-            @if (form.get('importo')?.invalid && form.get('importo')?.touched) {
-              <mat-error>{{ 'primaNota.dialog.importoRequired' | t }}</mat-error>
-            }
+            <mat-label>{{ 'primaNota.dialog.data' | t }}</mat-label>
+            <input matInput type="date" formControlName="data">
           </mat-form-field>
           <mat-form-field>
             <mat-label>{{ 'primaNota.dialog.conto' | t }}</mat-label>
@@ -213,7 +209,7 @@ export class PrimaNotaComponent implements OnInit, AfterViewInit {
   open(entry?: any) {
     const ref = this.dialog.open(PrimaNotaDialogComponent, {
       data: entry ?? null,
-      width: '640px',
+      width: '560px',
     });
     ref.afterClosed().subscribe(result => {
       if (!result) return;
