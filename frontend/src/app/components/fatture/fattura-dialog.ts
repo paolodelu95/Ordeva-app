@@ -53,6 +53,7 @@ import { EmailDialogComponent } from '../shared/email-dialog';
 import { CopiaRigheDialogComponent, CopiaRigheDialogData } from '../shared/copia-righe-dialog';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { DocLockService } from '../../services/doc-lock.service';
+import { AvvisoGuadagnoService } from '../../services/avviso-guadagno.service';
 import { CostiService } from '../../services/costi.service';
 import { DocumentDirtyService } from '../../services/document-dirty.service';
 import { TableKeyboardNavDirective } from '../shared/table-keyboard-nav.directive';
@@ -739,6 +740,7 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
   i18n = inject(I18nService);
   /** Costi d'acquisto, per segnalare le righe vendute sotto costo. */
   private costi = inject(CostiService);
+  private avvisoGuadagno = inject(AvvisoGuadagnoService);
   form: FormGroup;
   locked = false;
   salvandoEStampando = false;
@@ -1639,20 +1641,21 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
     };
   }
 
-  save() {
+  async save() {
     this.submitted = true;
     if (!this.canSave) { this.segnalaCampiMancanti(); return; }
     if (this.fidoBloccato) {
       this.snack.open(this.i18n.t('fido.msg.bloccoSalvataggio'), 'OK', { duration: 5000, panelClass: 'snack-error' });
       return;
     }
+    if (!(await this.avvisoGuadagno.prosegui(this.righe, this))) return;
     this.draft.clear(this.draftTipo);
     this.dialogRef.close(this.buildResult());
   }
 
   /** Salva (con gli stessi controlli di duplicato/insoluti del salvataggio da
    *  lista) SENZA chiudere il dialog, poi stampa e blocca il documento. */
-  salvaEStampa() {
+  async salvaEStampa() {
     this.submitted = true;
     if (!this.canSave) { this.segnalaCampiMancanti(); return; }
     if (this.fidoBloccato) {
@@ -1660,6 +1663,7 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
       return;
     }
     if (this.salvandoEStampando) return;
+    if (!(await this.avvisoGuadagno.prosegui(this.righe, this))) return;
     this.salvandoEStampando = true;
     const result = this.buildResult();
     salvaFatturaConControlli({

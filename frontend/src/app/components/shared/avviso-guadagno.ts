@@ -5,7 +5,7 @@ import { CostiService } from '../../services/costi.service';
 import { I18nService } from '../../services/i18n.service';
 import { num } from '../../utils/doc-calc';
 import { fmtImporto } from '../../utils/format';
-import { esitoGuadagno } from '../../utils/guadagno';
+import { cifreGuadagno, esitoGuadagno } from '../../utils/guadagno';
 
 /**
  * Triangolo rosso accanto al prezzo quando la riga si vende sotto il costo
@@ -43,9 +43,7 @@ export class AvvisoGuadagnoComponent {
     const esito = esitoGuadagno(costo, netto);
     if (!esito || costo == null) return null;
     const lang = this.i18n.lang();
-    // Sotto il centesimo di differenza due cifre direbbero "2,50 contro 2,50".
-    const cifre = Math.abs(costo - netto) < 0.01 && esito === 'perdita' ? 4 : 2;
-    const soldi = (n: number) => fmtImporto(n, lang, cifre);
+    const soldi = (n: number) => fmtImporto(n, lang, cifreGuadagno(costo, netto, esito));
     return this.i18n.t(`guadagno.${esito}`, { costo: soldi(costo), prezzo: soldi(netto), perdita: soldi(costo - netto) });
   });
 }

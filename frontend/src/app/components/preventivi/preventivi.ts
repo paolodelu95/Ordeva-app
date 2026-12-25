@@ -1,6 +1,7 @@
 import { inject, Component, OnInit, OnDestroy, AfterViewInit, Inject, ViewChild, ViewChildren, QueryList, ElementRef, HostListener, DestroyRef } from '@angular/core';
 import { AvvisoGuadagnoComponent } from '../shared/avviso-guadagno';
 import { PortaTotaleComponent } from '../shared/porta-totale';
+import { AvvisoGuadagnoService } from '../../services/avviso-guadagno.service';
 import { CostiService } from '../../services/costi.service';
 import { DocProssimoPassoComponent, DocSoggettoComponent, SoggettoDocumento, fuocoIniziale, fuocoSulleRighe } from '../shared/documento-guidato';
 import { RIGHE_STYLES } from '../shared/righe-styles';
@@ -484,6 +485,7 @@ export class PreventivoDialogComponent implements OnInit, AfterViewInit, OnDestr
 
   // ── Margine interno (solo a video, non stampato) ────────────────────────────
   private costi = inject(CostiService);
+  private avvisoGuadagno = inject(AvvisoGuadagnoService);
   private costoById = new Map<number, number>();
   /** Costo totale (prezzo d'acquisto × quantità) delle righe con prezzo d'acquisto noto. */
   get costoTotale() {
@@ -811,8 +813,8 @@ export class PreventivoDialogComponent implements OnInit, AfterViewInit, OnDestr
     moveItemInArray(this.tuttiCaricati, event.previousIndex, event.currentIndex);
   }
 
-  printFromDialog() {
-    if (this.data?.id) {
+  async printFromDialog() {
+    if (this.data?.id && await this.avvisoGuadagno.prosegui(this.righe, this)) {
       // Anteprima con il toggle immagini corrente, anche se non ancora salvato.
       this.printSvcDialog.printPreventivo(this.data.id, { stampaImmagini: this.form.value.stampaImmagini });
     }
@@ -829,9 +831,10 @@ export class PreventivoDialogComponent implements OnInit, AfterViewInit, OnDestr
     });
   }
 
-  save() {
+  async save() {
     this.submitted = true;
     if (!this.canSave) { this.segnalaCampiMancanti(); return; }
+    if (!(await this.avvisoGuadagno.prosegui(this.righe, this))) return;
     const v = this.clienteCtrl.value;
     const clienteId = v && typeof v !== 'string' ? (v as Cliente).id ?? null : null;
     this.draft.clear(this.draftTipo);

@@ -18,6 +18,7 @@ export function normalizzaNotifiche(cfg?: NotificheConfig | null): NotificheConf
     ...(cfg ?? {}),
     avvisoInsolutiDdt: cfg?.avvisoInsolutiDdt !== false,
     avvisoInsolutiFattura: cfg?.avvisoInsolutiFattura !== false,
+    avvisoGuadagno: cfg?.avvisoGuadagno !== false,
   };
 }
 

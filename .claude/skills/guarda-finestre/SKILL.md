@@ -28,6 +28,7 @@ cd frontend && npx ng build --configuration offline    # per salva-davvero e iva
 | aliquote IVA delle righe o del cliente | `node scripts/finestre/iva-uguale.mjs` |
 | totali, prezzi e sconti, "Porta il totale a…", righe del file XML | `node scripts/finestre/porta-totale.mjs` |
 | costi d'acquisto, avviso di vendita sottocosto | `node scripts/finestre/guadagno.mjs` |
+| avviso sul guadagno prima di salvare o stampare | `node scripts/finestre/avviso-guadagno.mjs` |
 | casella "Scarico" e giacenze | `node scripts/finestre/scarico.mjs` |
 
 Per confrontare prima e dopo: `--prefisso prima-` sulla build vecchia, `--prefisso dopo-` su quella nuova.

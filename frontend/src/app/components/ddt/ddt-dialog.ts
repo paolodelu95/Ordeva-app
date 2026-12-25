@@ -1,6 +1,7 @@
 import { inject, ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, AfterViewInit, OnDestroy, Inject, ViewChild, ViewChildren, QueryList, ElementRef, HostListener, DestroyRef } from '@angular/core';
 import { AvvisoGuadagnoComponent } from '../shared/avviso-guadagno';
 import { PortaTotaleComponent } from '../shared/porta-totale';
+import { AvvisoGuadagnoService } from '../../services/avviso-guadagno.service';
 import { CostiService } from '../../services/costi.service';
 import { DocProssimoPassoComponent, DocSoggettoComponent, SoggettoDocumento, fuocoIniziale, fuocoSulleRighe } from '../shared/documento-guidato';
 import { DraftService } from '../../services/draft.service';
@@ -681,6 +682,7 @@ export class DdtDialogComponent implements OnInit, AfterViewInit, OnDestroy {
 
   showNetto = false;
   private costi = inject(CostiService);
+  private avvisoGuadagno = inject(AvvisoGuadagnoService);
   /** Esposto al template: il campo prezzo mostra sempre i decimali del documento. */
   readonly prezzoPerInput = prezzoPerInput;
   get imponibile() { return imponibileRighe(this.righe); }
@@ -1404,7 +1406,7 @@ export class DdtDialogComponent implements OnInit, AfterViewInit, OnDestroy {
         return false;
       }
     }
-    return true;
+    return this.tipoControparte !== 'CLIENTE' || this.avvisoGuadagno.prosegui(this.righe, this);
   }
 
   /** Campi del trasporto lasciati vuoti, con il loro nome leggibile. */

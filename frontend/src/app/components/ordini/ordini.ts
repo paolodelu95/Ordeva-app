@@ -1,6 +1,7 @@
 import { inject, Component, OnInit, AfterViewInit, OnDestroy, Inject, ViewChild, ViewChildren, QueryList, ElementRef, HostListener, DestroyRef } from '@angular/core';
 import { AvvisoGuadagnoComponent } from '../shared/avviso-guadagno';
 import { PortaTotaleComponent } from '../shared/porta-totale';
+import { AvvisoGuadagnoService } from '../../services/avviso-guadagno.service';
 import { CostiService } from '../../services/costi.service';
 import { DocProssimoPassoComponent, DocSoggettoComponent, SoggettoDocumento, fuocoIniziale, fuocoSulleRighe } from '../shared/documento-guidato';
 import { DraftService } from '../../services/draft.service';
@@ -455,6 +456,7 @@ export class OrdineDialogComponent implements OnInit, AfterViewInit, OnDestroy {
 
   showNetto = false;
   private costi = inject(CostiService);
+  private avvisoGuadagno = inject(AvvisoGuadagnoService);
   commesse: Commessa[] = [];
   clienteEsposizione: ClienteEsposizione | null = null;
   get esposizioneConDocumento(): number {
@@ -878,13 +880,14 @@ export class OrdineDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     moveItemInArray(this.tuttiCaricati, event.previousIndex, event.currentIndex);
   }
 
-  save() {
+  async save() {
     this.submitted = true;
     if (!this.canSave) { this.segnalaCampiMancanti(); return; }
     if (this.fidoBloccato) {
       this.snack.open(this.i18n.t('fido.msg.bloccoSalvataggio'), 'OK', { duration: 5000, panelClass: 'snack-error' });
       return;
     }
+    if (!this.isFornitore && !(await this.avvisoGuadagno.prosegui(this.righe, this))) return;
     const cv = this.clienteCtrl.value;
     const fv = this.fornitoreCtrl.value;
     const clienteId = cv && typeof cv !== 'string' ? (cv as Cliente).id ?? null : null;
@@ -927,7 +930,8 @@ export class OrdineDialogComponent implements OnInit, AfterViewInit, OnDestroy {
 
   // Esporta il documento in PDF dal dialog (apre anteprima con bottone "Salva PDF").
   // Visibile solo per ordini già salvati (data?.id presente).
-  esportaPdf() {
+  async esportaPdf() {
+    if (!this.isFornitore && !(await this.avvisoGuadagno.prosegui(this.righe, this))) return;
     if (this.data?.id) this.printSvc.printOrdine(this.data.id);
   }
 

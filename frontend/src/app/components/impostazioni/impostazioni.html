@@ -1649,6 +1649,18 @@
             </p>
           </div>
 
+          <!-- Subito dopo gli insoluti: chi lo spegne dall'avviso lo cerca qui. -->
+          <div style="padding:14px 0;border-top:1px solid var(--border)">
+            <mat-slide-toggle
+              [(ngModel)]="notificheConfig.avvisoGuadagno"
+              (change)="saveNotificheConfig()">
+              <span style="font-weight:600">{{ 'impostazioni.avvisi.guadagnoTitle' | t }}</span>
+            </mat-slide-toggle>
+            <p style="color:var(--text-tertiary);font-size:13px;margin:6px 0 0 52px">
+              {{ 'impostazioni.avvisi.guadagnoHint' | t }}
+            </p>
+          </div>
+
           <!-- Esclusioni per singolo cliente: si spengono dall'avviso stesso o
                dalla scheda cliente, e da qui si riaccendono tutte in un punto. -->
           <div class="avvisi-esclusi">

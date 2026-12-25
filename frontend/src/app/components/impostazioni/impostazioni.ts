@@ -695,7 +695,7 @@ export class ImpostazioniComponent implements OnInit, OnDestroy {
   moduliSaving = false;
 
   templateConfig: TemplateConfig = { stile: 'classico' };
-  notificheConfig: NotificheConfig = { avvisoInsolutiDdt: true, avvisoInsolutiFattura: true };
+  notificheConfig: NotificheConfig = { avvisoInsolutiDdt: true, avvisoInsolutiFattura: true, avvisoGuadagno: true };
   get templateBlocks(): { key: string; label: string }[] {
     const t = (k: string) => this.i18n.t(k);
     return [

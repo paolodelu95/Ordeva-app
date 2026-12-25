@@ -113,6 +113,8 @@ export interface TemplateConfig extends DocTemplateOverride {
 export interface NotificheConfig {
   avvisoInsolutiDdt?: boolean;
   avvisoInsolutiFattura?: boolean;
+  /** Prima di salvare o stampare righe sotto il costo d'acquisto o senza guadagno. */
+  avvisoGuadagno?: boolean;
 }
 
 export interface Azienda {

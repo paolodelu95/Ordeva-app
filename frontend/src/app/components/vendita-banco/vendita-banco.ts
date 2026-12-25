@@ -8,6 +8,7 @@ import { Observable, catchError, map, of, switchMap } from 'rxjs';
 import { DataService } from '../../services/data.service';
 import { PrintService } from '../../services/print.service';
 import { I18nService } from '../../services/i18n.service';
+import { AvvisoGuadagnoService } from '../../services/avviso-guadagno.service';
 import { CostiService } from '../../services/costi.service';
 import { TPipe } from '../../pipes/t.pipe';
 import { AliquotaIva, Buono, Cliente, Prodotto, UnitaMisura, VenditaBanco } from '../../models';
@@ -44,6 +45,7 @@ export class VenditaBancoComponent implements OnInit, AfterViewInit {
   private snack = inject(MatSnackBar);
   private dialog = inject(MatDialog);
   private costi = inject(CostiService);
+  private avvisoGuadagno = inject(AvvisoGuadagnoService);
 
   private cerca = viewChild.required(CercaProdottoComponent);
   private pagamento = viewChild(PagamentoVenditaComponent);
@@ -119,11 +121,12 @@ export class VenditaBancoComponent implements OnInit, AfterViewInit {
   }
 
   // ── Salvataggio ─────────────────────────────────────────────────────────
-  salva() {
+  async salva() {
     if (this.salvando()) return;
     const problema = this.problema();
     if (problema) { this.avvisa(problema.chiave, problema.params, true); return; }
     this.salvando.set(true);
+    if (!(await this.avvisoGuadagno.prosegui(this.righe()))) { this.salvando.set(false); return; }
     this.idCliente().subscribe({
       next: id => this.registra(id),
       error: e => {
