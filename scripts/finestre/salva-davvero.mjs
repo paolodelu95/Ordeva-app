@@ -8,40 +8,10 @@
  *
  * Esce con codice 1 se una finestra non salva, resta aperta o risponde con un errore.
  */
-import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
-import net from 'node:net';
-import { tmpdir } from 'node:os';
+import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { RADICE, USCITA, apriBrowser, nuovaPagina } from './comune.mjs';
-
-const BINARIO = join(RADICE, 'src-tauri/target/debug/ordeva-desktop');
-const SPA = join(RADICE, 'frontend/dist/frontend/browser');
-const attendi = ms => new Promise(ok => setTimeout(ok, ms));
-
-const portaLibera = () => new Promise(ok => {
-  const s = net.createServer();
-  s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => ok(port)); });
-});
-
-async function avviaMotore(cartella) {
-  for (const p of [BINARIO, SPA]) if (!existsSync(p)) throw new Error(`Manca ${p}: compila prima (vedi in testa al file)`);
-  const porta = await portaLibera();
-  const processo = spawn(BINARIO, [], {
-    env: { ...process.env, DATA_DIR: cartella, ORDEVA_DIAG_PORT: String(porta), ORDEVA_SPA_DIR: SPA },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  let registro = '';
-  for (const flusso of [processo.stdout, processo.stderr]) flusso.on('data', d => { registro += d; });
-  for (let i = 0; i < 150 && !registro.includes('DIAGNOSTICA PRONTA'); i++) await attendi(200);
-  if (!registro.includes('DIAGNOSTICA PRONTA')) {
-    processo.kill();
-    throw new Error(`Il motore non è partito: ${registro.slice(-400)}`);
-  }
-  return { processo, base: `http://127.0.0.1:${porta}` };
-}
-
-const elenco = x => (Array.isArray(x) ? x : x.items || x.data || x.righe || x.entries || []);
+import { USCITA, apriBrowser, nuovaPagina } from './comune.mjs';
+import { avviaMotore, elenco } from './motore.mjs';
 
 /** Una riga per finestra: rotta, pulsante, compilazione, controllo su ciò che si rilegge. */
 function finestre(pagina) {
@@ -78,19 +48,12 @@ function finestre(pagina) {
   ];
 }
 
-const cartella = mkdtempSync(join(tmpdir(), 'ordeva-finestre-'));
 mkdirSync(USCITA, { recursive: true });
 let motore, browser;
 let falliti = 0;
 try {
-  motore = await avviaMotore(cartella);
-  const api = async (metodo, percorso, corpo) => (await fetch(`${motore.base}/api/${percorso}`, {
-    method: metodo, headers: { 'content-type': 'application/json' }, body: corpo && JSON.stringify(corpo),
-  })).json();
-  await api('PUT', 'azienda', {
-    ...await api('GET', 'azienda'), ragioneSociale: 'Prova S.r.l.', pIva: '01234567897',
-    indirizzo: 'Via Prova 1', cap: '20100', citta: 'Milano', provincia: 'MI',
-  });
+  motore = await avviaMotore();
+  const { api } = motore;
   browser = await apriBrowser();
   const { pagina, errori } = await nuovaPagina(browser);
   pagina.on('response', r => r.status() >= 400 && errori.push(`${r.status()} ${r.url().slice(motore.base.length)}`));
@@ -119,8 +82,6 @@ try {
   console.log(`${Number(giacenza) === 7 ? 'OK' : 'NO'} giacenza dopo l'arrivo merce: ${giacenza} (attesa 7)`);
 } finally {
   await browser?.close();
-  motore?.processo.kill();
-  await attendi(300);
-  rmSync(cartella, { recursive: true, force: true });
+  await motore?.fine();
 }
 process.exit(falliti ? 1 : 0);

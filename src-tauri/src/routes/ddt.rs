@@ -476,8 +476,8 @@ async fn to_fattura(State(state): State<AppState>, Path(id): Path<i64>) -> ApiRe
             continue;
         }
         tx.execute(
-            "INSERT INTO fatture_righe (fattura_id, prodotto_id, descrizione, quantita, prezzo, sconto, iva, unita_misura, variante_id, variante_taglia, variante_colore) \
-             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)",
+            "INSERT INTO fatture_righe (fattura_id, prodotto_id, descrizione, quantita, prezzo, sconto, iva, codice_iva, unita_misura, variante_id, variante_taglia, variante_colore) \
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12)",
             params![
                 fattura_id,
                 r.get("prodottoId").and_then(Value::as_i64),
@@ -486,6 +486,7 @@ async fn to_fattura(State(state): State<AppState>, Path(id): Path<i64>) -> ApiRe
                 r.get("prezzo").and_then(Value::as_f64),
                 r.get("sconto").and_then(Value::as_f64).unwrap_or(0.0),
                 r.get("iva").and_then(Value::as_f64),
+                str_def(r, "codiceIva"),
                 r.get("unitaMisura").and_then(Value::as_str).unwrap_or(""),
                 r.get("varianteId").and_then(Value::as_i64),
                 r.get("varianteTaglia").and_then(Value::as_str).unwrap_or(""),

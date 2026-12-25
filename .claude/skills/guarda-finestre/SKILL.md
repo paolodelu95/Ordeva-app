@@ -14,7 +14,7 @@ Le immagini mostrano l'ultima build, non il codice: dopo ogni modifica rifalla.
 
 ```bash
 cd frontend && npx ng build --configuration demo       # per fotografa e documenti
-cd frontend && npx ng build --configuration offline    # per salva-davvero, insieme a cargo build
+cd frontend && npx ng build --configuration offline    # per salva-davvero e iva-uguale, insieme a cargo build
 ```
 
 ## Cosa lanciare
@@ -25,6 +25,7 @@ cd frontend && npx ng build --configuration offline    # per salva-davvero, insi
 | stili comuni | `node scripts/finestre/fotografa.mjs`, poi di nuovo con `--w 1024 --h 768` e con `--scuro` |
 | fatture, preventivi, DDT, ordini, acquisti | `node scripts/finestre/documenti.mjs` |
 | campi o salvataggio di una finestra | `node scripts/finestre/salva-davvero.mjs` |
+| aliquote IVA delle righe o del cliente | `node scripts/finestre/iva-uguale.mjs` |
 
 Per confrontare prima e dopo: `--prefisso prima-` sulla build vecchia, `--prefisso dopo-` su quella nuova.
 

@@ -58,6 +58,7 @@ import { TPipe } from '../../pipes/t.pipe';
 import { TnPipe } from '../../pipes/tn.pipe';
 import { anagraficaDaInvio, cercaAnagrafiche, selezionabili } from '../../utils/anagrafiche';
 import { righeDaSalvare } from '../../utils/righe-documento';
+import { IvaDocumento, codiceAliquota } from '../../utils/iva-documento';
 import { gestitoAScorta, quantitaScaricate, avvisoScorta, AvvisoScorta } from '../../utils/scorta';
 import { isoOggi } from '../../utils/data-locale';
 import { fmtImporto } from '../../utils/format';
@@ -376,7 +377,7 @@ import { ChiusuraProtettaService } from '../../services/chiusura-protetta.servic
                             }
                           </select>
                         } @else {
-                          <input class="riga-input" type="number" min="0" max="100" step="0.1" [(ngModel)]="riga.iva">
+                          <input class="riga-input" type="number" min="0" max="100" step="0.1" [(ngModel)]="riga.iva" (ngModelChange)="riga.codiceIva = ''">
                         }
                       </td>
                       <td class="td-totale" [attr.data-label]="'fatture.dialog.totale' | t">
@@ -785,8 +786,7 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
       quantita: 1,
       prezzo: s.prezzo,
       sconto: 0,
-      iva: s.iva,
-      codiceIva: this.resolveAliquotaCodice(s.iva),
+      ...this.ivaDoc.perProdotto(s.iva),
       unitaMisura: s.unitaMisura || 'pz',
       tipo: 'PRODOTTO',
       scaricaMagazzino: true,
@@ -799,6 +799,8 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
   righe: RigaDocumento[] = [];
   noteRapideList: NotaRapida[] = [];
   prodotti: Prodotto[] = [];
+  /** Regola dell'aliquota per riga, uguale in tutti i documenti. */
+  private readonly ivaDoc = new IvaDocumento();
   unitaMisura: UnitaMisura[] = [];
   tipiPagamento: TipoPagamento[] = [];
   aliquoteIva: AliquotaIva[] = [];
@@ -1233,6 +1235,7 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
     this.clienteCtrl.valueChanges.subscribe(v => {
       const q = typeof v === 'string' ? v.toLowerCase() : '';
       this.filteredClienti = cercaAnagrafiche(this.clienti, v);
+      if (typeof v !== 'string') this.aggiornaIva({ cliente: v as Cliente | null });
       if (v && typeof v !== 'string' && this.isNew) {
         const c = v as Cliente;
         if (!this.selectedTipoPagamentoId && c.tipoPagamentoId)
@@ -1240,14 +1243,6 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
         // Eredita l'agente del cliente se non già impostato sulla fattura.
         if (!this.form.get('agenteId')?.value && c.agenteId)
           this.form.patchValue({ agenteId: c.agenteId, provvigione: c.provvigione ?? null });
-        // Se c'è una sola riga vuota, aggiorna l'IVA con quella del cliente
-        if (c.aliquotaIvaId && this.aliquoteIva.length) {
-          const aliq = this.aliquoteIva.find(a => a.id === c.aliquotaIvaId);
-          if (aliq && this.righe.length === 1 && !this.righe[0].descrizione?.trim() && !this.righe[0].prodottoId) {
-            this.righe[0].iva = aliq.valore;
-            this.righe[0].codiceIva = aliq.codice ?? '';
-          }
-        }
         // Suggerisce prodotti basati sullo storico per questo cliente
         if (c.id) this.loadSuggerimentiCliente(c.id);
         this.loadEsposizioneCliente(c.id ?? null);
@@ -1282,6 +1277,7 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
         const found = c.find(x => x.id === this.data!.clienteId);
         if (found) {
           this.clienteCtrl.setValue(found, { emitEvent: false });
+          this.aggiornaIva({ cliente: found }, true);
           if (this.isNew && found.id) this.loadSuggerimentiCliente(found.id);
           if (found.id) this.loadEsposizioneCliente(found.id);
           // Cliente già scelto (conversione da preventivo/ordine, bozza): l'avviso
@@ -1295,13 +1291,23 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
     this.ds.getProdotti().subscribe(p => { this.prodotti = p; this.indicizzaGiacenze(p); });
     this.ds.getUnitaMisura().subscribe(u => this.unitaMisura = u);
     this.ds.getTipiPagamento().subscribe(t => this.tipiPagamento = t.filter(x => x.attivo));
-    this.ds.getAliquoteIva().subscribe(a => this.aliquoteIva = a.filter(x => x.attiva));
+    this.ds.getAliquoteIva().subscribe(a => {
+      this.aliquoteIva = a.filter(x => x.attiva);
+      this.aggiornaIva({ aliquote: this.aliquoteIva }, true);
+    });
     this.ds.getNoteRapide().subscribe(n => this.noteRapideList = n);
     this.loadPagamenti();
 
     if (this.isNew && !this.data?.numero) {
       this.ds.getNextNumero('fatture').subscribe(n => this.form.patchValue({ numero: String(n.numero) }));
     }
+  }
+
+  /** Cliente o aliquote cambiati: su un documento nuovo le righe automatiche si
+   *  riallineano. All'apertura quelle già pronte (da DDT, ordine…) restano com'erano. */
+  private aggiornaIva(nuovo: Parameters<IvaDocumento['cambia']>[0], apertura = false) {
+    const giaPronte = apertura && !!this.data?.righe?.length;
+    this.ivaDoc.cambia(nuovo, this.isNew && !giaPronte ? this.righe : [], this.prodotti);
   }
 
   displayCliente(c: Cliente | string | null): string {
@@ -1375,12 +1381,10 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
   /** Riempie la riga coi dati del prodotto. Riusato dal selettore e dall'inserimento via codice. */
   private applyProdottoToRiga(index: number, p: Prodotto, v?: ProdottoVariante) {
     const varSuffix = v ? ` (${[v.taglia, v.colore].filter(Boolean).join(' / ')})` : '';
-    const { iva, codiceIva } = this.resolveIvaPerProdotto(p.iva ?? 22);
     this.righe[index].codiceProdotto = p.codice ?? '';
     this.righe[index].descrizione = (p.descrizione || p.codice) + varSuffix;
     this.righe[index].prezzo = p.prezzo ?? 0;
-    this.righe[index].iva = iva;
-    this.righe[index].codiceIva = codiceIva;
+    Object.assign(this.righe[index], this.ivaDoc.perProdotto(p.iva));
     this.righe[index].unitaMisura = p.unitaMisura ?? '';
     this.righe[index].prodottoId = p.id ?? null;
     if (p.id) this.giacenzaById.set(p.id, p.quantita ?? 0);
@@ -1400,7 +1404,7 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
     event?.preventDefault();
     const riga = this.righe[index];
     if (!riga || riga.prodottoId) return;
-    creaProdottoDaRiga(this.matDialog, this.ds, riga).subscribe({
+    creaProdottoDaRiga(this.matDialog, this.ds, { ...riga, iva: this.ivaDoc.perCatalogo(riga) }).subscribe({
       next: nuovo => {
         if (!nuovo) return;
         this.prodotti = [...this.prodotti, nuovo];
@@ -1498,8 +1502,7 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
   }
 
   resolveAliquotaCodice(iva: number): string {
-    const match = this.aliquoteIva.find(a => a.valore === iva && a.categoria === 'Imponibile');
-    return match?.codice ?? this.aliquoteIva.find(a => a.valore === iva)?.codice ?? '';
+    return codiceAliquota(this.aliquoteIva, iva);
   }
 
   /** Tipo che la fattura prende in automatico, con la stessa regola del backend
@@ -1526,41 +1529,6 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
     if (a) { riga.iva = a.valore; riga.codiceIva = a.codice; }
   }
 
-  private getClienteAliquota(): AliquotaIva | null {
-    const v = this.clienteCtrl.value;
-    const cliente = v && typeof v !== 'string' ? v as Cliente : null;
-    if (cliente?.aliquotaIvaId && this.aliquoteIva.length) {
-      return this.aliquoteIva.find(x => x.id === cliente.aliquotaIvaId) ?? null;
-    }
-    return null;
-  }
-
-  private resolveIvaPerProdotto(productIva: number): { iva: number; codiceIva: string } {
-    const clienteAliq = this.getClienteAliquota();
-
-    if (!clienteAliq) {
-      return { iva: productIva, codiceIva: this.resolveAliquotaCodice(productIva) };
-    }
-
-    if (clienteAliq.categoria === 'Split payment') {
-      const spVariant = this.aliquoteIva.find(
-        a => a.categoria === 'Split payment' && a.valore === productIva
-      );
-      if (spVariant) return { iva: spVariant.valore, codiceIva: spVariant.codice ?? '' };
-      // variante split payment non disponibile per questo valore: usa l'aliquota del cliente
-      return { iva: clienteAliq.valore, codiceIva: clienteAliq.codice ?? '' };
-    }
-
-    // cliente con aliquota non-split payment: applica l'override cliente (comportamento attuale)
-    return { iva: clienteAliq.valore, codiceIva: clienteAliq.codice ?? '' };
-  }
-
-  private getClienteDefaultIva(): { iva: number; codiceIva: string } {
-    const clienteAliq = this.getClienteAliquota();
-    if (clienteAliq) return { iva: clienteAliq.valore, codiceIva: clienteAliq.codice ?? '' };
-    return { iva: 22, codiceIva: this.resolveAliquotaCodice(22) };
-  }
-
   addRiferimento() {
     this.riferimenti.push({ tipo: 'ORDINE_ACQUISTO', numero: '', data: '', cig: '', cup: '', commessa: '' });
   }
@@ -1572,8 +1540,7 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
       ? { ...r, scaricaMagazzino: true } : r);
   }
   addRiga() {
-    const { iva, codiceIva } = this.getClienteDefaultIva();
-    this.righe.push({ tipo: 'PRODOTTO', descrizione: '', quantita: 1, unitaMisura: '', prezzo: 0, sconto: 0, iva, codiceIva, scaricaMagazzino: true });
+    this.righe.push({ tipo: 'PRODOTTO', descrizione: '', quantita: 1, unitaMisura: '', prezzo: 0, sconto: 0, ...this.ivaDoc.perProdotto(), scaricaMagazzino: true });
     this.prezziRecenti.push([]);
     this.prezziRecentiTutti.push([]);
     this.tuttiCaricati.push(false);

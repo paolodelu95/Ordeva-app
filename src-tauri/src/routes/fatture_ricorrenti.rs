@@ -200,8 +200,8 @@ pub fn emetti_template(
             continue;
         }
         tx.execute(
-            "INSERT INTO fatture_righe (fattura_id, prodotto_id, descrizione, quantita, prezzo, iva, sconto, unita_misura)
-             VALUES (?,?,?,?,?,?,?,?)",
+            "INSERT INTO fatture_righe (fattura_id, prodotto_id, descrizione, quantita, prezzo, iva, codice_iva, sconto, unita_misura)
+             VALUES (?,?,?,?,?,?,?,?,?)",
             params![
                 fattura_id,
                 riga.get("prodottoId").and_then(Value::as_i64),
@@ -209,6 +209,7 @@ pub fn emetti_template(
                 riga.get("quantita").and_then(Value::as_f64).unwrap_or(1.0),
                 riga.get("prezzo").and_then(Value::as_f64).unwrap_or(0.0),
                 riga.get("iva").and_then(Value::as_f64).unwrap_or(22.0),
+                riga.get("codiceIva").and_then(Value::as_str).unwrap_or(""),
                 riga.get("sconto").and_then(Value::as_f64).unwrap_or(0.0),
                 riga.get("unitaMisura").and_then(Value::as_str).unwrap_or(""),
             ],

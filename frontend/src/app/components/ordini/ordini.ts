@@ -50,6 +50,7 @@ import { TPipe } from '../../pipes/t.pipe';
 import { TnPipe } from '../../pipes/tn.pipe';
 import { anagraficaDaInvio, cercaAnagrafiche, selezionabili } from '../../utils/anagrafiche';
 import { righeDaSalvare } from '../../utils/righe-documento';
+import { IvaDocumento } from '../../utils/iva-documento';
 import { isoOggi } from '../../utils/data-locale';
 import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
 import { PAGINA_DOCUMENTO } from '../shared/dialog-documento';
@@ -328,7 +329,7 @@ import { PAGINA_DOCUMENTO } from '../shared/dialog-documento';
                     [value]="prezzoPerInput(riga, showNetto, prezzoFmt.decimali())"
                     (change)="setPrezzoFromInput(riga, $event)"></td>
                   <td class="td-sconto" [attr.data-label]="'fatture.dialog.colSconto' | t"><input class="riga-input" type="number" min="0" max="100" step="0.1" [(ngModel)]="riga.sconto"></td>
-                  <td class="td-iva" [attr.data-label]="'preventivi.dialog.colIva' | t"><input class="riga-input" type="number" min="0" max="100" step="0.1" [(ngModel)]="riga.iva"></td>
+                  <td class="td-iva" [attr.data-label]="'preventivi.dialog.colIva' | t"><input class="riga-input" type="number" min="0" max="100" step="0.1" [(ngModel)]="riga.iva" (ngModelChange)="riga.codiceIva = ''"></td>
                   <td class="td-totale" [attr.data-label]="'fatture.dialog.totale' | t">
                     {{ rigaTotale(riga) | currency:'EUR':'symbol':'1.2-2':'it' }}
                   </td>
@@ -440,6 +441,8 @@ export class OrdineDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   righe: RigaDocumento[] = [];
   noteRapideList: NotaRapida[] = [];
   prodotti: Prodotto[] = [];
+  /** Regola dell'aliquota per riga, uguale in tutti i documenti. */
+  private readonly ivaDoc = new IvaDocumento();
   unitaMisura: UnitaMisura[] = [];
   prezziRecenti: any[][] = [];
   prezziRecentiTutti: any[][] = [];
@@ -545,6 +548,7 @@ export class OrdineDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.clienteCtrl.valueChanges.subscribe(v => {
       const q = typeof v === 'string' ? v.toLowerCase() : '';
       this.filteredClienti = cercaAnagrafiche(this.clienti, v);
+      if (typeof v !== 'string') this.aggiornaIva({ cliente: v as Cliente | null });
       if (v && typeof v !== 'string') this.loadEsposizioneCliente((v as Cliente).id ?? null);
       else this.loadEsposizioneCliente(null);
     });
@@ -562,6 +566,7 @@ export class OrdineDialogComponent implements OnInit, AfterViewInit, OnDestroy {
         const found = c.find(x => x.id === this.data!.clienteId);
         if (found) {
           this.clienteCtrl.setValue(found, { emitEvent: false });
+          this.aggiornaIva({ cliente: found });
           this.loadEsposizioneCliente(found.id ?? null);
         }
       }
@@ -578,6 +583,7 @@ export class OrdineDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     });
 
     this.ds.getProdotti().subscribe(p => this.prodotti = p);
+    this.ds.getAliquoteIva().subscribe(a => this.aggiornaIva({ aliquote: a.filter(x => x.attiva) }));
     this.ds.getUnitaMisura().subscribe(u => this.unitaMisura = u);
     this.ds.getNoteRapide().subscribe(n => this.noteRapideList = n);
     this.ds.getCommesse().subscribe({
@@ -588,6 +594,11 @@ export class OrdineDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.isNew) {
       this.ds.getNextNumero('ordini').subscribe(n => this.form.patchValue({ numero: String(n.numero) }));
     }
+  }
+
+  /** Cliente o aliquote cambiati: su un documento nuovo le righe automatiche si riallineano. */
+  private aggiornaIva(nuovo: Parameters<IvaDocumento['cambia']>[0]) {
+    this.ivaDoc.cambia(nuovo, this.isNew ? this.righe : [], this.prodotti);
   }
 
   displayCliente(c: Cliente | string | null): string {
@@ -639,7 +650,7 @@ export class OrdineDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.righe[index].codiceProdotto = p.codice ?? '';
     this.righe[index].descrizione = (p.descrizione || p.codice) + varSuffix;
     this.righe[index].prezzo = p.prezzo ?? 0;
-    this.righe[index].iva = p.iva ?? 22;
+    Object.assign(this.righe[index], this.ivaDoc.perProdotto(p.iva));
     this.righe[index].unitaMisura = p.unitaMisura ?? '';
     this.righe[index].prodottoId = p.id ?? null;
     this.righe[index].varianteId = v?.id ?? null;
@@ -776,7 +787,7 @@ export class OrdineDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.righe[index].sconto = sconto;
   }
 
-  addRiga() { this.righe.push({ tipo: 'PRODOTTO', descrizione: '', quantita: 1, unitaMisura: '', prezzo: 0, iva: 22, sconto: 0 }); this.prezziRecenti.push([]); this.prezziRecentiTutti.push([]); this.tuttiCaricati.push(false); scrollFocusLastRiga(this.codiceInputs); }
+  addRiga() { this.righe.push({ tipo: 'PRODOTTO', descrizione: '', quantita: 1, unitaMisura: '', prezzo: 0, sconto: 0, ...this.ivaDoc.perProdotto() }); this.prezziRecenti.push([]); this.prezziRecentiTutti.push([]); this.tuttiCaricati.push(false); scrollFocusLastRiga(this.codiceInputs); }
 
   apriCopiaRighe() {
     let data: CopiaRigheDialogData;

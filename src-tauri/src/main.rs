@@ -38,6 +38,8 @@ mod xml;
 #[cfg(test)]
 mod ciclo_attivo_tests;
 #[cfg(test)]
+mod iva_conversioni_tests;
+#[cfg(test)]
 mod scadenze_tests;
 #[cfg(test)]
 mod riconciliazione_tests;

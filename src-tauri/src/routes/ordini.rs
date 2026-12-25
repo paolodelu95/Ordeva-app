@@ -224,8 +224,8 @@ async fn to_ddt(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult
             continue;
         }
         tx.execute(
-            "INSERT INTO ddt_righe (ddt_id, prodotto_id, codice_prodotto, descrizione, quantita, prezzo, sconto, iva, unita_misura, variante_id, variante_taglia, variante_colore, tipo) \
-             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13)",
+            "INSERT INTO ddt_righe (ddt_id, prodotto_id, codice_prodotto, descrizione, quantita, prezzo, sconto, iva, codice_iva, unita_misura, variante_id, variante_taglia, variante_colore, tipo) \
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14)",
             params![
                 ddt_id,
                 r.get("prodottoId").and_then(Value::as_i64).filter(|&v| v != 0),
@@ -235,6 +235,7 @@ async fn to_ddt(State(state): State<AppState>, Path(id): Path<i64>) -> ApiResult
                 r.get("prezzo").and_then(Value::as_f64),
                 r.get("sconto").and_then(Value::as_f64).unwrap_or(0.0),
                 r.get("iva").and_then(Value::as_f64),
+                str_def(r, "codiceIva"),
                 r.get("unitaMisura").and_then(Value::as_str).unwrap_or(""),
                 r.get("varianteId").and_then(Value::as_i64).filter(|&v| v != 0),
                 r.get("varianteTaglia").and_then(Value::as_str).unwrap_or(""),
@@ -316,8 +317,8 @@ fn save_righe(conn: &Connection, ordine_id: i64, righe: &[Value]) -> rusqlite::R
             continue;
         }
         conn.execute(
-            "INSERT INTO ordini_righe (ordine_id, prodotto_id, codice_prodotto, descrizione, quantita, prezzo, sconto, iva, unita_misura, variante_id, variante_taglia, variante_colore, tipo, codice_fornitore) \
-             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14)",
+            "INSERT INTO ordini_righe (ordine_id, prodotto_id, codice_prodotto, descrizione, quantita, prezzo, sconto, iva, codice_iva, unita_misura, variante_id, variante_taglia, variante_colore, tipo, codice_fornitore) \
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15)",
             params![
                 ordine_id,
                 r.get("prodottoId").and_then(Value::as_i64).filter(|&v| v != 0),
@@ -327,6 +328,7 @@ fn save_righe(conn: &Connection, ordine_id: i64, righe: &[Value]) -> rusqlite::R
                 r.get("prezzo").and_then(Value::as_f64),
                 r.get("sconto").and_then(Value::as_f64).unwrap_or(0.0),
                 r.get("iva").and_then(Value::as_f64),
+                str_def(r, "codiceIva"),
                 str_def(r, "unitaMisura"),
                 r.get("varianteId").and_then(Value::as_i64).filter(|&v| v != 0),
                 str_def(r, "varianteTaglia"),
@@ -356,6 +358,7 @@ fn get_righe(conn: &Connection, ordine_id: i64) -> rusqlite::Result<Vec<Value>> 
                 "prezzo": opt_num(r.get::<_, Option<f64>>("prezzo")?),
                 "sconto": num(r.get::<_, Option<f64>>("sconto")?.unwrap_or(0.0)),
                 "iva": opt_num(r.get::<_, Option<f64>>("iva")?),
+                "codiceIva": r.get::<_, Option<String>>("codice_iva")?.unwrap_or_default(),
                 "varianteId": r.get::<_, Option<i64>>("variante_id")?,
                 "varianteTaglia": r.get::<_, Option<String>>("variante_taglia")?.unwrap_or_default(),
                 "varianteColore": r.get::<_, Option<String>>("variante_colore")?.unwrap_or_default(),

@@ -49,6 +49,7 @@ import { TPipe } from '../../pipes/t.pipe';
 import { TnPipe } from '../../pipes/tn.pipe';
 import { anagraficaDaInvio, cercaAnagrafiche, selezionabili } from '../../utils/anagrafiche';
 import { righeDaSalvare } from '../../utils/righe-documento';
+import { IvaDocumento, codiceAliquota } from '../../utils/iva-documento';
 import { gestitoAScorta } from '../../utils/scorta';
 import { isoOggi } from '../../utils/data-locale';
 import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
@@ -268,7 +269,7 @@ import { PAGINA_DOCUMENTO } from '../shared/dialog-documento';
                         }
                       </select>
                     } @else {
-                      <input class="riga-input" type="number" min="0" max="100" step="0.1" [(ngModel)]="riga.iva">
+                      <input class="riga-input" type="number" min="0" max="100" step="0.1" [(ngModel)]="riga.iva" (ngModelChange)="riga.codiceIva = ''">
                     }
                   </td>
                   <td class="td-totale" [attr.data-label]="'fatture.dialog.totale' | t">
@@ -395,6 +396,8 @@ export class NotaCreditoDialogComponent implements OnInit, AfterViewInit, OnDest
   righe: RigaDocumento[] = [];
   noteRapideList: NotaRapida[] = [];
   prodotti: Prodotto[] = [];
+  /** Regola dell'aliquota per riga, uguale in tutti i documenti. */
+  private readonly ivaDoc = new IvaDocumento();
   aliquoteIva: AliquotaIva[] = [];
   unitaMisura: UnitaMisura[] = [];
   prezziRecenti: any[][] = [];
@@ -490,6 +493,7 @@ export class NotaCreditoDialogComponent implements OnInit, AfterViewInit, OnDest
     this.clienteCtrl.valueChanges.subscribe(v => {
       const q = typeof v === 'string' ? v.toLowerCase() : '';
       this.filteredClienti = cercaAnagrafiche(this.clienti, v);
+      if (typeof v !== 'string') this.aggiornaIva({ cliente: v as Cliente | null });
       // Reset fattura when client changes
       if (typeof v !== 'string') {
         this.form.patchValue({ fatturaId: null }, { emitEvent: false });
@@ -502,13 +506,19 @@ export class NotaCreditoDialogComponent implements OnInit, AfterViewInit, OnDest
       this.filteredClienti = c;
       if (this.data?.clienteId) {
         const found = c.find(x => x.id === this.data!.clienteId);
-        if (found) this.clienteCtrl.setValue(found, { emitEvent: false });
+        if (found) {
+          this.clienteCtrl.setValue(found, { emitEvent: false });
+          this.aggiornaIva({ cliente: found });
+        }
       }
     });
 
     this.ds.getFatture().subscribe(f => this.allFatture = f);
     this.ds.getProdotti().subscribe(p => this.prodotti = p);
-    this.ds.getAliquoteIva().subscribe(a => this.aliquoteIva = a.filter(x => x.attiva));
+    this.ds.getAliquoteIva().subscribe(a => {
+      this.aliquoteIva = a.filter(x => x.attiva);
+      this.aggiornaIva({ aliquote: this.aliquoteIva });
+    });
     this.ds.getUnitaMisura().subscribe(u => this.unitaMisura = u);
     this.ds.getNoteRapide().subscribe(n => this.noteRapideList = n);
     // Auto-populate rows when a fattura is selected (only for new NCs)
@@ -543,6 +553,11 @@ export class NotaCreditoDialogComponent implements OnInit, AfterViewInit, OnDest
       this.prezziRecentiTutti = new Array(this.righe.length).fill([]);
       this.tuttiCaricati = new Array(this.righe.length).fill(false);
     });
+  }
+
+  /** Cliente o aliquote cambiati: su un documento nuovo le righe automatiche si riallineano. */
+  private aggiornaIva(nuovo: Parameters<IvaDocumento['cambia']>[0]) {
+    this.ivaDoc.cambia(nuovo, this.isNew ? this.righe : [], this.prodotti);
   }
 
   displayCliente(c: Cliente | string | null): string {
@@ -590,8 +605,7 @@ export class NotaCreditoDialogComponent implements OnInit, AfterViewInit, OnDest
   }
 
   resolveAliquotaCodice(iva: number): string {
-    const match = this.aliquoteIva.find(a => a.valore === iva && a.categoria === 'Imponibile');
-    return match?.codice ?? this.aliquoteIva.find(a => a.valore === iva)?.codice ?? '';
+    return codiceAliquota(this.aliquoteIva, iva);
   }
 
   /** Salva il codice aliquota che la tendina mostra: se la riga non ne ha uno
@@ -612,8 +626,7 @@ export class NotaCreditoDialogComponent implements OnInit, AfterViewInit, OnDest
     this.righe[index].codiceProdotto = p.codice ?? '';
     this.righe[index].descrizione = (p.descrizione || p.codice) + varSuffix;
     this.righe[index].prezzo = p.prezzo ?? 0;
-    this.righe[index].iva = p.iva ?? 22;
-    this.righe[index].codiceIva = this.resolveAliquotaCodice(this.righe[index].iva);
+    Object.assign(this.righe[index], this.ivaDoc.perProdotto(p.iva));
     this.righe[index].unitaMisura = p.unitaMisura ?? '';
     this.righe[index].prodottoId = p.id ?? null;
     this.righe[index].varianteId = v?.id ?? null;
@@ -718,7 +731,7 @@ export class NotaCreditoDialogComponent implements OnInit, AfterViewInit, OnDest
     this.righe[index].sconto = sconto;
   }
 
-  addRiga() { this.righe.push({ tipo: 'PRODOTTO', descrizione: '', quantita: 1, unitaMisura: '', prezzo: 0, iva: 22, sconto: 0 }); this.prezziRecenti.push([]); this.prezziRecentiTutti.push([]); this.tuttiCaricati.push(false); scrollFocusLastRiga(this.codiceInputs); }
+  addRiga() { this.righe.push({ tipo: 'PRODOTTO', descrizione: '', quantita: 1, unitaMisura: '', prezzo: 0, sconto: 0, ...this.ivaDoc.perProdotto() }); this.prezziRecenti.push([]); this.prezziRecentiTutti.push([]); this.tuttiCaricati.push(false); scrollFocusLastRiga(this.codiceInputs); }
   addNota(testo: string) { this.righe.push({ tipo: 'NOTA', descrizione: testo, quantita: 0, prezzo: 0, sconto: 0, iva: 0 }); this.prezziRecenti.push([]); this.prezziRecentiTutti.push([]); this.tuttiCaricati.push(false); }
   removeRiga(i: number) { this.righe.splice(i, 1); this.prezziRecenti.splice(i, 1); this.prezziRecentiTutti.splice(i, 1); this.tuttiCaricati.splice(i, 1); }
 

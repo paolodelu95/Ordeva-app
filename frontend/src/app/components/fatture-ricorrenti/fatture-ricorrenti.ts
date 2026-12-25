@@ -26,6 +26,7 @@ import { PrezzoFormatService } from '../../services/prezzo-format.service';
 import { TPipe } from '../../pipes/t.pipe';
 import { selezionabili } from '../../utils/anagrafiche';
 import { righeDaSalvare } from '../../utils/righe-documento';
+import { IvaDocumento } from '../../utils/iva-documento';
 import { isoOggi } from '../../utils/data-locale';
 import { PAGINA_DOCUMENTO } from '../shared/dialog-documento';
 
@@ -156,7 +157,7 @@ import { PAGINA_DOCUMENTO } from '../shared/dialog-documento';
                   </td>
                   <td class="td-prezzo" [attr.data-label]="'fattureRicorrenti.dialog.col.prezzo' | t"><input class="riga-input" type="number" min="0" [step]="prezzoFmt.step()" [(ngModel)]="riga.prezzo"></td>
                   <td class="td-sconto" [attr.data-label]="'fattureRicorrenti.dialog.col.sconto' | t"><input class="riga-input" type="number" min="0" max="100" step="0.1" [(ngModel)]="riga.sconto" placeholder="0"></td>
-                  <td class="td-iva" [attr.data-label]="'fattureRicorrenti.dialog.col.iva' | t"><input class="riga-input" type="number" min="0" max="100" step="0.1" [(ngModel)]="riga.iva"></td>
+                  <td class="td-iva" [attr.data-label]="'fattureRicorrenti.dialog.col.iva' | t"><input class="riga-input" type="number" min="0" max="100" step="0.1" [(ngModel)]="riga.iva" (ngModelChange)="riga.codiceIva = ''"></td>
                   <td class="td-totale" [attr.data-label]="'fattureRicorrenti.dialog.col.totale' | t">
                     {{ rigaTotale(riga) | currency:'EUR':'symbol':'1.2-2':'it' }}
                   </td>
@@ -209,6 +210,8 @@ export class FatturaRicorrenteDialogComponent implements OnInit {
   tipiPagamento: TipoPagamento[] = [];
   unitaMisura: UnitaMisura[] = [];
   righe: any[] = [];
+  /** Regola dell'aliquota per riga, uguale in tutti i documenti. */
+  private readonly ivaDoc = new IvaDocumento();
   submitted = false;
 
   get hasRighe() { return this.righe.length > 0 && this.righe.some(r => r.descrizione?.trim()); }
@@ -239,12 +242,28 @@ export class FatturaRicorrenteDialogComponent implements OnInit {
   }
 
   ngOnInit() {
-    this.ds.getClienti().subscribe(c => this.clienti = selezionabili(c, this.data?.clienteId));
+    this.ds.getClienti().subscribe(c => {
+      this.clienti = selezionabili(c, this.data?.clienteId);
+      this.aggiornaIva({ cliente: this.clienteScelto() }, true);
+    });
+    this.ds.getAliquoteIva().subscribe(a => this.aggiornaIva({ aliquote: a.filter(x => x.attiva) }, true));
+    this.form.get('clienteId')!.valueChanges.subscribe(id => this.aggiornaIva({ cliente: this.clienteScelto(id) }));
     this.ds.getTipiPagamento().subscribe(t => this.tipiPagamento = t.filter((x: any) => x.attivo));
     this.ds.getUnitaMisura().subscribe(u => this.unitaMisura = u);
   }
 
-  addRiga() { this.righe.push({ descrizione: '', quantita: 1, unitaMisura: '', prezzo: 0, sconto: 0, iva: 22 }); }
+  private clienteScelto(id = this.form.value.clienteId): Cliente | null {
+    return this.clienti.find(c => c.id === id) ?? null;
+  }
+
+  /** Cliente o aliquote cambiati: le righe automatiche si riallineano. All'apertura
+   *  quelle già scritte restano com'erano. */
+  private aggiornaIva(nuovo: Parameters<IvaDocumento['cambia']>[0], apertura = false) {
+    const intoccabili = !!this.data?.id || (apertura && !!this.data?.righe?.length);
+    this.ivaDoc.cambia(nuovo, intoccabili ? [] : this.righe);
+  }
+
+  addRiga() { this.righe.push({ descrizione: '', quantita: 1, unitaMisura: '', prezzo: 0, sconto: 0, ...this.ivaDoc.perProdotto() }); }
   removeRiga(i: number) { this.righe.splice(i, 1); }
 
   save() {
