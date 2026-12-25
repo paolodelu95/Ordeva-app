@@ -1,4 +1,5 @@
 import { inject, Component, OnInit, OnDestroy, AfterViewInit, Inject, ViewChild, ViewChildren, QueryList, ElementRef, HostListener, DestroyRef } from '@angular/core';
+import { PortaTotaleComponent } from '../shared/porta-totale';
 import { DocProssimoPassoComponent, DocSoggettoComponent, SoggettoDocumento, fuocoIniziale, fuocoSulleRighe } from '../shared/documento-guidato';
 import { DraftService } from '../../services/draft.service';
 import { RIGHE_STYLES } from '../shared/righe-styles';
@@ -50,7 +51,7 @@ import { TnPipe } from '../../pipes/tn.pipe';
 import { anagraficaDaInvio, cercaAnagrafiche, selezionabili } from '../../utils/anagrafiche';
 import { righeDaSalvare } from '../../utils/righe-documento';
 import { IvaDocumento, codiceAliquota } from '../../utils/iva-documento';
-import { gestitoAScorta } from '../../utils/scorta';
+import { gestitoAScorta, conScarico, scaricoAlCambio } from '../../utils/scorta';
 import { isoOggi } from '../../utils/data-locale';
 import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
 import { PAGINA_DOCUMENTO } from '../shared/dialog-documento';
@@ -58,7 +59,7 @@ import { PAGINA_DOCUMENTO } from '../shared/dialog-documento';
 @Component({
   selector: 'app-nc-dialog',
   standalone: true,
-  imports: [DocSoggettoComponent, DocProssimoPassoComponent, CommonModule, FormsModule, ReactiveFormsModule, MatDialogModule,
+  imports: [DocSoggettoComponent, DocProssimoPassoComponent, PortaTotaleComponent, CommonModule, FormsModule, ReactiveFormsModule, MatDialogModule,
             MatFormFieldModule, MatInputModule, MatButtonModule, MatSelectModule,
             MatAutocompleteModule, MatIconModule, MatButtonToggleModule, MatMenuModule, MatTooltipModule, DragDropModule, TPipe, TnPipe],
   template: `
@@ -299,6 +300,7 @@ import { PAGINA_DOCUMENTO } from '../shared/dialog-documento';
               <mat-icon>add</mat-icon> {{ 'fatture.dialog.aggiungiRiga' | t }}
             </button>
             <span class="suggerimentoRighe">{{ 'documento.righe.suggerimento' | t }}</span>
+            <app-porta-totale [righe]="righe" [conRighe]="hasRighe" [bloccato]="locked" [netto]="showNetto" [vendita]="false" />
           </div>
           <mat-menu #menuPR="matMenu">
             <ng-template matMenuContent let-idx="idx">
@@ -622,6 +624,8 @@ export class NotaCreditoDialogComponent implements OnInit, AfterViewInit, OnDest
 
   /** Riempie la riga coi dati del prodotto (riusato da selettore e inserimento via codice). */
   private applyProdottoToRiga(index: number, p: Prodotto, v?: ProdottoPick['variante']) {
+    const prima = this.prodotti.find(x => x.id === this.righe[index].prodottoId);
+    this.righe[index].scaricaMagazzino = scaricoAlCambio(this.righe[index].scaricaMagazzino, prima, p);
     const varSuffix = v ? ` (${[v.taglia, v.colore].filter(Boolean).join(' / ')})` : '';
     this.righe[index].codiceProdotto = p.codice ?? '';
     this.righe[index].descrizione = (p.descrizione || p.codice) + varSuffix;
@@ -634,7 +638,6 @@ export class NotaCreditoDialogComponent implements OnInit, AfterViewInit, OnDest
     this.righe[index].varianteColore = v?.colore ?? '';
     // Un reso rimette la merce a magazzino, salvo che l'utente lo escluda. Non
     // vale per manodopera e prestazioni: non c'è nulla da rimettere in scaffale.
-    if (this.righe[index].scaricaMagazzino === undefined) this.righe[index].scaricaMagazzino = gestitoAScorta(p);
     this.applyListino(index);
     this.loadPrezziRecenti(index);
   }
@@ -752,7 +755,7 @@ export class NotaCreditoDialogComponent implements OnInit, AfterViewInit, OnDest
           this.tuttiCaricati.splice(0, 1);
         }
       }
-      this.righe.push(...righe);
+      this.righe.push(...conScarico(righe, this.prodotti));
       this.prezziRecenti.push(...new Array(righe.length).fill([]));
       this.prezziRecentiTutti.push(...new Array(righe.length).fill([]));
       this.tuttiCaricati.push(...new Array(righe.length).fill(false));

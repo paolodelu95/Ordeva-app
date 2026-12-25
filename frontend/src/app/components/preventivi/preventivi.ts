@@ -1,4 +1,7 @@
 import { inject, Component, OnInit, OnDestroy, AfterViewInit, Inject, ViewChild, ViewChildren, QueryList, ElementRef, HostListener, DestroyRef } from '@angular/core';
+import { AvvisoGuadagnoComponent } from '../shared/avviso-guadagno';
+import { PortaTotaleComponent } from '../shared/porta-totale';
+import { CostiService } from '../../services/costi.service';
 import { DocProssimoPassoComponent, DocSoggettoComponent, SoggettoDocumento, fuocoIniziale, fuocoSulleRighe } from '../shared/documento-guidato';
 import { RIGHE_STYLES } from '../shared/righe-styles';
 import { ConfirmService } from '../shared/confirm-dialog';
@@ -60,7 +63,7 @@ import { PAGINA_DOCUMENTO } from '../shared/dialog-documento';
 @Component({
   selector: 'app-preventivo-dialog',
   standalone: true,
-  imports: [DocSoggettoComponent, DocProssimoPassoComponent, CommonModule, FormsModule, ReactiveFormsModule, MatDialogModule,
+  imports: [DocSoggettoComponent, DocProssimoPassoComponent, PortaTotaleComponent, AvvisoGuadagnoComponent, CommonModule, FormsModule, ReactiveFormsModule, MatDialogModule,
             MatFormFieldModule, MatInputModule, MatButtonModule, MatSelectModule, MatSlideToggleModule,
             MatAutocompleteModule, MatIconModule, MatButtonToggleModule, MatMenuModule, MatTooltipModule, DragDropModule, TPipe, TnPipe],
   template: `
@@ -242,7 +245,7 @@ import { PAGINA_DOCUMENTO } from '../shared/dialog-documento';
                 </td>
                 <td class="td-prezzo" [attr.data-label]="(showNetto ? 'fatture.dialog.colPrezzoNetto' : 'fatture.dialog.colPrezzoIvato') | t"><input class="riga-input" type="number" min="0" [step]="prezzoFmt.step()"
                   [value]="prezzoPerInput(riga, showNetto, prezzoFmt.decimali())"
-                  (change)="setPrezzoFromInput(riga, $event)"></td>
+                  (change)="setPrezzoFromInput(riga, $event)"><app-avviso-guadagno [prodottoId]="riga.prodottoId" [prezzo]="riga.prezzo" [sconto]="riga.sconto" /></td>
                 <td class="td-history">
                   @if (prezziRecenti[$index]?.length) {
                     <button mat-icon-button type="button" [title]="'fatture.dialog.prezziRecentiClienteTooltip' | t" [matMenuTriggerFor]="menuPrezzi">
@@ -309,6 +312,7 @@ import { PAGINA_DOCUMENTO } from '../shared/dialog-documento';
             <mat-icon>add</mat-icon> {{ 'fatture.dialog.aggiungiRiga' | t }}
           </button>
           <span class="suggerimentoRighe">{{ 'documento.righe.suggerimento' | t }}</span>
+          <app-porta-totale [righe]="righe" [conRighe]="hasRighe" [bloccato]="locked" [netto]="showNetto" />
         </div>
       </div>
 
@@ -479,6 +483,7 @@ export class PreventivoDialogComponent implements OnInit, AfterViewInit, OnDestr
   get totale() { return this.imponibile + this.ivaTotal; }
 
   // ── Margine interno (solo a video, non stampato) ────────────────────────────
+  private costi = inject(CostiService);
   private costoById = new Map<number, number>();
   /** Costo totale (prezzo d'acquisto × quantità) delle righe con prezzo d'acquisto noto. */
   get costoTotale() {
@@ -589,6 +594,7 @@ export class PreventivoDialogComponent implements OnInit, AfterViewInit, OnDestr
 
     this.ds.getProdotti().subscribe(p => {
       this.prodotti = p;
+      this.costi.aggiorna(p);
       this.costoById = new Map(p.filter(x => x.id != null && x.prezzoAcquisto != null).map(x => [x.id!, x.prezzoAcquisto!]));
     });
     this.ds.getAliquoteIva().subscribe(a => this.aggiornaIva({ aliquote: a.filter(x => x.attiva) }));

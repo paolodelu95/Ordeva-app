@@ -24,7 +24,6 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
   padding: 4px 0; border: 0; background: none; color: var(--text-secondary); font: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px;
   &:hover { color: var(--primary); text-decoration-color: currentColor; }
 }
-.sottocosto { display: inline-flex; align-items: center; gap: 4px; color: var(--warning-on); font-weight: 600; mat-icon { font-size: 15px; width: 15px; height: 15px; } }
 
 .qta {
   display: flex; align-items: center; height: 40px; border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--bg-surface);

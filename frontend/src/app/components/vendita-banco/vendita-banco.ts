@@ -76,8 +76,7 @@ export class VenditaBancoComponent implements OnInit, AfterViewInit {
   }));
 
   ngOnInit() {
-    void this.costi.assicura();
-    this.ds.getProdotti().subscribe(p => this.prodotti.set(p));
+    this.ds.getProdotti().subscribe(p => { this.prodotti.set(p); this.costi.aggiorna(p); });
     this.ds.getAliquoteIva().subscribe(a => this.aliquote.set(a.filter(x => x.attiva)));
     this.ds.getUnitaMisura().subscribe(u => this.unita.set(u));
     this.ds.getClienti().subscribe(c => this.clienti.set(selezionabili(c)));

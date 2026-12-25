@@ -21,6 +21,24 @@ export function gestitoAScorta(p: ArticoloScorta | null | undefined): boolean {
   return (p.sogliaMinima ?? 0) > 0 || (p.quantita ?? 0) !== 0;
 }
 
+/** Prodotto che non si trova in elenco: si scarica, come fa il motore quando non sa nulla. */
+const scaricoPredefinito = (p: ArticoloScorta | null | undefined) => (p ? gestitoAScorta(p) : true);
+
+/**
+ * Casella "Scarico" quando una riga riceve un prodotto. Se valeva quella automatica
+ * del prodotto di prima si ricalcola; una scelta fatta a mano resta.
+ */
+export function scaricoAlCambio(attuale: boolean | undefined, prima: ArticoloScorta | null | undefined, nuovo: ArticoloScorta): boolean {
+  const aMano = attuale !== undefined && prima != null && attuale !== gestitoAScorta(prima);
+  return aMano ? attuale : gestitoAScorta(nuovo);
+}
+
+/** Righe arrivate da fuori (copiate, suggerite): chi non ha la casella prende quella del suo prodotto. */
+export function conScarico<R extends RigaScorta>(righe: R[], prodotti: (ArticoloScorta & { id?: number })[]): R[] {
+  return righe.map(r => (r.tipo === 'NOTA' || !r.prodottoId || r.scaricaMagazzino !== undefined
+    ? r : { ...r, scaricaMagazzino: scaricoPredefinito(prodotti.find(p => p.id === r.prodottoId)) }));
+}
+
 /** Riga di documento, per quanto serve al controllo scorta. */
 interface RigaScorta {
   tipo?: string;

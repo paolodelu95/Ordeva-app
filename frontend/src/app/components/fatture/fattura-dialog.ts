@@ -1,4 +1,7 @@
 import { inject, ChangeDetectionStrategy, Component, OnInit, OnDestroy, AfterViewInit, Inject, ChangeDetectorRef, ViewChild, ViewChildren, QueryList, ElementRef, HostListener, DestroyRef } from '@angular/core';
+import { AvvisoGuadagnoComponent } from '../shared/avviso-guadagno';
+import { PortaTotaleComponent } from '../shared/porta-totale';
+import { esitoGuadagno } from '../../utils/guadagno';
 import { DocProssimoPassoComponent, DocSoggettoComponent, SoggettoDocumento, fuocoIniziale, fuocoSulleRighe } from '../shared/documento-guidato';
 import { DraftService } from '../../services/draft.service';
 import { environment } from '../../../environments/environment';
@@ -40,7 +43,7 @@ import { scrollFocusLastRiga } from '../../utils/scroll';
 import { numeroUnivocoValidator, setNumeriEsistenti } from '../../utils/numero-univoco';
 import { consumePrefill } from '../../utils/nav-prefill';
 import { ViewStateService } from '../../services/view-state.service';
-import { docRigaTotale, prezzoNettoDaInput, calcolaTotaliFiscali, round2, num, prezzoPerInput } from '../../utils/doc-calc';
+import { docRigaTotale, prezzoNettoDaInput, calcolaTotaliFiscali, CalcoloImporti, round2, num, prezzoPerInput } from '../../utils/doc-calc';
 import { ProdottoPickerComponent, ProdottoPick } from '../shared/prodotto-picker';
 import { creaProdottoDaRiga } from '../../utils/crea-prodotto-da-riga';
 import { AllegatiComponent } from '../shared/allegati/allegati';
@@ -59,7 +62,7 @@ import { TnPipe } from '../../pipes/tn.pipe';
 import { anagraficaDaInvio, cercaAnagrafiche, selezionabili } from '../../utils/anagrafiche';
 import { righeDaSalvare } from '../../utils/righe-documento';
 import { IvaDocumento, codiceAliquota } from '../../utils/iva-documento';
-import { gestitoAScorta, quantitaScaricate, avvisoScorta, AvvisoScorta } from '../../utils/scorta';
+import { gestitoAScorta, quantitaScaricate, avvisoScorta, AvvisoScorta, conScarico, scaricoAlCambio } from '../../utils/scorta';
 import { isoOggi } from '../../utils/data-locale';
 import { fmtImporto } from '../../utils/format';
 import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
@@ -68,7 +71,7 @@ import { ChiusuraProtettaService } from '../../services/chiusura-protetta.servic
 @Component({
   selector: 'app-fattura-dialog',
   standalone: true,
-  imports: [DocSoggettoComponent, DocProssimoPassoComponent, CommonModule, FormsModule, ReactiveFormsModule, MatDialogModule,
+  imports: [DocSoggettoComponent, DocProssimoPassoComponent, PortaTotaleComponent, AvvisoGuadagnoComponent, CommonModule, FormsModule, ReactiveFormsModule, MatDialogModule,
             MatFormFieldModule, MatInputModule, MatButtonModule, MatSelectModule,
             MatAutocompleteModule, MatTableModule, MatIconModule, MatTabsModule,
             MatButtonToggleModule, MatSnackBarModule, MatMenuModule, MatTooltipModule,
@@ -320,12 +323,7 @@ import { ChiusuraProtettaService } from '../../services/chiusura-protetta.servic
                       </td>
                       <td class="td-prezzo" [attr.data-label]="(showNetto ? 'fatture.dialog.colPrezzoNetto' : 'fatture.dialog.colPrezzoIvato') | t"><input class="riga-input" type="number" min="0" step="0.01"
                         [value]="prezzoPerInput(riga, showNetto, 2)"
-                        (change)="setPrezzoFromInput(riga, $event)">
-                        @if (sottocosto(riga)) {
-                          <div class="sottocosto" [matTooltip]="tooltipSottocosto(riga)">
-                            <mat-icon>warning</mat-icon> {{ 'comune.sottocosto' | t }}
-                          </div>
-                        }</td>
+                        (change)="setPrezzoFromInput(riga, $event)"><app-avviso-guadagno [prodottoId]="riga.prodottoId" [prezzo]="riga.prezzo" [sconto]="riga.sconto" /></td>
                       <td class="td-history">
                         @if (prezziRecenti[$index]?.length) {
                           <button mat-icon-button type="button" [title]="'fatture.dialog.prezziRecentiClienteTooltip' | t" [matMenuTriggerFor]="menuPrezzi">
@@ -414,6 +412,7 @@ import { ChiusuraProtettaService } from '../../services/chiusura-protetta.servic
                   <mat-icon>add</mat-icon> {{ 'fatture.dialog.aggiungiRiga' | t }}
                 </button>
                 <span class="suggerimentoRighe">{{ 'documento.righe.suggerimento' | t }}</span>
+                <app-porta-totale [righe]="righe" [conRighe]="hasRighe" [bloccato]="locked" [netto]="showNetto" [calcola]="importi" />
               </div>
             </div>
 
@@ -739,7 +738,7 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
   private chiusura = inject(ChiusuraProtettaService);
   i18n = inject(I18nService);
   /** Costi d'acquisto, per segnalare le righe vendute sotto costo. */
-  readonly costi = inject(CostiService);
+  private costi = inject(CostiService);
   form: FormGroup;
   locked = false;
   salvandoEStampando = false;
@@ -780,7 +779,7 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
   }
 
   addRigaDaSuggerimento(s: { id: number; codice: string; descrizione?: string; prezzo: number; iva: number; unitaMisura?: string }) {
-    this.righe.push({
+    this.righe.push(...conScarico([{
       prodottoId: s.id,
       descrizione: s.descrizione || s.codice,
       quantita: 1,
@@ -789,8 +788,7 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
       ...this.ivaDoc.perProdotto(s.iva),
       unitaMisura: s.unitaMisura || 'pz',
       tipo: 'PRODOTTO',
-      scaricaMagazzino: true,
-    } as RigaDocumento);
+    } as RigaDocumento], this.prodotti));
     this.applyListino(this.righe.length - 1);
   }
   ddts: Ddt[] = [];
@@ -846,7 +844,7 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
       const costo = this.prodotti.find(p => p.id === r.prodottoId)?.prezzoAcquisto;
       if (costo == null || costo <= 0) continue;
       const netto = (r.prezzo ?? 0) * (1 - (r.sconto ?? 0) / 100);
-      if (netto < costo) sottoCosto.push(r.descrizione || 'riga');
+      if (netto <= 0 || esitoGuadagno(costo, netto) === 'perdita') sottoCosto.push(r.descrizione || 'riga');
     }
     if (sottoCosto.length) {
       out.push(this.i18n.t('fatture.dialog.avviso.sottoCosto', { elenco: sottoCosto.join(', ') }));
@@ -957,6 +955,11 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
   readonly prezzoPerInput = prezzoPerInput;
 
   private get totaliFiscali() { return calcolaTotaliFiscali(this.righe, this.fisc); }
+  /** Per "Porta il totale a…": in fattura contano anche cassa e bollo. */
+  importi: CalcoloImporti = righe => {
+    const { totale, imponibile } = calcolaTotaliFiscali(righe, this.fisc);
+    return { ivato: totale, netto: imponibile };
+  };
   get imponibile() { return this.totaliFiscali.imponibile; }
   get ivaRighe() { return this.totaliFiscali.ivaRighe; }
   get cassaImporto() { return this.totaliFiscali.cassaImporto; }
@@ -1072,26 +1075,6 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
 
   ngOnDestroy(): void { this.documentDirty.setDirty(false); }
 
-  /** Prezzo netto effettivo della riga, sconto di riga incluso. */
-  private prezzoNetto(riga: any): number {
-    const sconto = Number(riga?.sconto ?? 0);
-    return Number(riga?.prezzo ?? 0) * (1 - sconto / 100);
-  }
-
-  /** Vero se questa riga vende sotto il costo d'acquisto registrato. */
-  sottocosto(riga: any): boolean {
-    return this.costi.sottocosto(riga?.prodottoId, this.prezzoNetto(riga));
-  }
-
-  tooltipSottocosto(riga: any): string {
-    const costo = this.costi.costo(riga?.prodottoId) ?? 0;
-    const lang = this.i18n.lang();
-    return this.i18n.t('comune.sottocostoDettaglio', {
-      costo: fmtImporto(costo, lang),
-      perdita: fmtImporto(this.costi.perdita(riga?.prodottoId, this.prezzoNetto(riga)), lang),
-    });
-  }
-
   setPrezzoFromInput(riga: RigaDocumento, event: Event) {
     const v = +(event.target as HTMLInputElement).value;
     riga.prezzo = prezzoNettoDaInput(v, riga.iva, this.showNetto);
@@ -1157,7 +1140,7 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
           this.tuttiCaricati.splice(0, 1);
         }
       }
-      this.righe.push(...righe);
+      this.righe.push(...conScarico(righe, this.prodotti));
       this.prezziRecenti.push(...new Array(righe.length).fill([]));
       this.prezziRecentiTutti.push(...new Array(righe.length).fill([]));
       this.tuttiCaricati.push(...new Array(righe.length).fill(false));
@@ -1229,8 +1212,6 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
   }
 
   ngOnInit() {
-    // I costi servono a segnalare le righe sottocosto mentre si scrive.
-    void this.costi.assicura();
     this.setupBozza();
     this.clienteCtrl.valueChanges.subscribe(v => {
       const q = typeof v === 'string' ? v.toLowerCase() : '';
@@ -1288,7 +1269,7 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
     });
 
     this.ds.getDdt().subscribe(d => this.ddts = d);
-    this.ds.getProdotti().subscribe(p => { this.prodotti = p; this.indicizzaGiacenze(p); });
+    this.ds.getProdotti().subscribe(p => { this.prodotti = p; this.costi.aggiorna(p); this.indicizzaGiacenze(p); });
     this.ds.getUnitaMisura().subscribe(u => this.unitaMisura = u);
     this.ds.getTipiPagamento().subscribe(t => this.tipiPagamento = t.filter(x => x.attivo));
     this.ds.getAliquoteIva().subscribe(a => {
@@ -1380,6 +1361,8 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
 
   /** Riempie la riga coi dati del prodotto. Riusato dal selettore e dall'inserimento via codice. */
   private applyProdottoToRiga(index: number, p: Prodotto, v?: ProdottoVariante) {
+    const prima = this.prodotti.find(x => x.id === this.righe[index].prodottoId);
+    this.righe[index].scaricaMagazzino = scaricoAlCambio(this.righe[index].scaricaMagazzino, prima, p);
     const varSuffix = v ? ` (${[v.taglia, v.colore].filter(Boolean).join(' / ')})` : '';
     this.righe[index].codiceProdotto = p.codice ?? '';
     this.righe[index].descrizione = (p.descrizione || p.codice) + varSuffix;
@@ -1391,8 +1374,6 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
     this.righe[index].varianteId = v?.id ?? null;
     this.righe[index].varianteTaglia = v?.taglia ?? '';
     this.righe[index].varianteColore = v?.colore ?? '';
-    // Di default una riga prodotto scarica il magazzino (se non già impostato).
-    if (this.righe[index].scaricaMagazzino === undefined) this.righe[index].scaricaMagazzino = gestitoAScorta(p);
     // Avviso scorta dopo il listino: altrimenti lo snackbar del listino lo sostituirebbe.
     const riga = this.righe[index];
     this.applyListino(index, () => this.verificaScorta(riga));
@@ -1540,7 +1521,7 @@ export class FatturaDialogComponent implements OnInit, AfterViewInit, OnDestroy 
       ? { ...r, scaricaMagazzino: true } : r);
   }
   addRiga() {
-    this.righe.push({ tipo: 'PRODOTTO', descrizione: '', quantita: 1, unitaMisura: '', prezzo: 0, sconto: 0, ...this.ivaDoc.perProdotto(), scaricaMagazzino: true });
+    this.righe.push({ tipo: 'PRODOTTO', descrizione: '', quantita: 1, unitaMisura: '', prezzo: 0, sconto: 0, ...this.ivaDoc.perProdotto() });
     this.prezziRecenti.push([]);
     this.prezziRecentiTutti.push([]);
     this.tuttiCaricati.push(false);

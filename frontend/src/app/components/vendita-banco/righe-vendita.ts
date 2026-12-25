@@ -2,11 +2,11 @@ import { ChangeDetectionStrategy, Component, inject, input, output, signal } fro
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { CostiService } from '../../services/costi.service';
+import { AvvisoGuadagnoComponent } from '../shared/avviso-guadagno';
 import { I18nService } from '../../services/i18n.service';
 import { TPipe } from '../../pipes/t.pipe';
 import { AliquotaIva, UnitaMisura } from '../../models';
-import { fmtEuro, fmtImporto } from '../../utils/format';
+import { fmtEuro } from '../../utils/format';
 import { RigaVendita, importoRiga, quantitaValida } from '../../utils/vendita';
 
 /** Le righe dello scontrino. IVA e unità stanno sotto il nome: si aprono solo se servono. */
@@ -14,7 +14,7 @@ import { RigaVendita, importoRiga, quantitaValida } from '../../utils/vendita';
   selector: 'app-righe-vendita',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatIconModule, MatButtonModule, MatTooltipModule, TPipe],
+  imports: [AvvisoGuadagnoComponent, MatIconModule, MatButtonModule, MatTooltipModule, TPipe],
   template: `
     @for (r of righe(); track $index; let i = $index) {
       <div class="riga">
@@ -41,9 +41,7 @@ import { RigaVendita, importoRiga, quantitaValida } from '../../utils/vendita';
                 {{ 'venditaBanco.col.iva' | t }} {{ r.iva }}%{{ r.unitaMisura ? ', ' + r.unitaMisura : '' }}
               </button>
             }
-            @if (sottocosto(r)) {
-              <span class="sottocosto" [matTooltip]="perdita(r)"><mat-icon>warning</mat-icon>{{ 'comune.sottocosto' | t }}</span>
-            }
+            <app-avviso-guadagno [prodottoId]="r.prodottoId" [prezzo]="r.prezzo" [sconto]="r.sconto" />
           </div>
         </div>
         <div class="qta">
@@ -70,7 +68,6 @@ import { RigaVendita, importoRiga, quantitaValida } from '../../utils/vendita';
 })
 export class RigheVenditaComponent {
   private i18n = inject(I18nService);
-  private costi = inject(CostiService);
 
   readonly righe = input.required<RigaVendita[]>();
   readonly aliquote = input.required<AliquotaIva[]>();
@@ -123,15 +120,5 @@ export class RigheVenditaComponent {
   nomeVariante(v: { id?: number; taglia: string; colore: string; quantita: number }): string {
     const nome = [v.taglia, v.colore].filter(Boolean).join(' / ');
     return nome ? `${nome} ${this.i18n.t('venditaBanco.varianteQta', { n: v.quantita })}` : this.i18n.t('venditaBanco.varianteNumero', { n: v.id ?? '' });
-  }
-
-  private netto(r: RigaVendita): number { return (r.prezzo || 0) * (1 - (r.sconto || 0) / 100); }
-  sottocosto(r: RigaVendita): boolean { return this.costi.sottocosto(r.prodottoId, this.netto(r)); }
-  perdita(r: RigaVendita): string {
-    const lang = this.i18n.lang();
-    return this.i18n.t('comune.sottocostoDettaglio', {
-      costo: fmtImporto(this.costi.costo(r.prodottoId) ?? 0, lang),
-      perdita: fmtImporto(this.costi.perdita(r.prodottoId, this.netto(r)), lang),
-    });
   }
 }

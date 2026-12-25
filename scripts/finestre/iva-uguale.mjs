@@ -11,11 +11,9 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { USCITA, apriBrowser, gruppo, nuovaPagina } from './comune.mjs';
+import { DOCUMENTI, salva, scegliCliente, scriviRighe } from './compila.mjs';
 import { avviaMotore, elenco } from './motore.mjs';
 
-const DOCUMENTI = {
-  preventivi: /Nuovo preventivo/, ordini: /Nuovo ordine/, ddt: /Nuovo/, fatture: /Nuova fattura/, 'note-credito': /Nuova nota/,
-};
 /** Cliente → [codice dell'aliquota sua, IVA e codice attesi per i prodotti al 22% e al 10%]. */
 const CLIENTI = {
   Normale: [null, '22/22 10/10'],
@@ -25,41 +23,18 @@ const CLIENTI = {
   Comune: ['22sp', '22/22sp 10/10sp'],
 };
 const PRODOTTI = [['PRO-22', 22], ['PRO-10', 10]];
-
-async function scegliCliente(pagina, nome) {
-  await pagina.keyboard.type(nome);
-  await pagina.waitForTimeout(400);
-  await pagina.keyboard.press('ArrowDown');
-  await pagina.keyboard.press('Enter');
-  await pagina.waitForTimeout(700);
-}
-
-async function scriviRighe(pagina) {
-  for (const [i, [codice]] of PRODOTTI.entries()) {
-    if (i) await pagina.locator('.pagina-documento .add-riga-btn').click();
-    await pagina.waitForTimeout(300);
-    await pagina.locator('.pagina-documento .riga-codice').nth(i).click();
-    await pagina.keyboard.type(codice);
-    await pagina.keyboard.press('Enter');
-    await pagina.waitForTimeout(400);
-  }
-}
+const CODICI = PRODOTTI.map(([codice]) => codice);
 
 async function compila(pagina, pulsante, cliente, primaLeRighe) {
   await pagina.getByRole('button', { name: pulsante }).first().click();
   await pagina.waitForTimeout(1300);
   if (primaLeRighe) {
-    await scriviRighe(pagina);
+    await scriviRighe(pagina, CODICI);
     await pagina.locator('.pagina-documento input[role=combobox]').first().click();
   }
   await scegliCliente(pagina, cliente);
-  if (!primaLeRighe) await scriviRighe(pagina);
-  await pagina.getByRole('button', { name: 'Salva', exact: true }).last().click();
-  await pagina.waitForTimeout(700);
-  // Il DDT chiede conferma se mancano colli e peso, che sono facoltativi.
-  const conferma = pagina.getByRole('button', { name: 'Salva così' });
-  if (await conferma.count()) await conferma.click();
-  await pagina.waitForTimeout(700);
+  if (!primaLeRighe) await scriviRighe(pagina, CODICI);
+  await salva(pagina);
 }
 
 const motore = await avviaMotore();

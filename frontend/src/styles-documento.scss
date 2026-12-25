@@ -90,6 +90,9 @@ html .pagina-documento.pagina-documento.pagina-documento {
   .righe-table th { text-transform: none; letter-spacing: 0; font-size: 12.5px; color: var(--text-secondary); background: var(--bg-subtle); border: 0; padding: 7px var(--sp-2); }
   .righe-table td.td-totale { font-weight: 700; font-size: 15px; color: var(--text-primary); }
   .codice-desc-stack .riga-input--desc { font-size: 14px; font-weight: 500; }
+  // Il triangolo del guadagno sta dentro il campo del prezzo: la colonna non si allarga.
+  .td-prezzo:has(app-avviso-guadagno mat-icon) { white-space: nowrap; .riga-input { padding-right: 28px; } }
+  .td-prezzo app-avviso-guadagno mat-icon { margin-left: -25px; }
   .righe-fondo { display: flex; align-items: center; gap: 14px; }
   .righe-fondo .add-riga-btn { background: var(--primary-soft); border-color: transparent; &:hover { background: var(--primary-soft-hover); } }
   .righe-fondo .suggerimentoRighe { font-size: 12.5px; }

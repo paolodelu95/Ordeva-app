@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { I18nService } from '../../services/i18n.service';
 import { TPipe } from '../../pipes/t.pipe';
 import { TnPipe } from '../../pipes/tn.pipe';
+import { percentualeBreve } from '../../utils/doc-calc';
 
 export interface DocInfoData {
   tipo: string;
@@ -142,7 +143,7 @@ interface IvaBreakdownRow {
                     <td>{{ r.descrizione }}</td>
                     <td class="r">{{ r.quantita }}&nbsp;<span class="um">{{ r.unitaMisura ?? '' }}</span></td>
                     <td class="r">{{ r.prezzo | currency:'EUR':'symbol':'1.2-2':'it' }}
-                      @if (r.sconto) { <span class="sconto">-{{ r.sconto }}%</span> }
+                      @if (r.sconto) { <span class="sconto">-{{ percentuale(r.sconto) }}</span> }
                     </td>
                     <td class="c"><span class="iva-chip">{{ r.iva }}%</span></td>
                     <td class="r">{{ rigaNetto(r) | currency:'EUR':'symbol':'1.2-2':'it' }}</td>
@@ -487,6 +488,7 @@ interface IvaBreakdownRow {
   `]
 })
 export class DocInfoDialogComponent {
+  readonly percentuale = percentualeBreve;
   i18n = inject(I18nService);
   constructor(@Inject(MAT_DIALOG_DATA) public data: DocInfoData) {}
 

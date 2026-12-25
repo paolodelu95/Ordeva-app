@@ -16,7 +16,7 @@ import { I18nService } from './i18n.service';
 import { Azienda, TemplateConfig, DocStile, DocType, SectionKey, ColumnKey, TableColumnConfig, Listino, ListinoPrezzo, ListinoSezione, ListinoColonnaStdKey, LISTINI_TEMI, mergeColonneCfg, Buono } from '../models';
 import { SAMPLE_AZIENDA, SAMPLE_FATTURA } from './print-sample-data';
 import { isoOggi } from '../utils/data-locale';
-import { calcolaTotaliFiscali } from '../utils/doc-calc';
+import { calcolaTotaliFiscali, percentualeBreve } from '../utils/doc-calc';
 import { calcolaScadenza, pagaConBonifico } from '../utils/scadenza';
 import { localeForLang } from '../utils/format';
 import { TEMPLATE_PREDEFINITO } from './template-presets';
@@ -1299,7 +1299,7 @@ export class PrintService {
       case 'quantita': return r.quantita ?? '';
       case 'um': return r.unitaMisura || '';
       case 'prezzo': return r.prezzo ? this.fe(r.prezzo) : '—';
-      case 'sconto': return r.sconto ? r.sconto + '%' : '—';
+      case 'sconto': return r.sconto ? percentualeBreve(r.sconto) : '—';
       case 'iva': return r.iva + '%';
       case 'importo': return imp ? this.fe(imp) : '—';
     }

@@ -176,3 +176,91 @@ export function prezzoPerInput(riga: RigaDocumento, showNetto: boolean, decimali
   const lordo = num(riga.prezzo) * (1 + num(riga.iva) / 100);
   return (showNetto ? num(riga.prezzo) : lordo).toFixed(decimali);
 }
+
+/** Percentuale da leggere su un documento: "33.333333" diventa "33.33". */
+export function percentualeBreve(sconto: unknown): string {
+  return `${round2(num(sconto))}%`;
+}
+
+/** Importi del documento, con e senza IVA: ogni documento li calcola a modo suo. */
+export type CalcoloImporti = (righe: RigaDocumento[]) => { ivato: number; netto: number };
+
+export const importiRighe: CalcoloImporti = righe => ({
+  ivato: totaleRighe(righe),
+  netto: round2(imponibileRighe(righe)),
+});
+
+export interface RichiestaTotale {
+  /** Cifra a cui portare il documento. */
+  obiettivo: number;
+  /** La cifra comprende l'IVA. */
+  ivato: boolean;
+  /** Cosa cambiare: i prezzi unitari o lo sconto. */
+  modo: 'prezzo' | 'sconto';
+}
+
+export type EsitoTotale =
+  | { righe: RigaDocumento[]; raggiunto: number; esatto: boolean }
+  /** Perché non si può: niente quantità, niente prezzi da scontare, cifra oltre il pieno, sotto le spese fisse. */
+  | { motivo: 'vuoto' | 'senzaPrezzi' | 'troppoAlto' | 'troppoBasso' };
+
+const DECIMALI_MASSIMI = 8;
+/** I totali arrivano già al centesimo: calcolati su prezzi ingranditi danno la proporzione esatta. */
+const LENTE = 1e6;
+
+/** Il documento con ogni riga trasformata; note e righe senza quantità restano com'erano. */
+function conRighe(righe: RigaDocumento[], cambia: (r: RigaDocumento) => Partial<RigaDocumento>): RigaDocumento[] {
+  return righe.map(r => (r.tipo === 'NOTA' || !num(r.quantita) ? r : { ...r, ...cambia(r) }));
+}
+
+function rigaPortata(r: RigaDocumento, k: number, decimali: number, { modo, ivato }: RichiestaTotale) {
+  if (modo === 'sconto') {
+    if (!num(r.prezzo)) return {};
+    const sconto = 100 - (100 - num(r.sconto)) * k;
+    return { sconto: Math.min(100, Math.max(0, +sconto.toFixed(decimali))) };
+  }
+  // Si arrotonda il prezzo che si legge (ivato o netto), così resta un prezzo pulito: 2,00 €.
+  const conIva = 1 + num(r.iva) / 100;
+  const letto = +(num(r.prezzo) * (ivato ? conIva : 1) * k).toFixed(decimali);
+  return { prezzo: ivato ? +(letto / conIva).toFixed(DECIMALI_MASSIMI) : letto };
+}
+
+/**
+ * "Porta il totale a…": cambia i prezzi o lo sconto di tutte le righe, in
+ * proporzione, finché il documento arriva alla cifra voluta. Usa il minor numero
+ * di decimali che ci riesce. Se nessuna riga ha un prezzo, la cifra si divide in
+ * parti uguali fra i pezzi. Non modifica le righe ricevute.
+ */
+export function portaTotale(
+  righe: RigaDocumento[],
+  richiesta: RichiestaTotale,
+  calcola: CalcoloImporti = importiRighe,
+): EsitoTotale {
+  const { modo, ivato } = richiesta;
+  const obiettivo = round2(richiesta.obiettivo);
+  const importo = (r: RigaDocumento[]) => round2(ivato ? calcola(r).ivato : calcola(r).netto);
+  if (!righe.some(r => r.tipo !== 'NOTA' && num(r.quantita) > 0)) return { motivo: 'vuoto' };
+
+  // Quel che non dipende dalle righe, come il bollo in fattura.
+  const fisso = importo(conRighe(righe, () => ({ prezzo: 0 })));
+  let base = righe;
+  if (importo(base) - fisso <= 0) {
+    if (modo === 'sconto') return { motivo: 'senzaPrezzi' };
+    base = conRighe(righe, r => ({ prezzo: ivato ? 1 / (1 + num(r.iva) / 100) : 1, sconto: 0 }));
+  }
+  if (obiettivo <= fisso) return { motivo: 'troppoBasso' };
+
+  const pieno = importo(conRighe(base, r => ({ prezzo: num(r.prezzo) * LENTE }))) - fisso;
+  const k = (obiettivo - fisso) * LENTE / pieno;
+  // Si può anche salire riducendo uno sconto che c'è già, ma non oltre il prezzo pieno.
+  if (modo === 'sconto' && obiettivo > importo(conRighe(base, () => ({ sconto: 0 })))) return { motivo: 'troppoAlto' };
+
+  let migliore = { righe: base, raggiunto: importo(base) };
+  for (let decimali = 2; decimali <= DECIMALI_MASSIMI; decimali++) {
+    const prova = conRighe(base, r => rigaPortata(r, k, decimali, richiesta));
+    const raggiunto = importo(prova);
+    if (raggiunto === obiettivo) return { righe: prova, raggiunto, esatto: true };
+    if (Math.abs(raggiunto - obiettivo) < Math.abs(migliore.raggiunto - obiettivo)) migliore = { righe: prova, raggiunto };
+  }
+  return { ...migliore, esatto: false };
+}

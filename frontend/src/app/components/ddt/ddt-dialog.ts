@@ -1,4 +1,7 @@
 import { inject, ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, AfterViewInit, OnDestroy, Inject, ViewChild, ViewChildren, QueryList, ElementRef, HostListener, DestroyRef } from '@angular/core';
+import { AvvisoGuadagnoComponent } from '../shared/avviso-guadagno';
+import { PortaTotaleComponent } from '../shared/porta-totale';
+import { CostiService } from '../../services/costi.service';
 import { DocProssimoPassoComponent, DocSoggettoComponent, SoggettoDocumento, fuocoIniziale, fuocoSulleRighe } from '../shared/documento-guidato';
 import { DraftService } from '../../services/draft.service';
 import { RIGHE_STYLES } from '../shared/righe-styles';
@@ -57,7 +60,7 @@ import { TnPipe } from '../../pipes/tn.pipe';
 import { anagraficaDaInvio, cercaAnagrafiche, selezionabili } from '../../utils/anagrafiche';
 import { righeDaSalvare } from '../../utils/righe-documento';
 import { IvaDocumento } from '../../utils/iva-documento';
-import { gestitoAScorta, quantitaScaricate, avvisoScorta, AvvisoScorta } from '../../utils/scorta';
+import { gestitoAScorta, quantitaScaricate, avvisoScorta, AvvisoScorta, conScarico, scaricoAlCambio } from '../../utils/scorta';
 import { isoOggi, isoOraLocale } from '../../utils/data-locale';
 import { RigheSintesiComponent, RigheDocumenti } from '../shared/righe-sintesi';
 import { ChiusuraProtettaService } from '../../services/chiusura-protetta.service';
@@ -66,7 +69,7 @@ import { ChiusuraProtettaService } from '../../services/chiusura-protetta.servic
   selector: 'app-ddt-dialog',
   standalone: true,
   imports: [
-    DocSoggettoComponent, DocProssimoPassoComponent,
+    DocSoggettoComponent, DocProssimoPassoComponent, PortaTotaleComponent, AvvisoGuadagnoComponent,
     CommonModule, FormsModule, ReactiveFormsModule, MatDialogModule,
     MatFormFieldModule, MatInputModule, MatButtonModule, MatSelectModule,
     MatAutocompleteModule, MatTableModule, MatIconModule,
@@ -304,7 +307,7 @@ import { ChiusuraProtettaService } from '../../services/chiusura-protetta.servic
                       </td>
                       <td class="td-prezzo" [attr.data-label]="(showNetto ? 'fatture.dialog.colPrezzoNetto' : 'fatture.dialog.colPrezzoIvato') | t"><input class="riga-input" type="number" min="0" [step]="prezzoFmt.step()"
                         [value]="prezzoPerInput(riga, showNetto, prezzoFmt.decimali())"
-                        (change)="setPrezzoFromInput(riga, $event)"></td>
+                        (change)="setPrezzoFromInput(riga, $event)"><app-avviso-guadagno [prodottoId]="riga.prodottoId" [prezzo]="riga.prezzo" [sconto]="riga.sconto" [attivo]="tipoControparte === 'CLIENTE'" /></td>
                       <td class="td-history">
                         @if (prezziRecenti[$index]?.length) {
                           <button mat-icon-button type="button" [title]="'fatture.dialog.prezziRecentiClienteTooltip' | t" [matMenuTriggerFor]="menuPrezzi">
@@ -381,6 +384,7 @@ import { ChiusuraProtettaService } from '../../services/chiusura-protetta.servic
                   <mat-icon>add</mat-icon> {{ 'fatture.dialog.aggiungiRiga' | t }}
                 </button>
                 <span class="suggerimentoRighe">{{ 'documento.righe.suggerimento' | t }}</span>
+                <app-porta-totale [righe]="righe" [conRighe]="hasRighe" [bloccato]="locked" [netto]="showNetto" [vendita]="tipoControparte === 'CLIENTE'" />
               </div>
             </div>
 
@@ -676,6 +680,7 @@ export class DdtDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   showNetto = false;
+  private costi = inject(CostiService);
   /** Esposto al template: il campo prezzo mostra sempre i decimali del documento. */
   readonly prezzoPerInput = prezzoPerInput;
   get imponibile() { return imponibileRighe(this.righe); }
@@ -887,7 +892,7 @@ export class DdtDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       }
     });
 
-    this.ds.getProdotti().subscribe(p => { this.prodotti = p; this.indicizzaGiacenze(p); });
+    this.ds.getProdotti().subscribe(p => { this.prodotti = p; this.costi.aggiorna(p); this.indicizzaGiacenze(p); });
     this.ds.getAliquoteIva().subscribe(a => this.aggiornaIva({ aliquote: a.filter(x => x.attiva) }));
     this.ds.getUnitaMisura().subscribe(u => this.unitaMisura = u);
     this.ds.getNoteRapide().subscribe(n => this.noteRapideList = n);
@@ -1038,6 +1043,8 @@ export class DdtDialogComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** Riempie la riga coi dati del prodotto (riusato da selettore e inserimento via codice). */
   private applyProdottoToRiga(index: number, p: Prodotto, v?: ProdottoPick['variante']) {
+    const prima = this.prodotti.find(x => x.id === this.righe[index].prodottoId);
+    this.righe[index].scaricaMagazzino = scaricoAlCambio(this.righe[index].scaricaMagazzino, prima, p);
     const varSuffix = v ? ` (${[v.taglia, v.colore].filter(Boolean).join(' / ')})` : '';
     this.righe[index].codiceProdotto = p.codice ?? '';
     this.righe[index].descrizione = (p.descrizione || p.codice) + varSuffix;
@@ -1049,7 +1056,6 @@ export class DdtDialogComponent implements OnInit, AfterViewInit, OnDestroy {
     this.righe[index].varianteId = v?.id ?? null;
     this.righe[index].varianteTaglia = v?.taglia ?? '';
     this.righe[index].varianteColore = v?.colore ?? '';
-    if (this.righe[index].scaricaMagazzino === undefined) this.righe[index].scaricaMagazzino = gestitoAScorta(p);
     // Avviso scorta dopo il listino: altrimenti lo snackbar del listino lo sostituirebbe.
     const riga = this.righe[index];
     this.applyListino(index, () => this.verificaScorta(riga));
@@ -1160,7 +1166,7 @@ export class DdtDialogComponent implements OnInit, AfterViewInit, OnDestroy {
       ? { ...r, scaricaMagazzino: true } : r);
   }
   addRiga() {
-    this.righe.push({ tipo: 'PRODOTTO', descrizione: '', quantita: 1, unitaMisura: '', prezzo: 0, sconto: 0, ...this.ivaDoc.perProdotto(), scaricaMagazzino: true });
+    this.righe.push({ tipo: 'PRODOTTO', descrizione: '', quantita: 1, unitaMisura: '', prezzo: 0, sconto: 0, ...this.ivaDoc.perProdotto() });
     this.prezziRecenti.push([]);
     this.prezziRecentiTutti.push([]);
     this.tuttiCaricati.push(false);
@@ -1184,7 +1190,7 @@ export class DdtDialogComponent implements OnInit, AfterViewInit, OnDestroy {
           this.tuttiCaricati.splice(0, 1);
         }
       }
-      this.righe.push(...righe);
+      this.righe.push(...conScarico(righe, this.prodotti));
       this.prezziRecenti.push(...new Array(righe.length).fill([]));
       this.prezziRecentiTutti.push(...new Array(righe.length).fill([]));
       this.tuttiCaricati.push(...new Array(righe.length).fill(false));
