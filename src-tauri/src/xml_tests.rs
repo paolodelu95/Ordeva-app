@@ -117,6 +117,41 @@ mod test_tipo_e_natura {
         &xml[i..i + 4]
     }
 
+    /// Quantità × (prezzo − sconto) deve ridare il totale della riga entro il
+    /// centesimo, altrimenti lo SdI scarta il file (errore 00423).
+    #[test]
+    fn prezzo_quantita_e_sconto_ridanno_il_totale_della_riga() {
+        let casi = [
+            (15.0, 53.278689, 0.0),    // 65,00 ivato, scorporato
+            (1.234, 8.5, 0.0),         // merce a peso
+            (1000.0, 12.5, 33.333333), // sconto calcolato per arrivare a una cifra
+            (3.0, 10.0, 12.5),
+        ];
+        for (q, p, sc) in casi {
+            let c = db();
+            c.execute("UPDATE fatture_righe SET quantita=?1, prezzo=?2, sconto=?3", [q, p, sc]).unwrap();
+            let x = build_fattura_pa(&c, 1, false).unwrap();
+            let campo = |nome: &str| -> f64 {
+                let dopo = x.split(&format!("<{nome}>")).nth(1);
+                dopo.map_or(0.0, |d| d.split('<').next().unwrap().parse().unwrap())
+            };
+            let riga = campo("Quantita")
+                * (campo("PrezzoUnitario") * (1.0 - campo("Percentuale") / 100.0) - campo("Importo"));
+            assert!((riga - campo("PrezzoTotale")).abs() < 0.0101, "{q} × {p} −{sc}%: {riga} in\n{x}");
+        }
+    }
+
+    /// I numeri tondi restano scritti con due decimali, lo sconto in percentuale.
+    #[test]
+    fn i_numeri_tondi_restano_a_due_decimali() {
+        let c = db();
+        c.execute("UPDATE fatture_righe SET sconto=12.5", []).unwrap();
+        let x = build_fattura_pa(&c, 1, false).unwrap();
+        for atteso in ["<Quantita>10.00<", "<PrezzoUnitario>2.00<", "<Percentuale>12.50<"] {
+            assert!(x.contains(atteso), "manca {atteso}");
+        }
+    }
+
     #[test]
     fn senza_ddt_e_immediata() {
         let c = db();

@@ -21,6 +21,31 @@ fn fmt2(n: f64) -> String {
     format!("{:.2}", n)
 }
 
+/// Prezzi unitari e quantità: da 2 a 8 decimali, quanti ne ammette il tracciato.
+/// Tagliarli a 2 faceva sì che quantità × prezzo non ridesse più il totale della
+/// riga, e lo SdI scarta il file (errore 00423).
+fn fmt8(n: f64) -> String {
+    let s = format!("{n:.8}");
+    let fine = s.find('.').map_or(s.len(), |punto| punto + 3);
+    let zeri = s[fine..].trim_end_matches('0').len();
+    s[..fine + zeri].to_string()
+}
+
+/// Lo sconto della riga. In percentuale il tracciato ammette 2 soli decimali:
+/// se non bastano si scrive l'importo tolto a ogni pezzo, che ne ammette 8.
+fn blocco_sconto(prezzo: f64, sconto: f64) -> String {
+    if sconto <= 0.0 {
+        return String::new();
+    }
+    let centesimi = sconto * 100.0;
+    let valore = if (centesimi - centesimi.round()).abs() < 1e-6 {
+        format!("<Percentuale>{}</Percentuale>", fmt2(sconto))
+    } else {
+        format!("<Importo>{}</Importo>", fmt8(prezzo * sconto / 100.0))
+    };
+    format!("\n        <ScontoMaggiorazione><Tipo>SC</Tipo>{valore}</ScontoMaggiorazione>")
+}
+
 fn fmt_date(s: &str) -> String {
     s.chars().take(10).collect()
 }
@@ -632,16 +657,12 @@ pub fn build_fattura_pa_con_pdf(
             Some(u) if !u.is_empty() => format!("\n        <UnitaMisura>{}</UnitaMisura>", esc(u)),
             _ => String::new(),
         };
-        let sconto_block = if sc > 0.0 {
-            format!("\n        <ScontoMaggiorazione><Tipo>SC</Tipo><Percentuale>{}</Percentuale></ScontoMaggiorazione>", fmt2(sc))
-        } else {
-            String::new()
-        };
+        let sconto_block = blocco_sconto(pu, sc);
         let natura_block = natura.as_ref().map(|n| format!("\n        <Natura>{}</Natura>", esc(n))).unwrap_or_default();
         let descr = r.descrizione.clone().unwrap_or_default();
         linee.push(format!(
             "      <DettaglioLinee>\n        <NumeroLinea>{linea_num}</NumeroLinea>\n        <Descrizione>{}</Descrizione>\n        <Quantita>{}</Quantita>{um_block}\n        <PrezzoUnitario>{}</PrezzoUnitario>{sconto_block}\n        <PrezzoTotale>{}</PrezzoTotale>\n        <AliquotaIVA>{}</AliquotaIVA>{natura_block}\n      </DettaglioLinee>",
-            esc(&descr), fmt2(q), fmt2(pu), fmt2(imp), fmt2(aliq),
+            esc(&descr), fmt8(q), fmt8(pu), fmt2(imp), fmt2(aliq),
         ));
     }
     if linee.is_empty() {

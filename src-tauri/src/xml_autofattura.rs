@@ -98,12 +98,12 @@ pub fn build_autofattura_pa(conn: &Connection, id: i64) -> anyhow::Result<String
             format!("\n        <UnitaMisura>{}</UnitaMisura>", esc(um.trim()))
         };
         righe_xml.push_str(&format!(
-            "\n      <DettaglioLinee>\n        <NumeroLinea>{}</NumeroLinea>\n        <Descrizione>{}</Descrizione>\n        <Quantita>{:.2}</Quantita>{}\n        <PrezzoUnitario>{}</PrezzoUnitario>\n        <PrezzoTotale>{}</PrezzoTotale>\n        <AliquotaIVA>{}</AliquotaIVA>\n      </DettaglioLinee>",
+            "\n      <DettaglioLinee>\n        <NumeroLinea>{}</NumeroLinea>\n        <Descrizione>{}</Descrizione>\n        <Quantita>{}</Quantita>{}\n        <PrezzoUnitario>{}</PrezzoUnitario>\n        <PrezzoTotale>{}</PrezzoTotale>\n        <AliquotaIVA>{}</AliquotaIVA>\n      </DettaglioLinee>",
             i + 1,
             esc(&descr),
-            qta,
+            fmt8(qta),
             um_block,
-            fmt2(prezzo),
+            fmt8(prezzo),
             fmt2(imponibile),
             fmt2(aliq),
         ));
